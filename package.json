@@ -8,6 +8,6 @@
     "build": "node tools/build.mjs",
     "check": "node --check dist/energy-cockpit.js",
     "missing": "node tools/missing-translations.mjs",
-    "test": "node --test test/i18n.test.js"
+    "test": "node --test test/i18n.test.js test/stats-editor.test.js"
   }
 }
