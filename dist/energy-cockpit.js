@@ -1551,7 +1551,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .tag{margin-top:6px;font-size:calc(.54rem*var(--ts,1));padding:2px 7px}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
-.cmp .sub:not(.fco),.cmp .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp .c-sec{display:none}
+.cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
+/* compact: info (ab Tablet): Kurzansicht mit allen Zeilen in den Kacheln und groesseren Zahlen */
+.wrap.cmpd .num,.wrap.cmpd .core .num{font-size:calc(1.7rem*var(--vs,1))}
+.wrap.cmpd .cons .num{font-size:calc(1.2rem*var(--vs,1))}
+.wrap.cmpd .grp .num{font-size:calc(1.3rem*var(--vs,1))}
+.wrap.cmpd .n-top{font-size:calc(.62rem*var(--ts,1))}
+.wrap.cmpd .sub,.wrap.cmpd .sub *,.wrap.cmpd .soc-row,.wrap.cmpd .soc-row *{font-size:calc(.66rem*var(--ts,1))}
+.wrap.cmpd .sub{margin-top:5px;line-height:1.4}
 .cmp .hub{max-width:130px}
 .wrap.cmp .bats{gap:10px 0}
 .cmp .core .hico{width:24px;height:24px;border-radius:8px;margin-bottom:2px}
@@ -2456,6 +2463,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (prev && cw === this._fitW && avail === this._fitA && ((s > prev && s - prev < 0.04) || (s < prev && prev - s < 0.015))) s = prev;
     // #119: Erst nach dem Massstab entscheiden, damit zwei Verbraucher je Reihe die uebrige Karte nie verkleinern
     if (s <= 0.551 && wrap.matches('.narrow.ts-l,.narrow.ts-xl')) wrap.classList.add('c2');
+    // compact: info: Beim Verbreitern koennen die Verbraucher anders umbrechen, die Karte waere dann unten abgeschnitten. Schrittweise nachfassen
+    if (s < 1 && wrap.classList.contains('cmpd')) {
+      for (let i = 0; i < 30 && s > 0.55; i++) {
+        wrap.style.width = (cw / s) + 'px';
+        if (wrap.offsetHeight * s <= avail) break;
+        s = Math.max(0.55, s - 0.01);
+      }
+    }
     if (s < 1) {
       wrap.style.width = (cw / s) + 'px';
       wrap.style.transform = 'scale(' + s + ')';
@@ -2523,13 +2538,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._mode = mode;
     }
     // compact: true/immer | auto (nur auf schmalen Bildschirmen, z. B. Handy) | false/aus (Standard)
-    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || (cm === 'auto' && mode === 'narrow');
+    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || cm === 'info' || (cm === 'auto' && mode === 'narrow');
     if (cmp !== !!this._cmp) {
       this._cmp = cmp;
       this._build();
       if (this._hass) this._update();
       return;
     }
+    // Am Handy waeren drei Spalten mit allen Zeilen zu eng, dort bleibt es bei der normalen Kurzansicht
+    wrap.classList.toggle('cmpd', cm === 'info' && mode !== 'narrow');
     if (this._s3d) this._tall3d(wrap, w, mode);
     const k0 = this._fit();
     const sr = st.getBoundingClientRect();
@@ -3608,7 +3625,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   const HOMECOL = [{ value: 'standard', label: 'Standard (Türkis)' }, { value: 'source', label: 'Farbe der größten Quelle (PV gelb, Speicher blau, Netz rot)' }];
   const STYLE = [{ value: 'flach', label: 'Flach: Kacheln und Ring (Standard)' }, { value: '3d', label: '3D: Haus, Solar, Netz und Speicher als Objekte' }];
   const HOUSE = [{ value: 'sattel', label: 'Satteldach (Standard)' }, { value: 'flach', label: 'Flachdach' }];
-  const COMPACT = [{ value: 'aus', label: 'Aus: ausführliche Ansicht (Standard)' }, { value: 'auto', label: 'Nur auf dem Handy' }, { value: 'immer', label: 'Immer' }];
+  const COMPACT = [{ value: 'aus', label: 'Aus: ausführliche Ansicht (Standard)' }, { value: 'auto', label: 'Nur auf dem Handy' }, { value: 'immer', label: 'Immer' }, { value: 'info', label: 'Immer, mit Zusatzinfos (Tablet)' }];
 
   // Listen als Platzhalter-Abschnitte "0", "1", ...: Home Assistant speichert sie als Objekt, die Karte macht daraus wieder eine Liste
   const extraFields = () => [ent('entity', ['sensor', 'binary_sensor', 'input_number', 'number']), txt('name'), txt('unit'), numb('decimals', 0, 4, 1), numb('warn_above', -1000000, 1000000, 0.1), numb('warn_below', -1000000, 1000000, 0.1), bool('no_name')];
@@ -3869,7 +3886,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'home_size', label: 'Größe der Zahl über dem Haus', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4: 1,5 macht die Zahl über dem Haus anderthalbmal so groß, zum Beispiel für ein Wandtablet. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'home_label_size', label: 'Größe von „Hausverbrauch“ unter der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 nur für die Beschriftung unter der Zahl am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'home_percentage_size', label: 'Größe der Prozente über der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 für die Anteile Solar, Batterie und Netz am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
-      { path: 'compact', label: 'Kurzansicht', kind: 'choice', options: COMPACT, help: 'Kompakte Übersicht auf einen Blick: Solar, Netz und Batterie neben dem Ring, Gruppen ohne Geräteliste, ohne Zusatztexte. Ein Tipp auf eine Gruppe zeigt alle ihre Geräte. "Nur auf dem Handy" zeigt auf dem Tablet weiter die ausführliche Ansicht.' },
+      { path: 'compact', label: 'Kurzansicht', kind: 'choice', options: COMPACT, help: 'Kompakte Übersicht auf einen Blick: Solar, Netz und Batterie neben dem Ring, Gruppen ohne Geräteliste, ohne Zusatztexte. Ein Tipp auf eine Gruppe zeigt alle ihre Geräte. "Nur auf dem Handy" zeigt auf dem Tablet weiter die ausführliche Ansicht. "Immer, mit Zusatzinfos" ist für Tablets gedacht: alle Zeilen in den Kacheln (Ladestand, Strings, Voll um), aber flacher, so passt auch große Schrift ohne Scrollen auf den Bildschirm. Am Handy wirkt es wie "Immer".' },
       { path: 'weather', label: 'Wetter (Himmelsband)', kind: 'weather', optional: true, hints: H(/forecast|home|haus|zuhause|dwd|met|wetter/i), help: 'Optional. Zeigt unter der Kopfzeile ein Band mit dem Wetter der nächsten Stunden, dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage (zum Beispiel Met.no oder Deutscher Wetterdienst). Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' },
       { path: 'why', label: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', kind: 'bool', help: 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' },
       { path: 'animations', label: 'Animationen', kind: 'choice', options: [{ value: 'auto', label: 'Wie am Gerät eingestellt (Standard)' }, { value: 'always', label: 'Immer, auch bei "Bewegung reduzieren"' }, { value: 'off', label: 'Aus (spart Rechenleistung, z. B. ältere Wandtablets)' }], help: 'Ist am Handy oder Tablet "Bewegung reduzieren" eingeschaltet (iPhone: Einstellungen → Bedienungshilfen → Bewegung), stehen Linien und Ring still. "Immer" animiert trotzdem. "Aus" hält alle Bewegungen an, auch das Hochzählen der Zahlen, und entlastet schwache Geräte.' },

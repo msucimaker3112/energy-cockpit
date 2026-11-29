@@ -1,0 +1,33 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Kurzansicht mit Zusatzinfos</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host" style="width:980px"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* compact: info (#95): alle Zeilen sichtbar, Karte passt auf die Hoehe, zwei Speicher mit gleichem Abstand. Aufruf: ?test=1&still=1 */
+const V=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hass={states:{'sensor.pv':V(3200),'sensor.s':V(1600),'sensor.grid':V(-800),'sensor.bat':V(900),'sensor.bat2':V(-200),'sensor.soc':V(55,'%'),'sensor.t':V(19,'°C'),'sensor.home':V(1400),'sensor.c':V(450),'sensor.i':V(80,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({}),callApi:async()=>[],callService:async()=>{}};
+const cfg={compact:'info',label_size:1.5,pv:{entity:'sensor.pv',strings:[{name:'Ost',entity:'sensor.s'},{name:'West',entity:'sensor.s'}]},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10,temp:'sensor.t'},batteries:[{power:'sensor.bat2',soc:'sensor.soc',capacity_kwh:5,temp:'sensor.t'}],home:{entity:'sensor.home'},consumers:[{name:'Wallbox',entity:'sensor.c',secondary:'sensor.i'}]};
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  const host=document.getElementById('host');
+  const make=async(c)=>{host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);host.appendChild(e);e.hass=hass;await wait(900);e._forceFit=true;e._layout();await wait(100);return e;};
+  const shown=(e,sel)=>[...e.shadowRoot.querySelectorAll(sel)].filter((x)=>x.offsetParent&&x.getBoundingClientRect().height>0).length;
+  let e=await make(cfg);const r=e.shadowRoot,w=r.querySelector('.wrap');
+  ok('Klassen cmp und cmpd',w.classList.contains('cmp')&&w.classList.contains('cmpd'),w.className);
+  ok('Zusatzzeilen in den Kacheln sichtbar',shown(e,'.node .sub')>0,shown(e,'.node .sub'));
+  ok('Ladestand/Temperatur mit Beschriftung sichtbar',shown(e,'.soc-row span')>0,shown(e,'.soc-row span'));
+  ok('zweite Info beim Verbraucher sichtbar',shown(e,'.c-sec')===1,shown(e,'.c-sec'));
+  const top=e.getBoundingClientRect().top,avail=window.innerHeight-Math.max(0,top)-8,h=w.getBoundingClientRect().height;
+  ok('passt auf die Fensterhoehe (oder kleinster Massstab)',h<=avail+2||e._scale<=0.551,Math.round(h)+' <= '+Math.round(avail)+', Massstab '+(e._scale||1).toFixed(2));
+  const b=[...r.querySelectorAll('.bats>.node')].map((x)=>x.getBoundingClientRect()),gap=b.length>1?(b[1].top-b[0].bottom)/(e._scale||1):-1;
+  ok('Kurzansicht: Abstand zwischen zwei Speichern 10 px',Math.abs(gap-10)<1.5,gap.toFixed(1));
+  e=await make({...cfg,compact:true});
+  ok('compact: true bleibt ohne Zusatzzeilen',!e.shadowRoot.querySelector('.wrap').classList.contains('cmpd')&&shown(e,'.node .sub:not(.fco)')===0&&shown(e,'.c-sec')===0,shown(e,'.node .sub:not(.fco)'));
+  host.style.width='390px';e=await make(cfg);
+  ok('am Handy wie die normale Kurzansicht',!e.shadowRoot.querySelector('.wrap').classList.contains('cmpd')&&shown(e,'.node .sub:not(.fco)')===0,e.shadowRoot.querySelector('.wrap').className);
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+'\n'+lines.join('\n');
+}
+run();
+</script></body></html>

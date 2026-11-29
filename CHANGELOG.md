@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
 ## 0.49.8
+- **Energiefluss, große Schrift am Tablet ohne Scrollen (optional, `compact: info`, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Anlass smartmatic):** Die flache Anordnung der Kurzansicht mit allen Zeilen in den Kacheln und größeren Zahlen. Im Editor unter „Kurzansicht“: „Immer, mit Zusatzinfos (Tablet)“. Ohne die Auswahl ändert sich nichts.
 - **3D-Ansicht mit großer Schrift am Tablet ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Rückmeldung von smartmatic):** Das Bild blieb über dem Text stehen, obwohl die Kachel nach dem Einpassen breit genug war. Jetzt wird bei der endgültigen Breite neu entschieden, die Kacheln werden niedriger. Ohne vergrößerte Schrift und am Handy ändert sich nichts.
 - **Fehler behoben, Geräte & Verbrauch:** Bei Geräten ohne Schalter (nur Leistungssensor) stand „seit 1 min“, obwohl sie viel länger liefen. Dort steht jetzt „an“.
 - **Fehler behoben, Kurzansicht:** Zwischen zwei Speichern war die Lücke mehr als doppelt so groß wie zwischen den anderen Kacheln.

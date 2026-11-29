@@ -260,6 +260,7 @@ Die Energiefluss-Karte erkennt, wie breit der Bildschirm ist, und zeigt die pass
 ```yaml
 compact: auto    # Kurzansicht nur auf dem Handy (unter 600 px Breite)
 # compact: true  # Kurzansicht überall
+# compact: info  # Tablet: flach wie die Kurzansicht, aber mit allen Zeilen (gut mit großer Schrift)
 compact_forecast: true   # optional: Prognose heute auch in der Kurzansicht
 ```
 

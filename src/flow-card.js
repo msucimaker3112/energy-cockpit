@@ -440,7 +440,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .tag{margin-top:6px;font-size:calc(.54rem*var(--ts,1));padding:2px 7px}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
-.cmp .sub:not(.fco),.cmp .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp .c-sec{display:none}
+.cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
+/* compact: info (ab Tablet): Kurzansicht mit allen Zeilen in den Kacheln und groesseren Zahlen */
+.wrap.cmpd .num,.wrap.cmpd .core .num{font-size:calc(1.7rem*var(--vs,1))}
+.wrap.cmpd .cons .num{font-size:calc(1.2rem*var(--vs,1))}
+.wrap.cmpd .grp .num{font-size:calc(1.3rem*var(--vs,1))}
+.wrap.cmpd .n-top{font-size:calc(.62rem*var(--ts,1))}
+.wrap.cmpd .sub,.wrap.cmpd .sub *,.wrap.cmpd .soc-row,.wrap.cmpd .soc-row *{font-size:calc(.66rem*var(--ts,1))}
+.wrap.cmpd .sub{margin-top:5px;line-height:1.4}
 .cmp .hub{max-width:130px}
 .wrap.cmp .bats{gap:10px 0}
 .cmp .core .hico{width:24px;height:24px;border-radius:8px;margin-bottom:2px}
@@ -1345,6 +1352,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (prev && cw === this._fitW && avail === this._fitA && ((s > prev && s - prev < 0.04) || (s < prev && prev - s < 0.015))) s = prev;
     // #119: Erst nach dem Massstab entscheiden, damit zwei Verbraucher je Reihe die uebrige Karte nie verkleinern
     if (s <= 0.551 && wrap.matches('.narrow.ts-l,.narrow.ts-xl')) wrap.classList.add('c2');
+    // compact: info: Beim Verbreitern koennen die Verbraucher anders umbrechen, die Karte waere dann unten abgeschnitten. Schrittweise nachfassen
+    if (s < 1 && wrap.classList.contains('cmpd')) {
+      for (let i = 0; i < 30 && s > 0.55; i++) {
+        wrap.style.width = (cw / s) + 'px';
+        if (wrap.offsetHeight * s <= avail) break;
+        s = Math.max(0.55, s - 0.01);
+      }
+    }
     if (s < 1) {
       wrap.style.width = (cw / s) + 'px';
       wrap.style.transform = 'scale(' + s + ')';
@@ -1412,13 +1427,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._mode = mode;
     }
     // compact: true/immer | auto (nur auf schmalen Bildschirmen, z. B. Handy) | false/aus (Standard)
-    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || (cm === 'auto' && mode === 'narrow');
+    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || cm === 'info' || (cm === 'auto' && mode === 'narrow');
     if (cmp !== !!this._cmp) {
       this._cmp = cmp;
       this._build();
       if (this._hass) this._update();
       return;
     }
+    // Am Handy waeren drei Spalten mit allen Zeilen zu eng, dort bleibt es bei der normalen Kurzansicht
+    wrap.classList.toggle('cmpd', cm === 'info' && mode !== 'narrow');
     if (this._s3d) this._tall3d(wrap, w, mode);
     const k0 = this._fit();
     const sr = st.getBoundingClientRect();
