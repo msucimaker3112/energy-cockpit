@@ -66,7 +66,7 @@
       if (v === 'avg') o.baseload_avg_price = true; else delete o.baseload_avg_price;
       return o;
     },
-    computeHelper: (s) => (s.name === 'baseload_import_entity' ? 'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.' : s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
+    computeHelper: (s) => (s.name === 'fit_screen' ? 'Bei größerer Textgröße verkleinert die Karte nicht mehr von selbst (dann wird gescrollt). Hier eingeschaltet, passt sie sich trotzdem auf Bildschirmhöhe ein.' : s.name === 'baseload_import_entity' ? 'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.' : s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
   });
 
   const H = (...re) => re;

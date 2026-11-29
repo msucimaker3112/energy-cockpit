@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.3
+- **Statistik, Textgröße am Tablet (Meldung von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Mit größerer „Textgröße“ verkleinerte die Karte alles wieder, sobald sie vollständig geladen war, weil sie auf eine Bildschirmhöhe eingepasst wurde. Jetzt bleibt die Größe, und die Seite lässt sich scrollen. Wer das Einpassen behalten will, setzt `fit_screen: true`.
+- **Statistik, CO₂-Werte:** so groß wie die anderen Werte (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+
 ## 0.49.2
 - **Statistik, schnellerer Aufbau:** Mit „Kosten pro Verbraucher“ blieb die ganze Seite leer, bis alle Stundenwerte des Jahres geladen waren. Jetzt erscheinen Kacheln und Diagramm sofort, die Kosten pro Verbraucher folgen („Wird geladen …“). Die abgeschlossenen Monate merkt sich die Karte, bis die Seite neu geladen wird, ein erneuter Besuch geht deshalb viel schneller. Mit Stundenpreisen (`hourly_pricing`, `grid_price_times`) warten die Geldwerte weiterhin auf die Stunden.
 

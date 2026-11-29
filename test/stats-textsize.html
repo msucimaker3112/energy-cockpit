@@ -1,0 +1,46 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik Textgröße Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:1100px;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* 0.49.3 (#95): Mit größerer text_size darf die Statistik nicht wieder auf Bildschirmhöhe verkleinert werden (außer fit_screen: true).
+   Die CO2-Werte sind so groß wie die Geldwerte. Aufruf: ?test=1&still=1 (Fensterhöhe 1000 px, Karte ist höher) */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),H=36e5,t=d0+2*H;
+const hours={'sensor.imp':[[t,3000]],'sensor.pv':[[t,900]],'sensor.exp':[[t,200]]};
+const mStart=(x)=>{const d=new Date(x);return new Date(d.getFullYear(),d.getMonth(),1).getTime();};
+const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.co2':S(999,'gCO2eq/kWh'),'sensor.f':S(100,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
+ callWS:async(m)=>{const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):1e15,r={},ids=m.statistic_ids||[],T=m.types||[];
+  if(m.period==='month'){ids.forEach(id=>{const o={};(hours[id]||[]).forEach(([a,v])=>{const k=mStart(a);o[k]=(o[k]||0)+v;});const rows=Object.keys(o).map(Number).filter(k=>k>=from&&k<to).map(k=>({start:k,change:o[k]}));if(rows.length)r[id]=rows;});return r;}
+  if(m.period!=='hour'||T.includes('state'))return {};
+  if(T.includes('mean')){ids.forEach(id=>{const v=id==='sensor.co2'?999:id==='sensor.f'?100:null;if(v!==null&&t>=from&&t<to)r[id]=[{start:t,mean:v}];});return r;}
+  ids.forEach(id=>{const x=(hours[id]||[]).filter(([a])=>a>=from&&a<to).map(([a,v])=>({start:a,change:v}));if(x.length)r[id]=x;});return r;}};
+const cfg={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8,investment_eur:20000,co2_intensity:'sensor.co2',co2_fossil:'sensor.f'};
+function mount(c,w){const h=document.getElementById('host');h.style.width=(w||1100)+'px';h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
+const scaled=(e)=>/scale/.test(q(e,'.wrap').style.transform);
+async function run(){
+  let e=mount(cfg);await wait(3500);
+  ok('Normale Textgröße: wie bisher auf Bildschirmhöhe eingepasst',scaled(e),q(e,'.wrap').style.transform+' Höhe '+q(e,'.wrap').offsetHeight+' Fenster '+innerHeight);
+  for(const ts of ['gross','sehr_gross',1.6]){e=mount({...cfg,text_size:ts});await wait(3500);ok(`text_size ${ts}: nicht verkleinert`,!scaled(e),q(e,'.wrap').style.transform);}
+  e=mount({...cfg,text_size:'sehr_gross',fit_screen:true});await wait(3500);
+  ok('text_size groß mit fit_screen: true: eingepasst',scaled(e),q(e,'.wrap').style.transform);
+  e=mount({...cfg,text_size:'normal'});await wait(3500);
+  ok('text_size normal: eingepasst',scaled(e));
+  e=mount({...cfg,fit_screen:false});await wait(3500);
+  ok('fit_screen: false: nicht verkleinert',!scaled(e));
+  const fs=(s)=>getComputedStyle(q(e,s)).fontSize;
+  ok('CO2-Werte so groß wie die Geldwerte',fs('[data-f="co2G"]')===fs('[data-t="cost"]'),fs('[data-f="co2G"]')+' / '+fs('[data-t="cost"]'));
+  for(const w of [360,390]){e=mount(cfg,w);await wait(3500);
+    const cells=Array.from(e.shadowRoot.querySelectorAll('.co2 .cg>div'));
+    ok(`${w} px: drei CO2-Werte in einer Zeile ohne Überlappen`,cells.length===3&&new Set(cells.map(c=>Math.round(c.getBoundingClientRect().top))).size===1&&cells.every(c=>{const b=c.querySelector('b');return b.scrollWidth<=c.clientWidth+1;}),cells.map(c=>c.querySelector('b').textContent+' '+c.querySelector('b').scrollWidth+'/'+c.clientWidth).join(' | '));
+  }
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount(cfg,390);}
+</script></body></html>

@@ -98,8 +98,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .co2 .cg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:8px}
 .co2 .cg>div{min-width:0}
 .co2 .cg small{display:block;color:rgb(var(--mut));font-size:calc(.72rem*var(--ts,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.co2 .cg b{display:flex;align-items:baseline;gap:3px;white-space:nowrap;font-size:calc(1.35rem*var(--ts,1));font-weight:750}
-.co2 .cg b small{display:inline;font-size:.6em;overflow:visible}
+.co2 .cg b{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
+.co2 .cg b small{display:inline;font-size:calc(.95rem*var(--ts,1));letter-spacing:0;overflow:visible}
 .co2 .cg b.c-imp{color:rgb(var(--imp))}.co2 .cg b.c-sav{color:rgb(var(--sav))}.co2 .cg b.c-mid{color:rgb(var(--pv))}
 .co2 .hint,.co2 .expl{color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));margin-top:6px}
 .narrow .bgrid{grid-template-columns:1fr 1fr}
@@ -196,7 +196,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .cc-warn ha-icon{--mdc-icon-size:14px;width:14px;height:14px;vertical-align:-2px;margin-right:5px}
 .wide{padding:24px 30px}
 .wide .title{font-size:calc(1.25rem*var(--vs,1))}
-.wide .m .num{font-size:calc(2.4rem*var(--vs,1))}
+.wide .m .num{font-size:calc(2.4rem*var(--vs,1))}.wide .co2 .cg b{font-size:calc(2.4rem*var(--vs,1))}
 .wide .bars{height:140px}
 .narrow{padding:16px}
 .narrow .money{grid-template-columns:1fr 1fr}
@@ -350,12 +350,19 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       wrap.classList.toggle('narrow', w < 600);
       this._fit();
     }
+    _bigText() {
+      const v = String(this._c.text_size == null ? '' : this._c.text_size).trim();
+      return v === 'gross' || v === 'sehr_gross' || parseFloat(v.replace(',', '.')) > 1;
+    }
     _fit() {
       const wrap = this._$('.wrap'), card = this._$('ha-card');
       if (!wrap || !card) return 1;
       wrap.style.transform = ''; wrap.style.width = ''; card.style.height = '';
       this._fs = null;
       if (this._c.fit_screen === false) return 1;
+      // Wer text_size groesser stellt, will die Groesse auch sehen: dann nicht auf eine Bildschirmhoehe verkleinern, sondern scrollen.
+      // fit_screen: true erzwingt das Einpassen
+      if (this._c.fit_screen !== true && this._bigText()) return 1;
       // Handy: in voller Größe scrollen, auf eine Bildschirmhöhe verkleinert wäre die Statistik kaum lesbar
       if (wrap.classList.contains('narrow')) return 1;
       const top = Math.max(0, this.getBoundingClientRect().top);
