@@ -93,10 +93,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .h-footer footer{display:none}
 .h-temp .stat-temp{display:none}
 .co2{margin-top:12px}
-.co2 .cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px}
-.co2 .cg small{display:block;color:rgb(var(--mut));font-size:calc(.72rem*var(--ts,1))}
-.co2 .cg b{font-size:calc(1.35rem*var(--ts,1));font-weight:750}
-.co2 .hint{color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));margin-top:6px}
+.co2 .ch{display:flex;align-items:center;gap:8px}
+.co2 .qm{margin-left:auto;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgb(var(--home));background:transparent;color:rgb(var(--home));font:700 13px/1 inherit;cursor:pointer;padding:0}
+.co2 .cg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:8px}
+.co2 .cg>div{min-width:0}
+.co2 .cg small{display:block;color:rgb(var(--mut));font-size:calc(.72rem*var(--ts,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co2 .cg b{display:flex;align-items:baseline;gap:3px;white-space:nowrap;font-size:calc(1.35rem*var(--ts,1));font-weight:750}
+.co2 .cg b small{display:inline;font-size:.6em;overflow:visible}
+.co2 .cg b.c-imp{color:rgb(var(--imp))}.co2 .cg b.c-sav{color:rgb(var(--sav))}.co2 .cg b.c-mid{color:rgb(var(--pv))}
+.co2 .hint,.co2 .expl{color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));margin-top:6px}
 .narrow .bgrid{grid-template-columns:1fr 1fr}
 .gl .big{display:flex;align-items:baseline;margin-top:10px}
 .gl .big{flex-wrap:wrap}
@@ -391,8 +396,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           ${m('aut', T('st.aut'), 'var(--home)')}
         </div>
         <div class="dhint" data-f="dHint" style="display:none"></div>
-        ${c._co2 ? `<div class="panel co2" style="display:none"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span>
-          <div class="cg"><div><small>${T('st.co2.grid')}</small><b data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
+        ${c._co2 ? `<div class="panel co2" style="display:none"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
+          <div class="cg"><div><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
+          <div class="expl" style="display:none">${T('st.co2.help')}${c._co2f ? ' ' + T('st.co2.help.f') : ''}</div>
           <div class="hint" data-f="co2H"></div></div>` : ''}
         ${c._cc.length ? `<div class="panel cc" style="display:none">
           <div class="cc-head"><span class="lbl" style="--c:var(--imp)"><i></i>${T('st.cc.title')} · <span data-f="ccP" style="margin-left:4px"></span></span><span class="cc-sum" data-f="ccSum"></span></div>
@@ -468,6 +474,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         this._period = 'year';
         this._render();
       }));
+      const qm = this._$('.co2 .qm');
+      if (qm) qm.addEventListener('click', () => {
+        const x = this._$('.co2 .expl'), open = x.style.display === 'none';
+        x.style.display = open ? '' : 'none';
+        qm.setAttribute('aria-expanded', String(open));
+        if (this._fs) this._fitH();
+      });
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       this._mode();
@@ -727,7 +740,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       this._f('co2P', tab ? esc(tab.textContent) : '');
       this._f('co2G', has ? kg(set.g) : '—');
       this._f('co2A', has ? kg(set.a) : '—');
-      if (c._co2f) this._f('co2F', has && set.fk > 0 ? nf(set.f / set.fk, 0) + '<small>%</small>' : '—');
+      if (c._co2f) {
+        const f = has && set.fk > 0 ? Math.round(set.f / set.fk) : null, el2 = this._$('[data-f="co2F"]');
+        this._f('co2F', f !== null ? nf(f, 0) + '<small>%</small>' : '—');
+        // Farbe nach fossilem Anteil (#95): bis 20 % gruen, bis 50 % gelb, darueber rot
+        if (el2) el2.className = f === null ? '' : f <= 20 ? 'c-sav' : f <= 50 ? 'c-mid' : 'c-imp';
+      }
       // Zeitraum beginnt vor dem ersten CO2-Wert: sagen, ab wann gerechnet wird
       const start = p === 'year' ? new Date(V.y, 0, 1).getTime() : null;
       this._f('co2H', has && start !== null && V.t1 > start + 2 * 864e5 ? T('st.co2.since', { d: new Date(V.t1).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }) }) : !has ? T('st.nodata2') : '');

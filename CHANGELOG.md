@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.49.1
+- **Statistik, CO₂-Kachel (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Kürzere Titel („Netzbezug“, „Ersparnis“, „Fossil“), alle Werte in einer Zeile auch am Handy, farbige Werte (fossil bis 20 % grün, bis 50 % gelb, darüber rot) und ein „?“ mit der Erklärung.
+- **Statistik, Grundlast nach Netzbezug gewichtet (optional, `baseload_avg_price: import` und `baseload_import_entity`, Beitrag von abbabubba, [#121](https://github.com/msucimaker3112/energy-cockpit/pull/121)):** Jede Stunde zählt so stark, wie in ihr Strom bezogen wurde.
+- **Energiefluss, Preis-Sensor je Verbraucher im Editor ([#120](https://github.com/msucimaker3112/energy-cockpit/issues/120)):** `consumers[].price` steht jetzt unter „Alle Felder“ und in der Anleitung.
+
 ## 0.49.0
 - **Statistik, Grundlast zum Durchschnittspreis (optional, `baseload_avg_price`, Beitrag von abbabubba, [#113](https://github.com/msucimaker3112/energy-cockpit/pull/113)):** Bei Zeittarifen rechnet die Kachel die Jahreskosten mit dem Mittel der Stundenpreise der letzten 7 Tage, nicht mit dem Preis der aktuellen Stunde.
 - **Statistik, Monat antippen (optional, `month_select`, [#117](https://github.com/msucimaker3112/energy-cockpit/issues/117)):** Die Geldkacheln zeigen den angetippten Monat.

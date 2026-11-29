@@ -77,6 +77,25 @@ async function run(){
   ok('Bei Einspeisung keine CO2-Zeile',!/g\/h/.test(tx(e,'.grid .sub')),tx(e,'.grid .sub'));
   e=mount(fc,{pv:{entity:'sensor.fpv'},grid:{entity:'sensor.grid'}},hassFlow);await wait(900);
   ok('Ohne CO2-Sensor bleibt die Netz-Kachel wie bisher',tx(e,'.grid .sub')==='',tx(e,'.grid .sub'));
+  // 0.49.1 (#95): CO2-Kachel mit kurzen Titeln, eine Zeile am Handy, Farben und "?"
+  e=mount(sc,{...sbase,co2_intensity:'sensor.co2',co2_fossil:'sensor.fossil'},hassStats);document.getElementById('host').style.width='360px';await wait(2500);
+  q(e,'.tab[data-p="day"]').click();await wait(1500);
+  const cells=Array.from(e.shadowRoot.querySelectorAll('.co2 .cg>div'));
+  ok('CO2-Titel kurz: Netzbezug, Ersparnis, Fossil',cells.map(x=>x.querySelector('small').textContent).join()==='Netzbezug,Ersparnis,Fossil',cells.map(x=>x.querySelector('small').textContent).join());
+  ok('Alle drei Werte in einer Zeile bei 360 px',cells.length===3&&new Set(cells.map(x=>Math.round(x.getBoundingClientRect().top))).size===1,cells.map(x=>Math.round(x.getBoundingClientRect().top)).join());
+  ok('Titel bei 360 px nicht abgeschnitten',cells.every(x=>{const s=x.querySelector('small');return s.scrollWidth<=s.clientWidth+1;}));
+  const cls=(k)=>q(e,`[data-f="${k}"]`).className;
+  ok('Farben: Netzbezug rot, Ersparnis grün, fossil 58 % rot',cls('co2G')==='c-imp'&&cls('co2A')==='c-sav'&&cls('co2F')==='c-imp',[cls('co2G'),cls('co2A'),cls('co2F')].join());
+  const ex=q(e,'.co2 .expl');
+  ok('Erklärung ist zu',ex.style.display==='none');
+  q(e,'.co2 .qm').click();await wait(200);
+  ok('"?" öffnet die Erklärung',ex.style.display===''&&/Netzbezug:/.test(ex.textContent)&&/grün bis 20/.test(ex.textContent),ex.textContent);
+  q(e,'.co2 .qm').click();await wait(200);
+  ok('Nochmal "?" schließt sie',ex.style.display==='none');
+  for(const [v,c] of [[15,'c-sav'],[35,'c-mid']]){means['sensor.fossil']=[[t02,v],[t12,v]];e=mount(sc,{...sbase,co2_intensity:'sensor.co2',co2_fossil:'sensor.fossil'},hassStats);await wait(2500);q(e,'.tab[data-p="day"]').click();await wait(1500);ok(`Fossil ${v} % hat die Farbe ${c}`,q(e,'[data-f="co2F"]').className===c,q(e,'[data-f="co2F"]').className);}
+  // Preis-Sensor je Verbraucher (#120)
+  e=mount(fc,{pv:{entity:'sensor.fpv'},grid:{entity:'sensor.grid'},consumers:[{name:'WP',entity:'sensor.grid',price:'sensor.tarif'}]},Object.assign({},hassFlow,{states:Object.assign({'sensor.tarif':S(0.25,'EUR/kWh')},flowStates)}));await wait(900);
+  ok('consumers[].price als Sensor: 1 kW × 0,25 = 0,25 €/h',/0,25\s*€\/h/.test(tx(e,'[data-k="c0"]')),tx(e,'[data-k="c0"]'));
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 const P=new URLSearchParams(location.search);
