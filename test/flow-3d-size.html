@@ -42,6 +42,10 @@ async function run(){
   e=mount({...base,compact:true,label_size:2},700);await wait(700);
   const k2=img(e,'pv');const e3=mount({...base,compact:true},700);await wait(700);const k1=img(e3,'pv');
   ok('Kurzansicht label_size 2: Bild größer als normal',k2.h>k1.h*1.25,k2.h.toFixed(0)+' vs '+k1.h.toFixed(0));
+  // 6. #95: Etwas zu schmal fuer das mitgewachsene Bild: Bild bleibt klein daneben, statt ueber den Text zu rutschen
+  e=mount({...base,label_size:1.8},1540);await wait(700);
+  const d=img(e,'pv'),dn=q(e,'.node[data-k="pv"]');
+  ok('Zwischenstufe: Bild klein neben dem Text',dn.classList.contains('d3slim')&&!d.tall&&d.w<=97,JSON.stringify(d)+' '+dn.className);
   document.getElementById('res').textContent=(fail?fail+' FEHLER':'ALLE OK')+'\n'+lines.join('\n');
 }
 if(P.get('test'))run();else{const c={...base};if(P.get('ls'))c.label_size=+P.get('ls');if(P.get('ts'))c.text_size=P.get('ts');mount(c,+(P.get('w')||1264));}

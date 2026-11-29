@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.7
+- **3D-Ansicht mit großer Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Wurde eine Kachel etwas zu schmal für das mitgewachsene Bild, rutschte das Bild sofort über den Text und die Kachel wurde fast doppelt so hoch. Jetzt bleibt das Bild zuerst kleiner neben dem Text, wenn dort nachgemessen alles hineinpasst. Erst danach steht es wie bisher darüber. Ohne vergrößerte Schrift ändert sich nichts.
+
 ## 0.49.6
 - **Fehler behoben, Energiefluss am Handy (Meldung von HAGr6, [#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Beim Einpassen auf die Bildschirmhöhe standen bis zu vier Verbraucher-Kacheln schmal nebeneinander, die Namen brachen mitten im Wort. Ist die Karte am Handy mit „Textgröße“ groß oder sehr groß schon auf die kleinste Stufe verkleinert, stehen jetzt höchstens zwei Verbraucher pro Reihe. Dabei wird nichts anderes kleiner, die Karte wird nur etwas höher. In allen anderen Fällen sowie auf Tablet und PC bleibt alles wie bisher.
 

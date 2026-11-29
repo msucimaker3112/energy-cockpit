@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.49.6 - MIT License */
+/*! energy-cockpit v0.49.7 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -1522,6 +1522,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .groups.gc-fixed .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));column-gap:16px}
 .narrow .consumers{margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));justify-content:stretch}
 /* #119: hoechstens zwei Verbraucher nebeneinander. Die Klasse setzt _fit, wenn die Karte am Handy schon am kleinsten Massstab ist: dann wird nichts anderes kleiner, nur die Kacheln werden lesbar */
+.s3d .node.d3slim{grid-template-columns:minmax(0,96px) minmax(0,1fr)}
+.s3d.cmp .node.d3slim{grid-template-columns:52px minmax(0,1fr)}
 .narrow.c2 .consumers{grid-template-columns:repeat(auto-fit,minmax(max(130px,calc(50% - 8px)),1fr))}
 /* compact: Kurzansicht fürs Handy, alles Wichtige auf einen Blick (Erzeuger neben dem Ring, Gruppen ohne Geräteliste) */
 .cmp{padding:14px}
@@ -2465,11 +2467,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sw = wrap.style.width;
     wrap.style.width = '';
     const nodes = [...wrap.querySelectorAll('.node[data-k]')];
-    nodes.forEach((n) => n.classList.remove('d3tall'));
+    nodes.forEach((n) => n.classList.remove('d3tall', 'd3slim'));
     const ts = parseFloat(getComputedStyle(wrap).getPropertyValue('--ts')) || 1;
     // #67: Das Bild neben dem Text wächst mit der Schrift (bis 1,4×), also braucht die Kachel entsprechend mehr Breite
     const need = (this._cmp ? 185 : mode === 'wide' ? 320 : mode === 'narrow' ? 280 : 300) + (ts - 1) * 120 + (Math.min(ts, 1.4) - 1) * (this._cmp ? 52 : 132);
-    nodes.map((n) => n.offsetWidth).forEach((nw, i) => nodes[i].classList.toggle('d3tall', nw > 0 && nw < need));
+    // #95: Dazwischen eine Stufe: Bild bleibt neben dem Text, waechst aber nicht mit der Schrift. Sonst verdoppelt sich die Kachelhoehe schon durch 0,1 mehr Schrift
+    const slim = need - (Math.min(Math.max(ts, 1), 1.4) - 1) * (this._cmp ? 52 : 132);
+    nodes.map((n) => n.offsetWidth).forEach((nw, i) => {
+      nodes[i].classList.toggle('d3tall', nw > 0 && nw < slim);
+      nodes[i].classList.toggle('d3slim', nw >= slim && nw < need);
+    });
+    // Die Zwischenstufe nur, wenn darin nachgemessen nichts abgeschnitten wird oder ueber den Rand ragt, sonst Bild ueber den Text wie bisher
+    nodes.filter((n) => n.classList.contains('d3slim')).forEach((n) => {
+      const right = n.getBoundingClientRect().right, pic = n.querySelector('.o3d');
+      const cut = [...n.querySelectorAll('*')].some((x) => x !== pic && !(pic && pic.contains(x)) && !x.children.length && x.textContent.trim() && ((x.clientWidth && x.scrollWidth > x.clientWidth + 1) || x.getBoundingClientRect().right > right + 1));
+      if (cut) { n.classList.remove('d3slim'); n.classList.add('d3tall'); }
+    });
     wrap.style.width = sw;
     this._forceFit = true;
   }
