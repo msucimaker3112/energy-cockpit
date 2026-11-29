@@ -42,6 +42,9 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .lbl i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35);margin-right:7px}
 .money{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:14px;gap:14px}
 .money.three{grid-template-columns:repeat(3,1fr)}
+.money.two,.money.three.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.money.three.two .m:last-child{grid-column:1 / -1}
+.money.two.one,.money.three.two.one{grid-template-columns:minmax(0,1fr)}
 .m .v{display:flex;align-items:baseline;margin-top:10px}
 .m .num{font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
 .m .unit{font-size:calc(.95rem*var(--ts,1));font-weight:700;color:rgb(var(--c));opacity:.8;margin-left:5px}
@@ -349,7 +352,17 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (!w || !wrap) return;
       wrap.classList.toggle('wide', w >= 900);
       wrap.classList.toggle('narrow', w < 600);
+      // Grosse Schrift auf Tabletbreite (#95): Passen die Geldkacheln nicht nebeneinander, ragten sie rechts aus der Karte. Dann zu zweit.
+      // Erst nach dem Einpassen pruefen, damit sich nichts aendert, wo sie heute passen. Reicht auch zu zweit nicht (Handy), dann untereinander
+      const money = this._$('.money');
+      if (money) money.classList.remove('two', 'one');
       this._fit();
+      for (const k of ['two', 'one']) {
+        // Nur mit groesserer Schrift: in normaler Groesse bleibt alles wie bisher
+        if (!this._bigText() || !money || !money.clientWidth || money.scrollWidth <= money.clientWidth + 1) break;
+        money.classList.add(k);
+        this._fit();
+      }
     }
     _bigText() {
       const v = String(this._c.text_size == null ? '' : this._c.text_size).trim();
@@ -520,9 +533,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // je Eintrag: Netz, Batterie, Solar (kWh), Kosten, gespart; bei Teilen (#42) je Teil dazu kWh, Kosten, gespart
       const zero = () => c._cc.map((x) => new Array(5 + (x._parts ? x._parts.length * 3 : 0)).fill(0));
       // Preis einer Stunde: Statistik des Preis-Sensors, sonst grid_price_history, sonst der heutige Preis
+      // fb: In abgeschlossene Zeiträume ging ersatzweise der heutige Preis ein. Nur dann gilt der gemerkte Stand allein bei gleichem Preis
+      let fb = false;
       const rate = (t, means) => {
         if (means[t] !== undefined) return means[t];
         const day = ymd(t), hit = c._ph.find((x) => day.slice(0, x.until.length) <= x.until);
+        if (!hit) fb = true;
         return hit ? hit.eur : nowEur;
       };
       const seen = new Set();
@@ -555,6 +571,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           const e = end ? +end : Date.now();
           for (let t = Math.floor(+start / 36e5) * 36e5; t <= e; t += 36e5) {
             const hit = WD.timesPrice(pt, new Date(t).getHours()), day = ymd(t), ph = c._ph.find((x) => day.slice(0, x.until.length) <= x.until);
+            if (hit === null && !ph) fb = true;
             out[t] = hit !== null ? hit : ph ? ph.eur : nowEur;
           }
           return out;
@@ -611,6 +628,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       };
       const hAdd = (b, t, x, m, fm, s5) => {
         const pr = rate(t, m), q = s5 && s5[t], pi = q && typeof q.pi === 'number' ? q.pi : pr, s = Math.max(0, x.pv - x.exp);
+        if (!(q && typeof q.pf === 'number') && fm[t] === undefined) fb = true;
         const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : feedNow;
         b.imp += x.imp0; b.cost += x.imp0 * pi; b.self += s; b.sav += s * pr; b.exp += x.exp; b.feed += x.exp * pf;
         if (m[t] !== undefined) b.n++;
@@ -619,25 +637,31 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       try {
         const mk = key(now.getFullYear(), now.getMonth());
         let hasStat = false;
-        // Langzeit-Ansicht: Jahre vor dem laufenden einmal je Jahr laden, erst ab der ersten Stunde mit Preisstatistik
-        if (c._hp && c._lt && (!this._hpOld || this._hpOld.y !== y0.getFullYear())) {
+        const store = pastStore(h), sig = nowEur + '|' + feedNow + '|' + price2, same = (x) => x && (!x.fb || x.sig === sig);
+        // Langzeit-Ansicht: Jahre vor dem laufenden einmal je Jahr laden, erst ab der ersten Stunde mit Preisstatistik. Gemerkt wie die Monate unten
+        const ok = 'hp|' + this._raw + '|' + y0.getFullYear();
+        if (c._hp && c._lt && !this._hpOld && same(store.get(ok))) this._hpOld = store.get(ok);
+        if (c._hp && c._lt && (!this._hpOld || this._hpOld.y !== y0.getFullYear() || !same(this._hpOld))) {
+          fb = false;
           const ho = {}, sp = new Set(), m = await means(new Date(2000, 0, 1), y0, priceId, sp), t1 = Object.keys(m).reduce((a, k) => Math.min(a, +k), Infinity);
           if (isFinite(t1)) {
             const s0 = new Date(t1), a0 = new Date(s0.getFullYear(), s0.getMonth(), 1), fm = feedId ? await means(a0, y0, feedId, sp) : {}, s5 = await slice5(sp, m, fm);
             add(await stat('hour', ['change'], house.concat(c._g2 ? [c._g2] : []), a0, y0), m, () => [], (t, x) => hAdd(hMon(ho, t), t, x, m, fm, s5));
           }
-          this._hpOld = { y: y0.getFullYear(), h: ho };
+          this._hpOld = { y: y0.getFullYear(), h: ho, fb, sig };
+          store.set(ok, this._hpOld);
         }
-        const store = pastStore(h), ck = this._raw + '|' + nowEur;
-        if (!this._ccY && store.has(ck)) this._ccY = store.get(ck);
-        if (!this._ccY || this._ccY.k !== mk) {
+        const ck = 'cc|' + this._raw;
+        if (!this._ccY && same(store.get(ck))) this._ccY = store.get(ck);
+        if (!this._ccY || this._ccY.k !== mk || !same(this._ccY)) {
+          fb = false;
           const past = zero(), hp = {};
           if (m0 > y0) {
             const sp = c._hp ? new Set() : null, m = await means(y0, m0, priceId, sp), fm = feedId ? await means(y0, m0, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
             hasStat = Object.keys(m).length > 0;
             add(await stat('hour', ['change'], ids, y0, m0), m, () => [past], c._hp ? (t, x) => hAdd(hMon(hp, t), t, x, m, fm, s5) : null);
           }
-          this._ccY = { k: mk, past, hasStat, h: hp };
+          this._ccY = { k: mk, past, hasStat, h: hp, fb: fb || (!!c._g2 && m0 > y0), sig };
           store.set(ck, this._ccY);
         }
         const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
@@ -718,12 +742,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       };
       const add = (o, x) => { Object.keys(x).forEach((k) => { o[k] += x[k]; }); };
       try {
-        const pk = key(now.getFullYear(), now.getMonth());
+        const pk = key(now.getFullYear(), now.getMonth()), store = pastStore(h), sk = 'co2|' + this._raw;
+        if (!this._co2Past && store.has(sk)) this._co2Past = store.get(sk);
         if (!this._co2Past || this._co2Past.k !== pk) {
           const months = {};
           let t1 = Infinity;
           if (first > y0) await load(y0, first, (t, x) => { const d = new Date(t), k = key(d.getFullYear(), d.getMonth()); if (!months[k]) months[k] = zero(); add(months[k], x); t1 = Math.min(t1, t); });
           this._co2Past = { k: pk, months, t1 };
+          store.set(sk, this._co2Past);
         }
         const months = {}, day = zero(), week = zero();
         Object.keys(this._co2Past.months).forEach((k) => { months[k] = Object.assign({}, this._co2Past.months[k]); });
@@ -940,8 +966,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           this._render();
           this._sched();
         }
-        await this._loadCC();
-        await this._loadCO2();
+        await Promise.all([this._loadCC(), this._loadCO2()]);
         this._ccLoading = false;
         this._loaded = Date.now();
         this._render();

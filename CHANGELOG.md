@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.10
+- **Fehler behoben, Statistik mit großer Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Auf Tabletbreite ragten die Geldkacheln rechts aus der Karte. Passen sie nicht nebeneinander, stehen sie jetzt zu zweit, am Handy untereinander. Ohne vergrößerte Schrift und wo sie bisher passten, ändert sich nichts.
+- **Statistik lädt beim erneuten Öffnen schneller ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe und smartmatic):** Frühere Jahre bei stundengenauen Preisen und die CO₂-Werte früherer Monate wurden bei jedem Besuch neu geladen, die Kosten pro Verbraucher nach jeder Preisänderung. Jetzt merkt sich die Karte sie, bis die Seite neu geladen wird. Kosten pro Verbraucher und CO₂ laden außerdem gleichzeitig. Der allererste Aufbau bleibt bei langen Historien ähnlich lang.
+
 ## 0.49.9
 - **Fehler behoben, Einrichtungsassistent:** Die Vorschläge griffen schon bei einem einzelnen Stichwort und lagen teils völlig daneben, zum Beispiel die Batterie als PV-Leistung, der Kühlschrank als Netzbezug oder ein Handy-Akku als Ladestand. Jetzt muss ein Sensor zum Feld passen: Wechselrichter, Netzzähler, Speicher und Verbraucher werden auseinandergehalten, Tages-, Monats- und Gesamtzähler ebenso. Passt nichts sicher, gibt es lieber keinen Vorschlag. Die Auswahlliste bleibt vollständig, bestehende Karten ändern sich nicht.
 - **Fehler behoben, Geräte & Verbrauch:** „Räume und Geräte aus Bereichen vorschlagen“ übernimmt Wechselrichter, Netzzähler und Speicher nicht mehr als Verbraucher.

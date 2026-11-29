@@ -34,6 +34,12 @@ async function run(){
   ok('fit_screen: false: nicht verkleinert',!scaled(e));
   const fs=(s)=>getComputedStyle(q(e,s)).fontSize;
   ok('CO2-Werte so groß wie die Geldwerte',fs('[data-f="co2G"]')===fs('[data-t="cost"]'),fs('[data-f="co2G"]')+' / '+fs('[data-t="cost"]'));
+  // 0.49.10 (#95): Große Schrift auf Tabletbreite, die Geldkacheln dürfen nicht über den Rand ragen
+  for(const ts of ['sehr_gross',2])for(const w of [390,610,770]){e=mount({...cfg,text_size:ts},w);await wait(3500);e._mode();await wait(100);
+    const m=q(e,'.money'),r=q(e,'ha-card').getBoundingClientRect().right;
+    ok(`${w} px, text_size ${ts}: Geldkacheln ragen nicht aus der Karte`,m.scrollWidth<=m.clientWidth+1&&[...m.children].every(c=>c.getBoundingClientRect().right<=r+1),m.className+' '+m.scrollWidth+'/'+m.clientWidth);}
+  e=mount(cfg,770);await wait(3500);e._mode();await wait(100);
+  ok('770 px, normale Schrift: vier Geldkacheln nebeneinander wie bisher',!q(e,'.money').classList.contains('two'),q(e,'.money').className);
   for(const w of [360,390]){e=mount(cfg,w);await wait(3500);
     const cells=Array.from(e.shadowRoot.querySelectorAll('.co2 .cg>div'));
     ok(`${w} px: drei CO2-Werte in einer Zeile ohne Überlappen`,cells.length===3&&new Set(cells.map(c=>Math.round(c.getBoundingClientRect().top))).size===1&&cells.every(c=>{const b=c.querySelector('b');return b.scrollWidth<=c.clientWidth+1;}),cells.map(c=>c.querySelector('b').textContent+' '+c.querySelector('b').scrollWidth+'/'+c.clientWidth).join(' | '));
