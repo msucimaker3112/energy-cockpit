@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.8
+- **3D-Ansicht mit großer Schrift am Tablet ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Rückmeldung von smartmatic):** Das Bild blieb über dem Text stehen, obwohl die Kachel nach dem Einpassen breit genug war. Jetzt wird bei der endgültigen Breite neu entschieden, die Kacheln werden niedriger. Ohne vergrößerte Schrift und am Handy ändert sich nichts.
+- **Fehler behoben, Geräte & Verbrauch:** Bei Geräten ohne Schalter (nur Leistungssensor) stand „seit 1 min“, obwohl sie viel länger liefen. Dort steht jetzt „an“.
+
 ## 0.49.7
 - **3D-Ansicht mit großer Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Wurde eine Kachel etwas zu schmal für das mitgewachsene Bild, rutschte das Bild sofort über den Text und die Kachel wurde fast doppelt so hoch. Jetzt bleibt das Bild zuerst kleiner neben dem Text, wenn dort nachgemessen alles hineinpasst. Erst danach steht es wie bisher darüber. Ohne vergrößerte Schrift ändert sich nichts.
 

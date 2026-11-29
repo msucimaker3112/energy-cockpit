@@ -500,7 +500,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         if (d.extra && h.states[d.extra]) parts.push(esc(h.states[d.extra].state + (d.extra_unit || '')));
         const ref = d.chans.length ? h.states[d.chans[0].entity] : h.states[d.entity];
         if (d.type === 'fridge' && w !== null) parts.push(d.alt_w && w > d.alt_w ? (d.alt_label ? esc(d.alt_label) : T('dev.extra')) : run ? '❄ ' + T('dev.cooling') : T('dev.pause'));
-        else if (ref && d.type !== 'media') parts.push(on ? T('dev.since') + ' ' + dur(now - new Date(ref.last_changed).getTime()) : T('dev.off'));
+        // Ohne Schalter (nur Leistungssensor) aendert sich last_changed mit jedem Messwert: "seit 1 min" waere falsch, deshalb nur an oder aus
+        else if (ref && d.type !== 'media') parts.push(!on ? T('dev.off') : !d.chans.length && /^sensor\./.test(d.entity || '') ? T('dev.on') : T('dev.since') + ' ' + dur(now - new Date(ref.last_changed).getTime()));
         const sb = el.querySelector('.sb'), html = parts.join('  ·  ');
         if (sb.innerHTML !== html) sb.innerHTML = html;
         const pb = el.querySelector('.pbar i');

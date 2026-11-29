@@ -29,6 +29,9 @@ async function run(){
   ok('Heizung 850 W gilt als an',dv('Heizung').classList.contains('on'),dv('Heizung').className);
   ok('Kreis 2 mit 0 W gilt als aus',!dv('Kreis 2').classList.contains('on'),dv('Kreis 2').className);
   ok('Nur Zähler (55 kWh) gilt nicht als an',!dv('Nur Zähler').classList.contains('on'),dv('Nur Zähler').className);
+  const sub=(n)=>dv(n).querySelector('.sb').textContent;
+  ok('ohne Schalter: "an" statt "seit" (last_changed wechselt mit jedem Messwert)',/\san$/.test(sub('Sensor als entity'))&&!/seit/.test(sub('Sensor als entity')),sub('Sensor als entity'));
+  ok('mit Schalter: weiterhin "seit"',/seit/.test(sub('Kühlschrank')),sub('Kühlschrank'));
   dv('Heizung').click();dv('Sensor als entity').click();await wait(100);
   ok('Tippen schaltet nichts',calls.length===0,calls.join(' | '));
   dv('Kühlschrank').click();await wait(100);

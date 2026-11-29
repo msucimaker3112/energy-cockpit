@@ -1311,6 +1311,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const prev = this._scale;
     wrap.style.transform = ''; wrap.style.width = ''; card.style.height = '';
     wrap.classList.remove('c2');
+    const n3d = this._s3d ? [...wrap.querySelectorAll('.node[data-k]')] : [];
+    const natural = () => n3d.forEach((n) => { if (n._nat3d) { n.classList.toggle('d3tall', n._nat3d[0]); n.classList.toggle('d3slim', n._nat3d[1]); } });
+    natural();
     if (this._c.fit_screen === false) return (this._scale = 1);
     const top = Math.max(0, this.getBoundingClientRect().top);
     const avail = window.innerHeight - top - (this._c.fit_margin === undefined ? 8 : this._c.fit_margin);
@@ -1320,6 +1323,21 @@ class EnergyCockpitFlowCard extends HTMLElement {
       s = Math.max(0.55, avail / wrap.offsetHeight);
       wrap.style.width = (cw / s) + 'px';
       s = Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
+    }
+    // #95 (iPad): Das Einpassen macht die Kacheln breiter, das Bild blieb aber ueber dem Text stehen. Nur bei grosser Schrift und
+    // nicht am Handy: bei der Endbreite neu einordnen, und nur behalten, wenn die Karte dadurch niedriger wird oder groesser dargestellt werden kann
+    if (s < 1 && !this._cmp && wrap.matches('.ts-l:not(.narrow),.ts-xl:not(.narrow)') && n3d.some((n) => n.classList.contains('d3tall'))) {
+      const fitS = () => Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
+      const classify = (k) => { wrap.style.width = (cw / k) + 'px'; this._class3d(wrap, n3d, this._mode); };
+      wrap.style.width = (cw / s) + 'px';
+      const before = wrap.offsetHeight * s;
+      classify(s);
+      let t = fitS();
+      classify(t);
+      t = Math.min(t, fitS()); // wird sie schmaler gestellt als zuletzt eingeordnet, dann nur breiter, nie enger
+      wrap.style.width = (cw / t) + 'px';
+      if (wrap.offsetHeight * t < before - 1 || t > s + 0.01) s = t;
+      else natural();
     }
     // Kleine Abweichungen ignorieren: Jede Breitenänderung bricht Kacheln anders um und löst sonst die nächste Anpassung aus.
     // Vergrößern erst ab 4 %, Verkleinern ab 1,5 % (dann läuft wirklich etwas über).
@@ -1356,6 +1374,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sw = wrap.style.width;
     wrap.style.width = '';
     const nodes = [...wrap.querySelectorAll('.node[data-k]')];
+    this._class3d(wrap, nodes, mode);
+    nodes.forEach((n) => { n._nat3d = [n.classList.contains('d3tall'), n.classList.contains('d3slim')]; });
+    wrap.style.width = sw;
+    this._forceFit = true;
+  }
+  // Ordnet jede Kachel bei der gerade eingestellten Breite ein: Bild daneben, klein daneben (d3slim) oder darueber (d3tall)
+  _class3d(wrap, nodes, mode) {
     nodes.forEach((n) => n.classList.remove('d3tall', 'd3slim'));
     const ts = parseFloat(getComputedStyle(wrap).getPropertyValue('--ts')) || 1;
     // #67: Das Bild neben dem Text wächst mit der Schrift (bis 1,4×), also braucht die Kachel entsprechend mehr Breite
@@ -1372,8 +1397,6 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const cut = [...n.querySelectorAll('*')].some((x) => x !== pic && !(pic && pic.contains(x)) && !x.children.length && x.textContent.trim() && ((x.clientWidth && x.scrollWidth > x.clientWidth + 1) || x.getBoundingClientRect().right > right + 1));
       if (cut) { n.classList.remove('d3slim'); n.classList.add('d3tall'); }
     });
-    wrap.style.width = sw;
-    this._forceFit = true;
   }
   _layout() {
     // 3D: Die Linien enden am Ring um das Haus, nicht an der ganzen Hub-Fläche mit der Zahl
