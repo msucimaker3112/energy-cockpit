@@ -12,7 +12,7 @@
     return !!customElements.get('ha-form');
   };
 
-  // def: { needsSetup(config), steps(), form(), extra?(root, api) }
+  // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
   WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
       setConfig(c) {
@@ -64,14 +64,20 @@
         WD.ensureForm().then((ok) => {
           holder.textContent = '';
           if (!ok) { holder.textContent = 'Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'; return; }
-          const f = def.form();
+          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
           const form = document.createElement('ha-form');
           form.schema = f.schema;
           form.computeLabel = f.computeLabel;
           if (f.computeHelper) form.computeHelper = f.computeHelper;
-          form.data = this._c;
+          // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
+          form.data = f.toData ? f.toData(this._c) : this._c;
           if (this._hass) form.hass = this._hass;
-          form.addEventListener('value-changed', (ev) => { ev.stopPropagation(); this._emit(ev.detail.value); });
+          form.addEventListener('value-changed', (ev) => {
+            ev.stopPropagation();
+            this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
+            if (f.toData) form.data = f.toData(this._c);
+            if (f.dynamic) { const sc = def.form(this._c).schema; if (names(sc) !== names(form.schema)) form.schema = sc; }
+          });
           this._form = form;
           holder.appendChild(form);
         });

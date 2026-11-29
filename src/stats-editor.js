@@ -6,14 +6,16 @@
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
+    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
   const ent = (name, d) => ({ name, selector: { entity: d ? { domain: d } : {} } });
   const txt = (name) => ({ name, selector: { text: {} } });
   const KEYS = ['pv_total', 'grid_import_total', 'grid_export_total', 'battery_charge_total', 'battery_discharge_total', 'battery_temp', 'battery_soh', 'pv_today', 'import_today', 'export_today',
     'charge_today', 'discharge_today', 'home_power', 'pv_lifetime', 'grid2_total', 'grid2_price'];
 
-  WD.statsForm = () => ({
+  // c (optional): aktuelle Konfiguration. Felder, die nur mit einer anderen Einstellung gelten, erscheinen erst dann (baseload_import_entity nur bei import)
+  WD.statsForm = (c) => ({
+    dynamic: true,
     schema: [
       { name: 'title', selector: { text: {} } },
       ...KEYS.map((k) => ent(k, ['sensor'])),
@@ -38,7 +40,8 @@
       { name: 'grid_price_history', selector: { object: {} } },
       { name: 'grid_price_times', selector: { object: {} } },
       { name: 'hourly_pricing', default: false, selector: { boolean: {} } },
-      { name: 'baseload_avg_price', default: false, selector: { boolean: {} } },
+      { name: 'baseload_avg_price', selector: { select: { mode: 'dropdown', options: [{ value: 'avg', label: 'Jede Stunde gleich (true)' }, { value: 'import', label: 'Nach Netzbezug gewichtet (import)' }] } } },
+      ...(c && c.baseload_avg_price === 'import' ? [ent('baseload_import_entity', ['sensor'])] : []),
       { name: 'cost_rest', default: false, selector: { boolean: {} } },
       { name: 'month_select', default: false, selector: { boolean: {} } },
       ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor']),
@@ -54,7 +57,16 @@
       { type: 'expandable', name: 'colors', title: 'Farben (z. B. #22c55e)', schema: [txt('pv'), txt('grid_import'), txt('grid_export'), txt('battery'), txt('battery_charge'), txt('home')] },
     ],
     computeLabel: (s) => LABELS[s.name] || s.name,
-    computeHelper: (s) => (s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
+    // baseload_avg_price: im YAML true oder 'import', im Auswahlfeld 'avg' oder 'import' (ein Auswahlfeld kennt nur Texte, die Karte nur echtes true)
+    toData: (c) => (c.baseload_avg_price === true ? Object.assign({}, c, { baseload_avg_price: 'avg' }) : c),
+    fromData: (c) => {
+      const v = c.baseload_avg_price;
+      if (v !== 'avg' && v !== '' && v !== undefined && v !== null) return c;
+      const o = Object.assign({}, c);
+      if (v === 'avg') o.baseload_avg_price = true; else delete o.baseload_avg_price;
+      return o;
+    },
+    computeHelper: (s) => (s.name === 'baseload_import_entity' ? 'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.' : s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
   });
 
   const H = (...re) => re;
@@ -175,6 +187,6 @@
   WD.defineEditor('energy-cockpit-stats-card-editor', {
     needsSetup: (c) => !c.pv_total || !c.grid_import_total,
     steps,
-    form: () => WD.statsForm(),
+    form: (c) => WD.statsForm(c),
   });
 })();

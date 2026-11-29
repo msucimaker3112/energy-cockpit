@@ -7,28 +7,51 @@
 /* Prüft die Grundlast-Kachel mit baseload_avg_price und hourly_pricing: Jahreskosten (st.glcost) und "100 W weniger" (st.gl100) zum einfachen Mittel der Stundenpreise
    der letzten 7 Tage statt zum Preis der laufenden Stunde. Zeittarif: 00–08 Uhr 6,6 ct, sonst 35,45 ct, heutiger Preis 35,45 ct.
    7 × 24 Stunden: (8 × 0,066 + 16 × 0,3545) / 24 = 0,25833 €/kWh. Grundlast 200 W in jeder Nacht.
+   baseload_avg_price: import gewichtet die Stunden mit dem Netzbezug (Stundenstatistik "change" von grid_import_total), siehe Abschnitt 9.
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
-const H=36e5,now=Date.now(),hNow=Math.floor(now/H)*H,g0=Math.floor((now-7*864e5)/H)*H;
+// Uhr der Testdaten. fresh() stellt sie neu, wenn ein Abschnitt sonst über eine volle Stunde liefe (die Karte rechnet mit der aktuellen Uhrzeit)
+const H=36e5;let now,hNow,g0;
+const clock=()=>{now=Date.now();hNow=Math.floor(now/H)*H;g0=Math.floor((now-7*864e5)/H)*H;};clock();
 const tou=(t)=>new Date(t).getHours()<8?0.066:0.3545,AVG=(8*0.066+16*0.3545)/24;
 // Abgeschlossene Stunden vor der laufenden: n Stunden mit Preisstatistik (die laufende Stunde hat in Home Assistant noch keine)
 const last=(n)=>Array.from({length:n},(x,i)=>hNow-(n-i)*H);
-const means={
+const means={},changes={};
+const gen=()=>Object.assign(means,{
   'sensor.price':last(10*24).map((t)=>[t,tou(t)]),   // 10 Tage: genug für 7 Tage
   'sensor.price24':last(24).map((t)=>[t,tou(t)]),     // genau 24 Stunden: Mittel gilt
   'sensor.price23':last(23).map((t)=>[t,tou(t)]),     // 23 Stunden: zu wenig, heutiger Preis
   // Grundlast: 02 und 03 Uhr der letzten 8 Nächte, niedrigster Wert 200 W
   'sensor.home':last(9*24).filter((t)=>{const h=new Date(t).getHours();return h===2||h===3;}).map((t)=>[t,new Date(t).getHours()===2?200:260]),
-};
+});gen();
+// Netzbezug je Stunde (kWh, Statistik "change") für baseload_avg_price: import. Die übrigen Zähler haben hier keine Stundenwerte
+const nightImp=(t)=>new Date(t).getHours()<8;
+const genC=()=>Object.assign(changes,{
+  'sensor.impT':last(10*24).map((t)=>[t,nightImp(t)?1:0.2]),   // nachts 1 kWh, tagsüber 0,2 kWh je Stunde
+  'sensor.impZ':last(10*24).map((t)=>[t,nightImp(t)?0.5:0]),   // tagsüber Stunden mit 0 kWh (PV versorgt das Haus)
+  'sensor.impE':last(10*24).map((t)=>[t,0]),                   // 7 Tage nur 0 kWh: keine Gewichtung möglich
+  'sensor.impB':last(10*24).map((t)=>[t,nightImp(t)?0.2:1]),   // baseload_import_entity, Bezug ohne E-Auto: nachts 0,2 kWh, tagsüber 1 kWh
+  // sensor.impN: Zähler ohne Statistik, keine Einträge
+});genC();
+// Vor einem Abschnitt, der need ms läuft: liegt die nächste volle Stunde näher, bis kurz danach warten, dann Uhr und Testdaten neu
+const fresh=async(need)=>{const left=H-Date.now()%H;if(left<need)await new Promise((r)=>setTimeout(r,left+1500));clock();gen();genC();};
 // Zahl der Stundenmittel-Abfragen je Preis-Sensor (zeigt, dass die Preise auch ohne cost_consumers geladen werden)
 let priceCalls={};
 // Jede Stundenmittel-Abfrage eines Preis-Sensors mit ihrem Beginn (zeigt die zusätzliche Abfrage für die 7 Tage)
 let priceLog=[];
-const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.e':S(100),'sensor.home':S(300,'W'),
+// Jede Stundenabfrage "change", die einen Netzbezug-Zähler enthält, mit ihrem Beginn. failImp: Abfragen ab diesem Zeitpunkt scheitern
+let impLog=[],failImp=null;
+const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.impT':S(7800),'sensor.impZ':S(7800),'sensor.impE':S(7800),'sensor.impN':S(7800),'sensor.impB':S(5000),'sensor.impW':S(7800),'sensor.exp':S(13600),'sensor.e':S(100),'sensor.home':S(300,'W'),
   'sensor.price':S(0.3545,'EUR/kWh'),'sensor.price24':S(0.3545,'EUR/kWh'),'sensor.price23':S(0.3545,'EUR/kWh'),'sensor.price2':S(0.3545,'EUR/kWh'),'sensor.priceW':S(0.3545,'EUR/kWh')},
  language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
  callWS:async(m)=>{
   const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):1e15,r={},ids=m.statistic_ids||[],T=m.types||[];
+  if(m.period==='hour'&&T.includes('change')&&!T.includes('mean')){
+    ids.filter((id)=>id.startsWith('sensor.imp')).forEach((id)=>impLog.push({id,from,n:ids.length}));
+    if(failImp!==null&&from===failImp&&ids.some((id)=>id.startsWith('sensor.imp')))throw new Error('recorder down');
+    ids.forEach((id)=>{const x=(changes[id]||[]).filter(([t])=>t>=from&&t<to).map(([t,v])=>({start:t,change:v}));if(x.length)r[id]=x;});
+    return r;
+  }
   if(m.period!=='hour'||!T.includes('mean'))return {};
   ids.forEach((id)=>{
     if(id.startsWith('sensor.price')){priceCalls[id]=(priceCalls[id]||0)+1;priceLog.push({id,from});}
@@ -43,6 +66,7 @@ const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 const fmt=(v,loc)=>v.toLocaleString(loc||'de-DE',{minimumFractionDigits:Math.abs(v)<100?2:0,maximumFractionDigits:Math.abs(v)<100?2:0});
 async function run(){
+  await fresh(70e3);
   const q=(e,s)=>e.shadowRoot.querySelector(s),tx=(e,f)=>(q(e,`[data-f="${f}"]`)||{textContent:''}).textContent.replace(/\s+/g,' ').trim();
   const gl=(e)=>q(e,'[data-t="gl"]').textContent.trim();
   // Erwartung: 200 W × 8760 h × Preis, 100 W × 8760 h × Preis
@@ -121,6 +145,118 @@ async function run(){
       ok(`Nur 2 Tage geladen, Option an: Mittel über volle 7 Tage ${yr(AVG)}, nicht nur die geladenen Stunden ${yr(AVG2)}`,yr(AVG)!==yr(AVG2)&&tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
       ok(`Nur 2 Tage geladen, Option an: 100 W weniger ≈ ${h100(AVG)}`,tx(e,'glTip').includes(`100 W weniger ≈ ${h100(AVG)} € pro Jahr zum ${AVGTXT}`),tx(e,'glTip'));
     }finally{window.Date=RealDate;}
+  }
+
+  await fresh(75e3);
+  // 9. baseload_avg_price: import, Preis nach Netzbezug gewichtet: Summe(kWh × Preis der Stunde) / Summe(kWh) über die Stunden der letzten 7 Tage mit Preis
+  {
+    const IMPTXT='7-Tage-Preis nach Netzbezug';
+    const wAvg=(id,g,list)=>{let e=0,v=0;(list||changes[id]).forEach(([t,q])=>{if(t>=g&&t<hNow){e+=q;v+=q*tou(t);}});return v/e;};
+    const imp={...base,baseload_avg_price:'import'};
+    const W1=wAvg('sensor.impT',g0);
+    impLog=[];e=mount({...imp,grid_import_total:'sensor.impT'});await wait(2500);
+    ok(`import: gewichtetes Mittel ${yr(W1)} statt einfachem Mittel ${yr(AVG)}`,yr(W1)!==yr(AVG)&&tx(e,'glCost').startsWith(yr(W1)),tx(e,'glCost'));
+    ok(`import: Hinweis "${IMPTXT}" statt "${AVGTXT}"`,tx(e,'glCost').includes(IMPTXT)&&!tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+    ok(`import: 100 W weniger ≈ ${h100(W1)} zum ${IMPTXT}`,tx(e,'glTip').includes(`100 W weniger ≈ ${h100(W1)} € pro Jahr zum ${IMPTXT}`),tx(e,'glTip'));
+    ok('import: Grundlast unverändert 200 W',gl(e)==='200',gl(e));
+    // Geladen wird ab Wochen- bzw. Monatsanfang (der frühere). Liegt er weniger als 7 Tage zurück, kommt genau eine Abfrage nur des Netzbezugs dazu
+    const d0=new Date(new Date().setHours(0,0,0,0)),w0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-(d0.getDay()+6)%7),m0=new Date(d0.getFullYear(),d0.getMonth(),1);
+    const extra=Math.min(+w0,+m0)>g0?1:0;
+    ok(`import: ${extra} zusätzliche Abfrage(n) nur des Netzbezugs`,impLog.filter((x)=>x.n===1).length===extra,JSON.stringify(impLog.map((x)=>x.n)));
+    // Gleiche Konfiguration mit true: einfaches Mittel, Netzbezug egal
+    e=mount({...imp,grid_import_total:'sensor.impT',baseload_avg_price:true});await wait(2500);
+    ok(`true mit gleichem Netzbezug: weiter einfaches Mittel ${yr(AVG)}`,tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+
+    // Stunden mit 0 kWh zählen nicht: nur Nachtbezug, also genau der Nachtpreis 6,6 ct
+    e=mount({...imp,grid_import_total:'sensor.impZ'});await wait(2500);
+    ok(`import, tagsüber 0 kWh: Nachtpreis ${yr(0.066)}`,Math.abs(wAvg('sensor.impZ',g0)-0.066)<1e-12&&tx(e,'glCost').startsWith(yr(0.066))&&tx(e,'glCost').includes(IMPTXT),tx(e,'glCost'));
+
+    // Fallback auf true: Zähler ohne Statistik, oder 7 Tage nur 0 kWh
+    e=mount({...imp,grid_import_total:'sensor.impN'});await wait(2500);
+    ok(`import, Zähler ohne Statistik: wie true ${yr(AVG)} "${AVGTXT}"`,tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+    ok(`import, Zähler ohne Statistik: 100 W weniger wie true`,tx(e,'glTip').includes(`100 W weniger ≈ ${h100(AVG)} € pro Jahr zum ${AVGTXT}`),tx(e,'glTip'));
+    e=mount({...imp,grid_import_total:'sensor.impE'});await wait(2500);
+    ok(`import, nur 0 kWh: wie true ${yr(AVG)} "${AVGTXT}"`,tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+
+    // Zu wenig Preise: wie true, also heutiger Preis und alter Text, auch mit Netzbezug
+    e=mount({...imp,grid_import_total:'sensor.impT',grid_price:'sensor.price23'});await wait(2500);
+    ok(`import, nur 23 Stundenpreise: Kachel wie bisher ${yr(0.3545)}`,asToday(e),tx(e,'glCost')+' | '+tx(e,'glTip'));
+    e=mount({...imp,grid_import_total:'sensor.impT',grid_price:'sensor.price2'});await wait(2500);
+    ok(`import, Preis-Sensor ohne Statistik: Kachel wie bisher ${yr(0.3545)}`,asToday(e),tx(e,'glCost')+' | '+tx(e,'glTip'));
+    // Ohne hourly_pricing: wie bisher
+    e=mount({...imp,grid_import_total:'sensor.impT',hourly_pricing:false});await wait(2500);
+    ok(`import, hourly_pricing: false: Kachel wie bisher ${yr(0.3545)}`,asToday(e),tx(e,'glCost')+' | '+tx(e,'glTip'));
+    // Nur genau 'import' schaltet ein
+    for(const v of ['Import',' import','imports']){
+      e=mount({...imp,grid_import_total:'sensor.impT',baseload_avg_price:v});await wait(2500);
+      ok(`baseload_avg_price: ${JSON.stringify(v)}: aus, Kachel wie bisher ${yr(0.3545)}`,asToday(e),tx(e,'glCost')+' | '+tx(e,'glTip'));
+    }
+    // Englisch
+    e=mount({...imp,grid_import_total:'sensor.impT',language:'en'});await wait(2500);
+    ok('Englisch: "per year at 7-day import-weighted price"',tx(e,'glCost').endsWith('per year at 7-day import-weighted price'),tx(e,'glCost'));
+
+    // Uhr wie in Abschnitt 8 (Mittwoch, 2. Dezember 2026): Netzbezug der geladenen Stunden reicht nicht 7 Tage zurück.
+    // Genau eine zusätzliche Abfrage nur des Netzbezugs ab 7 Tagen vorher. Scheitert sie, gilt das einfache Mittel, ohne Fehler
+    const RealDate=Date,FIX=new RealDate(2026,11,2,12,30).getTime(),OFF=FIX-RealDate.now();
+    class FakeDate extends RealDate{constructor(...a){super(...(a.length?a:[RealDate.now()+OFF]));}static now(){return RealDate.now()+OFF;}}
+    const hF=Math.floor(FIX/H)*H,g0F=Math.floor((FIX-7*864e5)/H)*H,lastF=(n)=>Array.from({length:n},(x,i)=>hF-(n-i)*H);
+    changes['sensor.impW']=lastF(10*24).map((t)=>[t,nightImp(t)?1:0.2]);
+    const W2=(()=>{let q=0,v=0;changes['sensor.impW'].forEach(([t,x])=>{if(t>=g0F&&t<hF){q+=x;v+=x*tou(t);}});return v/q;})();
+    const loadedW=(()=>{let q=0,v=0;changes['sensor.impW'].forEach(([t,x])=>{if(t>=new RealDate(2026,10,30).getTime()&&t<hF){q+=x;v+=x*tou(t);}});return v/q;})();
+    const cfgI={...imp,grid_price:'sensor.priceW',home_power:'sensor.homeW',grid_import_total:'sensor.impW'};
+    const extI=(l)=>l.filter((x)=>x.id==='sensor.impW'&&x.from===g0F&&x.n===1).length;
+    const errs=[],onErr=(ev)=>errs.push(String(ev.reason||ev.message||ev));
+    window.addEventListener('unhandledrejection',onErr);window.addEventListener('error',onErr);
+    try{
+      window.Date=FakeDate;
+      impLog=[];e=mount({...cfgI,baseload_avg_price:true});await wait(2500);
+      ok('Nur 2 Tage geladen, true: keine zusätzliche Abfrage des Netzbezugs',extI(impLog)===0,JSON.stringify(impLog.map((x)=>x.n)));
+      impLog=[];e=mount(cfgI);await wait(2500);
+      ok('Nur 2 Tage geladen, import: genau eine zusätzliche Abfrage nur des Netzbezugs ab 7 Tagen vorher',extI(impLog)===1,JSON.stringify(impLog.map((x)=>[x.n,x.from===g0F])));
+      ok(`Nur 2 Tage geladen, import: gewichtet über volle 7 Tage ${yr(W2)}, nicht nur die geladenen Stunden ${yr(loadedW)}`,yr(W2)!==yr(loadedW)&&tx(e,'glCost').startsWith(yr(W2))&&tx(e,'glCost').includes(IMPTXT),tx(e,'glCost'));
+      failImp=g0F;impLog=[];e=mount(cfgI);await wait(2500);
+      ok(`Zusätzliche Abfrage scheitert: wie true ${yr(AVG)} "${AVGTXT}"`,extI(impLog)===1&&tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+      ok('Zusätzliche Abfrage scheitert: keine Fehler im Browser',errs.length===0,errs.join(' | '));
+    }finally{window.Date=RealDate;failImp=null;window.removeEventListener('unhandledrejection',onErr);window.removeEventListener('error',onErr);}
+  }
+
+  await fresh(60e3);
+  // 10. baseload_import_entity: eigener Zähler für die Gewichtung bei import (z. B. ohne Wallbox). grid_import_total (sensor.impT) zieht den Preis
+  //     mit dem großen Nachtbezug Richtung Nachttarif (260 €), der Zähler ohne E-Auto (sensor.impB) gibt den Preis der Grundlast (575 €)
+  {
+    const IMPTXT='7-Tage-Preis nach Netzbezug';
+    const wAvg=(id,g)=>{let e=0,v=0;changes[id].forEach(([t,q])=>{if(t>=g&&t<hNow){e+=q;v+=q*tou(t);}});return v/e;};
+    const WT=wAvg('sensor.impT',g0),WB=wAvg('sensor.impB',g0);
+    const imp={...base,baseload_avg_price:'import',grid_import_total:'sensor.impT'};
+    const only=(l,id)=>l.filter((x)=>x.n===1&&x.id===id);
+    impLog=[];e=mount({...imp,baseload_import_entity:'sensor.impB'});await wait(2500);
+    ok(`baseload_import_entity gesetzt: gewichtet mit diesem Zähler ${yr(WB)}, nicht mit grid_import_total ${yr(WT)}`,yr(WB)!==yr(WT)&&yr(WB)!==yr(AVG)&&tx(e,'glCost').startsWith(yr(WB))&&tx(e,'glCost').includes(IMPTXT),tx(e,'glCost'));
+    ok(`baseload_import_entity gesetzt: 100 W weniger ≈ ${h100(WB)}`,tx(e,'glTip').includes(`100 W weniger ≈ ${h100(WB)} € pro Jahr zum ${IMPTXT}`),tx(e,'glTip'));
+    ok('baseload_import_entity gesetzt: genau eine Abfrage nur dieses Zählers ab 7 Tagen vorher',only(impLog,'sensor.impB').length===1&&only(impLog,'sensor.impB')[0].from===g0,JSON.stringify(impLog.map((x)=>[x.id,x.n,x.from===g0])));
+    ok('baseload_import_entity gesetzt: keine eigene Abfrage von grid_import_total',only(impLog,'sensor.impT').length===0,JSON.stringify(impLog.map((x)=>[x.id,x.n])));
+    ok('baseload_import_entity gesetzt: Grundlast unverändert 200 W',gl(e)==='200',gl(e));
+    // Ohne Schlüssel, leer oder nur Leerzeichen: grid_import_total wie bisher
+    for(const v of [undefined,'','  ']){
+      impLog=[];e=mount({...imp,baseload_import_entity:v});await wait(2500);
+      ok(`baseload_import_entity ${JSON.stringify(v)}: grid_import_total ${yr(WT)}`,tx(e,'glCost').startsWith(yr(WT))&&tx(e,'glCost').includes(IMPTXT),tx(e,'glCost'));
+    }
+    // Zähler ohne Statistik oder gescheiterte Abfrage: wie true, ohne Fehler
+    e=mount({...imp,baseload_import_entity:'sensor.impN'});await wait(2500);
+    ok(`baseload_import_entity ohne Statistik: wie true ${yr(AVG)} "${AVGTXT}"`,tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+    e=mount({...imp,baseload_import_entity:'sensor.impE'});await wait(2500);
+    ok(`baseload_import_entity nur 0 kWh: wie true ${yr(AVG)} "${AVGTXT}"`,tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+    const errs=[],onErr=(ev)=>errs.push(String(ev.reason||ev.message||ev));
+    window.addEventListener('unhandledrejection',onErr);window.addEventListener('error',onErr);
+    try{
+      failImp=g0;impLog=[];e=mount({...imp,baseload_import_entity:'sensor.impB'});await wait(2500);
+      ok(`baseload_import_entity, Abfrage scheitert: wie true ${yr(AVG)} "${AVGTXT}"`,only(impLog,'sensor.impB').length===1&&tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT),tx(e,'glCost'));
+      ok('baseload_import_entity, Abfrage scheitert: keine Fehler im Browser',errs.length===0,errs.join(' | '));
+    }finally{failImp=null;window.removeEventListener('unhandledrejection',onErr);window.removeEventListener('error',onErr);}
+    // Nur mit import: bei true oder aus wird der Schlüssel ignoriert und nicht abgefragt
+    impLog=[];e=mount({...imp,baseload_avg_price:true,baseload_import_entity:'sensor.impB'});await wait(2500);
+    ok(`baseload_import_entity mit true: ignoriert, einfaches Mittel ${yr(AVG)}, keine Abfrage des Zählers`,tx(e,'glCost').startsWith(yr(AVG))&&tx(e,'glCost').includes(AVGTXT)&&!impLog.some((x)=>x.id==='sensor.impB'),tx(e,'glCost')+' | '+JSON.stringify(impLog.map((x)=>x.id)));
+    impLog=[];e=mount({...imp,baseload_avg_price:undefined,baseload_import_entity:'sensor.impB'});await wait(2500);
+    ok(`baseload_import_entity ohne baseload_avg_price: Kachel wie bisher ${yr(0.3545)}, keine Abfrage des Zählers`,asToday(e)&&!impLog.some((x)=>x.id==='sensor.impB'),tx(e,'glCost')+' | '+JSON.stringify(impLog.map((x)=>x.id)));
   }
 
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+'\n'+lines.join('\n');

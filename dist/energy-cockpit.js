@@ -645,7 +645,7 @@ const WD = (() => {
     return !!customElements.get('ha-form');
   };
 
-  // def: { needsSetup(config), steps(), form(), extra?(root, api) }
+  // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
   WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
       setConfig(c) {
@@ -697,14 +697,20 @@ const WD = (() => {
         WD.ensureForm().then((ok) => {
           holder.textContent = '';
           if (!ok) { holder.textContent = 'Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'; return; }
-          const f = def.form();
+          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
           const form = document.createElement('ha-form');
           form.schema = f.schema;
           form.computeLabel = f.computeLabel;
           if (f.computeHelper) form.computeHelper = f.computeHelper;
-          form.data = this._c;
+          // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
+          form.data = f.toData ? f.toData(this._c) : this._c;
           if (this._hass) form.hass = this._hass;
-          form.addEventListener('value-changed', (ev) => { ev.stopPropagation(); this._emit(ev.detail.value); });
+          form.addEventListener('value-changed', (ev) => {
+            ev.stopPropagation();
+            this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
+            if (f.toData) form.data = f.toData(this._c);
+            if (f.dynamic) { const sc = def.form(this._c).schema; if (names(sc) !== names(form.schema)) form.schema = sc; }
+          });
           this._form = form;
           holder.appendChild(form);
         });
@@ -5544,7 +5550,7 @@ WD.addStrings({
   'st.eff': 'Wirkungsgrad', 'st.bat': 'Batterie', 'st.sum': 'Gesamt', 'st.solar': 'Solar', 'st.recon': 'am {d}', 'st.cycles': 'Batteriezyklen', 'st.temp': 'Temperatur', 'st.soh': 'Gesundheit', 'st.pvall': 'Solar gesamt',
   'st.r.pv': 'Erzeugung', 'st.r.self': 'Selbst genutzt', 'st.r.fed': 'Einspeisung', 'st.r.drawn': 'Bezug', 'st.r.selfq': 'Eigenverbrauch', 'st.r.cons': 'Verbrauch',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>von {i} {cur} Investition</small>", 'st.eta': "Amortisation ca. <b>{y} {cur}</b> pro Jahr", "st.eta.d": "fertig ca. <b>{yr}</b>", 'st.paid': '<b>Anlage hat sich bezahlt gemacht 🎉</b>', 'st.eta.far': 'Prognose noch nicht aussagekräftig', 'st.price.warn': '⚠ Strompreis nur {p} ct/kWh: Das Feld erwartet <b>Cent</b> (zum Beispiel 23.88), nicht Euro.',
-  'st.glcost': "<b>{x}</b><i>{cur}</i><small>pro Jahr</small>", 'st.gltip': 'Niedrigster Stundenmittelwert 0–5 Uhr, Median der letzten {n} Nächte', 'st.gl100': "100 W weniger ≈ {x} {cur} pro Jahr", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Durchschnittspreis</small>", 'st.gl100.avg': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Durchschnittspreis",
+  'st.glcost': "<b>{x}</b><i>{cur}</i><small>pro Jahr</small>", 'st.gltip': 'Niedrigster Stundenmittelwert 0–5 Uhr, Median der letzten {n} Nächte', 'st.gl100': "100 W weniger ≈ {x} {cur} pro Jahr", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Durchschnittspreis</small>", 'st.gl100.avg': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Durchschnittspreis", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Preis nach Netzbezug</small>", 'st.gl100.imp': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Preis nach Netzbezug",
   'st.full': '× voll', 'st.note': 'Netzstrom {p} ct/kWh · Einspeisung {f} ct/kWh · {g} · Amortisation mit heutigen Preisen geschätzt', 'st.note.nofee': 'reine Energiekosten ohne Grundgebühr', 'st.note.fee': 'Stromkosten Netz mit Grundpreis',
   'st.noprice': 'Preise (grid_price, feed_in) konfigurieren, um Kosten und Ersparnis zu sehen', 'st.nodata': 'noch keine Daten', 'st.vsprev': 'ggü. Vorjahr',
   'st.import': 'Bezug', 'st.export': 'Einspeisung',
@@ -5835,9 +5841,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // grid_price_times (optional, #105): Preise nach Uhrzeit. Schaltet die Rechnung Stunde für Stunde ein, auch ohne Preis-Sensor
       this._c._pt = WD.priceTimes(c.grid_price_times);
       this._c._hp = (c.hourly_pricing === true && typeof c.grid_price === 'string' && !!c.grid_price.trim()) || this._c._pt.length > 0;
-      // baseload_avg_price (optional): Grundlast-Kachel zum Mittel der Stundenpreise der letzten 7 Tage statt zum Preis dieser Stunde. Standard: aus, nur zusammen mit hourly_pricing
-      this._c._gla = c.baseload_avg_price === true && this._c._hp;
-      this._ccY = null; this._ccV = null; this._hpV = null; this._hpOld = null; this._h5 = {}; this._glAvg = null;
+      // baseload_avg_price (optional): Grundlast-Kachel zum Mittel der Stundenpreise der letzten 7 Tage statt zum Preis dieser Stunde. Standard: aus, nur zusammen mit hourly_pricing.
+      // true: jede Stunde gleich gewichtet ('avg'). 'import': nach dem Netzbezug (grid_import_total) der Stunde gewichtet, ohne Bezugsdaten wie true. Alles andere: aus
+      const gla = c.baseload_avg_price === true ? 'avg' : c.baseload_avg_price === 'import' ? 'import' : '';
+      this._c._gla = this._c._hp ? gla : '';
+      // baseload_import_entity (optional): eigener Bezugszähler nur für die Gewichtung bei 'import', z. B. ohne Wallbox. Sonst grid_import_total
+      this._c._gli = typeof c.baseload_import_entity === 'string' ? c.baseload_import_entity.trim() : '';
+      this._ccY = null; this._ccV = null; this._hpV = null; this._hpOld = null; this._h5 = {}; this._glAvg = null; this._glMode = '';
       // grid2_total (optional, #29): zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Tarif, nur Bezug) in kWh. Eigener Preis: grid2_price oder grid2_price_ct, sonst der normale
       this._c._g2 = typeof c.grid2_total === 'string' && c.grid2_total ? c.grid2_total : '';
       this._c._g2n = typeof c.grid2_name === 'string' ? c.grid2_name.trim() : '';
@@ -6171,14 +6181,31 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
         const hd = hz(), hw = hz(), hm = {};
         const sp = c._hp ? new Set() : null, m = await means(first, null, priceId, sp), fm = feedId ? await means(first, null, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
+        const rows = await stat('hour', ['change'], ids, first);
         // baseload_avg_price: Grundlast läuft rund um die Uhr, dort gilt der einfache Mittelwert der Stundenpreise der letzten 7 Tage statt des Preises
         // dieser Stunde. Reichen die schon geladenen Stunden nicht 7 Tage zurück, einmal nachladen. Unter 24 Stunden mit Preis: null, dann der heutige Preis
         if (c._gla) {
           const g0 = Math.floor((Date.now() - 7 * 864e5) / HR) * HR, gm = first.getTime() <= g0 ? m : await means(new Date(g0), null, priceId);
           const gv = Object.keys(gm).filter((k) => +k >= g0).map((k) => gm[k]);
-          this._glAvg = gv.length >= 24 ? gv.reduce((a, v) => a + v, 0) / gv.length : null;
-        } else this._glAvg = null;
-        add(await stat('hour', ['change'], ids, first), m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
+          const avg = gv.length >= 24 ? gv.reduce((a, v) => a + v, 0) / gv.length : null;
+          // 'import': Summe(kWh Bezug × Preis der Stunde) / Summe(kWh Bezug), nur Stunden mit Preis. Bezug aus den schon geladenen Stunden, sonst einmal ab 7 Tagen vorher.
+          // Mit baseload_import_entity immer eine eigene Abfrage dieses Zählers. Kein Bezug mit Preis (Zähler ohne Statistik, Abfrage scheitert, 7 Tage nur Einspeisung):
+          // einfaches Mittel wie bei true
+          let wAvg = null;
+          if (c._gla === 'import' && avg !== null) {
+            const iid = c._gli || c.grid_import_total;
+            const ir = !c._gli && first.getTime() <= g0 ? rows : await stat('hour', ['change'], [iid], new Date(g0)).catch(() => ({}));
+            let e = 0, v = 0;
+            ((ir && ir[iid]) || []).forEach((r) => {
+              const t = stamp(r);
+              if (t < g0 || typeof r.change !== 'number' || gm[t] === undefined) return;
+              const q = Math.max(0, r.change); e += q; v += q * gm[t];
+            });
+            wAvg = e > 0 ? v / e : null;
+          }
+          this._glAvg = wAvg !== null ? wAvg : avg; this._glMode = wAvg !== null ? 'import' : avg !== null ? 'avg' : '';
+        } else { this._glAvg = null; this._glMode = ''; }
+        add(rows, m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
           if (t >= w0) Object.keys(wk).forEach((n) => { wk[n] += x[n]; });
           if (c._hp) { if (t >= m0) hAdd(hMon(hm, t), t, x, m, fm, s5); if (t >= w0) hAdd(hw, t, x, m, fm, s5); if (t >= d0) hAdd(hd, t, x, m, fm, s5); }
         });
@@ -6747,8 +6774,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const vals = N.map((x) => x.v).sort((a, b) => a - b);
         const med = vals[Math.floor(vals.length / 2)];
         this._count('gl', med, 0);
-        // baseload_avg_price: Mittel der Stundenpreise der letzten 7 Tage (aus _loadCC), sonst der heutige Preis
-        const glAvg = c._gla && typeof this._glAvg === 'number' ? this._glAvg : null, glPrice = glAvg !== null ? glAvg : price, glK = glAvg !== null ? '.avg' : '';
+        // baseload_avg_price: Mittel der Stundenpreise der letzten 7 Tage (aus _loadCC), bei 'import' nach Netzbezug gewichtet, sonst der heutige Preis
+        const glAvg = c._gla && typeof this._glAvg === 'number' ? this._glAvg : null, glPrice = glAvg !== null ? glAvg : price, glK = glAvg === null ? '' : this._glMode === 'import' ? '.imp' : '.avg';
         this._f('glCost', glPrice > 0 ? T('st.glcost' + glK, { x: fEur(med / 1000 * 8760 * glPrice), cur: CUR }) : '');
         const mx = Math.max(...N.map((x) => x.v), 1);
         const bars = this._$('.nights'), lbl = this._$('.nl');
@@ -6844,14 +6871,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
+    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
   const ent = (name, d) => ({ name, selector: { entity: d ? { domain: d } : {} } });
   const txt = (name) => ({ name, selector: { text: {} } });
   const KEYS = ['pv_total', 'grid_import_total', 'grid_export_total', 'battery_charge_total', 'battery_discharge_total', 'battery_temp', 'battery_soh', 'pv_today', 'import_today', 'export_today',
     'charge_today', 'discharge_today', 'home_power', 'pv_lifetime', 'grid2_total', 'grid2_price'];
 
-  WD.statsForm = () => ({
+  // c (optional): aktuelle Konfiguration. Felder, die nur mit einer anderen Einstellung gelten, erscheinen erst dann (baseload_import_entity nur bei import)
+  WD.statsForm = (c) => ({
+    dynamic: true,
     schema: [
       { name: 'title', selector: { text: {} } },
       ...KEYS.map((k) => ent(k, ['sensor'])),
@@ -6876,7 +6905,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { name: 'grid_price_history', selector: { object: {} } },
       { name: 'grid_price_times', selector: { object: {} } },
       { name: 'hourly_pricing', default: false, selector: { boolean: {} } },
-      { name: 'baseload_avg_price', default: false, selector: { boolean: {} } },
+      { name: 'baseload_avg_price', selector: { select: { mode: 'dropdown', options: [{ value: 'avg', label: 'Jede Stunde gleich (true)' }, { value: 'import', label: 'Nach Netzbezug gewichtet (import)' }] } } },
+      ...(c && c.baseload_avg_price === 'import' ? [ent('baseload_import_entity', ['sensor'])] : []),
       { name: 'cost_rest', default: false, selector: { boolean: {} } },
       { name: 'month_select', default: false, selector: { boolean: {} } },
       ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor']),
@@ -6892,7 +6922,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { type: 'expandable', name: 'colors', title: 'Farben (z. B. #22c55e)', schema: [txt('pv'), txt('grid_import'), txt('grid_export'), txt('battery'), txt('battery_charge'), txt('home')] },
     ],
     computeLabel: (s) => LABELS[s.name] || s.name,
-    computeHelper: (s) => (s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
+    // baseload_avg_price: im YAML true oder 'import', im Auswahlfeld 'avg' oder 'import' (ein Auswahlfeld kennt nur Texte, die Karte nur echtes true)
+    toData: (c) => (c.baseload_avg_price === true ? Object.assign({}, c, { baseload_avg_price: 'avg' }) : c),
+    fromData: (c) => {
+      const v = c.baseload_avg_price;
+      if (v !== 'avg' && v !== '' && v !== undefined && v !== null) return c;
+      const o = Object.assign({}, c);
+      if (v === 'avg') o.baseload_avg_price = true; else delete o.baseload_avg_price;
+      return o;
+    },
+    computeHelper: (s) => (s.name === 'baseload_import_entity' ? 'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.' : s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
   });
 
   const H = (...re) => re;
@@ -7013,7 +7052,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   WD.defineEditor('energy-cockpit-stats-card-editor', {
     needsSetup: (c) => !c.pv_total || !c.grid_import_total,
     steps,
-    form: () => WD.statsForm(),
+    form: (c) => WD.statsForm(c),
   });
 })();
 
@@ -7086,7 +7125,7 @@ WD.addTranslations('en', {
   'st.eff': 'Efficiency', 'st.bat': 'Battery', 'st.sum': 'Total', 'st.solar': 'Solar', 'st.recon': 'on {d}', 'st.cycles': 'Battery cycles', 'st.temp': 'Temperature', 'st.soh': 'Health', 'st.pvall': 'Total solar',
   'st.r.pv': 'Production', 'st.r.self': 'Used directly', 'st.r.fed': 'Exported', 'st.r.drawn': 'Imported', 'st.r.selfq': 'Self-consumption', 'st.r.cons': 'Consumption',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>of {i} {cur} investment</small>", 'st.eta': "Return approx. <b>{y} {cur}</b> per year", 'st.paid': '<b>System has paid for itself 🎉</b>', 'st.eta.far': 'Not enough data for a meaningful forecast', 'st.price.warn': '⚠ Electricity price is only {p} ¢/kWh: this field expects <b>cents</b> (for example 23.88), not euros.',
-  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per year</small>", 'st.gltip': 'Lowest hourly average from 00:00–05:00, median of the last {n} nights', 'st.gl100': "100 W less ≈ {x} {cur} per year", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per year at 7-day avg price</small>", 'st.gl100.avg': "100 W less ≈ {x} {cur} per year at 7-day avg price",
+  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per year</small>", 'st.gltip': 'Lowest hourly average from 00:00–05:00, median of the last {n} nights', 'st.gl100': "100 W less ≈ {x} {cur} per year", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per year at 7-day avg price</small>", 'st.gl100.avg': "100 W less ≈ {x} {cur} per year at 7-day avg price", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>per year at 7-day import-weighted price</small>", 'st.gl100.imp': "100 W less ≈ {x} {cur} per year at 7-day import-weighted price",
   'st.full': '× full', 'st.note': 'Grid electricity {p} ¢/kWh · export {f} ¢/kWh · {g} · payback estimated using today’s prices', 'st.note.nofee': 'energy costs only, excluding fixed charges', 'st.note.fee': 'grid electricity costs including fixed charges',
   'st.noprice': 'Configure prices (grid_price, feed_in) to see costs and savings', 'st.nodata': 'no data yet', 'st.vsprev': 'vs. previous year',
   'st.import': 'Grid import', 'st.export': 'Grid export',
@@ -7243,7 +7282,7 @@ WD.addTranslations('nl', {
   'st.eff': 'Rendement', 'st.bat': 'Batterij', 'st.sum': 'Totaal', 'st.solar': 'Zonne-energie', 'st.recon': 'op {d}', 'st.cycles': 'Batterijcycli', 'st.temp': 'Temperatuur', 'st.soh': 'Gezondheid', 'st.pvall': 'Zonne-energie totaal',
   'st.r.pv': 'Opwekking', 'st.r.self': 'Direct gebruikt', 'st.r.fed': 'Teruggeleverd', 'st.r.drawn': 'Afgenomen', 'st.r.selfq': 'Zelfverbruik', 'st.r.cons': 'Verbruik',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>van {i} {cur} investering</small>", 'st.eta': "Rendement ca. <b>{y} {cur}</b> per jaar", 'st.paid': '<b>Installatie heeft zichzelf terugverdiend 🎉</b>', 'st.eta.far': 'Nog onvoldoende gegevens voor een betrouwbare prognose', 'st.price.warn': '⚠ De stroomprijs is slechts {p} ct/kWh: dit veld verwacht <b>centen</b> (bijvoorbeeld 23.88), geen euro’s.',
-  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per jaar</small>", 'st.gltip': 'Laagste uurgemiddelde tussen 00:00 en 05:00, mediaan van de laatste {n} nachten', 'st.gl100': "100 W minder ≈ {x} {cur} per jaar", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de gemiddelde prijs van 7 dagen</small>", 'st.gl100.avg': "100 W minder ≈ {x} {cur} per jaar tegen de gemiddelde prijs van 7 dagen",
+  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per jaar</small>", 'st.gltip': 'Laagste uurgemiddelde tussen 00:00 en 05:00, mediaan van de laatste {n} nachten', 'st.gl100': "100 W minder ≈ {x} {cur} per jaar", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de gemiddelde prijs van 7 dagen</small>", 'st.gl100.avg': "100 W minder ≈ {x} {cur} per jaar tegen de gemiddelde prijs van 7 dagen", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de naar netafname gewogen prijs van 7 dagen</small>", 'st.gl100.imp': "100 W minder ≈ {x} {cur} per jaar tegen de naar netafname gewogen prijs van 7 dagen",
   'st.full': '× vol', 'st.note': 'Netstroom {p} ct/kWh · teruglevering {f} ct/kWh · {g} · terugverdientijd geschat met de huidige prijzen', 'st.note.nofee': 'alleen energiekosten, zonder vastrecht', 'st.note.fee': 'kosten netstroom inclusief vastrecht',
   'st.noprice': 'Configureer prijzen (grid_price, feed_in) om kosten en besparingen te zien', 'st.nodata': 'nog geen gegevens', 'st.vsprev': 't.o.v. vorig jaar',
   'st.import': 'Netafname', 'st.export': 'Teruglevering',
@@ -7412,7 +7451,7 @@ WD.addTranslations('fr', {
   'st.price.warn': "⚠ Prix électricité seulement {p} ct/kWh : ce champ attend des <b>centimes</b> (par exemple 23.88), pas des euros.",
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>par an</small>",
   'st.gltip': "Valeur horaire minimale 0–5 h, médiane des {n} dernières nuits",
-  'st.gl100': "100 W de moins ≈ {x} {cur} par an", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>par an au prix moyen sur 7 jours</small>", 'st.gl100.avg': "100 W de moins ≈ {x} {cur} par an au prix moyen sur 7 jours",
+  'st.gl100': "100 W de moins ≈ {x} {cur} par an", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>par an au prix moyen sur 7 jours</small>", 'st.gl100.avg': "100 W de moins ≈ {x} {cur} par an au prix moyen sur 7 jours", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>par an au prix sur 7 jours pondéré par le soutirage</small>", 'st.gl100.imp': "100 W de moins ≈ {x} {cur} par an au prix sur 7 jours pondéré par le soutirage",
   'st.full': "× complet",
   'st.noprice': "Configurer les prix (grid_price, feed_in) pour voir coûts et économies",
   'st.nodata': "pas encore de données",
@@ -7858,7 +7897,7 @@ WD.addTranslations('fi', {
   'st.price.warn': "⚠ Sähkön hinta vain {p} c/kWh: kenttä odottaa <b>senttejä</b> (esimerkiksi 23.88), ei euroja.",
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>vuodessa</small>",
   'st.gltip': "Pienin tuntikeskiarvo klo 0–5, {n} viimeisen yön mediaani",
-  'st.gl100': "100 W vähemmän ≈ {x} {cur} vuodessa", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>vuodessa 7 päivän keskihinnalla</small>", 'st.gl100.avg': "100 W vähemmän ≈ {x} {cur} vuodessa 7 päivän keskihinnalla",
+  'st.gl100': "100 W vähemmän ≈ {x} {cur} vuodessa", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>vuodessa 7 päivän keskihinnalla</small>", 'st.gl100.avg': "100 W vähemmän ≈ {x} {cur} vuodessa 7 päivän keskihinnalla", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>vuodessa 7 päivän verkko-ostolla painotetulla hinnalla</small>", 'st.gl100.imp': "100 W vähemmän ≈ {x} {cur} vuodessa 7 päivän verkko-ostolla painotetulla hinnalla",
   'st.full': "× täynnä",
   'st.noprice': "Määritä hinnat (grid_price, feed_in), niin kustannukset ja säästöt näkyvät",
   'st.nodata': "ei vielä tietoja",

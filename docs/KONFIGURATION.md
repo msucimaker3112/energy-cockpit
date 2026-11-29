@@ -757,7 +757,8 @@ investment_eur: 18000                      # Anschaffungskosten in Euro für die
 # hide: [monthly, footer]                  # Bereiche ausblenden: monthly, amortisation, baseload, footer, money
 # start_period: day                        # Reiter beim Öffnen: day, week, month (Standard) oder year
 # hourly_pricing: true                     # Geldwerte Stunde für Stunde mit dem Preis-Sensor rechnen (Standard: aus), siehe unten
-# baseload_avg_price: true                 # Grundlast zum 7-Tage-Durchschnittspreis (Standard: aus, nur mit hourly_pricing), siehe unten
+# baseload_avg_price: true                 # Grundlast zum 7-Tage-Durchschnittspreis: true (jede Stunde gleich) oder import (nach Netzbezug gewichtet). Standard: aus, nur mit hourly_pricing, siehe unten
+# baseload_import_entity: sensor.netzbezug_ohne_wallbox  # nur mit baseload_avg_price: import: dieser Zähler (kWh) gewichtet statt grid_import_total, siehe unten
 # month_select: true                       # Monatsbalken antippen: Kacheln zeigen diesen Monat (Standard: aus)
 # cost_rest: true                          # Kosten pro Verbraucher: auch "Nicht erfasst" (Standard: aus)
 # co2_intensity: sensor.co2_intensitaet    # CO2-Bereich (g/kWh, z. B. Electricity Maps)
@@ -795,9 +796,20 @@ Pflicht sind `pv_total` und `grid_import_total`. `grid_export_total` ist optiona
 
 **Grundlast zum Durchschnittspreis: `baseload_avg_price`.** Die Kachel „Grundlast (nachts)“ rechnet die Jahreskosten der Grundlast und den Tipp „100 W weniger ≈ … pro Jahr“ normalerweise mit dem Preis, der gerade gilt. Bei einem Zeittarif springt der Wert dann je nach Uhrzeit, zum Beispiel zwischen 6,6 ct nachts und 35,45 ct tagsüber, obwohl die Grundlast rund um die Uhr läuft. Mit `baseload_avg_price: true` nimmt die Kachel stattdessen den einfachen Mittelwert der Stundenpreise der letzten 7 Tage, jede Stunde gleich gewichtet, und schreibt „zum 7-Tage-Durchschnittspreis“ dazu. Standard ist aus. Einschalten geht auch im Editor unter „Alle Felder“, direkt unter `hourly_pricing`.
 
+Mit `baseload_avg_price: import` gewichtet die Kachel jede Stunde mit dem Netzbezug dieser Stunde: Summe aus Netzbezug (kWh) mal Preis der Stunde, geteilt durch den gesamten Netzbezug, wieder über die letzten 7 Tage. Den Netzbezug liest sie aus der Stundenstatistik von `grid_import_total`. Stunden ohne Bezug, etwa wenn mittags die PV-Anlage das Haus versorgt, zählen dann nicht mit. Der Preis kommt so näher an das, was der Strom aus dem Netz dich wirklich gekostet hat. Die Kachel schreibt dann „zum 7-Tage-Preis nach Netzbezug“ dazu.
+
+| Wert | Preis der Kachel |
+|---|---|
+| nicht gesetzt, `false` oder ein anderer Wert | Preis, der gerade gilt (wie bisher) |
+| `true` | Mittel der Stundenpreise der letzten 7 Tage, jede Stunde gleich |
+| `import` | Mittel der Stundenpreise der letzten 7 Tage, gewichtet mit dem Netzbezug je Stunde |
+
 - **Nur zusammen mit Stundenpreisen:** Die Option wirkt nur, wenn die Karte Stunde für Stunde rechnet, also mit `hourly_pricing: true` und einem `grid_price`-Sensor mit Langzeitstatistik, oder mit `grid_price_times`. Sonst bleibt die Kachel wie bisher.
 - **Zu wenig Preisdaten:** Gibt es in den letzten 7 Tagen weniger als 24 Stunden mit Preisstatistik (zum Beispiel kurz nach dem Einrichten des Sensors), rechnet die Kachel wie bisher mit dem aktuellen Preis und ohne den Zusatz. Bei mehr als 24 Stunden, aber weniger als 7 Tagen, mittelt sie über die Stunden, die es gibt.
 - **Ladezeit:** Meist sind die Stundenpreise schon geladen. Reichen sie nicht 7 Tage zurück (Anfang einer Woche oder eines Monats), lädt die Karte die fehlenden Stunden mit einer zusätzlichen Abfrage nach.
+- **`import` ohne Bezugsdaten:** Hat `grid_import_total` in den letzten 7 Tagen keine Stunde mit Bezug und Preis (zum Beispiel ohne Langzeitstatistik oder wenn die Abfrage scheitert), rechnet die Kachel wie mit `true`. Gibt es zu wenig Preisdaten, gilt wie bei `true` der aktuelle Preis.
+- **`import` und Ladezeit:** Der Netzbezug der letzten 7 Tage ist meist schon geladen. Sonst holt die Karte ihn mit einer weiteren Abfrage nach. Ein zweiter Zähler (`grid2_total`) zählt hier nicht mit.
+- **Eigener Zähler für die Gewichtung: `baseload_import_entity`.** Zählt `grid_import_total` auch das Laden des E-Autos mit, ziehen die großen Ladungen in der Nacht den Preis Richtung Nachttarif, und die Grundlast wirkt billiger, als sie ist. Mit `baseload_import_entity` gibst du einen anderen Bezugszähler in kWh mit Langzeitstatistik an, zum Beispiel Netzbezug ohne Wallbox. Die Kachel gewichtet dann mit dessen Stundenwerten, wieder über die letzten 7 Tage, und fragt sie dafür einmal ab. Alles andere auf der Karte rechnet weiter mit `grid_import_total`. Ohne den Schlüssel gilt `grid_import_total`. Hat der Zähler keine Stunde mit Bezug und Preis, keine Statistik, oder scheitert die Abfrage, rechnet die Kachel wie mit `true`. Der Schlüssel wirkt nur zusammen mit `baseload_avg_price: import`, sonst wird er ignoriert. Im Editor erscheint das Feld erst, wenn „Nach Netzbezug gewichtet“ gewählt ist.
 
 **Monat antippen: `month_select`.** Mit `month_select: true` zeigt ein Tipp auf einen früheren Monat im Diagramm „Solarertrag pro Monat“ seine Werte oben in den Kacheln (Ersparnis, Einspeiseerlös, Stromkosten Netz, Autarkie). Der Reiter trägt dann den Monatsnamen, ein Tipp auf den Reiter führt zurück zum laufenden Monat. „Kosten pro Verbraucher“ gibt es nur für den laufenden Monat. Wunsch aus [#117](https://github.com/msucimaker3112/energy-cockpit/issues/117).
 
