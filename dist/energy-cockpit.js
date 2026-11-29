@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.49.5 - MIT License */
+/*! energy-cockpit v0.49.6 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -1521,6 +1521,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* groups_columns: breite Gruppen verteilen ihre Einträge auf mehrere Spalten */
 .groups.gc-fixed .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));column-gap:16px}
 .narrow .consumers{margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));justify-content:stretch}
+/* #119: hoechstens zwei Verbraucher nebeneinander. Die Klasse setzt _fit, wenn die Karte am Handy schon am kleinsten Massstab ist: dann wird nichts anderes kleiner, nur die Kacheln werden lesbar */
+.narrow.c2 .consumers{grid-template-columns:repeat(auto-fit,minmax(max(130px,calc(50% - 8px)),1fr))}
 /* compact: Kurzansicht fürs Handy, alles Wichtige auf einen Blick (Erzeuger neben dem Ring, Gruppen ohne Geräteliste) */
 .cmp{padding:14px}
 .cmp header{margin-bottom:10px}
@@ -2417,6 +2419,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     const prev = this._scale;
     wrap.style.transform = ''; wrap.style.width = ''; card.style.height = '';
+    wrap.classList.remove('c2');
     if (this._c.fit_screen === false) return (this._scale = 1);
     const top = Math.max(0, this.getBoundingClientRect().top);
     const avail = window.innerHeight - top - (this._c.fit_margin === undefined ? 8 : this._c.fit_margin);
@@ -2430,6 +2433,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // Kleine Abweichungen ignorieren: Jede Breitenänderung bricht Kacheln anders um und löst sonst die nächste Anpassung aus.
     // Vergrößern erst ab 4 %, Verkleinern ab 1,5 % (dann läuft wirklich etwas über).
     if (prev && cw === this._fitW && avail === this._fitA && ((s > prev && s - prev < 0.04) || (s < prev && prev - s < 0.015))) s = prev;
+    // #119: Erst nach dem Massstab entscheiden, damit zwei Verbraucher je Reihe die uebrige Karte nie verkleinern
+    if (s <= 0.551 && wrap.matches('.narrow.ts-l,.narrow.ts-xl')) wrap.classList.add('c2');
     if (s < 1) {
       wrap.style.width = (cw / s) + 'px';
       wrap.style.transform = 'scale(' + s + ')';

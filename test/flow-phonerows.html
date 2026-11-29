@@ -1,0 +1,32 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit zwei Verbraucher am Handy Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:393px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* #119: Ist die Karte am Handy am kleinsten Massstab, stehen hoechstens zwei Verbraucher je Reihe. Die erste Karte der Seite wird eingepasst. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'}});
+const states={'sensor.pv':S(3200),'sensor.grid':S(-500),'sensor.a':S(450),'sensor.b':S(1200),'sensor.c':S(80),'sensor.d':S(2300),'sensor.co2':S(300,'gCO2eq/kWh'),'sensor.pvk':S(100,'kWh'),'sensor.i':S(50,'kWh')};
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{if(m.period==='hour'&&(m.types||[]).includes('mean'))return {};return {};}};
+const cons=[{name:'Wallbox',entity:'sensor.a'},{name:'Wärmepumpe',entity:'sensor.b'},{name:'Elektroeinsatz BWW',entity:'sensor.c'},{name:'Elektroeinsatz Puffer',entity:'sensor.d'}];
+const groups=['Wohnen','Küche','Obergeschoss','Untergeschoss'].map((n,i)=>({name:n,items:[{name:'x',entity:'sensor.'+'abcd'[i]}]}));
+const cfg={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},style:'3d',text_size:'gross',fit_screen:true,consumers:cons,consumer_groups:groups};
+function mount(tag,c,w){const h=document.getElementById('host');h.style.width=w+'px';h.innerHTML='';const e=document.createElement(tag);e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
+const rows=(e)=>{const r={};e.shadowRoot.querySelectorAll('.consumers>.cons').forEach(c=>{const b=c.getBoundingClientRect();(r[Math.round(b.top)]=r[Math.round(b.top)]||[]).push(Math.round(b.width));});return Object.values(r);};
+async function run(){
+  const e=mount('energy-cockpit-flow-card',{...cfg,fit_margin:innerHeight-400},393);await wait(3000);
+  const two=()=>rows(e).length===2&&rows(e).every(r=>r.length===2);
+  ok('Kleinster Massstab: zwei Verbraucher je Reihe',e._scale<=0.551&&two(),e._scale+' / '+JSON.stringify(rows(e)));
+  for(let i=0;i<3;i++){e._forceFit=true;e._layout();}await wait(500);
+  ok('Mehrfaches Einpassen bleibt stabil',e._scale<=0.551&&two(),e._scale+' / '+JSON.stringify(rows(e)));
+  e._c.fit_margin=-3000;e._forceFit=true;e._layout();await wait(500);
+  ok('Genug Platz: Zusatzregel nicht aktiv',e._scale>0.551&&!q(e,'.wrap').classList.contains('c2'),e._scale+' / '+JSON.stringify(rows(e)));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount('energy-cockpit-flow-card',cfg,393);}
+</script></body></html>
