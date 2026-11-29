@@ -28,6 +28,7 @@ footer{margin-top:6px;border-top:1px solid #d5dbe6;padding-top:6px;color:#5b6577
 .shot img{width:72%;display:block;margin:0 auto;border-radius:5px}
 .shot p{margin:5px 2px 0;font-size:9pt;color:#334}
 .shot p b{color:#0b7a96}
+.shots:not(.three) .shot img{max-height:92mm;object-fit:contain;object-position:top}
 .wide{grid-column:1 / span 2}
 .wide img{width:72%;margin:0 auto}
 .three{grid-template-columns:1fr 1fr 1fr}
@@ -36,21 +37,20 @@ footer{margin-top:6px;border-top:1px solid #d5dbe6;padding-top:6px;color:#5b6577
 <body>
 <header>
   <h1>Energy-Cockpit<small>Energiefluss, Geräte &amp; Verbrauch, Statistik und Raum-Abrechnung für Home Assistant</small></h1>
-  <span class="badge">Version 0.12.1</span>
+  <span class="badge">Kurzanleitung</span>
 </header>
 
 <div class="cols">
   <div>
-    <h2>1. Installation mit HACS</h2>
+    <h2>1. Installation</h2>
     <div class="card"><ol>
-      <li>HACS öffnen → <b>⋮</b> → <b>Benutzerdefinierte Repositories</b></li>
-      <li>Repository eintragen:<br><code>https://github.com/msucimaker3112/energy-cockpit</code></li>
-      <li>Kategorie <b>Dashboard</b> wählen → <b>Hinzufügen</b></li>
-      <li>"Energy-Cockpit" suchen → <b>Herunterladen</b></li>
+      <li><b>Ab Home Assistant 2026.11:</b> <i>Einstellungen → Marketplace</i> (Hinweis beim ersten Mal bestätigen)<br><b>Bis 2026.10:</b> <i>HACS</i> öffnen</li>
+      <li>"Energy-Cockpit" suchen und öffnen</li>
+      <li><b>Installieren</b> (HACS: <b>Herunterladen</b>)</li>
       <li>Browser-Cache leeren: <b>Strg + F5</b></li>
     </ol></div>
 
-    <h2>2. Ohne HACS</h2>
+    <h2>2. Manuell</h2>
     <div class="card"><ol>
       <li><code>energy-cockpit.js</code> aus dem Release in <code>config/www/</code> kopieren</li>
       <li><i>Einstellungen → Dashboards → ⋮ → Ressourcen</i>:<br>URL <code>/local/energy-cockpit.js</code>, Typ <b>JavaScript-Modul</b></li>
@@ -118,7 +118,8 @@ grid_price: input_number.strompreis</pre>
 <div class="cols" style="margin-top:10px">
   <div class="card"><b>Einschalten:</b> Assistent → Schritt <i>Aussehen</i> → <i>Kurzansicht</i> → <b>Nur auf dem Handy</b>. Oder im YAML:
 <pre>compact: auto    # nur auf dem Handy (unter 600 px)
-compact: true    # überall</pre></div>
+compact: true    # überall
+compact: info    # Tablet, alle Zeilen</pre></div>
   <div class="card"><b>Gut zu wissen:</b> Die Umschaltung richtet sich nach der Breite der Karte, nicht nach dem Gerät. Sie klappt also mit iPhone und iPad genauso wie mit Android. Ein Dashboard reicht für alle Geräte.</div>
 </div>
 </div>
