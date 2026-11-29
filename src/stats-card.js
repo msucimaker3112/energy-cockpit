@@ -209,6 +209,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 @media (prefers-reduced-motion:reduce){.pfill:after,.col.now .b.cur,.cc-live:before{animation:none}}
 `;
 
+  // Kosten je Verbraucher: Stunden der abgeschlossenen Monate je Verbindung merken. Home Assistant baut die Karte beim Wechsel der Ansicht neu auf,
+  // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
+  const PAST = new WeakMap();
+  const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
+
   class EnergyCockpitStatsCard extends HTMLElement {
     constructor() {
       super();
@@ -235,6 +240,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         return;
       }
       this._c = Object.assign({ battery_capacity_kwh: 0 }, c);
+      this._raw = JSON.stringify(c);
       this._dec = WD.decOf(c);
       // Mehrere Speicher: Zähler dürfen als Liste angegeben werden, die Karte summiert sie
       const lst = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : (v ? [v] : []))).filter(Boolean);
@@ -614,6 +620,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           }
           this._hpOld = { y: y0.getFullYear(), h: ho };
         }
+        const store = pastStore(h), ck = this._raw + '|' + nowEur;
+        if (!this._ccY && store.has(ck)) this._ccY = store.get(ck);
         if (!this._ccY || this._ccY.k !== mk) {
           const past = zero(), hp = {};
           if (m0 > y0) {
@@ -622,6 +630,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
             add(await stat('hour', ['change'], ids, y0, m0), m, () => [past], c._hp ? (t, x) => hAdd(hMon(hp, t), t, x, m, fm, s5) : null);
           }
           this._ccY = { k: mk, past, hasStat, h: hp };
+          store.set(ck, this._ccY);
         }
         const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
         const hd = hz(), hw = hz(), hm = {};
@@ -803,8 +812,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // Nur das aktuelle Jahr: Für "Gesamt" und frühere Jahre gibt es keine Stundenwerte
       const set = V && ['day', 'week', 'month', 'year'].includes(this._period) && !(this._period === 'month' && this._msel) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
       // Ohne Stundenwerte bleibt der Bereich stehen und nennt den Grund: Verschwindet er, springen Höhe und Maßstab der ganzen Karte
-      el.style.display = V ? '' : 'none';
-      if (!V) return;
+      el.style.display = V || this._ccLoading ? '' : 'none';
+      if (!V) { if (this._ccLoading) { const t = this._$('.tab.on'); this._f('ccP', t ? esc(t.textContent) : ''); this._f('ccSum', T('st.cc.loading')); } return; }
       const CUR = cur(), dec = (v) => (Math.abs(v) < 100 ? 2 : 0), fk = (v) => (set ? this._fk(v) : '—'), tab = this._$('.tab.on'), priced = set && this._ccPriced;
       this._f('ccP', tab ? esc(tab.textContent) : '');
       let cost = 0, sav = 0;
@@ -916,14 +925,23 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           if (!nights[k] || r.mean < nights[k].v) nights[k] = { v: r.mean, t };
         });
         this._nights = Object.values(nights).sort((a, b) => a.t - b.t).slice(-7);
+        // Die Stundenwerte des Jahres (Kosten pro Verbraucher, CO2) dauern am längsten: Kacheln und Diagramm schon jetzt zeigen.
+        // Mit Stundenpreisen erst danach, sonst würden die Geldwerte kurz mit dem heutigen Preis erscheinen und dann springen
+        if (!c._hp && (c._cc.length || c._co2)) {
+          this._ccLoading = !!c._cc.length && !this._ccV;
+          this._render();
+          this._sched();
+        }
         await this._loadCC();
         await this._loadCO2();
+        this._ccLoading = false;
         this._loaded = Date.now();
         this._render();
         // Neue Daten (Balken, Grundlast): einmal neu einpassen
         this._sched();
       } catch (e) {
         console.warn('energy-cockpit-stats-card: load failed', e);
+        this._ccLoading = false;
         this._loaded = Date.now() - 28 * 60 * 1000;
       }
       this._loading = false;

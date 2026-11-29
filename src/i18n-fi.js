@@ -84,7 +84,7 @@ WD.addTranslations('fi', {
   'st.vsprev': "vrt. edellinen vuosi",
   'st.import': "Osto",
   'st.export': "Myynti",
-  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiilinen", 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.since': "CO₂-arvot alkaen {d}",
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiilinen", 'st.cc.loading': "Ladataan …", 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.since': "CO₂-arvot alkaen {d}",
   'st.week': "Viikko",
   'st.g2name': "Toinen mittari",
   'st.bud.title': "Ostosähkön vuosibudjetti",

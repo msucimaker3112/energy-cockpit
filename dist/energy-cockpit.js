@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.49.1 - MIT License */
+/*! energy-cockpit v0.49.2 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -5554,7 +5554,7 @@ WD.addStrings({
   'st.full': '× voll', 'st.note': 'Netzstrom {p} ct/kWh · Einspeisung {f} ct/kWh · {g} · Amortisation mit heutigen Preisen geschätzt', 'st.note.nofee': 'reine Energiekosten ohne Grundgebühr', 'st.note.fee': 'Stromkosten Netz mit Grundpreis',
   'st.noprice': 'Preise (grid_price, feed_in) konfigurieren, um Kosten und Ersparnis zu sehen', 'st.nodata': 'noch keine Daten', 'st.vsprev': 'ggü. Vorjahr',
   'st.import': 'Bezug', 'st.export': 'Einspeisung',
-  'st.week': 'Woche', 'st.g2name': 'Zweiter Zähler', 'st.g2of': 'davon {n}', 'st.basefee': 'Anteil Grundpreis', 'st.cc.rest': 'Nicht erfasst', 'st.co2.grid': 'Netzbezug', 'st.co2.avoid': 'Ersparnis', 'st.co2.fossil': 'Fossil', 'st.co2.help': 'Netzbezug: CO₂, das durch deinen Strom aus dem Netz entstanden ist. Ersparnis: CO₂, das selbst genutzter Solarstrom vermieden hat. Gerechnet Stunde für Stunde mit der CO₂-Intensität.', 'st.co2.help.f': 'Fossil: Anteil fossiler Energie in deinem Netzbezug (grün bis 20 %, gelb bis 50 %, darüber rot).', 'st.co2.since': 'CO₂-Werte seit {d}', 'st.bud.title': 'Jahresbudget Netzbezug', 'st.bud.of': '{ist} von {goal} kWh Netzbezug', 'st.bud.soll': 'Soll bis heute', 'st.bud.abw': 'Abweichung Ist − Soll', 'st.bud.fc': 'Hochrechnung', 'st.bud.fcabw': 'Abweichung zum Ziel', 'st.bud.lin': 'Soll gleichmäßig übers Jahr', 'st.bud.hist': 'Soll folgt dem Verlauf von {y}', 'st.bud.goal': 'Jahresziel', 'st.bud.since': 'Messdaten erst seit {d}: Soll und Hochrechnung gelten für diesen Zeitraum und sind vorläufig', 'st.cc.group': 'Gruppe', 'st.cc.title': "Kosten pro Verbraucher", 'st.cc.meas': 'gemessen', 'st.cc.est': 'nach Haus-Mix', 'st.cc.cost': 'Netzkosten', 'st.cc.saved': 'Ersparnis', 'st.cc.nohist': 'Nur für Heute, Woche, Monat und das laufende Jahr. Für „Gesamt“ gibt es hier keine Werte', 'st.cc.grid': 'Netz', 'st.cc.bat': 'Batterie', 'st.cc.pv': 'Solar', 'st.cc.upto': 'bis {x} {cur}/h', 'st.cc.unitW': '{id} misst Leistung ({u}). Nötig ist ein Zähler in kWh.', 'st.cc.nostat': 'Keine kWh-Statistik für {id}. Nötig ist ein Zähler mit state_class total_increasing.', 'st.cc.missing': '{id} gibt es nicht.',
+  'st.week': 'Woche', 'st.cc.loading': 'Wird geladen …', 'st.g2name': 'Zweiter Zähler', 'st.g2of': 'davon {n}', 'st.basefee': 'Anteil Grundpreis', 'st.cc.rest': 'Nicht erfasst', 'st.co2.grid': 'Netzbezug', 'st.co2.avoid': 'Ersparnis', 'st.co2.fossil': 'Fossil', 'st.co2.help': 'Netzbezug: CO₂, das durch deinen Strom aus dem Netz entstanden ist. Ersparnis: CO₂, das selbst genutzter Solarstrom vermieden hat. Gerechnet Stunde für Stunde mit der CO₂-Intensität.', 'st.co2.help.f': 'Fossil: Anteil fossiler Energie in deinem Netzbezug (grün bis 20 %, gelb bis 50 %, darüber rot).', 'st.co2.since': 'CO₂-Werte seit {d}', 'st.bud.title': 'Jahresbudget Netzbezug', 'st.bud.of': '{ist} von {goal} kWh Netzbezug', 'st.bud.soll': 'Soll bis heute', 'st.bud.abw': 'Abweichung Ist − Soll', 'st.bud.fc': 'Hochrechnung', 'st.bud.fcabw': 'Abweichung zum Ziel', 'st.bud.lin': 'Soll gleichmäßig übers Jahr', 'st.bud.hist': 'Soll folgt dem Verlauf von {y}', 'st.bud.goal': 'Jahresziel', 'st.bud.since': 'Messdaten erst seit {d}: Soll und Hochrechnung gelten für diesen Zeitraum und sind vorläufig', 'st.cc.group': 'Gruppe', 'st.cc.title': "Kosten pro Verbraucher", 'st.cc.meas': 'gemessen', 'st.cc.est': 'nach Haus-Mix', 'st.cc.cost': 'Netzkosten', 'st.cc.saved': 'Ersparnis', 'st.cc.nohist': 'Nur für Heute, Woche, Monat und das laufende Jahr. Für „Gesamt“ gibt es hier keine Werte', 'st.cc.grid': 'Netz', 'st.cc.bat': 'Batterie', 'st.cc.pv': 'Solar', 'st.cc.upto': 'bis {x} {cur}/h', 'st.cc.unitW': '{id} misst Leistung ({u}). Nötig ist ein Zähler in kWh.', 'st.cc.nostat': 'Keine kWh-Statistik für {id}. Nötig ist ein Zähler mit state_class total_increasing.', 'st.cc.missing': '{id} gibt es nicht.',
   'st.n.pv': 'Solar heute', 'st.n.imp': 'Netzbezug heute', 'st.n.exp': 'Einspeisung heute', 'st.n.chg': 'Batterie geladen heute', 'st.n.dis': 'Batterie entladen heute',
   'st.d.none': '{n}: {id} liefert gerade keinen Wert.', 'st.d.nonefb': '{n}: {id} liefert gerade keinen Wert. Die Karte rechnet ihn aus dem Gesamtzähler.',
   'st.d.big': '{n}: {id} zeigt {v} kWh. Das ist mehr als der Gesamtzähler seit Mitternacht. Steckt dort ein Gesamtzähler statt eines Tageswerts?',
@@ -5777,6 +5777,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 @media (prefers-reduced-motion:reduce){.pfill:after,.col.now .b.cur,.cc-live:before{animation:none}}
 `;
 
+  // Kosten je Verbraucher: Stunden der abgeschlossenen Monate je Verbindung merken. Home Assistant baut die Karte beim Wechsel der Ansicht neu auf,
+  // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
+  const PAST = new WeakMap();
+  const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
+
   class EnergyCockpitStatsCard extends HTMLElement {
     constructor() {
       super();
@@ -5803,6 +5808,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         return;
       }
       this._c = Object.assign({ battery_capacity_kwh: 0 }, c);
+      this._raw = JSON.stringify(c);
       this._dec = WD.decOf(c);
       // Mehrere Speicher: Zähler dürfen als Liste angegeben werden, die Karte summiert sie
       const lst = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : (v ? [v] : []))).filter(Boolean);
@@ -6182,6 +6188,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           }
           this._hpOld = { y: y0.getFullYear(), h: ho };
         }
+        const store = pastStore(h), ck = this._raw + '|' + nowEur;
+        if (!this._ccY && store.has(ck)) this._ccY = store.get(ck);
         if (!this._ccY || this._ccY.k !== mk) {
           const past = zero(), hp = {};
           if (m0 > y0) {
@@ -6190,6 +6198,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
             add(await stat('hour', ['change'], ids, y0, m0), m, () => [past], c._hp ? (t, x) => hAdd(hMon(hp, t), t, x, m, fm, s5) : null);
           }
           this._ccY = { k: mk, past, hasStat, h: hp };
+          store.set(ck, this._ccY);
         }
         const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
         const hd = hz(), hw = hz(), hm = {};
@@ -6371,8 +6380,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // Nur das aktuelle Jahr: Für "Gesamt" und frühere Jahre gibt es keine Stundenwerte
       const set = V && ['day', 'week', 'month', 'year'].includes(this._period) && !(this._period === 'month' && this._msel) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
       // Ohne Stundenwerte bleibt der Bereich stehen und nennt den Grund: Verschwindet er, springen Höhe und Maßstab der ganzen Karte
-      el.style.display = V ? '' : 'none';
-      if (!V) return;
+      el.style.display = V || this._ccLoading ? '' : 'none';
+      if (!V) { if (this._ccLoading) { const t = this._$('.tab.on'); this._f('ccP', t ? esc(t.textContent) : ''); this._f('ccSum', T('st.cc.loading')); } return; }
       const CUR = cur(), dec = (v) => (Math.abs(v) < 100 ? 2 : 0), fk = (v) => (set ? this._fk(v) : '—'), tab = this._$('.tab.on'), priced = set && this._ccPriced;
       this._f('ccP', tab ? esc(tab.textContent) : '');
       let cost = 0, sav = 0;
@@ -6484,14 +6493,23 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           if (!nights[k] || r.mean < nights[k].v) nights[k] = { v: r.mean, t };
         });
         this._nights = Object.values(nights).sort((a, b) => a.t - b.t).slice(-7);
+        // Die Stundenwerte des Jahres (Kosten pro Verbraucher, CO2) dauern am längsten: Kacheln und Diagramm schon jetzt zeigen.
+        // Mit Stundenpreisen erst danach, sonst würden die Geldwerte kurz mit dem heutigen Preis erscheinen und dann springen
+        if (!c._hp && (c._cc.length || c._co2)) {
+          this._ccLoading = !!c._cc.length && !this._ccV;
+          this._render();
+          this._sched();
+        }
         await this._loadCC();
         await this._loadCO2();
+        this._ccLoading = false;
         this._loaded = Date.now();
         this._render();
         // Neue Daten (Balken, Grundlast): einmal neu einpassen
         this._sched();
       } catch (e) {
         console.warn('energy-cockpit-stats-card: load failed', e);
+        this._ccLoading = false;
         this._loaded = Date.now() - 28 * 60 * 1000;
       }
       this._loading = false;
@@ -7147,7 +7165,7 @@ WD.addTranslations('en', {
   'st.full': '× full', 'st.note': 'Grid electricity {p} ¢/kWh · export {f} ¢/kWh · {g} · payback estimated using today’s prices', 'st.note.nofee': 'energy costs only, excluding fixed charges', 'st.note.fee': 'grid electricity costs including fixed charges',
   'st.noprice': 'Configure prices (grid_price, feed_in) to see costs and savings', 'st.nodata': 'no data yet', 'st.vsprev': 'vs. previous year',
   'st.import': 'Grid import', 'st.export': 'Grid export',
-  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossil", 'st.cc.rest': "Not assigned", 'st.co2.grid': "Grid import", 'st.co2.avoid': "Saved", 'st.co2.fossil': "Fossil", 'st.co2.help': "Grid import: CO₂ caused by the electricity you drew from the grid. Saved: CO₂ avoided by self-used solar power. Calculated hour by hour with the CO₂ intensity.", 'st.co2.help.f': "Fossil: share of fossil energy in your grid import (green up to 20 %, yellow up to 50 %, red above).", 'st.co2.since': "CO₂ values since {d}",
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossil", 'st.cc.loading': "Loading …", 'st.cc.rest': "Not assigned", 'st.co2.grid': "Grid import", 'st.co2.avoid': "Saved", 'st.co2.fossil': "Fossil", 'st.co2.help': "Grid import: CO₂ caused by the electricity you drew from the grid. Saved: CO₂ avoided by self-used solar power. Calculated hour by hour with the CO₂ intensity.", 'st.co2.help.f': "Fossil: share of fossil energy in your grid import (green up to 20 %, yellow up to 50 %, red above).", 'st.co2.since': "CO₂ values since {d}",
   'st.week': 'Week', 'st.g2name': 'Second meter', 'st.g2of': 'including {n}', 'st.basefee': 'including fixed charge', 'st.bud.title': 'Annual grid import budget', 'st.bud.of': '{ist} of {goal} kWh grid import', 'st.bud.soll': 'Target by today', 'st.bud.abw': 'Actual − target', 'st.bud.fc': 'Projection', 'st.bud.fcabw': 'Difference from target', 'st.bud.lin': 'Target spread evenly over the year', 'st.bud.hist': 'Target follows {y} usage', 'st.bud.goal': 'Annual target', 'st.bud.since': 'Measurements only available since {d}: target and projection cover this period and are provisional',
   'st.cc.group': 'Group', 'st.cc.title': 'Cost per consumer', 'st.cc.meas': 'measured', 'st.cc.est': 'estimated from home mix', 'st.cc.cost': 'Grid cost', 'st.cc.saved': 'Savings', 'st.cc.nohist': 'Only available for today, week, month, and the current year. No values are available for “Total”.', 'st.cc.grid': 'Grid', 'st.cc.bat': 'Battery', 'st.cc.pv': 'Solar', 'st.cc.upto': 'up to {x} {cur}/h', 'st.cc.unitW': '{id} measures power ({u}). An energy meter in kWh is required.', 'st.cc.nostat': 'No kWh statistics for {id}. A meter with state_class total_increasing is required.', 'st.cc.missing': '{id} does not exist.',
   'st.n.pv': 'Solar today', 'st.n.imp': 'Grid import today', 'st.n.exp': 'Grid export today', 'st.n.chg': 'Battery charged today', 'st.n.dis': 'Battery discharged today',
@@ -7304,7 +7322,7 @@ WD.addTranslations('nl', {
   'st.full': '× vol', 'st.note': 'Netstroom {p} ct/kWh · teruglevering {f} ct/kWh · {g} · terugverdientijd geschat met de huidige prijzen', 'st.note.nofee': 'alleen energiekosten, zonder vastrecht', 'st.note.fee': 'kosten netstroom inclusief vastrecht',
   'st.noprice': 'Configureer prijzen (grid_price, feed_in) om kosten en besparingen te zien', 'st.nodata': 'nog geen gegevens', 'st.vsprev': 't.o.v. vorig jaar',
   'st.import': 'Netafname', 'st.export': 'Teruglevering',
-  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiel", 'st.cc.rest': "Niet toegewezen", 'st.co2.grid': "Netafname", 'st.co2.avoid': "Bespaard", 'st.co2.fossil': "Fossiel", 'st.co2.help': "Netafname: CO₂ door de stroom uit het net. Bespaard: CO₂ vermeden door zelf gebruikte zonnestroom. Per uur berekend met de CO₂-intensiteit.", 'st.co2.help.f': "Fossiel: aandeel fossiele energie in je netafname (groen tot 20 %, geel tot 50 %, daarboven rood).", 'st.co2.since': "CO₂-waarden sinds {d}",
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiel", 'st.cc.loading': "Laden …", 'st.cc.rest': "Niet toegewezen", 'st.co2.grid': "Netafname", 'st.co2.avoid': "Bespaard", 'st.co2.fossil': "Fossiel", 'st.co2.help': "Netafname: CO₂ door de stroom uit het net. Bespaard: CO₂ vermeden door zelf gebruikte zonnestroom. Per uur berekend met de CO₂-intensiteit.", 'st.co2.help.f': "Fossiel: aandeel fossiele energie in je netafname (groen tot 20 %, geel tot 50 %, daarboven rood).", 'st.co2.since': "CO₂-waarden sinds {d}",
   'st.week': 'Week', 'st.g2name': 'Tweede meter', 'st.g2of': 'waarvan {n}', 'st.basefee': 'waarvan vastrecht', 'st.bud.title': 'Jaarbudget netafname', 'st.bud.of': '{ist} van {goal} kWh netafname', 'st.bud.soll': 'Doel tot vandaag', 'st.bud.abw': 'Werkelijk − doel', 'st.bud.fc': 'Prognose', 'st.bud.fcabw': 'Afwijking van doel', 'st.bud.lin': 'Doel gelijkmatig verdeeld over het jaar', 'st.bud.hist': 'Doel volgt het verbruik van {y}', 'st.bud.goal': 'Jaardoel', 'st.bud.since': 'Meetgegevens zijn pas beschikbaar vanaf {d}: doel en prognose gelden voor deze periode en zijn voorlopig',
   'st.cc.group': 'Groep', 'st.cc.title': 'Kosten per verbruiker', 'st.cc.meas': 'gemeten', 'st.cc.est': 'geschat op basis van de huisverdeling', 'st.cc.cost': 'Netkosten', 'st.cc.saved': 'Besparing', 'st.cc.nohist': 'Alleen beschikbaar voor vandaag, week, maand en het lopende jaar. Voor “Totaal” zijn hier geen waarden.', 'st.cc.grid': 'Net', 'st.cc.bat': 'Batterij', 'st.cc.pv': 'Zonne-energie', 'st.cc.upto': 'tot {x} {cur}/uur', 'st.cc.unitW': '{id} meet vermogen ({u}). Een energiemeter in kWh is vereist.', 'st.cc.nostat': 'Geen kWh-statistieken voor {id}. Een meter met state_class total_increasing is vereist.', 'st.cc.missing': '{id} bestaat niet.',
   'st.n.pv': 'Zonne-energie vandaag', 'st.n.imp': 'Netafname vandaag', 'st.n.exp': 'Teruglevering vandaag', 'st.n.chg': 'Batterij geladen vandaag', 'st.n.dis': 'Batterij ontladen vandaag',
@@ -7476,7 +7494,7 @@ WD.addTranslations('fr', {
   'st.vsprev': "vs année précédente",
   'st.import': "Soutirage",
   'st.export': "Injection",
-  'pv.wkwp': "Par kWc", 'grid.fossil': "Fossile", 'st.cc.rest': "Non attribué", 'st.co2.grid': "Soutirage", 'st.co2.avoid': "Évité", 'st.co2.fossil': "Fossile", 'st.co2.help': "Soutirage : CO₂ dû à l’électricité tirée du réseau. Évité : CO₂ évité grâce au solaire autoconsommé. Calculé heure par heure avec l’intensité CO₂.", 'st.co2.help.f': "Fossile : part d’énergie fossile dans le soutirage (vert jusqu’à 20 %, jaune jusqu’à 50 %, rouge au-delà).", 'st.co2.since': "Valeurs CO₂ depuis le {d}",
+  'pv.wkwp': "Par kWc", 'grid.fossil': "Fossile", 'st.cc.loading': "Chargement …", 'st.cc.rest': "Non attribué", 'st.co2.grid': "Soutirage", 'st.co2.avoid': "Évité", 'st.co2.fossil': "Fossile", 'st.co2.help': "Soutirage : CO₂ dû à l’électricité tirée du réseau. Évité : CO₂ évité grâce au solaire autoconsommé. Calculé heure par heure avec l’intensité CO₂.", 'st.co2.help.f': "Fossile : part d’énergie fossile dans le soutirage (vert jusqu’à 20 %, jaune jusqu’à 50 %, rouge au-delà).", 'st.co2.since': "Valeurs CO₂ depuis le {d}",
   'st.week': "Semaine",
   'st.g2name': "Deuxième compteur",
   'st.bud.title': "Budget annuel soutirage réseau",
@@ -7922,7 +7940,7 @@ WD.addTranslations('fi', {
   'st.vsprev': "vrt. edellinen vuosi",
   'st.import': "Osto",
   'st.export': "Myynti",
-  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiilinen", 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.since': "CO₂-arvot alkaen {d}",
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiilinen", 'st.cc.loading': "Ladataan …", 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.since': "CO₂-arvot alkaen {d}",
   'st.week': "Viikko",
   'st.g2name': "Toinen mittari",
   'st.bud.title': "Ostosähkön vuosibudjetti",

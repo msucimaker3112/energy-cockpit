@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.2
+- **Statistik, schnellerer Aufbau:** Mit „Kosten pro Verbraucher“ blieb die ganze Seite leer, bis alle Stundenwerte des Jahres geladen waren. Jetzt erscheinen Kacheln und Diagramm sofort, die Kosten pro Verbraucher folgen („Wird geladen …“). Die abgeschlossenen Monate merkt sich die Karte, bis die Seite neu geladen wird, ein erneuter Besuch geht deshalb viel schneller. Mit Stundenpreisen (`hourly_pricing`, `grid_price_times`) warten die Geldwerte weiterhin auf die Stunden.
+
 ## 0.49.1
 - **Statistik, CO₂-Kachel (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Kürzere Titel („Netzbezug“, „Ersparnis“, „Fossil“), alle Werte in einer Zeile auch am Handy, farbige Werte (fossil bis 20 % grün, bis 50 % gelb, darüber rot) und ein „?“ mit der Erklärung.
 - **Statistik, Grundlast nach Netzbezug gewichtet (optional, `baseload_avg_price: import` und `baseload_import_entity`, Beitrag von abbabubba, [#121](https://github.com/msucimaker3112/energy-cockpit/pull/121)):** Jede Stunde zählt so stark, wie in ihr Strom bezogen wurde.

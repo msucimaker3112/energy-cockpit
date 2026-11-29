@@ -1,0 +1,46 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik Ladezeit Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* 0.49.2: Die Stundenwerte des Jahres (Kosten pro Verbraucher) sind langsam. Die Geldkacheln dürfen nicht darauf warten,
+   und die abgeschlossenen Monate werden beim nächsten Aufbau der Karte nicht erneut geladen. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const now=new Date(),Y=now.getFullYear(),M=now.getMonth(),d0=new Date(Y,M,now.getDate()).getTime(),H=36e5,t02=d0+2*H;
+const hours={'sensor.imp':[[t02,10]],'sensor.pv':[[t02,5]],'sensor.exp':[[t02,2]],'sensor.e':[[t02,1]]};
+const mStart=(t)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),1).getTime();};
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+let delay=6000,log=[];
+const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.e':S(100),'sensor.pvd':S(5),'sensor.impd':S(11),'sensor.expd':S(2)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
+ callWS:async(m)=>{const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):1e15,r={},ids=m.statistic_ids||[],T=m.types||[];
+  if(m.period==='month'){ids.forEach(id=>{const o={};(hours[id]||[]).forEach(([t,v])=>{const k=mStart(t);o[k]=(o[k]||0)+v;});const rows=Object.keys(o).map(Number).filter(k=>k>=from&&k<to).map(k=>({start:k,change:o[k]}));if(rows.length)r[id]=rows;});return r;}
+  if(m.period!=='hour'||T.includes('state')||T.includes('mean'))return {};
+  // die langsamen Abfragen: Stunden mit dem Verbraucher
+  if(ids.includes('sensor.e')){log.push({from,to});await wait(delay);}
+  ids.forEach(id=>{const x=(hours[id]||[]).filter(([t])=>t>=from&&t<to).map(([t,v])=>({start:t,change:v}));if(x.length)r[id]=x;});return r;}};
+const cfg={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',pv_today:'sensor.pvd',import_today:'sensor.impd',export_today:'sensor.expd',grid_price_ct:30,feed_in_ct:15,cost_consumers:[{name:'X',energy:'sensor.e'}]};
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const tx=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
+async function run(){
+  let e=mount(cfg);await wait(2000);
+  ok('Während die Stunden noch laden: Stromkosten schon da (3,00)',tx(e,'[data-t="cost"]')==='3,00',tx(e,'[data-t="cost"]'));
+  ok('Kosten pro Verbraucher sichtbar mit "Wird geladen …"',q(e,'.cc').style.display!=='none'&&/Wird geladen/.test(tx(e,'[data-f="ccSum"]')),tx(e,'[data-f="ccSum"]'));
+  await wait(14000);
+  ok('Danach stehen die Kosten pro Verbraucher da',/Netzkosten|Kosten/.test(tx(e,'[data-f="ccSum"]'))&&!/Wird geladen/.test(tx(e,'[data-f="ccSum"]')),tx(e,'[data-f="ccSum"]'));
+  const first=log.length,pastCalls=log.filter(x=>x.to<1e15).length;
+  log=[];e=mount(cfg);await wait(9000);
+  const again=log.filter(x=>x.to<1e15).length;
+  ok('Erster Aufbau lädt die abgeschlossenen Monate',M===0||pastCalls===1,pastCalls+' von '+first);
+  ok('Zweiter Aufbau lädt sie nicht noch einmal',again===0,again+' Abfragen');
+  ok('Zweiter Aufbau zeigt die Kosten pro Verbraucher',!/Wird geladen/.test(tx(e,'[data-f="ccSum"]'))&&q(e,'.cc').style.display!=='none',tx(e,'[data-f="ccSum"]'));
+  log=[];e=mount({...cfg,cost_consumers:[{name:'Y',energy:'sensor.e'}]});await wait(15000);
+  ok('Geänderte Konfiguration lädt neu',M===0||log.filter(x=>x.to<1e15).length===1,JSON.stringify(log.length));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){document.getElementById('host').style.height='0';run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount(cfg);}
+</script></body></html>
