@@ -7,7 +7,7 @@
 /* Prüft #71: Geräte ohne entity (reine Messgeräte wie Shelly EM) erscheinen, gelten über die Leistung als an und lassen sich nicht schalten. Aufruf: ?test=1&still=1 */
 const S=(state,attrs)=>({state:String(state),attributes:Object.assign({},attrs||{}),last_changed:new Date(Date.now()-3600e3).toISOString(),last_updated:'x'});
 const calls=[];
-const hass={states:{'sensor.house':S(1400,{unit_of_measurement:'W'}),'switch.fridge':S('on'),'sensor.fridge_p':S(48,{unit_of_measurement:'W'}),
+const hass={states:{'sensor.house':S(1400,{unit_of_measurement:'W'}),'switch.fridge':S('on'),'switch.plug':S('on'),'sensor.fridge_p':S(48,{unit_of_measurement:'W'}),
  'sensor.wp_p':S(850,{unit_of_measurement:'W'}),'sensor.wp_e':S(1234,{unit_of_measurement:'kWh'}),'sensor.em_p':S(0,{unit_of_measurement:'W'}),'sensor.only_e':S(55,{unit_of_measurement:'kWh'}),'sensor.sens_p':S(20,{unit_of_measurement:'W'})},
  language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({}),callService:async(d,s,data)=>{calls.push(d+'.'+s+' '+JSON.stringify(data));}};
 const cfg={home:'sensor.house',rooms:[{name:'Technik',devices:[
@@ -15,7 +15,8 @@ const cfg={home:'sensor.house',rooms:[{name:'Technik',devices:[
  {name:'Heizung',type:'heat',power:'sensor.wp_p',energy:'sensor.wp_e',run_w:0},
  {name:'Kreis 2',power:'sensor.em_p'},
  {name:'Nur Zähler',energy:'sensor.only_e'},
- {name:'Sensor als entity',entity:'sensor.sens_p'}]}]};
+ {name:'Sensor als entity',entity:'sensor.sens_p'},
+ {name:'Steckdose',entity:'switch.plug'}]}]};
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 async function run(){
@@ -30,8 +31,8 @@ async function run(){
   ok('Kreis 2 mit 0 W gilt als aus',!dv('Kreis 2').classList.contains('on'),dv('Kreis 2').className);
   ok('Nur Zähler (55 kWh) gilt nicht als an',!dv('Nur Zähler').classList.contains('on'),dv('Nur Zähler').className);
   const sub=(n)=>dv(n).querySelector('.sb').textContent;
-  ok('ohne Schalter: "an" statt "seit" (last_changed wechselt mit jedem Messwert)',/\san$/.test(sub('Sensor als entity'))&&!/seit/.test(sub('Sensor als entity')),sub('Sensor als entity'));
-  ok('mit Schalter: weiterhin "seit"',/seit/.test(sub('Kühlschrank')),sub('Kühlschrank'));
+  ok('ohne Schalter: "an" statt "seit" (last_changed wechselt mit jedem Messwert)',/(^|\s)an$/.test(sub('Sensor als entity'))&&/850 W.*\san$/.test(sub('Heizung'))&&!/seit/.test(sub('Heizung')+sub('Sensor als entity')),sub('Heizung')+' | '+sub('Sensor als entity'));
+  ok('mit Schalter: weiterhin "seit"',/seit/.test(sub('Steckdose')),sub('Steckdose'));
   dv('Heizung').click();dv('Sensor als entity').click();await wait(100);
   ok('Tippen schaltet nichts',calls.length===0,calls.join(' | '));
   dv('Kühlschrank').click();await wait(100);
