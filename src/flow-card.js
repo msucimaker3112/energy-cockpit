@@ -442,6 +442,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
 .cmp .sub:not(.fco),.cmp .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp .c-sec{display:none}
 .cmp .hub{max-width:130px}
+.wrap.cmp .bats{gap:10px 0}
 .cmp .core .hico{width:24px;height:24px;border-radius:8px;margin-bottom:2px}
 .cmp .core .hico ha-icon{--mdc-icon-size:16px}
 .cmp .core .num{font-size:calc(1.1rem*var(--vs,1)*var(--hs,1))}
