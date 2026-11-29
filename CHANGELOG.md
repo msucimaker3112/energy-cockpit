@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.9
+- **Fehler behoben, Einrichtungsassistent:** Die Vorschläge griffen schon bei einem einzelnen Stichwort und lagen teils völlig daneben, zum Beispiel die Batterie als PV-Leistung, der Kühlschrank als Netzbezug oder ein Handy-Akku als Ladestand. Jetzt muss ein Sensor zum Feld passen: Wechselrichter, Netzzähler, Speicher und Verbraucher werden auseinandergehalten, Tages-, Monats- und Gesamtzähler ebenso. Passt nichts sicher, gibt es lieber keinen Vorschlag. Die Auswahlliste bleibt vollständig, bestehende Karten ändern sich nicht.
+- **Fehler behoben, Geräte & Verbrauch:** „Räume und Geräte aus Bereichen vorschlagen“ übernimmt Wechselrichter, Netzzähler und Speicher nicht mehr als Verbraucher.
+
 ## 0.49.8
 - **Energiefluss, große Schrift am Tablet ohne Scrollen (optional, `compact: info`, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Anlass smartmatic):** Die flache Anordnung der Kurzansicht mit allen Zeilen in den Kacheln und größeren Zahlen. Im Editor unter „Kurzansicht“: „Immer, mit Zusatzinfos (Tablet)“. Ohne die Auswahl ändert sich nichts.
 - **3D-Ansicht mit großer Schrift am Tablet ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Rückmeldung von smartmatic):** Das Bild blieb über dem Text stehen, obwohl die Kachel nach dem Einpassen breit genug war. Jetzt wird bei der endgültigen Breite neu entschieden, die Kacheln werden niedriger. Ohne vergrößerte Schrift und am Handy ändert sich nichts.

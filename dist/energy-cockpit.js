@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.49.8 - MIT License */
+/*! energy-cockpit v0.49.9 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -318,6 +318,71 @@ const WD = (() => {
     return s;
   };
 
+  // Welche Sensoren duerfen ueberhaupt als Vorschlag erscheinen? Ein einzelnes Stichwort ("Leistung", "Solar") reicht nicht:
+  // Lieber kein Vorschlag als ein falscher (Batterie als PV, Kuehlschrank als Netzbezug). Die Auswahlliste bleibt vollstaendig
+  const X = {
+    phone: /iphone|ipad|phone|handy|watch|tablet|t[uü]e?r|fenster|motion|bewegung|fernbedien|remote|thermostat|rauchmelder|tablet|notetab/,
+    dev: /k[uü]e?hlschrank|gefrier|wasch|trockner|sp[uü]e?l|licht|lampe|steckdose|fernseh|computer|pumpe|boiler|herd|ofen|kaffee|wallbox|heizstab/,
+    bat: /batter|akku|speicher|storage|byd|powerwall|b2500|marstek|solarbank|solix|pylontech|luna/,
+    grid: /grid|netz|smart.?meter|power.?meter|stromz|z[aä]e?hler|bezug|einspeis|import|export|feed.?in/,
+    pv: /pv|solar|photovolt|balkon|bkw|mppt/,
+    total: /gesamt|total|lifetime|insgesamt/,
+    day: /t[aä]e?glich|tages|daily|today|heute|(^|[ _.])day($|[ _.])|(^|[ _.])tag($|[ _.])/,
+    out: /export|einspeis|feed.?in|returned|produced|sold|r[uü]e?ckliefer/,
+    inn: /import|bezug|consum|verbrauch|purchase|bought/,
+    dis: /entlad|discharg/,
+    load: /load|haus|home|house|verbrauch|consumption/,
+    fc: /forecast|prognose|solcast|tomorrow|morgen|estimate|gesch[aä]e?tzt/,
+    car: /(^|[ _.])(ev|eqa|evcc)($|[ _.])|wallbox|charger|fahrzeug/,
+    period: /monat|month|woche|week|jahr|year|stunde|st[uü]e?ndlich|hour|gestern|yesterday|spitze|peak/,
+  };
+  const fits = (e, path) => {
+    const raw = (e.id + ' ' + e.name).toLowerCase();
+    // "SolarNet" ist der Name der Fronius-Schnittstelle und steht bei Netz, Haus und Batterie genauso davor
+    const t = raw.replace(/solar_?net/g, '');
+    const is = (k) => X[k].test(t);
+    const no = (...k) => !k.some(is);
+    const p = String(path || '').replace(/\.\d+\./, '.');
+    // Auto und Wallbox sind nie Anlage, Zaehler oder Speicher
+    if (/^(pv|pv2|grid|home|home_energy|battery|batteries)(\.|$)|^(pv|import|export|charge|discharge)_today$|_total$|^home_power$/.test(p) && is('car')) return false;
+    // Fuer Leistung, "heute" und Gesamt zaehlen keine Monats-, Stunden- oder Spitzenwerte
+    if (!/forecast|price|feed|advance|investment|soc|temp/.test(p) && is('period')) return false;
+    // Einzelne Straenge, Phasen und berechnete Teilwerte sind nicht die Anlage
+    if (/^(pv\.entity|grid\.entity|home\.entity|home_power)$/.test(p) && /strang|string|phase|[uü]e?berschuss|eigenverbrauch|bekannt|rest[ _]|korrigiert/.test(t)) return false;
+    if (/^(pv_total|home_energy\.pv)$/.test(p) && /dc.?(input|eingang)|gesamte dc/.test(t)) return false;
+    // Prognosen nur aus Prognose-Sensoren, getrennte Richtungen nur mit passendem Wort (nie der gemeinsame Sensor)
+    if (/forecast/.test(p)) return X.fc.test(t) && no('total', 'bat', 'dev');
+    if (p === 'grid2_total' || p === 'grid2.entity') return /w[aä]e?rme|heiz|w[pä]rmepumpe|zweit|grid.?2|netz.?2|z[aä]e?hler.?2/.test(t);
+    const both = /lade.{0,4}entlade|charge.{0,4}discharge/.test(t);
+    if (p === 'grid.power_import' && !is('inn')) return false;
+    if (p === 'grid.power_export' && !is('out')) return false;
+    if (/\.power_charge$/.test(p) && (both || is('dis') || !/lad|charg|input|eingang/.test(t))) return false;
+    if (/\.power_discharge$/.test(p) && (both || !/entlad|discharg|output|ausgang/.test(t))) return false;
+    if (/\.power_out$/.test(p)) return !both && no('phone', 'dev') && /ausgang|output|abgabe|ac.?out/.test(t);
+    if (/\.power_in$/.test(p)) return !both && no('phone', 'dev') && is('bat') && /ac.?in|ac.?lad|eingang|input|charg|lade/.test(t);
+    if (p === 'pv.entity') return no('bat', 'grid', 'load', 'dev', 'phone', 'fc') && (is('pv') || /inverter|wechselrichter|erzeug|eingangsleistung/.test(t));
+    if (p === 'pv2.entity') return no('bat', 'grid', 'dev', 'fc') && /bkw|balkon|pv.?2|solar.?2|anlage.?2/.test(t);
+    if (p === 'grid.entity' || p === 'grid.power_import' || p === 'grid.power_export') return no('bat', 'pv', 'dev', 'phone') && !/inverter|wechselrichter|load|haus|home|house/.test(t) && (is('grid') || /meter|wirkleistung|(^|[ _.])em($|[ _.])|shellyem/.test(t));
+    if (/(^|\.)(power|power_charge|power_discharge|power_in)$/.test(p) && /^batter/.test(p)) return is('bat') && no('phone');
+    if (/(^|\.)soc$/.test(p)) return no('phone') && /soc|state.?of.?charge|ladestand|batterieladung|batter.*(level|charge|prozent)|akku/.test(t) && (is('bat') || /soc|state.?of.?charge/.test(t));
+    if (p === 'battery.reserve_soc' || p === 'battery.max_soc') return no('phone') && is('bat') && /reserve|grenze|ende|min|max|limit|cut|target|ziel/.test(t);
+    if (p === 'battery.temp' || p === 'battery_temp') return is('bat') && no('phone');
+    if (p === 'home.entity' || p === 'home_power') return is('load') && no('bat', 'pv', 'dev', 'phone') && !/meter|grid|netz|z[aä]e?hler|bezug|einspeis/.test(t);
+    // Energie: "heute" braucht ein Tageskennzeichen, Gesamtzaehler duerfen keines haben
+    const daily = /(^|\.)daily(_|$)|_today$|^(pv|import|export|charge|discharge)_today$/.test(p) && !/^(gas|water|water2)\./.test(p);
+    const total = /_total$|^home_energy\./.test(p);
+    if (daily && (is('total') || !is('day'))) return false;
+    if (total && is('day')) return false;
+    if (p === 'pv.daily' || p === 'pv_today' || p === 'pv_total' || p === 'home_energy.pv') return no('bat', 'grid', 'load', 'dev', 'phone', 'fc') && (X.pv.test(t) || /inverter|wechselrichter|ertrag|yield|solar_?net.*energy/.test(raw));
+    if (p === 'grid.daily_import' || p === 'import_today' || p === 'grid_import_total' || p === 'home_energy.import') return no('bat', 'pv', 'dev', 'out', 'fc') && !/haus|home|house|load/.test(t) && (is('inn') || (is('grid') && !/import|export/.test(t)));
+    if (p === 'grid.daily_export' || p === 'export_today' || p === 'grid_export_total' || p === 'home_energy.export') return no('bat', 'dev', 'fc') && (/export|einspeis|feed.?in|r[uü]e?ckliefer|sold/.test(t) || (is('grid') && /returned|produced/.test(t)));
+    if (/daily_charge$|^charge_today$|^battery_charge_total$|^home_energy\.charge$/.test(p)) return is('bat') && no('dis', 'phone') && /lad|charg/.test(t);
+    if (/daily_discharge$|^discharge_today$|^battery_discharge_total$|^home_energy\.discharge$/.test(p)) return is('bat') && is('dis') && no('phone');
+    if (/^gas\./.test(p)) return /gas|therme|heiz|boiler|brenner/.test(t);
+    if (/^water2?\./.test(p)) return /wasser|water|zisterne|regen/.test(t);
+    return true;
+  };
+
   const getPath = (o, p) => p.split('.').reduce((a, k) => (a === undefined || a === null ? undefined : a[k]), o);
   const setPath = (o, p, v) => {
     const ks = p.split('.');
@@ -379,7 +444,7 @@ const WD = (() => {
       const sel = el('select', css.input);
       const all = list(hass, f.kind || 'power');
       const cur = getPath(cfg, f.path) || '';
-      const sug = all.filter((e) => score(e, f.hints) > 0).sort((a, b) => score(b, f.hints) - score(a, f.hints));
+      const sug = all.filter((e) => score(e, f.hints) > 0 && fits(e, f.path)).sort((a, b) => score(b, f.hints) - score(a, f.hints));
       // Nur die ersten 12 Vorschläge stehen oben, alle übrigen Treffer bleiben unten wählbar
       const top = sug.slice(0, 12);
       const rest = all.filter((e) => top.indexOf(e) < 0);
@@ -637,6 +702,7 @@ const WD = (() => {
   WD.wizardList = list;
   WD.toList = arr;
   WD.wizardScore = score;
+  WD.wizardFits = fits;
 })();
 
 
@@ -4624,7 +4690,17 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       return r.area_id || (r.device_id && devs[r.device_id] && devs[r.device_id].area_id) || '';
     };
     const groups = {};
-    power.forEach((e) => {
+    // Wechselrichter, Netzzaehler, Speicher und Co. sind keine Verbraucher. Mit eigenem Schalter (Steckdose) bleibt ein Geraet,
+    // ausser es ist eindeutig die Erzeugung
+    const infra = /grid|netz|smart.?meter|power.?meter|stromz|inverter|wechselrichter|solar|(^|[ _.])pv|batter|akku|speicher|balkonkraft|bkw|hausverbrauch|house.?load|home.?(load|consumption)|einspeis|bezug|eingangsleistung|mppt|forecast|prognose/i;
+    const gen = /inverter|wechselrichter|balkonkraft|bkw|solarbank/i;
+    const isInfra = (e) => {
+      const d = devs[devOf(e.id)];
+      const t = e.id + ' ' + e.name + ' ' + ((d && (d.name_by_user || d.name)) || '');
+      const plug = devOf(e.id) && sw.some((s) => devOf(s.id) === devOf(e.id) && /^(switch|light)\./.test(s.id));
+      return gen.test(t) || (!plug && infra.test(t));
+    };
+    power.filter((e) => !isInfra(e)).forEach((e) => {
       const dk = devOf(e.id) || e.id;
       if (!groups[dk]) groups[dk] = { power: e, area: areaOf(e.id), dev: devOf(e.id) };
     });

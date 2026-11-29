@@ -53,7 +53,17 @@
       return r.area_id || (r.device_id && devs[r.device_id] && devs[r.device_id].area_id) || '';
     };
     const groups = {};
-    power.forEach((e) => {
+    // Wechselrichter, Netzzaehler, Speicher und Co. sind keine Verbraucher. Mit eigenem Schalter (Steckdose) bleibt ein Geraet,
+    // ausser es ist eindeutig die Erzeugung
+    const infra = /grid|netz|smart.?meter|power.?meter|stromz|inverter|wechselrichter|solar|(^|[ _.])pv|batter|akku|speicher|balkonkraft|bkw|hausverbrauch|house.?load|home.?(load|consumption)|einspeis|bezug|eingangsleistung|mppt|forecast|prognose/i;
+    const gen = /inverter|wechselrichter|balkonkraft|bkw|solarbank/i;
+    const isInfra = (e) => {
+      const d = devs[devOf(e.id)];
+      const t = e.id + ' ' + e.name + ' ' + ((d && (d.name_by_user || d.name)) || '');
+      const plug = devOf(e.id) && sw.some((s) => devOf(s.id) === devOf(e.id) && /^(switch|light)\./.test(s.id));
+      return gen.test(t) || (!plug && infra.test(t));
+    };
+    power.filter((e) => !isInfra(e)).forEach((e) => {
       const dk = devOf(e.id) || e.id;
       if (!groups[dk]) groups[dk] = { power: e, area: areaOf(e.id), dev: devOf(e.id) };
     });
