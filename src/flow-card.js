@@ -1316,6 +1316,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       wrap.style.width = (cw / s) + 'px';
       s = Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
     }
+    // Handy (#119): Muesste die Karte dafuer unter 80 % schrumpfen, waeren die Kacheln gequetscht und die Texte kaum lesbar.
+    // Dann in voller Groesse zeigen und scrollen
+    if (s < 0.8 && wrap.classList.contains('narrow')) s = 1;
     // Kleine Abweichungen ignorieren: Jede Breitenänderung bricht Kacheln anders um und löst sonst die nächste Anpassung aus.
     // Vergrößern erst ab 4 %, Verkleinern ab 1,5 % (dann läuft wirklich etwas über).
     if (prev && cw === this._fitW && avail === this._fitA && ((s > prev && s - prev < 0.04) || (s < prev && prev - s < 0.015))) s = prev;

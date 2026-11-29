@@ -86,11 +86,21 @@
       help: 'font-size:.85em;opacity:.7;margin:2px 0 4px',
     };
     const el = (tag, style, text) => { const e = document.createElement(tag); if (style) e.style.cssText = style; if (text !== undefined) e.textContent = text; return e; };
+    // Hilfetext, optional mit einem Link zur Anleitung (f.link: { href, text })
+    const helpEl = (f) => {
+      const d = el('div', css.help, f.help);
+      if (f.link) {
+        const a = el('a', 'color:var(--primary-color,#03a9f4);display:inline-block;margin-left:4px', f.link.text);
+        a.href = f.link.href; a.target = '_blank'; a.rel = 'noopener';
+        d.appendChild(a);
+      }
+      return d;
+    };
 
     const fieldSelect = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       const all = list(hass, f.kind || 'power');
       const cur = getPath(cfg, f.path) || '';
@@ -138,7 +148,7 @@
       c.addEventListener('change', () => { setPath(cfg, f.path, c.checked ? true : ''); emit(); });
       l.appendChild(c); l.appendChild(document.createTextNode(f.label));
       wrap.appendChild(l);
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       return wrap;
     };
 
@@ -146,7 +156,7 @@
     const fieldTheme = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px');
       const cur = getPath(cfg, f.path) || 'dunkel';
       const T = WD.THEMES;
@@ -169,7 +179,7 @@
     const fieldChoice = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       f.options.forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = o.label; sel.appendChild(x); });
       sel.value = getPath(cfg, f.path) || f.options[0].value;
@@ -181,7 +191,7 @@
     const fieldInput = (f, type) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const i = el('input', css.input);
       i.type = type;
       if (type === 'number') { i.step = f.step || '0.1'; i.min = f.min !== undefined ? f.min : '0'; }
@@ -196,7 +206,7 @@
     const fieldList = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const KEY = f.itemKey || 'entity';
       const all = list(hass, f.listKind || 'power');
       const items = arr(cfg[f.path]).filter((x) => x && typeof x === 'object');

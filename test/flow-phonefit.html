@@ -1,0 +1,46 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Einpassen am Handy Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:393px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* #119: Am Handy darf fit_screen die Karte nicht auf halbe Größe quetschen (vier Verbraucher nebeneinander). Auf dem Tablet bleibt das Einpassen.
+   #95: CO2-Einheiten farbig, Link zu Electricity Maps. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'}});
+const states={'sensor.pv':S(3200),'sensor.grid':S(-500),'sensor.a':S(450),'sensor.b':S(1200),'sensor.c':S(80),'sensor.d':S(2300),'sensor.co2':S(300,'gCO2eq/kWh'),'sensor.pvk':S(100,'kWh'),'sensor.i':S(50,'kWh')};
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{if(m.period==='hour'&&(m.types||[]).includes('mean'))return {};return {};}};
+const cons=[{name:'Wallbox',entity:'sensor.a'},{name:'Wärmepumpe',entity:'sensor.b'},{name:'Elektroeinsatz BWW',entity:'sensor.c'},{name:'Elektroeinsatz Puffer',entity:'sensor.d'}];
+const groups=['Wohnen','Küche','Obergeschoss','Untergeschoss'].map((n,i)=>({name:n,items:[{name:'x',entity:'sensor.'+'abcd'[i]}]}));
+const cfg={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},style:'3d',text_size:'gross',fit_screen:true,consumers:cons,consumer_groups:groups};
+function mount(tag,c,w){const h=document.getElementById('host');h.style.width=w+'px';h.innerHTML='';const e=document.createElement(tag);e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
+const rows=(e)=>{const r={};e.shadowRoot.querySelectorAll('.consumers>.cons').forEach(c=>{const b=c.getBoundingClientRect();(r[Math.round(b.top)]=r[Math.round(b.top)]||[]).push(Math.round(b.width));});return Object.values(r);};
+async function run(){
+  // Tablet zuerst: eine frische Seite, damit das Einpassen sicher läuft
+  let e=mount('energy-cockpit-flow-card',cfg,700);await wait(3000);
+  ok('Tablet (700 px): wird weiter auf Bildschirmhöhe eingepasst',/scale/.test(q(e,'.wrap').style.transform),'Klassen '+q(e,'.wrap').className+' scale='+e._scale+' H='+q(e,'.wrap').offsetHeight+' win='+innerHeight);
+  e=mount('energy-cockpit-flow-card',cfg,393);await wait(2500);
+  ok('Handy: nicht verkleinert',!/scale/.test(q(e,'.wrap').style.transform),q(e,'.wrap').style.transform);
+  ok('Handy: höchstens zwei Verbraucher nebeneinander, mindestens 140 px breit',rows(e).length>0&&rows(e).every(r=>r.length<=2&&r.every(w=>w>=140)),JSON.stringify(rows(e)));
+  e=mount('energy-cockpit-flow-card',{...cfg,fit_screen:undefined},393);await wait(2500);
+  ok('Handy ohne Angabe: ebenso lesbar',!/scale/.test(q(e,'.wrap').style.transform),q(e,'.wrap').style.transform);
+  const st={pv_total:'sensor.pvk',grid_import_total:'sensor.i',co2_intensity:'sensor.co2',grid_price_ct:30};
+  e=mount('energy-cockpit-stats-card',st,393);await wait(2000);
+  const a=q(e,'.co2 .expl a');
+  ok('"?" nennt Electricity Maps mit Link',!!a&&a.href==='https://www.home-assistant.io/integrations/co2signal'&&a.target==='_blank'&&a.textContent==='Electricity Maps',a&&a.href);
+  const b=q(e,'[data-f="co2G"]');b.innerHTML='1<small>kg</small>';
+  ok('Einheit in der Farbe des Werts',getComputedStyle(b.querySelector('small')).color===getComputedStyle(b).color,getComputedStyle(b.querySelector('small')).color+' / '+getComputedStyle(b).color);
+  const ed=document.createElement('energy-cockpit-stats-card-editor');document.getElementById('host').innerHTML='';document.getElementById('host').appendChild(ed);ed.hass=hass;ed.setConfig({type:'custom:energy-cockpit-stats-card',pv_total:'sensor.pvk',grid_import_total:'sensor.i'});await wait(1500);
+  const btn=(re)=>Array.from(ed.querySelectorAll('button')).find(x=>re.test(x.textContent.trim()));
+  if(btn(/^Assistent$/))btn(/^Assistent$/).click();await wait(500);
+  let link=null;const steps=Array.from(ed.querySelectorAll('button')).filter(x=>/^\s*\d+\./.test(x.textContent));
+  for(let i=0;i<steps.length&&!link;i++){const s=Array.from(ed.querySelectorAll('button')).filter(x=>/^\s*\d+\./.test(x.textContent))[i];s.click();await wait(300);link=Array.from(ed.querySelectorAll('a')).find(x=>/Electricity Maps/.test(x.textContent));}
+  ok('Assistent: Link zur Anleitung',!!link&&link.href==='https://www.home-assistant.io/integrations/co2signal',link?link.href:steps.length+' Schritte');
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount('energy-cockpit-flow-card',cfg,393);}
+</script></body></html>

@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.4
+- **Fehler behoben, Energiefluss am Handy (Meldung von HAGr6, [#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Beim Einpassen auf die Bildschirmhöhe (`fit_screen`) wurden die Kacheln der Verbraucher zu viert nebeneinander gequetscht und kaum lesbar. Muss die Karte dafür am Handy unter 80 % schrumpfen, bleibt sie jetzt in voller Größe und lässt sich scrollen.
+- **Statistik, CO₂-Kachel (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** „kg“ und „%“ in der Farbe des Werts. Das „?“ nennt die Integration Electricity Maps mit Link zur Anleitung, ebenso der Einrichtungsassistent.
+
 ## 0.49.3
 - **Statistik, Textgröße am Tablet (Meldung von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Mit größerer „Textgröße“ verkleinerte die Karte alles wieder, sobald sie vollständig geladen war, weil sie auf eine Bildschirmhöhe eingepasst wurde. Jetzt bleibt die Größe, und die Seite lässt sich scrollen. Wer das Einpassen behalten will, setzt `fit_screen: true`.
 - **Statistik, CO₂-Werte:** so groß wie die anderen Werte (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
