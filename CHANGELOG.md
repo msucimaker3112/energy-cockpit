@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.5
+- **Fehler behoben, Energiefluss am Handy ([#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Die Änderung aus 0.49.4 wird zurückgenommen. Sie machte die Kacheln für Solar, Netz und Batterie schmal, Texte wurden abgeschnitten, und `fit_screen` wirkte am Handy nicht mehr. Das Einpassen verhält sich wieder wie in 0.49.3 und früher.
+
 ## 0.49.4
 - **Fehler behoben, Energiefluss am Handy (Meldung von HAGr6, [#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Beim Einpassen auf die Bildschirmhöhe (`fit_screen`) wurden die Kacheln der Verbraucher zu viert nebeneinander gequetscht und kaum lesbar. Muss die Karte dafür am Handy unter 80 % schrumpfen, bleibt sie jetzt in voller Größe und lässt sich scrollen.
 - **Statistik, CO₂-Kachel (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** „kg“ und „%“ in der Farbe des Werts. Das „?“ nennt die Integration Electricity Maps mit Link zur Anleitung, ebenso der Einrichtungsassistent.

@@ -18,14 +18,11 @@ const q=(e,s)=>e.shadowRoot.querySelector(s);
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
 const rows=(e)=>{const r={};e.shadowRoot.querySelectorAll('.consumers>.cons').forEach(c=>{const b=c.getBoundingClientRect();(r[Math.round(b.top)]=r[Math.round(b.top)]||[]).push(Math.round(b.width));});return Object.values(r);};
 async function run(){
-  // Tablet zuerst: eine frische Seite, damit das Einpassen sicher läuft
-  let e=mount('energy-cockpit-flow-card',cfg,700);await wait(3000);
-  ok('Tablet (700 px): wird weiter auf Bildschirmhöhe eingepasst',/scale/.test(q(e,'.wrap').style.transform),'Klassen '+q(e,'.wrap').className+' scale='+e._scale+' H='+q(e,'.wrap').offsetHeight+' win='+innerHeight);
-  e=mount('energy-cockpit-flow-card',cfg,393);await wait(2500);
-  ok('Handy: nicht verkleinert',!/scale/.test(q(e,'.wrap').style.transform),q(e,'.wrap').style.transform);
-  ok('Handy: höchstens zwei Verbraucher nebeneinander, mindestens 140 px breit',rows(e).length>0&&rows(e).every(r=>r.length<=2&&r.every(w=>w>=140)),JSON.stringify(rows(e)));
-  e=mount('energy-cockpit-flow-card',{...cfg,fit_screen:undefined},393);await wait(2500);
-  ok('Handy ohne Angabe: ebenso lesbar',!/scale/.test(q(e,'.wrap').style.transform),q(e,'.wrap').style.transform);
+  // 0.49.5: Am Handy wird wieder eingepasst wie vor 0.49.4 (die Ausnahme machte Solar/Netz/Batterie schmal und Texte abgeschnitten, #119)
+  let e=mount('energy-cockpit-flow-card',cfg,393);await wait(3000);
+  ok('Handy mit fit_screen: true: eingepasst wie in 0.49.0',/scale/.test(q(e,'.wrap').style.transform),q(e,'.wrap').style.transform||'kein scale');
+  e=mount('energy-cockpit-flow-card',{...cfg,fit_screen:false},393);await wait(2500);
+  ok('Handy mit fit_screen: false: nicht verkleinert',!/scale/.test(q(e,'.wrap').style.transform),q(e,'.wrap').style.transform);
   const st={pv_total:'sensor.pvk',grid_import_total:'sensor.i',co2_intensity:'sensor.co2',grid_price_ct:30};
   e=mount('energy-cockpit-stats-card',st,393);await wait(2000);
   const a=q(e,'.co2 .expl a');
