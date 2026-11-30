@@ -9,11 +9,11 @@ const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const now=new Date(),M0=new Date(now.getFullYear(),now.getMonth(),1),PREV=new Date(now.getFullYear(),now.getMonth()-1,1),Y0=new Date(now.getFullYear(),0,1);
 const BEGIN=new Date(now.getFullYear()-1,0,1);
-let slow=0,broken=false,calls=[];
+let slow=0,slowBefore=0,broken=false,calls=[];
 /* lang: alles, was weiter zurück reicht als der letzte Monat */
 const isOld=(m)=>Date.parse(m.start_time)<PREV.getTime()-864e5&&(!m.end_time||Date.parse(m.end_time)-Date.parse(m.start_time)>40*864e5||m.period!=='hour');
 const hass=()=>({states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.wp':S(800)},connection:{},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
- callWS:async(m)=>{const old=isOld(m);calls.push({p:m.period,old,from:m.start_time.slice(0,10)});if(old){await wait(slow);if(broken)throw new Error('Zeitüberschreitung');}
+ callWS:async(m)=>{const old=isOld(m);calls.push({p:m.period,old,from:m.start_time.slice(0,10)});const before=m.period==='month'&&Date.parse(m.start_time)<Y0.getTime()-864e5&&!!m.end_time;calls[calls.length-1].before=before;calls[calls.length-1].hours=m.period==='hour'&&!!m.end_time&&Date.parse(m.end_time)<=M0.getTime();if(old){await wait(slow+(before?slowBefore:0));if(broken)throw new Error('Zeitüberschreitung');}
   const a=Math.max(Date.parse(m.start_time),BEGIN.getTime()),b=m.end_time?Date.parse(m.end_time):Date.now(),r={};
   m.statistic_ids.forEach((id)=>{const rows=[],per=id==='sensor.pv'?40:id==='sensor.imp'?20:id==='sensor.exp'?10:2;
    if(m.period==='month'){let d=new Date(a);d=new Date(d.getFullYear(),d.getMonth(),1);while(d<b){rows.push({start:d.getTime(),change:per*10});d=new Date(d.getFullYear(),d.getMonth()+1,1);}}
@@ -30,13 +30,13 @@ const num=(e,k)=>txt(e,'[data-t="'+k+'"]');
 const all=async(e)=>{const o=[];for(const p of ['month','year','all']){await tab(e,p);o.push(['.money','.amo','.bud','.cc','footer','.detail'].map((s)=>txt(e,s)).join('|'));}await tab(e,'month');return o.join('\n');};
 async function run(){
   try{localStorage.clear();}catch(x){}
-  slow=20000;let h=hass(),e=mount(h);await wait(1500);
+  slow=6000;let h=hass(),e=mount(h);await wait(1500);
   ok('erster Besuch: Netzkosten des Monats stehen, obwohl die Vergangenheit noch lädt',num(e,'cost')!=='—'&&num(e,'cost')!==''&&e._loading,num(e,'cost'));
   const month=num(e,'cost');
   ok('Diagramm sagt, dass die Vergangenheit lädt',e.shadowRoot.querySelector('.chart').classList.contains('wait')&&/Vergangenheit lädt/.test(e.shadowRoot.querySelector('.bars').getAttribute('data-w')));
   ok('Amortisation: Prozent steht, Prognose lädt',num(e,'amo')!=='—'&&/Vergangenheit lädt/.test(txt(e,'[data-f="amoEta"]')),txt(e,'.amo').slice(0,90));
   ok('Jahresbudget noch ausgeblendet',txt(e,'.bud')==='');
-  ok('Ladeanzeige nennt die Vergangenheit',/Vergangenheit/.test(txt(e,'.load')),txt(e,'.load'));
+  ok('Ladeanzeige nennt dieses Jahr',/dieses Jahr/.test(txt(e,'.load')),txt(e,'.load'));
   await tab(e,'year');
   ok('Jahr: keine halbe Summe, sondern Hinweis',num(e,'cost')==='—'&&/Vergangenheit lädt/.test(txt(e,'.money')),num(e,'cost'));
   ok('Kosten pro Verbraucher im Jahr: Hinweis statt Zahl',/Vergangenheit lädt/.test(txt(e,'.cc-sum')),txt(e,'.cc-sum'));
@@ -79,6 +79,26 @@ async function run(){
   try{localStorage.clear();}catch(x){}
   const leer=hass();leer.callWS=async()=>({});e=mount(leer);await done(e);
   ok('leere Antwort wird nicht gespeichert',!Object.keys(localStorage).some((k)=>k.endsWith(':hist')),Object.keys(localStorage).join(', '));
+
+  /* Etappen: erst dieses Jahr, dann die Vorjahre, dann die Stundenwerte (ab Februar sinnvoll prüfbar) */
+  if(now.getMonth()>1){
+    try{localStorage.clear();}catch(x){}
+    slow=300;slowBefore=20000;calls=[];e=mount(hass());await wait(2500);
+    ok('Etappe 2: dieses Jahr da, Vorjahre noch nicht',e._noYear===false&&e._noHist===true&&e._loading,e._noYear+' '+e._noHist);
+    ok('Etappe 2: Diagramm ohne Hinweis, Budget sichtbar',!e.shadowRoot.querySelector('.chart').classList.contains('wait')&&txt(e,'.bud')!=='');
+    ok('Etappe 2: Anzeige nennt die Vorjahre',/Vorjahre/.test(txt(e,'.load')),txt(e,'.load'));
+    await tab(e,'year');const jahr=num(e,'cost');
+    ok('Etappe 2: Jahr zeigt Netzkosten',jahr!=='—'&&jahr!=='',jahr);
+    await tab(e,'all');
+    ok('Etappe 2: Gesamt noch Hinweis',num(e,'cost')==='—'&&/Vergangenheit lädt/.test(txt(e,'.money')),num(e,'cost'));
+    ok('Etappe 2: Stundenwerte vergangener Monate noch nicht abgefragt',!calls.some((c)=>c.hours),calls.filter((c)=>c.hours).length);
+    await done(e);await tab(e,'year');
+    ok('am Ende: Jahr wie in Etappe 2',num(e,'cost')===jahr,num(e,'cost')+' / '+jahr);
+    ok('am Ende: Stundenwerte nach den Vorjahren abgefragt',calls.findIndex((c)=>c.hours)>calls.findIndex((c)=>c.before)&&calls.some((c)=>c.hours));
+    await tab(e,'month');
+    ok('am Ende: alle Werte wie beim ersten vollen Laden',(await all(e))===full);
+    slow=0;slowBefore=0;
+  }
 
   /* alte Abfragen scheitern: Aktuelles bleibt */
   try{localStorage.clear();}catch(x){}

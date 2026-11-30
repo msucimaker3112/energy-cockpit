@@ -226,7 +226,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
   const PAST = new WeakMap();
   // Zuletzt berechnete Werte: Beim erneuten Oeffnen stehen sie sofort da, waehrend die Karte neu laedt (#95)
-  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_glAvg', '_glMode', '_co2', '_noHist', '_noPast', '_co2NoPast', '_histData'];
+  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_glAvg', '_glMode', '_co2', '_noYear', '_noHist', '_noPast', '_co2NoPast', '_histData'];
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
@@ -325,7 +325,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       this._c._gla = this._c._hp ? gla : '';
       // baseload_import_entity (optional): eigener Bezugszähler nur für die Gewichtung bei 'import', z. B. ohne Wallbox. Sonst grid_import_total
       this._c._gli = typeof c.baseload_import_entity === 'string' ? c.baseload_import_entity.trim() : '';
-      this._noHist = false; this._noPast = false; this._co2NoPast = false; this._histData = null;
+      this._noYear = false; this._noHist = false; this._noPast = false; this._co2NoPast = false; this._histData = null;
       this._ccY = null; this._ccV = null; this._hpV = null; this._hpOld = null; this._h5 = {}; this._glAvg = null; this._glMode = '';
       // grid2_total (optional, #29): zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Tarif, nur Bezug) in kWh. Eigener Preis: grid2_price oder grid2_price_ct, sonst der normale
       this._c._g2 = typeof c.grid2_total === 'string' && c.grid2_total ? c.grid2_total : '';
@@ -548,7 +548,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 
     // Kosten je Verbraucher: Stundenwerte des Jahres. Abgeschlossene Monate nur einmal laden, den laufenden bei jeder Aktualisierung
     // onCurrent wird gerufen, sobald Heute, Woche und Monat stehen. Danach folgen die abgeschlossenen Monate (#95)
-    async _loadCC(onCurrent) {
+    async _loadCC(onCurrent, gate) {
       const c = this._c, h = this._hass, ready = () => { if (onCurrent) onCurrent(); onCurrent = null; };
       if ((!c._cc.length && !c._hp) || !h || !h.callWS) { this._noPast = false; ready(); return; }
       const now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -734,7 +734,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         };
         finish();
         ready();
-        // Danach die abgeschlossenen Zeiträume, nur wenn nötig
+        // Danach die abgeschlossenen Zeiträume, nur wenn nötig, und erst nach den Monatswerten
+        if (gate) await gate;
         // Langzeit-Ansicht: Jahre vor dem laufenden einmal je Jahr laden, erst ab der ersten Stunde mit Preisstatistik. Gemerkt wie die Monate unten
         if (needHp && (!this._hpOld || this._hpOld.y !== y0.getFullYear() || !same(this._hpOld) || this._hpOld.at !== td0)) {
           fb = false;
@@ -765,7 +766,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     }
 
     // CO2 (#115): Netzbezug und selbst genutzter Solarstrom je Stunde mal Stundenmittel der CO2-Intensitaet. Abgeschlossene Monate nur einmal laden
-    async _loadCO2(onCurrent) {
+    async _loadCO2(onCurrent, gate) {
       const c = this._c, h = this._hass, ready = () => { if (onCurrent) onCurrent(); onCurrent = null; };
       if (!c._co2 || !h || !h.callWS) { ready(); return; }
       const now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -809,6 +810,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         };
         finish();
         ready();
+        if (gate) await gate;
         if (!this._co2Past || this._co2Past.k !== pk || this._co2Past.at !== td0) {
           const months = {};
           let t1 = Infinity;
@@ -855,7 +857,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const c = this._c, el = this._$('.bud');
       if (!el) return;
       const M = this._m, goal = val(this._hass, c._bud, 0);
-      if (!(goal > 0) || !M || !M.imp || this._noHist) { el.style.display = 'none'; return; }
+      if (!(goal > 0) || !M || !M.imp || this._noYear || (c._budHist && this._noHist)) { el.style.display = 'none'; return; }
       const now = new Date(), y = now.getFullYear(), CUR = cur();
       const months = Array.from({ length: now.getMonth() + 1 }, (x, i) => M.imp[key(y, i)]);
       if (months.every((v) => v === undefined)) { el.style.display = 'none'; return; }
@@ -1001,13 +1003,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         }
         // Zuerst nur diesen und den letzten Monat. Alles davor kommt danach im Hintergrund oder aus dem Speicher (#95)
         const from = new Date(now.getFullYear(), now.getMonth() - 1, 1), y1 = new Date(now.getFullYear(), 0, 1), dayFrom = from > y1 ? from : y1;
-        const stat = (period, start, list, types) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), period, statistic_ids: list, types, ...WD.statUnits(c) });
+        const stat = (period, start, list, types, end) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
         const dayIds = [...new Set([...recIds, c.grid_import_total].filter(Boolean))];
         const hKey = CACHE + hashOf(this._raw) + ':hist';
         const kept = this._histData || keepGet(store, hKey);
         let hist = kept && kept.b === from.getTime() ? kept : null;
         const needHist = !hist || hist.at !== d0.getTime();
-        if (!this._loaded) this._loadStart(['month'].concat(c.home_power ? ['base'] : [], ['today'], c._cc.length ? ['cc'] : c._hp ? ['prices'] : [], c._co2 ? ['co2'] : [], !hist ? ['hist'] : []), !!this._m);
+        if (!this._loaded) this._loadStart(['month'].concat(c.home_power ? ['base'] : [], ['today'], c._cc.length ? ['cc'] : c._hp ? ['prices'] : [], c._co2 ? ['co2'] : [], !hist ? ['hy', 'hv'].concat(c._cc.length || c._hp || c._co2 ? ['hc'] : []) : []), !!this._m);
         const [mon, day, hr, tdy] = await Promise.all([
           this._track('month', stat('month', from, ids, ['change'])),
           stat('day', dayFrom, dayIds, ['change']),
@@ -1039,9 +1041,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           });
           return out;
         };
-        const apply = (hd) => {
+        // yearOnly: erst das laufende Jahr ist da, die Vorjahre folgen
+        const apply = (hd, yearOnly) => {
           const mAll = join(hd && hd.mon, mon, ids, from.getTime()), dAll = join(hd && hd.day, day, dayIds, dayFrom.getTime());
-          this._noHist = !hd;
+          this._noYear = !hd;
+          this._noHist = !hd || !!yearOnly;
           const byMonth = (id) => {
             const out = {};
             (mAll[id] || []).forEach((r) => { const d = new Date(typeof r.start === 'number' ? r.start : Date.parse(r.start)); if (r.change !== null && r.change !== undefined) out[key(d.getFullYear(), d.getMonth())] = Math.max(0, r.change); });
@@ -1106,36 +1110,52 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // Stundenwerte: erst Heute, Woche, Monat. Die abgeschlossenen Monate laufen danach weiter
         let ccNow, co2Now;
         const ccCur = new Promise((r) => { ccNow = r; }), co2Cur = new Promise((r) => { co2Now = r; });
-        const ccAll = this._loadCC(ccNow), co2All = this._loadCO2(co2Now);
+        let openGate;
+        const gate = new Promise((r) => { openGate = r; });
+        const ccAll = this._loadCC(ccNow, gate), co2All = this._loadCO2(co2Now, gate);
         await Promise.all([this._track(c._cc.length ? 'cc' : 'prices', ccCur), this._track('co2', co2Cur)]);
         if (old()) return;
         this._ccLoading = false;
         this._render();
         this._sched();
-        // Vergangenheit: Monate und Tage seit Beginn. Mehrere Karten oder schnelle Ansichtswechsel teilen sich dieselbe Abfrage
-        const fetchHist = () => {
-          if (!needHist) return Promise.resolve(hist);
-          const rk = 'req|' + hKey;
+        // Vergangenheit in Etappen: erst die Monate und Tage dieses Jahres, dann die Vorjahre, zuletzt die Stundenwerte des Jahres.
+        // Mehrere Karten oder schnelle Ansichtswechsel teilen sich dieselbe Abfrage
+        const pack = (r, list, keep) => { const o = {}; list.forEach((id) => { o[id] = ((r && r[id]) || []).map((x) => [msOf(x), x.change]).filter(keep || (() => true)); }); return o; };
+        const share = (rk, make) => {
           let p = store.get(rk);
-          if (!p) {
-            const pack = (r, list) => { const o = {}; list.forEach((id) => { o[id] = ((r && r[id]) || []).map((x) => [msOf(x), x.change]); }); return o; };
-            p = Promise.all([stat('month', new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1), ids, ['change']), stat('day', y1, dayIds, ['change'])])
-              .then(([m, dd]) => { const v = { at: d0.getTime(), b: from.getTime(), mon: pack(m, ids), day: pack(dd, dayIds) }; if (Object.keys(v.mon).some((id) => v.mon[id].length)) keepSet(store, hKey, v); return v; })
-              .finally(() => store.delete(rk));
-            store.set(rk, p);
-          }
+          if (!p) { p = make().finally(() => store.delete(rk)); store.set(rk, p); }
           return p;
         };
+        const histFrom = new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1), jan = y1.getTime();
+        const getYear = () => share('reqy|' + hKey, () => Promise.all([stat('month', y1, ids, ['change']), stat('day', y1, dayIds, ['change'])])
+          .then(([m, dd]) => ({ mon: pack(m, ids, (x) => x[0] >= jan), day: pack(dd, dayIds) })));
+        // Home Assistant rundet das Ende auf ganze Monate auf: nur Zeilen vor dem 1. Januar behalten
+        const getBefore = () => share('reqv|' + hKey, () => stat('month', histFrom, ids, ['change'], y1).then((m) => pack(m, ids, (x) => x[0] < jan)));
+        const fetchHist = async () => {
+          if (!needHist) return hist;
+          const yr = await (hist ? getYear() : this._track('hy', getYear()));
+          // Ohne gemerkten Stand: dieses Jahr schon zeigen, während die Vorjahre laden
+          if (!hist && !old()) { apply(yr, true); this._render(); this._sched(); }
+          const before = await (hist ? getBefore() : this._track('hv', getBefore()));
+          const mon0 = {};
+          ids.forEach((id) => { mon0[id] = before[id].concat(yr.mon[id]); });
+          const v = { at: d0.getTime(), b: from.getTime(), mon: mon0, day: yr.day };
+          if (ids.some((id) => mon0[id].length)) keepSet(store, hKey, v);
+          return v;
+        };
+        // Ist alles schon zu sehen (gemerkter Stand), läuft das tägliche Erneuern still: die Ladeanzeige endet hier
+        const waiting = !hist || (c._cc.length > 0 && this._noPast) || (!!c._co2 && this._co2NoPast) || (c._hp && this._noPast);
+        if (!waiting) this._loadEnd();
         const histAll = fetchHist().then((v) => {
           if (old()) return;
           this._histData = v;
           if (needHist) { apply(v); this._render(); this._sched(); }
         });
-        const rest = Promise.all([histAll, ccAll, co2All]);
-        // Ist alles schon zu sehen (gemerkter Stand), läuft das tägliche Erneuern still: die Ladeanzeige endet hier
-        const waiting = !hist || (c._cc.length > 0 && this._noPast) || (!!c._co2 && this._co2NoPast) || (c._hp && this._noPast);
-        if (!waiting) this._loadEnd();
-        if (!hist) await this._track('hist', rest); else await rest;
+        // Erst jetzt die Stundenwerte vergangener Monate, auch wenn die Monatswerte gescheitert sind
+        histAll.then(openGate, openGate);
+        await histAll;
+        const rest = Promise.all([ccAll, co2All]);
+        if (!hist) await this._track('hc', rest); else await rest;
         if (old()) return;
         if (!needHist) this._histData = hist;
         if (waiting) this._loadEnd();
@@ -1326,13 +1346,17 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       });
       return any ? out : null;
     }
-    // Die Vergangenheit fehlt noch: Monatswerte, oder mit Stundenpreisen die Stunden abgeschlossener Monate
-    _past() { return !!(this._noHist || (this._c._hp && this._noPast)); }
+    // Fehlt für den gewählten Zeitraum noch etwas? Jahr: die Monate dieses Jahres, Gesamt: auch die Vorjahre. Mit Stundenpreisen zusätzlich die Stunden abgeschlossener Monate
+    _past() {
+      const p = this._period, hp = this._c._hp && this._noPast;
+      if (p === 'year') return !!(this._noYear || hp || (this._c._lt && this._noHist && this._years().cur !== new Date().getFullYear()));
+      return p === 'all' && !!(this._noHist || hp);
+    }
     // Werte für einen Zeitraum: pv, imp, exp, chg, dis (kWh)
     _periodVals() {
       const c = this._c, h = this._hass, M = this._m, now = new Date();
       // Jahr und Gesamt nicht aus zwei Monaten rechnen, solange der Rest lädt
-      if (this._past() && (this._period === 'year' || this._period === 'all')) return null;
+      if (this._past()) return null;
       if (this._period === 'day') return this._dayVals();
       if (this._period === 'week') return this._ccW ? { ...this._ccW, label: T('st.week') } : null;
       if (!M) return null;
@@ -1410,7 +1434,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(self) + ' kWh'));
         this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2 * price2) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
-      } else if (this._past() && (this._period === 'year' || this._period === 'all')) {
+      } else if (this._past()) {
         ['pvsav', 'feed', 'selfc', 'cost', 'aut'].forEach((k) => { this._count(k, null); this._f(k + 'Sub', T('st.past.loading')); });
       } else if (this._period === 'day' || (this._m && (c._lt || this._period === 'week'))) {
         // Zeitraum ohne Werte: keine 0 und keinen Wert aus dem vorigen Zeitraum stehen lassen (#28: "Heute" zeigte sonst den Monat)
@@ -1474,8 +1498,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       }
       // Monatsbalken
       const chart = this._$('.chart'), bars0 = this._$('.bars');
-      if (chart) chart.classList.toggle('wait', !!this._noHist);
-      if (bars0) bars0.setAttribute('data-w', this._noHist ? T('st.past.loading') : '');
+      if (chart) chart.classList.toggle('wait', !!this._noYear);
+      if (bars0) bars0.setAttribute('data-w', this._noYear ? T('st.past.loading') : '');
       if (this._m) {
         const now = new Date(), M = this._m, cy = c._lt ? this._years().cur : now.getFullYear(), isNow = cy === now.getFullYear();
         let mx = 1;
@@ -1531,7 +1555,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       this.shadowRoot.querySelectorAll('.col').forEach((c) => c.classList.toggle('sel', +c.dataset.m === i));
       const k = key(cy, i), kp = key(cy - 1, i);
       const pm = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
-      if (this._noHist && k < key(pm.getFullYear(), pm.getMonth())) { el.innerHTML = `${MONL[i]} ${cy}: ${T('st.past.loading')}`; return; }
+      if ((this._noYear && k < key(pm.getFullYear(), pm.getMonth())) || (this._noHist && k < key(new Date().getFullYear(), 0))) { el.innerHTML = `${MONL[i]} ${cy}: ${T('st.past.loading')}`; return; }
       if (M.pvC[k] === undefined) { el.innerHTML = `${MONL[i]} ${cy}: ${T(this._c._lt && k < key(new Date().getFullYear(), new Date().getMonth()) ? 'st.nodata2' : 'st.nodata')}`; return; }
       // Monat aus pv_history: nur der PV-Wert, Netz und Speicher fehlen dafür
       if (M.hist[k]) { el.innerHTML = `<b>${MONL[i]} ${cy}</b> · <i class="dd" style="--c:var(--pv)"></i>${T('st.cc.pv')} <b>${this._fk(M.pvC[k])} kWh</b> (${esc(this._c.pv_history_name || T('st.hist'))})`; return; }

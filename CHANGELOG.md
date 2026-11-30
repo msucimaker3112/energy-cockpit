@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.13
+- **Statistik lädt die Vergangenheit in Etappen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Nach den aktuellen Werten kommen zuerst die Monate dieses Jahres, dann die Vorjahre, zuletzt die Stundenwerte des Jahres für „Kosten pro Verbraucher“ und CO₂. Jahr-Reiter, Balken, Rekordtag und das gleichmäßige Jahresbudget sind dadurch deutlich früher da. Die Werte selbst ändern sich nicht.
+
 ## 0.49.12
 - **Statistik: aktuelle Werte sofort, die Vergangenheit folgt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Bisher wartete die Karte, bis alle Werte seit Beginn berechnet waren, bei langen Historien eine Minute und mehr. Jetzt lädt sie zuerst Heute, diesen und den letzten Monat und zeigt sie an. Jahr, Gesamt, ältere Balken, Jahresbudget und die Amortisationsprognose zeigen so lange „Vergangenheit lädt …“.
 - **Abgeschlossene Zeiträume werden je Gerät gemerkt:** Sie liegen im Speicher des Browsers, auch über einen Neustart der App hinaus, und werden einmal am Tag still im Hintergrund erneuert. Nach einem Update, nach einer geänderten Karte und zum Monatswechsel werden sie neu geholt. Die Rechenwege sind unverändert.
