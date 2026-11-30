@@ -17,10 +17,17 @@ const target=(e)=>e._tw.cost&&e._tw.cost.to;
 async function run(){
   let e=mount(cfg);await done(e);const first=target(e);
   ok('erster Besuch: Netzkosten berechnet',first>0,first);
+  const ld=(x)=>x.shadowRoot.querySelector('.load');
+  ok('schnelles Laden: keine Ladeanzeige',!ld(e).classList.contains('on'),ld(e).textContent);
   delay=5000;gain=2;
   e=mount(cfg);await wait(300);
   ok('erneut: Werte vom letzten Besuch stehen sofort da',target(e)===first&&!!e._ccV,target(e));
+  await wait(1500);
+  ok('langsames Laden: Anzeige nennt Teil, Fortschritt und Sekunden',ld(e).classList.contains('on')&&/\d\/\d · \d+ s · \S/.test(ld(e).textContent),ld(e).textContent);
+  const tiles=e.shadowRoot.querySelector('.money').getBoundingClientRect().top;
+  ok('Anzeige überdeckt die Kacheln nicht',ld(e).getBoundingClientRect().bottom<=tiles+0.5,Math.round(ld(e).getBoundingClientRect().bottom)+' <= '+Math.round(tiles));
   await done(e);
+  ok('nach kurzem Laden (unter 10 s) verschwindet die Anzeige',!ld(e).classList.contains('on')||/Geladen in/.test(ld(e).textContent),ld(e).textContent);
   ok('danach ersetzt durch die frisch geladenen Werte',target(e)>first,target(e)+' > '+first);
   e=mount({...cfg,grid_price_ct:40});await wait(300);
   ok('geänderte Einstellungen: keine alten Werte',!e._m&&target(e)===undefined,target(e));

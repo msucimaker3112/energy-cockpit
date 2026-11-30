@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
 ## 0.49.11
+- **Statistik zeigt, was gerade geladen wird ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Dauert das Laden, steht unter der Überschrift zum Beispiel „Lädt: 3/6 · 12 s · Monatswerte“. Hat es länger als 10 Sekunden gedauert, bleibt kurz stehen, welcher Teil am längsten brauchte. Bei schnellem Laden erscheint nichts.
 - **Statistik beim erneuten Öffnen sofort da ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Wechselst du die Ansicht und kommst zurück, zeigt die Karte sofort die Werte vom letzten Besuch desselben Tages und ersetzt sie, sobald die frischen Daten geladen sind. Das erste Öffnen nach einem Neuladen der Seite dauert bei langen Historien weiterhin.
 
 ## 0.49.10

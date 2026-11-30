@@ -28,6 +28,13 @@ ha-card{background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 6
 .wrap{padding:22px;position:relative;transform-origin:0 0;box-sizing:border-box}
 .wrap:before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:radial-gradient(40% 30% at 15% 15%,rgba(var(--pv),.09),transparent 70%),radial-gradient(40% 35% at 85% 60%,rgba(var(--home),.08),transparent 70%)}
 header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-bottom:18px;row-gap:18px}
+/* Ladeanzeige im Abstand unter dem Kopf: verschiebt nichts */
+.load{position:absolute;left:0;right:0;top:100%;margin-top:1px;font-size:calc(.7rem*min(var(--ts,1),1.15));line-height:1.2;color:rgb(var(--mut));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+.load.on{display:block}
+.load i{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgb(var(--home));margin-right:6px;animation:ldp 1.1s ease-in-out infinite}
+.load.done i{display:none}
+@keyframes ldp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.load i{animation:none}}
 .title{font-size:calc(1.05rem*var(--ts,1));font-weight:650;margin-right:auto;display:flex;align-items:center}
 .title .ico{margin-right:10px}
 .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c,var(--home)),.16);color:rgb(var(--c,var(--home)));flex:none}
@@ -343,7 +350,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       window.addEventListener('resize', this._onResize);
       this._sched();
     }
-    disconnectedCallback() { if (this._ro) this._ro.disconnect(); window.removeEventListener('resize', this._onResize); }
+    disconnectedCallback() { if (this._ro) this._ro.disconnect(); window.removeEventListener('resize', this._onResize); clearInterval(this._ldI); clearTimeout(this._ldT); }
     _$(s) { return this.shadowRoot.querySelector(s); }
     _sched() {
       if (this._lr) return;
@@ -413,6 +420,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       <ha-card><div class="wrap${c._hc ? ' ' + c._hc : ''}"${this._tsStyle()}>
         <header>
           <div class="title"><span class="ico"><ha-icon icon="mdi:chart-box-outline"></ha-icon></span>${esc(c.title || T('st.title'))}</div>
+          <div class="load" aria-live="polite"></div>
           <div class="tabs">
             <div class="tab" data-p="day">${T('st.today')}</div>${c._cc.length ? `<div class="tab" data-p="week">${T('st.week')}</div>` : ''}<div class="tab" data-p="month">${MON[now.getMonth()]}</div><div class="tab" data-p="year" data-f="yrTab">${now.getFullYear()}</div>${c._lt ? `<div class="tab" data-p="all">${T('st.all')}</div>` : ''}
           </div>
@@ -883,6 +891,51 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       this._f('ccSum', !set ? T('st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span><span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
     }
 
+    // Ladeanzeige (#95): was gerade geladen wird, wie viele Teile fertig sind und wie lange es schon dauert.
+    // Nur beim ersten Laden einer Karte. Dauert es lang, bleibt danach kurz stehen, welcher Teil am meisten Zeit brauchte
+    _loadShow() {
+      const el = this._$('.load'), L = this._ld;
+      if (!el) return;
+      const sec = (ms) => Math.max(1, Math.round(ms / 1000));
+      const open = L ? L.items.filter((x) => x.t === null) : [], run = open.filter((x) => x.s !== undefined), total = L ? performance.now() - L.t0 : 0;
+      let txt = '';
+      if (L && open.length && total > 700) txt = `${T(L.old ? 'st.load.update' : 'st.load.now')} ${L.items.length - open.length}/${L.items.length} · ${sec(total)} s · ${(run.length ? run : open).map((x) => T('st.load.' + x.k)).join(', ')}`;
+      else if (L && !open.length && L.total > 10000) {
+        const slow = L.items.reduce((a, x) => (x.t > a.t ? x : a), L.items[0]);
+        txt = T('st.load.done', { s: sec(L.total), n: T('st.load.' + slow.k), t: sec(slow.t) });
+      }
+      el.classList.toggle('on', !!txt);
+      el.classList.toggle('done', !!L && !open.length);
+      const html = txt ? '<i></i>' + esc(txt) : '';
+      if (el.innerHTML !== html) el.innerHTML = html;
+    }
+    _loadStart(keys, old) {
+      this._loadStop();
+      this._ld = { t0: performance.now(), old, total: 0, items: keys.map((k) => ({ k, t: null })) };
+      this._ldI = setInterval(() => this._loadShow(), 500);
+    }
+    _track(k, p) {
+      const L = this._ld, it = L && L.items.find((x) => x.k === k);
+      if (!it) return p;
+      it.s = performance.now() - L.t0;
+      return Promise.resolve(p).finally(() => { it.t = performance.now() - L.t0 - it.s; this._loadShow(); });
+    }
+    _loadEnd() {
+      const L = this._ld;
+      clearInterval(this._ldI);
+      if (!L) return;
+      L.total = performance.now() - L.t0;
+      this._loadShow();
+      clearTimeout(this._ldT);
+      this._ldT = setTimeout(() => this._loadStop(), 20000);
+    }
+    _loadStop() {
+      clearInterval(this._ldI);
+      clearTimeout(this._ldT);
+      this._ld = null;
+      this._loadShow();
+    }
+
     async _load() {
       const h = this._hass, c = this._c;
       if (!h || !h.callWS) return;
@@ -899,12 +952,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           this._render();
           this._sched();
         }
+        if (!this._loaded) this._loadStart(['month', 'day'].concat(c.home_power ? ['base'] : [], ['today'], c._cc.length ? ['cc'] : c._hp ? ['prices'] : [], c._co2 ? ['co2'] : []), !!this._m);
         const [mon, day, hr, tdy] = await Promise.all([
-          h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1).toISOString(), period: 'month', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) }),
-          h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now.getFullYear(), 0, 1).toISOString(), period: 'day', statistic_ids: [...new Set([...recIds, c.grid_import_total].filter(Boolean))], types: ['change'], ...WD.statUnits(c) }),
-          c.home_power ? h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(Date.now() - 8 * 864e5).toISOString(), period: 'hour', statistic_ids: [c.home_power], types: ['mean'], ...WD.statUnits(c) }) : Promise.resolve({}),
+          this._track('month', h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1).toISOString(), period: 'month', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) })),
+          this._track('day', h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now.getFullYear(), 0, 1).toISOString(), period: 'day', statistic_ids: [...new Set([...recIds, c.grid_import_total].filter(Boolean))], types: ['change'], ...WD.statUnits(c) })),
+          c.home_power ? this._track('base', h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(Date.now() - 8 * 864e5).toISOString(), period: 'hour', statistic_ids: [c.home_power], types: ['mean'], ...WD.statUnits(c) })) : Promise.resolve({}),
           // ab 23 Uhr gestern: die letzte Stunde vor Mitternacht liefert den Zählerstand zum Tagesbeginn
-          h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(d0.getTime() - 36e5).toISOString(), period: 'hour', statistic_ids: totIds, types: ['change', 'state'], ...WD.statUnits(c) }).catch(() => ({})),
+          this._track('today', h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(d0.getTime() - 36e5).toISOString(), period: 'hour', statistic_ids: totIds, types: ['change', 'state'], ...WD.statUnits(c) }).catch(() => ({}))),
         ]);
         // "Heute" aus den Gesamtzählern: Summe der Stunden seit Mitternacht und Zählerstand am Ende der letzten Stunde (dazu kommt beim Anzeigen der Live-Wert)
         this._td = {}; this._tdDay = d0.getTime();
@@ -975,7 +1029,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           this._render();
           this._sched();
         }
-        await Promise.all([this._loadCC(), this._loadCO2()]);
+        await Promise.all([this._track(c._cc.length ? 'cc' : 'prices', this._loadCC()), this._track('co2', this._loadCO2())]);
+        this._loadEnd();
         this._ccLoading = false;
         this._loaded = Date.now();
         const v = {};
@@ -986,6 +1041,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         this._sched();
       } catch (e) {
         console.warn('energy-cockpit-stats-card: load failed', e);
+        this._loadStop();
         this._ccLoading = false;
         this._loaded = Date.now() - 28 * 60 * 1000;
       }
