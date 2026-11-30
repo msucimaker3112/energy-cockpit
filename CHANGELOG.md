@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.12
+- **Statistik: aktuelle Werte sofort, die Vergangenheit folgt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Bisher wartete die Karte, bis alle Werte seit Beginn berechnet waren, bei langen Historien eine Minute und mehr. Jetzt lädt sie zuerst Heute, diesen und den letzten Monat und zeigt sie an. Jahr, Gesamt, ältere Balken, Jahresbudget und die Amortisationsprognose zeigen so lange „Vergangenheit lädt …“.
+- **Abgeschlossene Zeiträume werden je Gerät gemerkt:** Sie liegen im Speicher des Browsers, auch über einen Neustart der App hinaus, und werden einmal am Tag still im Hintergrund erneuert. Nach einem Update, nach einer geänderten Karte und zum Monatswechsel werden sie neu geholt. Die Rechenwege sind unverändert.
+
 ## 0.49.11
 - **Statistik zeigt, was gerade geladen wird ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Dauert das Laden, steht unter der Überschrift zum Beispiel „Lädt: 3/6 · 12 s · Monatswerte“. Hat es länger als 10 Sekunden gedauert, bleibt kurz stehen, welcher Teil am längsten brauchte. Bei schnellem Laden erscheint nichts.
 - **Statistik beim erneuten Öffnen sofort da ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Wechselst du die Ansicht und kommst zurück, zeigt die Karte sofort die Werte vom letzten Besuch desselben Tages und ersetzt sie, sobald die frischen Daten geladen sind. Das erste Öffnen nach einem Neuladen der Seite dauert bei langen Historien weiterhin.

@@ -19,7 +19,7 @@ let prevOn=true,dataStart=null,onlyFrom=0;
 const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.pvd':S(8),'sensor.impd':S(2),'sensor.expd':S(0)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
  callWS:async(m)=>{const r={};if(m.period==='day'){if(dataStart&&(m.statistic_ids||[]).includes('sensor.imp'))r['sensor.imp']=rowsDay();return r;}if(m.period!=='month')return r;(m.statistic_ids||[]).forEach(id=>{if(id==='sensor.imp')r[id]=(prevOn?rows(PREV,Y-1):rows(PREV.map((v,i)=>i<6?v:null),Y-1)).concat(rows(impYear.map((v,i)=>i<onlyFrom?null:v),Y));else r[id]=rows(impYear.map(()=>1),Y);});return r;}};
 const base={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',pv_today:'sensor.pvd',import_today:'sensor.impd',export_today:'sensor.expd',grid_price_ct:30};
-function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(c);h.appendChild(e);e.hass=hass;return e;}
+function mount(c){hass.connection={};try{localStorage.clear();}catch(x){}const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(c);h.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};

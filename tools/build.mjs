@@ -36,5 +36,6 @@ if (!parts.length) {
   process.exit(1);
 }
 const banner = `/*! energy-cockpit v${pkg.version} - MIT License */\n`;
-writeFileSync(join(root, 'dist', 'energy-cockpit.js'), banner + parts.join('\n\n') + '\n');
+// __ECV__: Version im Code, z. B. für Zwischenspeicher, die nach einem Update neu aufgebaut werden
+writeFileSync(join(root, 'dist', 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version));
 console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version})`);
