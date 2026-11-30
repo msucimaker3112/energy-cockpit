@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.49.10 - MIT License */
+/*! energy-cockpit v0.49.11 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -5930,6 +5930,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   // Kosten je Verbraucher: Stunden der abgeschlossenen Monate je Verbindung merken. Home Assistant baut die Karte beim Wechsel der Ansicht neu auf,
   // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
   const PAST = new WeakMap();
+  // Zuletzt berechnete Werte: Beim erneuten Oeffnen stehen sie sofort da, waehrend die Karte neu laedt (#95)
+  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_glAvg', '_glMode', '_co2'];
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
 
   class EnergyCockpitStatsCard extends HTMLElement {
@@ -6604,6 +6606,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._hist, c._g2].concat(c._chg, c._dis).filter(Boolean);
         const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), recIds = [...new Set([c.pv_today, c.pv_total].filter(Boolean))];
         const totIds = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].concat(c._chg, c._dis).filter(Boolean);
+        // Neu aufgebaute Karte (Ansicht gewechselt): den Stand vom letzten Besuch desselben Tages sofort zeigen, danach frisch laden
+        const store = pastStore(h), snapKey = 'snap|' + this._raw, snap = store.get(snapKey);
+        if (!this._m && snap && snap.day === d0.getTime()) {
+          SNAP.forEach((k) => { if (snap.v[k] !== undefined) this[k] = snap.v[k]; });
+          this._render();
+          this._sched();
+        }
         const [mon, day, hr, tdy] = await Promise.all([
           h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1).toISOString(), period: 'month', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) }),
           h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now.getFullYear(), 0, 1).toISOString(), period: 'day', statistic_ids: [...new Set([...recIds, c.grid_import_total].filter(Boolean))], types: ['change'], ...WD.statUnits(c) }),
@@ -6683,6 +6692,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         await Promise.all([this._loadCC(), this._loadCO2()]);
         this._ccLoading = false;
         this._loaded = Date.now();
+        const v = {};
+        SNAP.forEach((k) => { v[k] = this[k]; });
+        store.set(snapKey, { day: d0.getTime(), v });
         this._render();
         // Neue Daten (Balken, Grundlast): einmal neu einpassen
         this._sched();

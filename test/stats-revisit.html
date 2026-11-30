@@ -1,0 +1,30 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>energy-cockpit Statistik erneut öffnen</title>
+<style>body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:1000px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* 0.49.11 (#95): Beim erneuten Öffnen stehen die Werte vom letzten Besuch sofort da, auch wenn der Recorder langsam ist. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const now=Date.now(),wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+let delay=0,gain=1;
+const hass={states:{'sensor.pv':S(900),'sensor.imp':S(500),'sensor.exp':S(300),'sensor.wp':S(80)},connection:{},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
+ callWS:async(m)=>{await wait(delay);const r={};m.statistic_ids.forEach((id)=>{r[id]=[{start:Math.min(m.end_time?Date.parse(m.end_time):now,now)-7200e3,change:(id==='sensor.pv'?40:id==='sensor.imp'?20:5)*gain,mean:0.3,state:100}];});return r;}};
+const cfg={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8,cost_consumers:[{name:'WP',energy:'sensor.wp'}]};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const mount=(c)=>{const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(c);h.appendChild(e);e.hass=hass;return e;};
+const done=async(e)=>{for(let i=0;i<200&&(e._loading||!e._loaded);i++)await wait(100);};
+const target=(e)=>e._tw.cost&&e._tw.cost.to;
+async function run(){
+  let e=mount(cfg);await done(e);const first=target(e);
+  ok('erster Besuch: Netzkosten berechnet',first>0,first);
+  delay=5000;gain=2;
+  e=mount(cfg);await wait(300);
+  ok('erneut: Werte vom letzten Besuch stehen sofort da',target(e)===first&&!!e._ccV,target(e));
+  await done(e);
+  ok('danach ersetzt durch die frisch geladenen Werte',target(e)>first,target(e)+' > '+first);
+  e=mount({...cfg,grid_price_ct:40});await wait(300);
+  ok('geänderte Einstellungen: keine alten Werte',!e._m&&target(e)===undefined,target(e));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+'\n'+lines.join('\n');
+}
+run();
+</script></body></html>
