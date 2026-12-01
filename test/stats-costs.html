@@ -69,19 +69,19 @@ async function run(){
   const merk=hrs.splice(0,hrs.length,{t:d0,pv:0,imp:3,exp:0,chg:2,dis:0,e:1,g:0,b:0,p:0},{t:d0+H,pv:2,imp:0,exp:0,chg:1,dis:0,e:1,g:0,b:0,p:0});
   const mix={...base,cost_consumers:[{name:'Haus',energy:'sensor.e'}]};
   e=mount(mix,hassFor());await wait(600);await tab(e,'day');
-  ok('Netzladung: eigene Kachel mit Kosten',t(e,'[data-t="ccGc"]')==='1,00',t(e,'[data-t="ccGc"]'));
-  ok('Netzladung: kWh',/Netz2,0/.test(t(e,'[data-f="ccGcK"]')),t(e,'[data-f="ccGcK"]'));
+  ok('Netzladung: Feld oben mit kWh und Kosten',/davon Netzladung Batterie 2,0 kWh 1,00 €/.test(t(e,'.cc-gc')),t(e,'.cc-gc'));
   ok('Netzladung: Verbraucher wie bisher',t(e,'[data-t="ccC0"]')==='0,50',t(e,'[data-t="ccC0"]'));
-  ok('Netzladung: Summe oben gleich Netzbezug mal Preis',/1,50 €/.test(t(e,'[data-f="ccSum"]')),t(e,'[data-f="ccSum"]'));
+  ok('Netzladung: Summe oben gleich Netzbezug mal Preis',/Netzkosten 1,50 €/.test(t(e,'[data-f="ccSum"]')),t(e,'[data-f="ccSum"]'));
+  ok('Netzladung: keine zusätzliche Kachel',e.shadowRoot.querySelectorAll('.ccard').length===1);
   await tab(e,'week');
-  ok('Netzladung: bleibt beim Umschalten eine Kachel',e.shadowRoot.querySelectorAll('.ccgrid-charge').length===1);
+  ok('Netzladung: bleibt beim Umschalten ein Feld',e.shadowRoot.querySelectorAll('.cc-gc').length===1);
   e=mount({...mix,pv_ac:true},hassFor());await wait(600);await tab(e,'day');
-  ok('Netzladung: mit pv_ac keine Kachel',!q(e,'.ccgrid-charge'));
+  ok('Netzladung: mit pv_ac kein Feld',!q(e,'.cc-gc'));
   e=mount({...base,cost_consumers:[{name:'Lader',energy:'sensor.chg'}]},hassFor());await wait(600);await tab(e,'day');
-  ok('Netzladung: Ladezähler selbst eingetragen, keine Doppelzählung',!q(e,'.ccgrid-charge'));
+  ok('Netzladung: Ladezähler selbst eingetragen, keine Doppelzählung',!q(e,'.cc-gc'));
   hrs.splice(0,hrs.length,{t:d0,pv:3,imp:1,exp:0,chg:2,dis:0,e:1,g:0,b:0,p:0});
   e=mount(mix,hassFor());await wait(600);await tab(e,'day');
-  ok('Netzladung: Laden aus Solar, keine Kachel',!q(e,'.ccgrid-charge'));
+  ok('Netzladung: Laden aus Solar, kein Feld',!q(e,'.cc-gc'));
   hrs.splice(0,hrs.length,...merk);
 
   meanOn=true;

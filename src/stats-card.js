@@ -174,6 +174,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .cc-sum .cc-p{padding:5px 12px;border-radius:999px;background:rgba(var(--ov),.06);border:1px solid var(--stroke)}
 .cc-sum b{color:rgb(var(--imp));font-weight:700}
 .cc-sum b.s{color:rgb(var(--sav))}
+.narrow .cc-sum .cc-gc{order:1}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));grid-gap:12px;gap:12px}
 .ccard{position:relative;min-width:0;padding:14px 15px 13px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2);transition:opacity .4s}
 .ccard.idle{opacity:.62}
@@ -942,28 +943,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         lv.classList.toggle('on', on);
         if (on) this._f(`ccL${i}`, `${nf(w, 0)} W${price > 0 ? ' · ' + T('st.cc.upto', { x: nf(w / 1000 * price, 2), cur: CUR }) : ''}`);
       });
-      // Netzladung der Batterie (#127): eigene Kachel, nur wenn es sie in Heute, Woche, Monat oder Jahr gibt. So springt die Höhe beim Umschalten nicht
+      // Netzladung der Batterie (#127): kleines Feld in der Kopfzeile, keine eigene Kachel. Nur wenn es sie in Heute, Woche, Monat oder Jahr gibt,
+      // dann in jedem dieser Reiter, damit die Höhe beim Umschalten nicht springt. Ihre Kosten stecken in der Netzkosten-Summe
       const GC = c._cc.length, hasGc = ['day', 'week', 'month', 'year'].some((p) => V[p] && V[p][GC] && V[p][GC][0] >= 0.05);
-      let gcEl = this._$('.ccgrid-charge');
-      if (hasGc && !gcEl) {
-        gcEl = document.createElement('div');
-        gcEl.className = 'ccard ccgrid-charge';
-        gcEl.style.setProperty('--c', '96,165,250');
-        gcEl.innerHTML = `<div class="cc-top"><span class="ico"><ha-icon icon="mdi:battery-charging"></ha-icon></span><div class="cc-name"><b>${T('st.cc.gridchg')}</b><small>${T('st.cc.gridchg.sub')}</small></div></div>
-          <div class="cc-main"><div><div class="cc-val"><span class="num" data-t="ccGc">—</span><span class="unit">${CUR}</span></div><span class="cc-cap">${T('st.cc.cost')}</span></div></div>
-          <div class="cc-bar"><i style="--s:var(--imp)"></i></div><div class="cc-leg" data-f="ccGcK"></div>`;
-        this._$('.cc-grid').appendChild(gcEl);
+      let gcP = '';
+      if (hasGc && set && set[GC]) {
+        const [kwh, , , eur] = set[GC];
+        cost += eur;
+        gcP = `<span class="cc-p cc-gc">${T('st.cc.gridchg')} ${this._fk(kwh)} kWh <b>${nf(eur, dec(eur))} ${CUR}</b></span>`;
       }
-      if (gcEl) {
-        gcEl.style.display = hasGc ? '' : 'none';
-        const row = set && set[GC] ? set[GC] : null, kwh = row ? row[0] : 0;
-        if (hasGc && row) cost += row[3];
-        this._count('ccGc', priced && row ? row[3] : null, dec(row ? row[3] : 0));
-        gcEl.classList.toggle('idle', kwh < 0.05);
-        gcEl.querySelector('.cc-bar i').style.width = kwh > 0 ? '100%' : '0';
-        this._f('ccGcK', `<span style="--s:var(--imp)"><i></i>${T('st.cc.grid')}<b>${fk(kwh)}</b></span><span>kWh</span>`);
-      }
-      this._f('ccSum', !set && this._period === 'year' && this._noPast ? T('st.past.loading') : !set ? T('st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span><span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
+      this._f('ccSum', !set && this._period === 'year' && this._noPast ? T('st.past.loading') : !set ? T('st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span>${gcP}<span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
     }
 
     // Ladeanzeige (#95): was gerade geladen wird, wie viele Teile fertig sind und wie lange es schon dauert.
