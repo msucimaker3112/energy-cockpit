@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.14
+- **Fehler behoben, Kosten pro Verbraucher: Netzstrom für die Batterie fehlte ([#127](https://github.com/msucimaker3112/energy-cockpit/issues/127), Meldung von MichaelHeissner):** Lud die Batterie aus dem Netz und lag der Bezug über dem Hausverbrauch, tauchte dieser Teil nirgends auf. Er steht jetzt in der eigenen Kachel „Netzladung Batterie“ und zählt in der Netzkosten-Summe mit. Ohne Netzladung ändert sich nichts. Die Werte der Verbraucher bleiben gleich.
+
 ## 0.49.13
 - **Statistik lädt die Vergangenheit in Etappen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Nach den aktuellen Werten kommen zuerst die Monate dieses Jahres, dann die Vorjahre, zuletzt die Stundenwerte des Jahres für „Kosten pro Verbraucher“ und CO₂. Jahr-Reiter, Balken, Rekordtag und das gleichmäßige Jahresbudget sind dadurch deutlich früher da. Die Werte selbst ändern sich nicht.
 

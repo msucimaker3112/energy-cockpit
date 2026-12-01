@@ -44,7 +44,7 @@ async function run(){
   ok('Balken zeigt die Anteile',Math.abs(bar[0]-20)<.1&&Math.abs(bar[1]-20)<.1&&Math.abs(bar[2]-60)<.1,bar.join(' / '));
   ok('Summe im Kopf',/1,25 €/.test(t(e,'[data-f="ccSum"]'))&&/2,75 €/.test(t(e,'[data-f="ccSum"]')),t(e,'[data-f="ccSum"]'));
   if(now.getDate()>1){await tab(e,'month');ok('Monat enthält frühere Tage',t(e,'[data-t="ccC0"]')==='1,50',t(e,'[data-t="ccC0"]'));}
-  if(now.getMonth()>0){await tab(e,'year');ok('Jahr enthält frühere Monate',t(e,'[data-t="ccC0"]')==='3,50'&&calls.length===2,t(e,'[data-t="ccC0"]')+' / Abfragen '+calls.length);}
+  if(now.getMonth()>0){await tab(e,'year');ok('Jahr enthält frühere Monate',t(e,'[data-t="ccC0"]')===(now.getDate()>1?'3,50':'2,50')&&calls.length===2,t(e,'[data-t="ccC0"]')+' / Abfragen '+calls.length);}
   e=mount(base,hassFor());await wait(600);await tab(e,'day');
   ok('ohne pv_ac: Mix mit der bisherigen Formel',t(e,'[data-t="ccC1"]')==='1,00',t(e,'[data-t="ccC1"]'));
   e=mount({...base,grid_price_ct:undefined,pv_ac:true},hassFor());await wait(600);await tab(e,'day');
@@ -65,6 +65,25 @@ async function run(){
     e=mount({...base,grid_price_ct:undefined,pv_ac:true,grid_price_history:[{until:`${y}-12`,ct:20}]},hassFor());await wait(600);await tab(e,'day');
     ok('Preisverlauf auch als JJJJ-MM und ohne heutigen Preis',t(e,'[data-t="ccC0"]')==='0,20',t(e,'[data-t="ccC0"]'));
   }
+  // #127: Batterie lädt aus dem Netz. 3 kWh Bezug, 1 kWh Haus, 2 kWh in die Batterie
+  const merk=hrs.splice(0,hrs.length,{t:d0,pv:0,imp:3,exp:0,chg:2,dis:0,e:1,g:0,b:0,p:0},{t:d0+H,pv:2,imp:0,exp:0,chg:1,dis:0,e:1,g:0,b:0,p:0});
+  const mix={...base,cost_consumers:[{name:'Haus',energy:'sensor.e'}]};
+  e=mount(mix,hassFor());await wait(600);await tab(e,'day');
+  ok('Netzladung: eigene Kachel mit Kosten',t(e,'[data-t="ccGc"]')==='1,00',t(e,'[data-t="ccGc"]'));
+  ok('Netzladung: kWh',/Netz2,0/.test(t(e,'[data-f="ccGcK"]')),t(e,'[data-f="ccGcK"]'));
+  ok('Netzladung: Verbraucher wie bisher',t(e,'[data-t="ccC0"]')==='0,50',t(e,'[data-t="ccC0"]'));
+  ok('Netzladung: Summe oben gleich Netzbezug mal Preis',/1,50 €/.test(t(e,'[data-f="ccSum"]')),t(e,'[data-f="ccSum"]'));
+  await tab(e,'week');
+  ok('Netzladung: bleibt beim Umschalten eine Kachel',e.shadowRoot.querySelectorAll('.ccgrid-charge').length===1);
+  e=mount({...mix,pv_ac:true},hassFor());await wait(600);await tab(e,'day');
+  ok('Netzladung: mit pv_ac keine Kachel',!q(e,'.ccgrid-charge'));
+  e=mount({...base,cost_consumers:[{name:'Lader',energy:'sensor.chg'}]},hassFor());await wait(600);await tab(e,'day');
+  ok('Netzladung: Ladezähler selbst eingetragen, keine Doppelzählung',!q(e,'.ccgrid-charge'));
+  hrs.splice(0,hrs.length,{t:d0,pv:3,imp:1,exp:0,chg:2,dis:0,e:1,g:0,b:0,p:0});
+  e=mount(mix,hassFor());await wait(600);await tab(e,'day');
+  ok('Netzladung: Laden aus Solar, keine Kachel',!q(e,'.ccgrid-charge'));
+  hrs.splice(0,hrs.length,...merk);
+
   meanOn=true;
   e=mount({...base,grid_price_ct:undefined,grid_price:'sensor.dyn',pv_ac:true},hassFor({'sensor.dyn':S(.4,'EUR/kWh')}));await wait(600);await tab(e,'day');
   ok('Preis-Sensor mit Statistik: Stundenpreis',t(e,'[data-t="ccC0"]')==='0,25',t(e,'[data-t="ccC0"]'));

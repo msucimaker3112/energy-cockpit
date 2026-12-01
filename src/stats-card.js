@@ -565,7 +565,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const stamp = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
       const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       // je Eintrag: Netz, Batterie, Solar (kWh), Kosten, gespart; bei Teilen (#42) je Teil dazu kWh, Kosten, gespart
-      const zero = () => c._cc.map((x) => new Array(5 + (x._parts ? x._parts.length * 3 : 0)).fill(0));
+      // Nach den Verbrauchern eine Zeile mehr: Netzstrom, der in die Batterie ging (#127). Er gehört zu keinem Verbraucher
+      const GC = c._cc.length, zero = () => c._cc.map((x) => new Array(5 + (x._parts ? x._parts.length * 3 : 0)).fill(0)).concat(GC ? [[0, 0, 0, 0, 0]] : []);
+      // Steht ein Ladezähler selbst als Verbraucher in der Liste, ist die Netzladung dort schon enthalten
+      const chgListed = c._cc.some((x) => mine(x).some((id) => c._chg.includes(id)));
       // Preis einer Stunde: Statistik des Preis-Sensors, sonst grid_price_history, sonst der heutige Preis
       // fb: In abgeschlossene Zeiträume ging ersatzweise der heutige Preis ein. Nur dann gilt der gemerkte Stand allein bei gleichem Preis
       let fb = false;
@@ -585,6 +588,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           if (onHour) onHour(t, { pv, imp, exp, chg, dis, imp0 });
           const home = c._ac ? pv + imp - exp : pv + imp - exp - chg + dis, pr0 = rate(t, means), pr = imp > 0 && g2 > 0 ? (imp0 * pr0 + g2 * price2) / imp : pr0;
           const g = home > 0 ? Math.min(1, imp / home) : (imp > 0 ? 1 : 0), b = home > 0 ? Math.min(1 - g, dis / home) : 0;
+          // #127: Netzbezug über dem Hausverbrauch in Stunden mit Batterieladung. Nicht mit pv_ac, dort steckt die Ladung im Hausverbrauch
+          const gc = GC && !c._ac && !chgListed && chg > 0 ? Math.min(chg, Math.max(0, imp - Math.max(0, home))) : 0;
+          if (gc > 0) slots(t).forEach((s) => { s[GC][0] += gc; s[GC][3] += gc * pr; });
           let used = 0;
           c._cc.forEach((x, i) => {
             const en = x._rest ? Math.max(0, home - used) : x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
@@ -936,6 +942,27 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         lv.classList.toggle('on', on);
         if (on) this._f(`ccL${i}`, `${nf(w, 0)} W${price > 0 ? ' · ' + T('st.cc.upto', { x: nf(w / 1000 * price, 2), cur: CUR }) : ''}`);
       });
+      // Netzladung der Batterie (#127): eigene Kachel, nur wenn es sie in Heute, Woche, Monat oder Jahr gibt. So springt die Höhe beim Umschalten nicht
+      const GC = c._cc.length, hasGc = ['day', 'week', 'month', 'year'].some((p) => V[p] && V[p][GC] && V[p][GC][0] >= 0.05);
+      let gcEl = this._$('.ccgrid-charge');
+      if (hasGc && !gcEl) {
+        gcEl = document.createElement('div');
+        gcEl.className = 'ccard ccgrid-charge';
+        gcEl.style.setProperty('--c', '96,165,250');
+        gcEl.innerHTML = `<div class="cc-top"><span class="ico"><ha-icon icon="mdi:battery-charging"></ha-icon></span><div class="cc-name"><b>${T('st.cc.gridchg')}</b><small>${T('st.cc.gridchg.sub')}</small></div></div>
+          <div class="cc-main"><div><div class="cc-val"><span class="num" data-t="ccGc">—</span><span class="unit">${CUR}</span></div><span class="cc-cap">${T('st.cc.cost')}</span></div></div>
+          <div class="cc-bar"><i style="--s:var(--imp)"></i></div><div class="cc-leg" data-f="ccGcK"></div>`;
+        this._$('.cc-grid').appendChild(gcEl);
+      }
+      if (gcEl) {
+        gcEl.style.display = hasGc ? '' : 'none';
+        const row = set && set[GC] ? set[GC] : null, kwh = row ? row[0] : 0;
+        if (hasGc && row) cost += row[3];
+        this._count('ccGc', priced && row ? row[3] : null, dec(row ? row[3] : 0));
+        gcEl.classList.toggle('idle', kwh < 0.05);
+        gcEl.querySelector('.cc-bar i').style.width = kwh > 0 ? '100%' : '0';
+        this._f('ccGcK', `<span style="--s:var(--imp)"><i></i>${T('st.cc.grid')}<b>${fk(kwh)}</b></span><span>kWh</span>`);
+      }
       this._f('ccSum', !set && this._period === 'year' && this._noPast ? T('st.past.loading') : !set ? T('st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span><span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
     }
 
