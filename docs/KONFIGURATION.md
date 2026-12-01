@@ -695,6 +695,8 @@ rooms:
         lock: true                 # nur Anzeige
 ```
 
+**„Haus gesamt“ bleibt leer?** Dieses Feld und die Aufteilung Sonne/Netz brauchen `home_energy`, die Zähler des ganzen Hauses in kWh (Zählerstände mit Langzeitstatistik, nicht die Leistung in W), am einfachsten dieselben wie im Energie-Dashboard von Home Assistant. Ohne `home_energy.import` bleibt „Haus gesamt“ leer und „Heute gemessen“ zählt alles als Netzstrom. Wer PV hat, trägt auch `pv` und `export` ein, mit Batterie dazu `charge` und `discharge`, sonst stimmt der Hausverbrauch nicht. Nicht vorhandene Zeilen weglassen. Der Editor hat dafür keine Felder: Karte bearbeiten, unten „Code-Editor anzeigen“ und den Block ohne Einrückung ergänzen.
+
 **Schriftgröße:** `text_size` und `label_size` wirken wie im Energiefluss. `gross` und `sehr_gross` vergrößern die Texte (Raum- und Gerätenamen, Unterzeilen, Beschriftungen), eine Zahl wie `2` auch die großen Werte oben. `label_size` (0,5 bis 4) vergrößert nur die Texte und gilt vor `text_size`. Im Editor stehen beide unter „Allgemein“.
 
 ### Geräteoptionen
