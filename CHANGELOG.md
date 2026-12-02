@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.15
+- **Fehler behoben, Statistik: Monat und Jahr lagen bis zu eine Stunde hinter „Heute“ ([#109](https://github.com/msucimaker3112/energy-cockpit/issues/109), Meldung von Wunni73):** Die Monatswerte kommen aus der Statistik von Home Assistant, und die endet bei der letzten vollen Stunde. „Heute“ zählte die laufende Stunde schon mit. Am Monatsersten stand deshalb der Tag über dem Monat. Jetzt zählen laufender Monat, laufendes Jahr und Gesamt die laufende Stunde ebenfalls mit, auch bei den Geldwerten. Ein früherer Monat oder ein früheres Jahr bleibt unverändert, ebenso Diagramm, Jahresbudget und „Kosten pro Verbraucher“.
+
 ## 0.49.14
 - **Fehler behoben, Kosten pro Verbraucher: Netzstrom für die Batterie fehlte ([#127](https://github.com/msucimaker3112/energy-cockpit/issues/127), Meldung von MichaelHeissner):** Lud die Batterie aus dem Netz und lag der Bezug über dem Hausverbrauch, tauchte dieser Teil nirgends auf. Er steht jetzt oben als Feld „davon Netzladung Batterie“ mit kWh und Kosten und zählt in der Netzkosten-Summe mit. Ohne Netzladung ändert sich nichts. Die Werte der Verbraucher bleiben gleich.
 
