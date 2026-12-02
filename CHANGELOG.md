@@ -2,7 +2,7 @@
 
 ## Unreleased
 - **Ukrainisch.** Steht im Home-Assistant-Profil Ukrainisch (`uk` oder `uk-UA`), zeigen die Karten Ukrainisch statt Deutsch. In der Einstellung **Sprache der Karte / Мова** (Assistent, Schritt „Aussehen“, und im Formular aller vier Karten) gibt es zusätzlich `Українська`. `auto` bleibt der Standard und folgt dem Profil. `language: uk` legt Ukrainisch fest, auch wenn Home Assistant eine andere Sprache nutzt.
-- **README:** Oben lässt sich die Sprache wählen. Neben der deutschen Fassung gibt es eine englische und eine ukrainische.
+- **README:** Oben gibt es **Українською** und **English** zum Aufklappen. Im Marketplace ändern Links mit `#` nur die Adresse und scrollen nicht, deshalb öffnet sich der Text an Ort und Stelle.
 
 ## 0.49.14
 - **Fehler behoben, Kosten pro Verbraucher: Netzstrom für die Batterie fehlte ([#127](https://github.com/msucimaker3112/energy-cockpit/issues/127), Meldung von MichaelHeissner):** Lud die Batterie aus dem Netz und lag der Bezug über dem Hausverbrauch, tauchte dieser Teil nirgends auf. Er steht jetzt oben als Feld „davon Netzladung Batterie“ mit kWh und Kosten und zählt in der Netzkosten-Summe mit. Ohne Netzladung ändert sich nichts. Die Werte der Verbraucher bleiben gleich.
