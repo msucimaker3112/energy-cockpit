@@ -5,16 +5,18 @@ const WD = (() => {
   const state = { loc: 'de-DE', lang: 'de', currency: 'EUR', nloc: 'de-DE', group: true, h12: undefined };
 
   // Sprache, Zahlen- und Zeitformat und Währung. Standard: wie in Home Assistant eingestellt (Profil, Allgemein).
-  // cfg.language ('de', 'en', 'nl' oder 'auto') legt die Sprache der Karte fest, unabhängig von Home Assistant
-  const LANG_OPTIONS = [{ value: 'auto', label: 'Automatisch, wie Home Assistant (Standard)' }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }, { value: 'nl', label: 'Nederlands' }, { value: 'fr', label: 'Français' }, { value: 'fi', label: 'Suomi' }];
+  // cfg.language ('de', 'en', 'nl', 'fr', 'fi', 'uk' oder 'auto') legt die Sprache der Karte fest, unabhängig von Home Assistant
+  const CARD_LANGS = ['de', 'en', 'nl', 'fr', 'fi', 'uk'];
+  const LANG_OPTIONS = [{ value: 'auto', label: 'Automatisch / Автоматично (Standard)' }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }, { value: 'nl', label: 'Nederlands' }, { value: 'fr', label: 'Français' }, { value: 'fi', label: 'Suomi' }, { value: 'uk', label: 'Українська' }];
   const NUMBER_LOCALES = { comma_decimal: 'en-US', decimal_comma: 'de-DE', space_comma: 'fr-FR', none: 'en-US' };
   const setLocale = (hass, cfg) => {
     if (!hass) return;
     const forced = cfg && typeof cfg.language === 'string' && cfg.language.trim().toLowerCase() !== 'auto' ? cfg.language.trim() : '';
     const requested = forced || (typeof hass.language === 'string' && hass.language ? hass.language : 'de-DE');
     try { state.loc = Intl.getCanonicalLocales(requested)[0] || 'de-DE'; } catch (e) { state.loc = 'de-DE'; }
-    const language = state.loc.split('-')[0].toLowerCase();
-    state.lang = ['de', 'en', 'nl', 'fr', 'fi'].includes(language) ? language : 'de';
+    let language = state.loc.split('-')[0].toLowerCase();
+    if (language === 'ua') language = 'uk';
+    state.lang = CARD_LANGS.includes(language) ? language : 'de';
     state.currency = (hass.config && hass.config.currency) || state.currency;
     const hl = hass.locale || {}, nav = (typeof navigator !== 'undefined' && navigator.language) || state.loc;
     state.nloc = hl.number_format === 'system' ? nav : NUMBER_LOCALES[hl.number_format] || state.loc;
@@ -3677,7 +3679,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     reserve_soc: 'Entladegrenze (Sensor oder Helfer, %)', max_soc: 'Maximalladung (Sensor oder Helfer, %)', groups_lines: 'Linien zu den Verbrauchern', hide_rest: 'Kachel "Nicht erfasst" ausblenden', hide_zero: 'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)', hide_zero_delay: 'Ausblenden erst nach (Sekunden, Standard 30)', show_rest: 'Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen zeigen', add_to_home: 'Hausverbrauch enthält die zweite Anlage nicht', rest_min: 'Kachel "Nicht erfasst" erst ab (%)', consumers_top: 'Nur die größten Verbraucher zeigen (Anzahl)', text_size: 'Textgröße', reserve_pct: 'oder feste Entladegrenze (%)', max_pct: 'oder feste Maximalladung (%)', soc_display: 'Ladestand anzeigen als', tap: 'Klick auf die Batterie-Kachel öffnet',
     power_out: 'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)', pv_to_battery: 'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)',
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
-    grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
+    grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte / Мова', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
     daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
     roof_color: 'Dachfarbe in der 3D-Ansicht', consumer_groups_sort: 'Reihenfolge der Geräte in Gruppen', decimals: 'Nachkommastellen bei kWh (leer = automatisch)',
     nav_path: 'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)', nav_label: 'Weiter-Schaltfläche: Text',
@@ -3781,7 +3783,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       txt('nav_label'),
     ],
     computeLabel: (s) => s.label || LABELS[s.name] || s.title || s.name,
-    computeHelper: (s) => (s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
+    computeHelper: (s) => (s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
   });
 
   // Assistent: Schritte mit Sensor-Vorschlägen
@@ -3940,7 +3942,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     ] },
     { short: 'Aussehen', title: 'Farbschema', text: 'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.', fields: [
       { path: 'theme', label: 'Farbschema', kind: 'theme' },
-      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
+      { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
       { path: 'watt_only', label: 'Leistung immer in Watt anzeigen', kind: 'bool', help: 'Standard: ab 1000 W wird auf kW umgeschaltet. Aktiviert: immer Watt, zum Beispiel 2.350 W.' },
       { path: 'style', label: 'Darstellung', kind: 'choice', options: STYLE, help: 'Mit 3D zeigt die Karte Haus, Solar, Netz und Speicher als Objekte. Die Werte bleiben gleich.' },
       { path: 'house_style', label: 'Haus in der 3D-Ansicht', kind: 'choice', options: HOUSE },
@@ -4641,7 +4643,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const { T, setLocale } = WD;
 
   WD.addStrings({
-    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
+    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte / Мова', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
     'ed.d.room': 'Raum', 'ed.d.room_name': 'Name', 'ed.d.icon': 'Symbol', 'ed.d.color': 'Farbe (z. B. 248,113,113)', 'ed.d.image': 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -5606,7 +5608,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     energy_minus: 'Differenz: abziehen (Zähler, kWh), z. B. Zähler 2 einer Zählerkaskade', energy_plus: 'Differenz: dazurechnen (Zähler, kWh, optional)', power_minus: 'Differenz live: abziehen (Sensor, W)', power_plus: 'Differenz live: dazurechnen (Sensor, W, optional)',
     power: 'Leistungssensor (W, für die Live-Anzeige)', advance: 'Abschlag je Monat (Zahl in € oder input_number)', archive: 'Monatsarchiv (Sensor, optional)',
     standby_w: 'Standby-Schwelle nachts (W, Zahl oder input_number)', active_w: 'Ab wie viel Watt gilt ein Bereich als aktiv (W)',
-    theme: 'Farbschema', language: 'Sprache der Karte', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
+    theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
     watt_warn: 'Live-Anzeige: erhöht ab (W)', watt_high: 'Live-Anzeige: hoch ab (W)',
   };
 
@@ -5668,7 +5670,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     ] },
     { short: 'Aussehen', title: 'Farbschema', text: 'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.', fields: [
       { path: 'theme', label: 'Farbschema', kind: 'theme' },
-      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
+      { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
       { path: 'accent', label: 'Akzentfarbe (optional, z. B. 34,197,94 oder #22c55e)', kind: 'text', optional: true },
     ] },
     { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => [
@@ -7314,7 +7316,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     title: 'Titel', pv_total: 'PV Gesamtertrag (Zähler, kWh)', pv_lifetime: 'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)', grid_import_total: 'Netzbezug gesamt (Zähler, kWh)', grid_export_total: 'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)',
     battery_charge_total: 'Batterie geladen gesamt (kWh)', battery_discharge_total: 'Batterie entladen gesamt (kWh)', battery_capacity_kwh: 'Batteriekapazität (kWh)', battery_temp: 'Batterietemperatur', cost_rest: 'Kosten pro Verbraucher: auch „Nicht erfasst“', month_select: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', battery_soh: 'Gesundheit der Batterie (SOH, Sensor in Prozent)',
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
-    language: 'Sprache der Karte', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
+    language: 'Sprache der Karte / Мова', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
     battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
@@ -7480,7 +7482,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     ] },
     { short: 'Aussehen', title: 'Farbschema', text: 'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.', fields: [
       { path: 'theme', label: 'Farbschema', kind: 'theme' },
-      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
+      { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
       { path: 'text_size', label: 'Textgröße', kind: 'choice', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }], help: 'Groß und Sehr groß vergrößern die kleinen Texte (Beschriftungen, Zeilen unter den Werten, Fußzeile). Doppelt und Dreifach vergrößern auch die großen Werte.' },
     ] },
     { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.', summary: (c) => [
@@ -8684,5 +8686,163 @@ WD.addTranslations('fi', {
   "st.eta.d": "maksettu takaisin noin vuonna <b>{yr}</b>",
   "bat.io.pv": "Aurinko sisään <b>{in}</b> · ulos <b>{out}</b>",
   "st.cc.title": "Kustannus kuluttajaa kohti",
+});
+
+
+/* ---- i18n-uk.js ---- */
+/* Українські переклади текстів карток. Неперекладені ключі лишаються німецькими.
+   Список прогалин: npm run missing -- uk */
+WD.addTranslations('uk', {
+  'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
+  'flow.cons_total': 'Споживачі', 'flow.rest': 'Не враховано', 'flow.grest': 'Інше', 'flow.restpct': 'виміряно {n} %', 'flow.soc': 'Рівень заряду', 'flow.temp': 'Температура',
+  'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
+  'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
+  'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
+  'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
+  'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',
+  'tag.offline': 'Офлайн', 'tag.producing': 'Генерація', 'tag.idle': 'Неактивно', 'tag.balanced': 'Баланс',
+  'tag.import': 'Імпорт', 'tag.export': 'Віддача', 'tag.standby': 'Очікування', 'tag.charging': 'Заряд', 'tag.discharging': 'Розряд', 'tag.passthrough': 'Транзит',
+  'bat.io': 'Вхід <b>{in}</b> · вихід <b>{out}</b>', 'bat.split': ' (будинок <b>{home}</b> · мережа <b>{grid}</b>)', 'bat.shared': 'Спільний датчик з <b>{name}</b>',
+  'forecast': 'Прогноз', 'forecast.day': 'Прогноз на сьогодні', 'offline': 'офлайн',
+  'ka.on': '● Екран не гасне', 'ka.wait': '☝ Торкніться один раз, щоб екран не гаснув',
+  'waste.today': 'Сьогодні', 'waste.tomorrow': 'Завтра',
+  'bat.usable_pct': 'доступно', 'bat.usable_slow': '<div class="sr"><span>Доступно</span> <b>{kwh} кВт·год</b></div><div class="sr"><span>Заряд</span> <b>повільно</b></div>', 'bat.full_at': '<div class="sr"><span>Повний о</span> <b>{time}</b></div><div class="sr"><span>Повний за</span> <b>{dur}</b></div>',
+  'bat.last_24': '<div class="sr"><span>Вистачить</span> <b>більш ніж на 24 год</b></div><div class="sr"><span>Доступно</span> <b>{kwh} кВт·год</b></div>', 'bat.last_until': '<div class="sr"><span>Порожній о</span> <b>{time}</b></div><div class="sr"><span>Порожній за</span> <b>{dur}</b></div>',
+  'bat.full': '<div class="sr"><span>Доступно</span> <b>{kwh} кВт·год</b></div>', 'bat.usable': '<div class="sr"><span>Доступно</span> <b>{kwh} кВт·год</b></div><div class="sr"><span>Резерв</span> <b>{res} %</b></div>', 'bat.usable0': '<div class="sr"><span>Доступно</span> <b>{kwh} кВт·год</b></div>',
+  'dur.2days': '> 2 дні',
+  'ban.surplus': 'надлишок {w}', 'ban.batfull': 'Акумулятор повний – ', 'ban.tonet': 'Енергія йде в мережу · власне використання заощаджує <b>{gain} {cur}/год</b>',
+  'ban.running': '{name} працює', 'ban.fromgrid': '{w} з мережі', 'ban.cost': 'зараз коштує <b>{cost} {cur}/год</b>',
+  'ban.batempty': 'Акумулятор порожній', 'ban.batlimit': 'Акумулятор на межі',
+
+  'why.q.bal': 'Чому немає імпорту з мережі?', 'why.q.baldis': 'Чому акумулятор розряджається?', 'why.q.balchg': 'Чому акумулятор заряджається?',
+  'why.bal.both': 'Сонце дає {pv}, акумулятор віддає {bat}. Разом вони покривають будинок ({home}).',
+  'why.bal.sun': 'Сонце дає {pv} і саме покриває будинок ({home}).',
+  'why.bal.bat': 'Акумулятор ({soc} %) віддає {bat} і сам покриває будинок ({home}).',
+  'why.bal.low': 'Будинок зараз споживає дуже мало ({home}).',
+  'why.bal.dis': 'Сонця не вистачає на {home}. Решту дає акумулятор ({bat}); заряд {soc} %.',
+  'why.bal.chg': 'Сонце виробляє більше, ніж потрібно будинку. Надлишок ({w}) заряджає акумулятор.',
+  'why.imp': 'Чому імпорт {w}?', 'why.exp': 'Чому віддача {w}?', 'why.bal': 'Мережа збалансована', 'why.asof': 'Станом на {t}',
+  'why.cover': 'Будинок потребує {home}. Джерела: {parts}', 'why.solar': 'Сонце', 'why.batt': 'Акумулятор', 'why.grid': 'Мережа', 'why.bm': 'Заряд акумулятора',
+  'why.row.pv': 'Вироблення сонця', 'why.row.home': 'Споживання будинку', 'why.row.chg': 'Заряд акумулятора', 'why.row.exp': 'Віддача в мережу',
+  'why.q.bat': 'Чому не з акумулятора?', 'why.q.sun': 'Чому не від сонця?', 'why.q.feed': 'Чому акумулятор не заряджається?', 'why.q.tip': 'Порада', 'why.q.hint': 'Примітка',
+  'why.bat.empty': 'Акумулятор порожній ({soc} %, межа розряду {res} %).',
+  'why.bat.idle': 'Заряд {soc} %, але акумулятор нічого не віддає. Перевірте режим роботи або розклад блокування.',
+  'why.bat.dis': 'Акумулятор уже віддає {w}.',
+  'why.sun.night': 'Зараз ніч. Схід сонця о {t}.', 'why.sun.fc': ' Прогноз на завтра: {kwh} кВт·год.', 'why.sun.low': 'Сонце зараз дає лише {w}.', 'why.sun.zero': 'Сонце зараз нічого не виробляє.', 'why.sun.wx': ' Погода: {cnd}.',
+  'why.sun.part': 'Сонце дає {pv}, цього не вистачає на {home}.',
+  'why.rest': 'Велика частка ({w}) не прив’язана до споживача. Додайте на картку більше споживачів.',
+  'why.full': 'Акумулятор повний ({soc} %) і більше не заряджається.',
+  'why.notfull': 'Акумулятор не заряджається, хоча місце є ({soc} %). Перевірте режим роботи.',
+  'why.charging': 'Акумулятор уже заряджається з потужністю {w}.', 'why.tip.sug': 'Надлишок {w}: зараз доречні {names}.',
+  'why.bal.txt': 'Сонце й акумулятор покривають будинок ({home}) без мережі.',
+  'why.none': 'Зараз немає даних для пояснення.', 'why.top': 'з них {n} {w}', 'bat.in2': ' (сонце 2 <b>{pv}</b> · будинок <b>{ac}</b>)',
+  'xt.alarm': 'Тривога',
+  'sky.sunny': 'Сонячно', 'sky.clear-night': 'Ясна ніч', 'sky.partlycloudy': 'Мінлива хмарність', 'sky.cloudy': 'Хмарно', 'sky.fog': 'Туман', 'sky.rainy': 'Дощ', 'sky.pouring': 'Злива', 'sky.snowy': 'Сніг', 'sky.snowy-rainy': 'Мокрий сніг', 'sky.lightning': 'Гроза', 'sky.lightning-rainy': 'Гроза з дощем', 'sky.hail': 'Град', 'sky.windy': 'Вітряно', 'sky.windy-variant': 'Вітер і хмари', 'sky.exceptional': 'Надзвичайна погода', 'sky.cloud': 'Хмарність', 'sky.wind': 'Вітер', 'sky.nofc': 'Сутності погоди не дають прогнозу',
+  'ban.tonet0': 'Енергія йде в мережу', 'stat.home': 'Будинок сьогодні', 'stat.cdaily': '{n} сьогодні', 'stat.home.excl': 'Будинок сьогодні без {n}', 'status.on': 'УВІМК.', 'status.off': 'ВИМК.', 'status.unknown': 'Невідомо', 'close': 'Закрити',
+
+  'dev.title': 'Пристрої та споживання', 'dev.room': 'Кімната', 'dev.err': 'Немає rooms: налаштуйте принаймні одну кімнату', 'dev.next': 'Далі →',
+  'dev.days': 'днів', 'dev.p.day': 'Сьогодні', 'dev.p.week': 'Тиждень', 'dev.p.month': 'Місяць', 'dev.p.year': 'Рік',
+  'dev.l.day': 'Сьогодні', 'dev.l.week': 'Цей тиждень', 'dev.l.month': 'Цей місяць', 'dev.l.year': 'Цей рік', 'dev.measured': 'виміряно',
+  'dev.cost': 'Вартість', 'dev.home_total': 'Будинок разом', 'dev.none': 'Немає доступних пристроїв', 'dev.locked': 'захищено – лише перегляд', 'dev.now': 'ЗАРАЗ',
+  'dev.ambilight': 'Ambilight', 'dev.music': 'Музика', 'dev.mute': 'Без звуку', 'dev.light': 'Світло',
+  'dev.on': 'увімк.', 'dev.off': 'вимк.', 'dev.tv_on': 'ТБ увімкнено', 'dev.tv_off': 'ТБ вимкнено', 'dev.extra': 'Додатковий пристрій', 'dev.cooling': 'охолоджує', 'dev.pause': 'Пауза', 'dev.since': 'від',
+  'dev.unmeasured': 'не враховано', 'dev.live': 'Зараз · виміряно <b>{n} %</b>', 'dev.sub': 'увімкнено {on} з {all} · виміряно {w}',
+  'dev.cent': 'цент/кВт·год', 'dev.grid': 'Мережа', 'dev.selfsup': 'Сонце/акумулятор', 'dev.standby': 'Очікування', 'dev.year': 'рік', 'dev.tap_off': 'торкніться, щоб вимкнути', 'dev.surplus': 'Надлишок',
+  'dev.playing': 'грає',
+  'dev.st.ready': 'готово', 'dev.st.brewing': 'готує', 'dev.st.inactive': 'неактивно', 'dev.st.finished': 'завершено', 'dev.st.pause': 'пауза',
+  'dev.st.action': 'Потрібна дія', 'dev.st.error': 'Помилка', 'dev.st.playing': 'грає', 'dev.st.standby': 'очікування',
+
+  'st.title': 'Статистика', 'st.err': 'Потрібні pv_total і grid_import_total', 'st.today': 'Сьогодні', 'st.next': 'Далі →',
+  'st.pvsav': 'Економія від сонця', 'st.feed': 'Дохід від віддачі', 'st.selfc': 'Власне споживання сонця', 'st.cost': 'Вартість електроенергії з мережі', 'st.aut': 'Автономність',
+  'st.amo': 'Окупність сонячної станції', 'st.base': 'Базове навантаження (вночі)', 'st.monthly': 'Виробіток сонця за місяць', 'st.record': 'Рекордний день',
+  'st.eff': 'ККД', 'st.bat': 'Акумулятор', 'st.sum': 'Разом', 'st.solar': 'Сонце', 'st.recon': '{d}', 'st.cycles': 'Цикли акумулятора', 'st.temp': 'Температура', 'st.soh': 'Стан', 'st.pvall': 'Сонце разом',
+  'st.r.pv': 'Вироблення', 'st.r.self': 'Спожито на місці', 'st.r.fed': 'Віддача', 'st.r.drawn': 'Імпорт', 'st.r.selfq': 'Власне споживання', 'st.r.cons': 'Споживання',
+  'st.earned': '<b>{e}</b><i>{cur}</i><small>з {i} {cur} вкладень</small>', 'st.eta': 'Окупність близько <b>{y} {cur}</b> на рік', 'st.paid': '<b>Станція окупилася 🎉</b>', 'st.eta.far': 'Для прогнозу ще замало даних', 'st.price.warn': '⚠ Ціна електроенергії лише {p} цент/кВт·год: поле очікує <b>центи</b> (наприклад 23.88), не євро.',
+  'st.glcost': '<b>{x}</b><i>{cur}</i><small>на рік</small>', 'st.gltip': 'Найнижче середнє за годину з 00:00 до 05:00, медіана останніх {n} ночей', 'st.gl100': 'На 100 Вт менше ≈ {x} {cur} на рік', 'st.glcost.avg': '<b>{x}</b><i>{cur}</i><small>на рік за середньою ціною 7 днів</small>', 'st.gl100.avg': 'На 100 Вт менше ≈ {x} {cur} на рік за середньою ціною 7 днів', 'st.glcost.imp': '<b>{x}</b><i>{cur}</i><small>на рік за ціною 7 днів з ваги імпорту</small>', 'st.gl100.imp': 'На 100 Вт менше ≈ {x} {cur} на рік за ціною 7 днів з ваги імпорту',
+  'st.full': '× повний', 'st.note': 'Мережа {p} цент/кВт·год · віддача {f} цент/кВт·год · {g} · окупність оцінено за сьогоднішніми цінами', 'st.note.nofee': 'лише вартість енергії, без абонплати', 'st.note.fee': 'вартість мережі разом з абонплатою',
+  'st.noprice': 'Щоб бачити вартість і економію, вкажіть ціни (grid_price, feed_in)', 'st.nodata': 'ще немає даних', 'st.vsprev': 'до попереднього року',
+  'st.import': 'Імпорт', 'st.export': 'Віддача',
+  'pv.wkwp': 'На кВт·пік', 'grid.fossil': 'Викопне', 'st.cc.loading': 'Завантаження …', 'st.load.now': 'Завантаження:', 'st.load.update': 'Показано останній візит, оновлення:', 'st.load.month': 'місячні значення', 'st.load.day': 'денні значення', 'st.load.base': 'базове навантаження', 'st.load.today': 'сьогодні', 'st.load.cc': 'вартість за споживачем', 'st.load.prices': 'погодинні ціни', 'st.load.co2': 'CO₂', 'st.load.hy': 'цей рік', 'st.load.hv': 'попередні роки', 'st.load.hc': 'погодинні значення року', 'st.past.loading': 'Завантаження історії …', 'st.load.done': 'Завантажено за {s} с, найдовше: {n} ({t} с)', 'st.cc.gridchg': 'з них заряд акумулятора з мережі', 'st.cc.rest': 'Не враховано', 'st.co2.grid': 'Імпорт з мережі', 'st.co2.avoid': 'Заощаджено', 'st.co2.fossil': 'Викопне', 'st.co2.help': 'Імпорт: CO₂ від електроенергії, яку ви взяли з мережі. Заощаджено: CO₂, якого вдалося уникнути завдяки власному сонцю. Рахується щогодини за інтенсивністю CO₂.', 'st.co2.help.f': 'Викопне: частка викопної енергії у вашому імпорті (зелений до 20 %, жовтий до 50 %, вище — червоний).', 'st.co2.src': 'Джерело значень CO₂ — інтеграція', 'st.co2.since': 'Значення CO₂ від {d}',
+  'st.week': 'Тиждень', 'st.g2name': 'Другий лічильник', 'st.g2of': 'з них {n}', 'st.basefee': 'з них абонплата', 'st.bud.title': 'Річний ліміт імпорту', 'st.bud.of': '{ist} з {goal} кВт·год імпорту', 'st.bud.soll': 'План до сьогодні', 'st.bud.abw': 'Факт − план', 'st.bud.fc': 'Прогноз', 'st.bud.fcabw': 'Відхилення від цілі', 'st.bud.lin': 'План рівномірно на рік', 'st.bud.hist': 'План повторює споживання {y}', 'st.bud.goal': 'Річна ціль', 'st.bud.since': 'Виміри є лише від {d}: план і прогноз стосуються цього періоду і є попередніми',
+  'st.cc.group': 'Група', 'st.cc.title': 'Вартість за споживачем', 'st.cc.meas': 'виміряно', 'st.cc.est': 'за міксом будинку', 'st.cc.cost': 'Вартість мережі', 'st.cc.saved': 'Економія', 'st.cc.nohist': 'Лише для сьогодні, тижня, місяця і поточного року. Для «Разом» тут немає значень.', 'st.cc.grid': 'Мережа', 'st.cc.bat': 'Акумулятор', 'st.cc.pv': 'Сонце', 'st.cc.upto': 'до {x} {cur}/год', 'st.cc.unitW': '{id} вимірює потужність ({u}). Потрібен лічильник у кВт·год.', 'st.cc.nostat': 'Немає статистики кВт·год для {id}. Потрібен лічильник зі state_class total_increasing.', 'st.cc.missing': '{id} не існує.',
+  'st.n.pv': 'Сонце сьогодні', 'st.n.imp': 'Імпорт сьогодні', 'st.n.exp': 'Віддача сьогодні', 'st.n.chg': 'Акумулятор заряджено сьогодні', 'st.n.dis': 'Акумулятор розряджено сьогодні',
+  'st.d.none': '{n}: {id} зараз не дає значення.', 'st.d.nonefb': '{n}: {id} зараз не дає значення. Картка рахує його із загального лічильника.',
+  'st.d.big': '{n}: {id} показує {v} кВт·год. Це більше, ніж загальний лічильник від півночі. Можливо, там загальний лічильник, а не денний?',
+  'st.d.exp': 'Сьогодні віддано більше ({e} кВт·год), ніж вироблено ({p} кВт·год). Перевірте датчик віддачі.',
+  'st.all': 'Разом', 'st.hist': 'Історія', 'st.nodata2': 'немає даних',
+  'st.lt.from': 'Дані від {d}', 'st.lt.gaps': 'Немає даних за: {m}', 'st.lt.skip': 'У сумах немає {n} міс. без повних даних',
+  'st.lt.hist': 'Історія: лише виробіток сонця, без мережі та накопичувача', 'st.lt.price': 'Грошові значення пораховано за сьогоднішніми цінами', 'st.lt.price.h': 'Грошові значення, де можливо, пораховано за погодинними цінами зі статистики',
+
+  'room.title': 'Розрахунок кімнати', 'room.week': 'Цей тиждень', 'room.month': 'Цей місяць', 'room.year': 'Цей рік', 'room.prev': 'Попередній рік',
+  'room.tab.week': 'Тиждень', 'room.tab.month': 'Місяць', 'room.tab.year': 'Рік', 'room.tab.prev': 'Попередній рік',
+  'room.sum': 'Разом', 'room.loading': 'Завантаження даних …',
+  'room.noprice': 'Ціну не задано: показано лише кВт·год.', 'room.csv': 'Копіювати як CSV', 'room.copied': 'Скопійовано',
+  'room.since': 'Дані від', 'room.unconf': 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати лічильники.',
+});
+
+WD.addTranslations('uk', {
+  'room.grid': 'Мережа', 'room.battery': 'Акумулятор', 'room.pv': 'Сонце',
+  'room.csv.period': 'Період', 'room.csv.total': 'Разом кВт·год', 'room.csv.grid': 'Мережа кВт·год', 'room.csv.battery': 'Акумулятор кВт·год', 'room.csv.pv': 'Сонце кВт·год', 'room.csv.cost': 'Вартість', 'room.csv.import_cost': 'за ціною імпорту',
+  'room.credit': 'Переплата {amount} {cur}', 'room.payment': 'Доплата {amount} {cur}', 'room.year_summary': 'Рік {year}: спожито на {cost} {cur}, {count} × {advance} {cur} = {total} {cur} авансом, поточний баланс {balance}',
+  'room.invoice': 'Розрахунок', 'room.advance': 'Аванс', 'room.no_advance': 'без авансу', 'room.month_forecast': 'Прогноз на кінець місяця', 'room.from_day2': 'з другого дня вимірів', 'room.previous_month': 'Попередній місяць', 'room.no_data': 'немає даних',
+  'room.night_w': 'Вт уночі', 'room.night_total': 'Разом, 00:00–05:00', 'room.threshold': 'Поріг {w} Вт', 'room.above': 'вище порога', 'room.ok': 'у межах',
+  'room.night_note': 'Якщо так і вдень, і вночі, це близько <b>{energy} кВт·год{cost} на місяць</b> у простої (середнє за останні 14 ночей).', 'room.night_no_data': 'Ще замало нічних даних (потрібна принаймні одна ніч).', 'room.night_base': 'Нічне базове навантаження (очікування)',
+  'room.activity': 'Години роботи', 'room.active_above': 'активно = вище {w} Вт', 'room.active_today': 'Активні години сьогодні', 'room.active_day': 'Найактивніший день',
+  'room.activity_note': 'Середня потужність за днем тижня і годиною (останні 8 тижнів). Від світлого до темного помаранчевого — від меншого до більшого споживання. Праворуч — активні години за день.',
+  'room.archive': 'Архів місяців (покази лічильників і суми зберігаються першого числа)', 'room.month_label': 'Місяць', 'room.grid_label': 'Мережа', 'room.battery_label': 'Акумулятор', 'room.balance': 'Баланс',
+  'room.meter': 'Лічильник', 'room.import': 'Імпорт', 'room.feed': 'Віддача', 'room.archive.note': 'Баланс = аванси мінус вартість (додатне значення — переплата). Ці числа фіксуються і не зміняться, якщо ціна зміниться пізніше.',
+  'room.archive.empty': 'Записів ще немає. Перший місяць збережеться о 07:00 першого числа наступного місяця.',
+  'room.day': 'День', 'room.chart': 'Історія та вартість', 'room.area': 'Площа', 'room.by_area': 'За площею', 'room.included': 'включно з абонплатою {amount} {cur}',
+  'room.fee': ' · абонплата <b>{amount} {cur}</b>/міс', 'room.price.all': 'Усе за ціною імпорту <b>{price} цент/кВт·год</b>{fee}',
+  'room.explain.fixed': 'Оцінка: кожна кВт·год коштує як імпорт, незалежно від джерела.',
+  'room.explain.no_sources': 'Без джерел будинку (home_energy) усе споживання оцінюється за ціною мережі.',
+  'room.price.mix': 'Мережа <b>{grid} цент</b> · акумулятор <b>{battery} цент</b> · сонце <b>{pv} цент/кВт·год</b>{fee}',
+  'room.explain.mix': 'Оцінка: у кожного джерела своя фіксована ціна (мережа — ціна імпорту, акумулятор і сонце — задані ціни).',
+  'room.price.opportunity': 'Мережа, акумулятор і сонце, яке будинок міг би спожити сам: <b>{grid} цент/кВт·год</b> · надлишок сонця (інакше віддача): <b>{feed} цент/кВт·год</b>{fee}',
+  'room.explain.opportunity': 'Оцінка за втраченою вигодою: мережа й акумулятор, а також сонце, яке будинок міг спожити сам, коштують як імпорт. Лише сонце з годин, коли була віддача, оцінюється за тарифом віддачі.',
+  'room.full': '<br>Для порівняння, <b>усе за ціною мережі</b> ({price} цент/кВт·год): <b>{cost} {cur}</b>.',
+  'room.subtitle': 'Споживання електроенергії та вартість', 'room.others': 'інші пристрої', 'room.vs_previous_month': 'до попереднього місяця',
+  'room.today': 'сьогодні', 'room.hourly_curve': 'погодинний профіль', 'room.now_today': 'Зараз і сьогодні', 'room.low': 'спокійно', 'room.elevated': 'підвищено', 'room.high': 'високо',
+  'room.no_use_today': 'Сьогодні споживання ще немає', 'room.source_today': 'Джерела сьогодні',
+  'room.mix_tip': 'У середньому найменше мережі потрібно <b>з {from}:00 до {to}:00</b> (у середньому {share} % з мережі). Великі навантаження краще ставити на цей час.',
+  'room.mix_tip_missing': 'Для поради потрібно ще кілька днів даних.', 'room.and_cost': ' і {amount} {cur}',
+});
+WD.addTranslations('uk', {
+  'why.aria.pv': 'Чому сонце зараз дає саме стільки?',
+  'why.aria.bat': 'Що зараз робить акумулятор?',
+  'why.pv.t': 'Сонце зараз дає {w}',
+  'why.pv.t0': 'Сонце зараз нічого не виробляє',
+  'why.pv.q.low': 'Чому так мало?',
+  'why.pv.q.day': 'Скільки це за сьогодні?',
+  'why.pv.q.full': 'Чому сонце йде в мережу?',
+  'why.pv.q.part': 'Чи вистачає сонця на будинок?',
+  'why.pv.elev': 'Сонце лише на {deg}° над горизонтом, тож на панелі падає мало світла.',
+  'why.pv.cloud': ' Небо захмарене на {pct} %.',
+  'why.pv.day': 'Від початку сьогодні: {kwh} кВт·год.',
+  'why.pv.dayfc': 'Від початку сьогодні: {kwh} кВт·год, прогноз на весь день: {fc} кВт·год.',
+  'why.pv.full': 'Будинок потребує менше, ніж дає сонце, і акумулятор більше не приймає. Решта йде в мережу.',
+  'why.pv.nobat': 'Будинок потребує менше, ніж дає сонце. Решта йде в мережу.',
+  'why.bt.chg': '{n} заряджається з потужністю {w}',
+  'why.bt.dis': '{n} віддає {w}',
+  'why.bt.idle': '{n} зараз нічого не робить',
+  'why.bt.lim': 'Заряд {soc} %, межа розряду {res} %, максимальний заряд {max} %',
+  'why.bt.q.src': 'Звідки береться заряд?',
+  'why.bt.q.idle': 'Чому акумулятор нічого не робить?',
+  'why.bt.src.sun': 'Заряд іде з надлишку сонця.',
+  'why.bt.src.grid': 'Сонця не вистачає на будинок і акумулятор, тож акумулятор заряджається ще й з мережі. Так і задумано, якщо в накопичувачі увімкнено заряд від мережі або дешевий тариф.',
+  'why.bt.nothing': 'Зараз немає ні надлишку сонця, ні споживання, яке мав би покрити акумулятор.',
+  'why.bt.row.pv': 'від сонця',
+  'why.bt.row.grid': 'від мережі',
+});
+WD.addTranslations('uk', {
+  'bat.selfuse': 'Власні потреби',
+});
+WD.addTranslations('uk', {
+  'bat.gridchg': 'Заряд з мережі',
+});
+WD.addTranslations('uk', {
+  'st.eta.d': 'окупиться близько <b>{yr}</b>',
+  'bat.io.pv': 'Вхід сонця <b>{in}</b> · вихід <b>{out}</b>',
+  'st.cc.title': 'Вартість за споживачем',
 });
 
