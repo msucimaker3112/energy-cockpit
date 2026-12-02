@@ -101,7 +101,7 @@ WD.addTranslations('fi', {
   'st.cc.est': "arvio talon sähkölähteiden jakaumasta",
   'st.cc.cost': "Ostosähkön kustannus",
   'st.cc.saved': "Säästö",
-  'st.cc.nohist': "Saatavilla vain päivälle, viikolle, kuukaudelle ja kuluvalle vuodelle. Yhteensä-näkymässä arvoja ei ole.",
+  'st.cc.nohist.p': 'Saatavilla vain päivälle, viikolle, kuluvalle kuukaudelle ja kuluvalle vuodelle. Aiemmille kuukausille ja vuosille arvoja ei ole.', 'st.cc.nohist': "Saatavilla vain päivälle, viikolle, kuukaudelle ja kuluvalle vuodelle. Yhteensä-näkymässä arvoja ei ole.",
   'st.cc.grid': "Verkko",
   'st.cc.bat': "Akku",
   'st.cc.pv': "Aurinko",

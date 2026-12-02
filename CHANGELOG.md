@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.16
+- **Fehler behoben, Statistik: Hinweis bei „Kosten pro Verbraucher“ für frühere Monate ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Hinweis von smartmatic):** Wählt man mit `month_select` einen früheren Monat (oder bei `long_term` ein früheres Jahr), zeigt „Kosten pro Verbraucher“ nur Striche, weil es diese Werte nur für Heute, Woche, den laufenden Monat und das laufende Jahr gibt. Der Hinweis dort nannte „Monat“ als vorhanden und war damit irreführend. Er sagt jetzt, dass es für frühere Monate und Jahre keine Werte gibt. Die Werte selbst ändern sich nicht.
+
 ## 0.49.15
 - **Fehler behoben, Statistik: Monat und Jahr lagen bis zu eine Stunde hinter „Heute“ ([#109](https://github.com/msucimaker3112/energy-cockpit/issues/109), Meldung von Wunni73):** Die Monatswerte kommen aus der Statistik von Home Assistant, und die endet bei der letzten vollen Stunde. „Heute“ zählte die laufende Stunde schon mit. Am Monatsersten stand deshalb der Tag über dem Monat. Jetzt zählen laufender Monat, laufendes Jahr und Gesamt die laufende Stunde ebenfalls mit, auch bei den Geldwerten. Ein früherer Monat oder ein früheres Jahr bleibt unverändert, ebenso Diagramm, Jahresbudget und „Kosten pro Verbraucher“.
 

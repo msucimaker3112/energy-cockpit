@@ -909,6 +909,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const c = this._c, el = this._$('.cc'), V = this._ccV;
       if (!el) return;
       // Nur das aktuelle Jahr: Für "Gesamt" und frühere Jahre gibt es keine Stundenwerte
+      // Früherer Monat oder (Langzeit) früheres Jahr gewählt: Der Hinweis nennt das statt „Gesamt“ (#95)
+      const past = (this._period === 'month' && !!this._msel) || (c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear());
       const set = V && ['day', 'week', 'month', 'year'].includes(this._period) && !(this._period === 'month' && this._msel) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
       // Ohne Stundenwerte bleibt der Bereich stehen und nennt den Grund: Verschwindet er, springen Höhe und Maßstab der ganzen Karte
       el.style.display = V || this._ccLoading ? '' : 'none';
@@ -952,7 +954,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         cost += eur;
         gcP = `<span class="cc-p cc-gc">${T('st.cc.gridchg')} ${this._fk(kwh)} kWh <b>${nf(eur, dec(eur))} ${CUR}</b></span>`;
       }
-      this._f('ccSum', !set && this._period === 'year' && this._noPast ? T('st.past.loading') : !set ? T('st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span>${gcP}<span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
+      this._f('ccSum', !set && this._period === 'year' && this._noPast ? T('st.past.loading') : !set ? T(past ? 'st.cc.nohist.p' : 'st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span>${gcP}<span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
     }
 
     // Ladeanzeige (#95): was gerade geladen wird, wie viele Teile fertig sind und wie lange es schon dauert.
