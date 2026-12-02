@@ -12,7 +12,7 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 [![Version](https://img.shields.io/github/v/release/msucimaker3112/energy-cockpit?label=Version&color=22d3ee)](https://github.com/msucimaker3112/energy-cockpit/releases/latest)
 [![Marketplace / HACS](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-41BDF5)](https://hacs.xyz/docs/marketplace/)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-22c55e)](https://github.com/msucimaker3112/energy-cockpit/blob/main/LICENSE)
-[![Sprache Deutsch](https://img.shields.io/badge/Sprache-Deutsch-facc15)](#english)
+[![Sprache](https://img.shields.io/badge/Sprache-DE%20%C2%B7%20EN%20%C2%B7%20UK-facc15)](#ukrainian)
 
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=msucimaker3112&repository=energy-cockpit&category=plugin)
 
@@ -20,11 +20,11 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 
 <sub>Alle Bilder zeigen Beispieldaten.</sub>
 
-🇬🇧 <b><a href="#english">English version below</a></b> · The cards also speak English, Dutch and Ukrainian, set automatically from your Home Assistant language.
+🇺🇦 <b><a href="#ukrainian">Українською</a></b> · 🇬🇧 <b><a href="#english">English</a></b> · Картки самі беруть мову з профілю Home Assistant, зокрема українську.
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[English](#english)**
+**[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[English](#english)** · **[Українською](#ukrainian)**
 
 </div>
 
@@ -459,27 +459,155 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schreib ein [Issue](https://gith
 
 **Du kannst programmieren?** Übersetzung, neue Ideen, Fehlerbehebung: Forks und Pull Requests sind willkommen. Wie du ohne Home Assistant loslegst, steht in [CONTRIBUTING.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/CONTRIBUTING.md).
 
+<a id="english"></a>
+
 ## English
 
-**Energy flow, devices, statistics and room billing cards for Home Assistant.** Free, MIT licensed, with a setup wizard that suggests matching sensors, so no YAML is needed.
+[Українською](#ukrainian) · [Deutsch](#warum-energy-cockpit)
 
-- **Energy flow:** animated solar, grid, one or more batteries (with discharge limit and forecast), home and consumers, surplus hint, second PV system (e.g. balcony solar). Optional 3D view with `style: 3d`.
-- **One card, two views:** with `compact: auto` the card shows a compact overview on phones and the full view on tablets and PCs. Tap a room on the phone to see all its devices.
-- **Full screen on a wall tablet or TV:** the cards cannot hide the sidebar and header themselves, but the community add-on **Kiosk Mode** can. Append `?kiosk` to the dashboard address (`?hide_sidebar` or `?hide_header` for only one of them). See [docs/INSTALLATION.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
-- **New: gas and water.** Own tiles for a gas boiler (heating and hot water, kWh or m³) and water (flow and daily use), each with a line to the house. They do not count towards electricity. In 3D: a boiler with a flame and a water meter (`gas`, `water`).
-- **New: the card explains itself.** A "?" on the grid, solar and battery tiles tells you in plain language why power is coming from the grid or going to it, why solar is producing so little and what the battery is doing: which consumers use it, why the battery is not delivering, why there is no solar (night, weather, forecast). Rule-based, no AI, no cloud. Turn it on with `why: true`.
-- **Optional extras:** a weather band under the header (`weather`), extra values and an alarm on the solar, grid and battery tiles (`extra`, `alarm`), your own colors (`colors`), large consumer tiles (`size: gross`), separate label size (`label_size`) and a storage with its own solar modules such as the Anker SOLIX Solarbank (`pv2.to_battery`). See the [configuration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (German).
-- **Devices & consumption, statistics** (savings, self-sufficiency, payback, cost per consumer) and **room billing** (cost per room, source grid/battery/PV, base load, monthly archive).
-- **New: time-of-use and dynamic tariffs in the statistics.** With `hourly_pricing: true` and a `grid_price` sensor with long-term statistics, grid cost, solar savings and feed-in revenue are priced hour by hour at that hour's price, so cheap overnight charging shows its real cost. Hours where the price changes mid-hour (e.g. at 23:30) are priced in 5-minute slices while Home Assistant still keeps short-term statistics (the recorder's `purge_keep_days`, 10 days by default). Solar self-use is counted per hour, so battery export outside solar hours no longer reduces it. It is off by default, and without price statistics nothing changes.
-- **Older wall tablets:** `animations: off` stops all motion, including the counting numbers, and roughly halves the card's CPU load. The card also pauses its animations while it is not visible.
+**Your energy at a glance, also in 3D.** Energy flow, devices, statistics and room billing for Home Assistant. Free, MIT licensed. A wizard sets everything up, so you do not need YAML.
 
-**Install:** Energy-Cockpit is in the default catalog. On Home Assistant 2026.11 or newer open **Settings > Marketplace** (HACS is built in under this name), search for *energy-cockpit* and install it. On 2026.10 or older open HACS, search for *energy-cockpit* and download it. Then reload the browser. Then add a card and search for *Energy-Cockpit*.
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/hero-3d.webp" alt="Energy flow in the 3D view" width="900">
 
-**ioBroker:** There is a community port for ioBroker by Andreas ([Landixus](https://github.com/Landixus)): [ioBroker Energy-Cockpit](https://github.com/Landixus/ioBroker.energy-cockpit) (early alpha, maintained independently; please report ioBroker questions there).
+<sub>All pictures use sample data.</sub>
 
-**A personal request:** I build Energy-Cockpit in my free time, it is free and has no ads. If you like it, a ⭐ at the top right of this page means a lot to me. It helps others find the card and tells me the work is worth it. Thank you!
+The cards speak **German, English, Dutch, French, Finnish and Ukrainian**, taken from your Home Assistant profile. French and Finnish are about half translated; missing lines stay German. Any other language shows German. Set the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `uk` or `auto` (default). Numbers and the clock follow the profile. The editors and the wizard stay German. In the wizard the field is **Sprache der Karte / Мова**, on the Appearance step.
 
-Card runtime text is available in **German, English, Dutch, French, Finnish and Ukrainian**, selected from Home Assistant's language (French and Finnish are about half translated, the rest shows in German). Unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `uk` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. Card editors and the setup wizard are still German-only. Issues and pull requests in English are welcome.
+### The four cards
+
+| Card | What you see |
+|---|---|
+| **Energy flow** | Solar, grid, storage, home and consumers as an animated flow, with a battery forecast, surplus hint, weather band and your own colors. |
+| **Statistics** | Savings, self-sufficiency, payback, base load and a month comparison. Optional cost per consumer and CO₂. |
+| **Devices & consumption** | Room tiles with live power, switches, cost per device and a standby check. |
+| **Room billing** | Use and cost of one room, with an advance payment, a projection, the source of the power and a monthly archive. |
+
+### Install
+
+Energy-Cockpit is in the default catalog.
+
+**Home Assistant 2026.11 or newer (Marketplace, formerly HACS):** Settings → Marketplace → search **energy-cockpit** → Install. You do not install HACS separately.
+
+**Up to 2026.10 (with [HACS](https://hacs.xyz/)):** open HACS, search **energy-cockpit**, download it.
+
+Then reload the browser (Ctrl+F5) and add a card: **Energy-Cockpit Energy flow**, **Devices & consumption**, **Statistics** or **Room billing**. The wizard walks you through it. Manual install: [installation guide](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md) (German).
+
+You need power sensors in W, kW or MW and energy sensors in Wh, kWh or MWh. For history and cost, meters need long-term statistics (`state_class: total_increasing`). The **Panel** view is the best fit. For a wall tablet without the sidebar, add `?kiosk` via the community add-on **Kiosk Mode**.
+
+### Gas, water, and “why?”
+
+Gas and water are their own tiles with a line to the house. They do not count as electricity.
+
+```yaml
+gas:
+  entity: sensor.boiler_power
+  heating: sensor.gas_heating_today
+  hot_water: sensor.gas_hot_water_today
+water:
+  entity: sensor.water_flow
+  daily: sensor.water_today
+```
+
+A **?** on the grid, solar and battery tiles explains, from the values the card already has, who is using the power and why the battery or solar is not covering it. No AI, no cloud. Turn it on with `why: true`, or in the wizard under Appearance.
+
+### 3D, phone, and language
+
+```yaml
+type: custom:energy-cockpit-flow-card
+style: 3d
+house_style: sattel   # or flach
+compact: auto         # compact view on phones only
+language: uk          # auto, de, en, nl, fr, fi, uk
+```
+
+`compact: auto` keeps one card: a short view on the phone, the full view on a tablet or PC. Tap a room to see its devices.
+
+Optional: a weather band (`weather`), extra values and an alarm (`extra`, `alarm`), your own colors (`colors`), large tiles (`size: gross`) and a battery with its own modules, such as an Anker SOLIX Solarbank (`pv2.to_battery`). Details are in the [configuration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (German).
+
+With `hourly_pricing: true` and a `grid_price` sensor that has long-term statistics, the statistics card prices each hour at that hour’s price. `animations: off` stops motion on older wall tablets.
+
+### ioBroker
+
+Andreas ([Landixus](https://github.com/Landixus)) maintains a separate community port: [ioBroker Energy-Cockpit](https://github.com/Landixus/ioBroker.energy-cockpit). Please report ioBroker issues there.
+
+### A personal request
+
+Energy-Cockpit is built in free time, with no ads. A ⭐ at the top right of this page helps other people find it. [Issues](https://github.com/msucimaker3112/energy-cockpit/issues) and pull requests are welcome. If you want to say thanks: [PayPal](https://www.paypal.com/donate/?hosted_button_id=DTCAKWGEZ23SN).
+
+<a id="ukrainian"></a>
+
+## Українською
+
+[English](#english) · [Deutsch](#warum-energy-cockpit)
+
+**Ваша енергія одним поглядом, також у 3D.** Потік енергії, пристрої, статистика й розрахунок кімнати для Home Assistant. Безкоштовно, ліцензія MIT. Майстер усе налаштовує, YAML не потрібен.
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/hero-3d.webp" alt="Потік енергії у 3D" width="900">
+
+<sub>На всіх зображеннях приклади даних.</sub>
+
+Картки говорять **німецькою, англійською, нідерландською, французькою, фінською й українською**. Мова береться з профілю Home Assistant. Французька й фінська перекладені приблизно наполовину, решта рядків лишається німецькою. Будь-яка інша мова показує німецьку. Мову однієї картки можна зафіксувати: `language: de`, `en`, `nl`, `fr`, `fi`, `uk` або `auto` (стандарт). Числа й годинник ідуть за профілем. Редактори й майстер лишаються німецькими. У майстрі поле називається **Sprache der Karte / Мова**, крок «Aussehen» (вигляд).
+
+### Чотири картки
+
+| Картка | Що видно |
+|---|---|
+| **Потік енергії** | Сонце, мережа, накопичувач, будинок і споживачі як анімований потік, із прогнозом акумулятора, підказкою надлишку, смугою погоди й власними кольорами. |
+| **Статистика** | Економія, автономність, окупність, базове навантаження і порівняння місяців. За бажанням вартість за споживачем і CO₂. |
+| **Пристрої та споживання** | Кімнати з живою потужністю, вимикачами, вартістю кожного пристрою і перевіркою очікування. |
+| **Розрахунок кімнати** | Споживання й вартість однієї кімнати: аванс, прогноз до кінця місяця, звідки струм і архів місяців. |
+
+### Встановлення
+
+Energy-Cockpit є в офіційному каталозі.
+
+**Home Assistant 2026.11 або новіший (Marketplace, раніше HACS):** Налаштування → Marketplace → пошук **energy-cockpit** → Встановити. Окремо HACS ставити не треба.
+
+**До версії 2026.10 (з [HACS](https://hacs.xyz/)):** відкрийте HACS, знайдіть **energy-cockpit** і завантажте.
+
+Потім оновіть браузер (Ctrl+F5) і додайте картку: **Energy-Cockpit Energiefluss**, **Geräte & Verbrauch**, **Statistik** або **Raum-Abrechnung**. Назви в списку карток німецькі. Далі веде майстер. Ручне встановлення: [інструкція](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md) (німецькою).
+
+Потрібні датчики потужності у Вт, кВт або МВт і датчики енергії у Вт·год, кВт·год або МВт·год. Для історії й вартості лічильники мають мати довгу статистику (`state_class: total_increasing`). Найзручніший тип панелі — **Panel**. Для настінного планшета без бічної панелі додайте `?kiosk` через розширення **Kiosk Mode**.
+
+### Газ, вода і «чому?»
+
+Газ і вода — окремі плитки з лінією до будинку. До електрики вони не входять.
+
+```yaml
+gas:
+  entity: sensor.boiler_power
+  heating: sensor.gas_heating_today
+  hot_water: sensor.gas_hot_water_today
+water:
+  entity: sensor.water_flow
+  daily: sensor.water_today
+```
+
+**?** на плитці мережі, сонця й акумулятора пояснює за тими значеннями, які картка й так має: хто споживає струм і чому акумулятор або сонце його не покривають. Без ШІ і без хмари. Увімкнення: `why: true` або в майстрі на кроці вигляду.
+
+### 3D, телефон і мова
+
+```yaml
+type: custom:energy-cockpit-flow-card
+style: 3d
+house_style: sattel   # або flach
+compact: auto         # короткий вигляд лише на телефоні
+language: uk          # auto, de, en, nl, fr, fi, uk
+```
+
+`compact: auto` лишає одну картку: на телефоні коротка, на планшеті й комп’ютері повна. Торкніться кімнати, щоб побачити її пристрої.
+
+За бажанням: смуга погоди (`weather`), додаткові значення й тривога (`extra`, `alarm`), власні кольори (`colors`), великі плитки (`size: gross`) і накопичувач із власними модулями, наприклад Anker SOLIX Solarbank (`pv2.to_battery`). Подробиці в [конфігурації](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (німецькою).
+
+З `hourly_pricing: true` і датчиком `grid_price` із довгою статистикою картка статистики рахує кожну годину за ціною тієї години. `animations: off` вимикає рух на старих настінних планшетах.
+
+### ioBroker
+
+Андреас ([Landixus](https://github.com/Landixus)) окремо підтримує версію для ioBroker: [ioBroker Energy-Cockpit](https://github.com/Landixus/ioBroker.energy-cockpit). Питання щодо ioBroker залишайте там.
+
+### Прохання автора
+
+Energy-Cockpit зібрано у вільний час, без реклами. Зірка ⭐ угорі праворуч допомагає іншим знайти картку. [Issues](https://github.com/msucimaker3112/energy-cockpit/issues) і pull request вітаються. Подякувати можна тут: [PayPal](https://www.paypal.com/donate/?hosted_button_id=DTCAKWGEZ23SN).
 
 ## Lizenz
 
