@@ -220,5 +220,14 @@ const WD = (() => {
     return ka;
   })();
 
-  return { state, setLocale, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
+  // Texte des Einrichtungsassistenten. Deutsch bleibt in den Editoren stehen, andere Sprachen kommen über edAdd.
+  const ED = {};
+  const ed = (s) => {
+    if (typeof s !== 'string' || !s || state.lang === 'de') return s;
+    const d = ED[state.lang];
+    return d && Object.prototype.hasOwnProperty.call(d, s) ? d[s] : s;
+  };
+  const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
+
+  return { state, setLocale, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, ed, edAdd };
 })();

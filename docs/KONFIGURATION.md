@@ -73,7 +73,7 @@ Mindestens `pv` **oder** `grid` ist nötig.
 | `home.entity`, `home.name` | Sensor, Text | Hausverbrauch (sonst berechnet). Bei einem negativen Sensorwert rechnet die Karte den Verbrauch selbst |
 | `home.daily` | Sensor | Hausverbrauch heute (kWh) für die Kachel "Haus heute". Ohne Angabe berechnet die Karte ihn aus PV-Ertrag, Bezug, Einspeisung und Batterie heute (sobald `pv.daily` und `grid.daily_import` gesetzt sind) |
 | `grid_price`, `feed_in` | Sensor, `input_number` oder Zahl | Preis je kWh (Euro) für Kostenangaben |
-| `language` | Text | Sprache der Karte: `auto` (Standard, folgt der Sprache in deinem Home-Assistant-Profil), `de`, `en`, `nl`, `fr`, `fi` oder `uk`. Andere Sprachen zeigen Deutsch. Gilt für alle vier Karten, die Editoren bleiben deutsch |
+| `language` | Text | Sprache der Karte: `auto` (Standard, folgt der Sprache in deinem Home-Assistant-Profil), `de`, `en`, `nl`, `fr`, `fi` oder `uk`. Andere Sprachen zeigen Deutsch. Gilt für alle vier Karten. Der Schalter oben rechts im Assistenten stellt dieselbe Sprache ein. Der Assistent der Energiefluss-Karte folgt Deutsch, Englisch und Ukrainisch, die übrigen Assistenten-Sprachen bleiben deutsch |
 | `theme` | Text | Farbschema: `dunkel` (Standard), `graphit`, `hell`, `warm`, `auto` (folgt dem Home-Assistant-Design hell/dunkel) oder `ha` (Farben des HA-Designs). Gilt für alle vier Karten |
 | `accent` | Text | Nur Raum-Abrechnung: Akzentfarbe als `R,G,B` oder `#rrggbb` |
 | `grid_base_fee` | Zahl | Nur Statistik: Grundpreis Strom in Euro pro Monat, zählt anteilig in „Stromkosten Netz“ mit (siehe Abschnitt Statistik), mit `grid_base_fee_history` auch für frühere Grundpreise |

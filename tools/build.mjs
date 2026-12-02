@@ -11,6 +11,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const ORDER = [
   'common.js',
   'i18n.js',
+  'editor-i18n.js',
   'wizard.js',
   'editor-kit.js',
   'flow-3d.js',

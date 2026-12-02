@@ -33,7 +33,7 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 
 <sub>На всіх зображеннях приклади даних.</sub>
 
-Картки говорять **німецькою, англійською, нідерландською, французькою, фінською й українською**. Мова береться з профілю Home Assistant. Французька й фінська перекладені приблизно наполовину, решта рядків лишається німецькою. Будь-яка інша мова показує німецьку. Мову однієї картки можна зафіксувати: `language: de`, `en`, `nl`, `fr`, `fi`, `uk` або `auto` (стандарт). Числа й годинник ідуть за профілем. Редактори й майстер лишаються німецькими. У майстрі поле називається **Sprache der Karte / Мова**, крок «Aussehen» (вигляд).
+Картки говорять **німецькою, англійською, нідерландською, французькою, фінською й українською**. Мова береться з профілю Home Assistant. Французька й фінська перекладені приблизно наполовину, решта рядків лишається німецькою. Будь-яка інша мова показує німецьку. Мову однієї картки можна зафіксувати: `language: de`, `en`, `nl`, `fr`, `fi`, `uk` або `auto` (стандарт). Числа й годинник ідуть за профілем. Угорі майстра є перемикач мови: майстер картки потоку енергії показується німецькою, англійською або українською. Поле **Sprache der Karte / Мова** на кроці «Вигляд» задає ту саму мову.
 
 ### Чотири картки
 
@@ -107,7 +107,7 @@ Energy-Cockpit зібрано у вільний час, без реклами. �
 
 <sub>All pictures use sample data.</sub>
 
-The cards speak **German, English, Dutch, French, Finnish and Ukrainian**, taken from your Home Assistant profile. French and Finnish are about half translated; missing lines stay German. Any other language shows German. Set the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `uk` or `auto` (default). Numbers and the clock follow the profile. The editors and the wizard stay German. In the wizard the field is **Sprache der Karte / Мова**, on the Appearance step.
+The cards speak **German, English, Dutch, French, Finnish and Ukrainian**, taken from your Home Assistant profile. French and Finnish are about half translated; missing lines stay German. Any other language shows German. Set the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `uk` or `auto` (default). Numbers and the clock follow the profile. A language switch at the top of the wizard sets the same language: the energy-flow wizard is shown in German, English or Ukrainian. The field is **Sprache der Karte / Мова**, on the Appearance step.
 
 ### The four cards
 
