@@ -150,12 +150,13 @@
       label: 'display:block;font-weight:600;margin:12px 0 4px',
       help: 'font-size:.85em;opacity:.7;margin:2px 0 4px',
     };
+    const tr = (s) => WD.ed(s);
     const el = (tag, style, text) => { const e = document.createElement(tag); if (style) e.style.cssText = style; if (text !== undefined) e.textContent = text; return e; };
     // Hilfetext, optional mit einem Link zur Anleitung (f.link: { href, text })
     const helpEl = (f) => {
-      const d = el('div', css.help, f.help);
+      const d = el('div', css.help, tr(f.help));
       if (f.link) {
-        const a = el('a', 'color:var(--primary-color,#03a9f4);display:inline-block;margin-left:4px', f.link.text);
+        const a = el('a', 'color:var(--primary-color,#03a9f4);display:inline-block;margin-left:4px', tr(f.link.text));
         a.href = f.link.href; a.target = '_blank'; a.rel = 'noopener';
         d.appendChild(a);
       }
@@ -164,7 +165,7 @@
 
     const fieldSelect = (f) => {
       const wrap = el('div');
-      wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
+      wrap.appendChild(el('label', css.label, tr(f.label) + (f.optional ? ' ' + tr('(optional)') : '')));
       if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       const all = list(hass, f.kind || 'power');
@@ -174,31 +175,31 @@
       const top = sug.slice(0, 12);
       const rest = all.filter((e) => top.indexOf(e) < 0);
       const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
-      sel.appendChild(opt('', '— nicht verwenden —'));
+      sel.appendChild(opt('', tr('— nicht verwenden —')));
       const mine = cur && !all.find((e) => e.id === cur) ? own(hass, cur) : null;
       if (mine) {
-        const g0 = document.createElement('optgroup'); g0.label = 'Eigene Auswahl';
+        const g0 = document.createElement('optgroup'); g0.label = tr('Eigene Auswahl');
         g0.appendChild(opt(cur, `${mine.name} (${fmtState(mine)})`));
         sel.appendChild(g0);
-      } else if (cur && !all.find((e) => e.id === cur)) sel.appendChild(opt(cur, cur + ' (nicht gefunden)'));
+      } else if (cur && !all.find((e) => e.id === cur)) sel.appendChild(opt(cur, cur + ' ' + tr('(nicht gefunden)')));
       const pool = mine ? all.concat([mine]) : all;
       if (top.length) {
-        const g = document.createElement('optgroup'); g.label = 'Vorschläge';
+        const g = document.createElement('optgroup'); g.label = tr('Vorschläge');
         top.forEach((e) => g.appendChild(opt(e.id, `${e.name} (${fmtState(e)})`)));
         sel.appendChild(g);
       }
-      const g2 = document.createElement('optgroup'); g2.label = 'Alle passenden Sensoren';
+      const g2 = document.createElement('optgroup'); g2.label = tr('Alle passenden Sensoren');
       rest.forEach((e) => g2.appendChild(opt(e.id, `${e.name} (${fmtState(e)})`)));
       sel.appendChild(g2);
       sel.value = cur;
       const live = el('div', css.help, '');
-      const upd = () => { const e = pool.find((x) => x.id === sel.value); live.textContent = e ? `Aktueller Wert: ${fmtState(e)}  ·  ${e.id}` : ''; };
+      const upd = () => { const e = pool.find((x) => x.id === sel.value); live.textContent = e ? `${tr('Aktueller Wert:')} ${fmtState(e)}  ·  ${e.id}` : ''; };
       sel.addEventListener('change', () => { setPath(cfg, f.path, sel.value); upd(); emit(); });
       upd();
       wrap.appendChild(sel);
       wrap.appendChild(live);
       if (!cur && sug.length && f.auto !== false && !f.optional) {
-        const b = el('button', css.btn, `Vorschlag übernehmen: ${sug[0].name}`);
+        const b = el('button', css.btn, `${tr('Vorschlag übernehmen:')} ${sug[0].name}`);
         b.type = 'button';
         b.addEventListener('click', () => { setPath(cfg, f.path, sug[0].id); emit(); render(); });
         wrap.appendChild(b);
@@ -211,7 +212,7 @@
       const l = el('label', css.label + ';display:flex;align-items:center;gap:8px;font-weight:500');
       const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!getPath(cfg, f.path);
       c.addEventListener('change', () => { setPath(cfg, f.path, c.checked ? true : ''); emit(); });
-      l.appendChild(c); l.appendChild(document.createTextNode(f.label));
+      l.appendChild(c); l.appendChild(document.createTextNode(tr(f.label)));
       wrap.appendChild(l);
       if (f.help) wrap.appendChild(helpEl(f));
       return wrap;
@@ -220,14 +221,14 @@
     // Farbschema: Kacheln mit Vorschau
     const fieldTheme = (f) => {
       const wrap = el('div');
-      wrap.appendChild(el('label', css.label, f.label));
+      wrap.appendChild(el('label', css.label, tr(f.label)));
       if (f.help) wrap.appendChild(helpEl(f));
       const grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px');
       const cur = getPath(cfg, f.path) || 'dunkel';
       const T = WD.THEMES;
       const mix = (a, b) => `linear-gradient(110deg,${a.bg1} 0 50%,${b.bg1} 50% 100%)`;
       ['dunkel', 'graphit', 'hell', 'warm', 'auto', 'ha'].forEach((k) => {
-        const t = k === 'auto' ? { n: 'Automatisch', bg: mix(T.dunkel, T.hell), txt: '#8b97b3', dot: true } : Object.assign({ bg: T[k].bg1, dot: true }, T[k]);
+        const t = k === 'auto' ? { n: tr('Automatisch'), bg: mix(T.dunkel, T.hell), txt: '#8b97b3', dot: true } : Object.assign({ bg: T[k].bg1, dot: true }, T[k], { n: tr(T[k].n) });
         const tile = el('button', `cursor:pointer;text-align:left;padding:10px;border-radius:10px;font:inherit;border:2px solid ${cur === k ? 'var(--primary-color,#03a9f4)' : 'var(--divider-color,#555)'};background:${k === 'auto' ? t.bg : (k === 'ha' ? 'var(--card-background-color,#222)' : T[k].bg1)};color:${k === 'auto' ? '#8b97b3' : T[k].txt}`);
         tile.type = 'button';
         tile.appendChild(el('div', k === 'auto' ? 'font-weight:700;display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(15,23,42,.8);color:#fff' : 'font-weight:700', t.n));
@@ -243,10 +244,10 @@
 
     const fieldChoice = (f) => {
       const wrap = el('div');
-      wrap.appendChild(el('label', css.label, f.label));
+      wrap.appendChild(el('label', css.label, tr(f.label)));
       if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
-      f.options.forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = o.label; sel.appendChild(x); });
+      f.options.forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = tr(o.label); sel.appendChild(x); });
       sel.value = getPath(cfg, f.path) || f.options[0].value;
       sel.addEventListener('change', () => { setPath(cfg, f.path, sel.value); emit(); });
       wrap.appendChild(sel);
@@ -255,7 +256,7 @@
 
     const fieldInput = (f, type) => {
       const wrap = el('div');
-      wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
+      wrap.appendChild(el('label', css.label, tr(f.label) + (f.optional ? ' ' + tr('(optional)') : '')));
       if (f.help) wrap.appendChild(helpEl(f));
       const i = el('input', css.input);
       i.type = type;
@@ -270,7 +271,7 @@
     // Dynamische Liste (z. B. Einzelverbraucher): Sensor + Name je Zeile
     const fieldList = (f) => {
       const wrap = el('div');
-      wrap.appendChild(el('label', css.label, f.label));
+      wrap.appendChild(el('label', css.label, tr(f.label)));
       if (f.help) wrap.appendChild(helpEl(f));
       const KEY = f.itemKey || 'entity';
       const all = list(hass, f.listKind || 'power');
@@ -282,11 +283,11 @@
         const row = el('div', css.box);
         // Statuskachel (ohne Leistungssensor): nur Name und Entfernen
         if (f.statusKey && !it[KEY] && it[f.statusKey]) {
-          row.appendChild(el('div', css.help, 'Statuskachel (EIN oder AUS): ' + ((own(hass, it[f.statusKey]) || { name: it[f.statusKey] }).name)));
+          row.appendChild(el('div', css.help, tr('Statuskachel (EIN oder AUS):') + ' ' + ((own(hass, it[f.statusKey]) || { name: it[f.statusKey] }).name)));
           const nm0 = el('input', css.input + ';margin-top:6px');
-          nm0.placeholder = 'Anzeigename'; nm0.value = it.name || '';
+          nm0.placeholder = tr('Anzeigename'); nm0.value = it.name || '';
           nm0.addEventListener('change', () => { it.name = nm0.value; write(items); });
-          const rm0 = el('button', css.btn, 'Entfernen'); rm0.type = 'button';
+          const rm0 = el('button', css.btn, tr('Entfernen')); rm0.type = 'button';
           rm0.addEventListener('click', () => { items.splice(i, 1); write(items); render(); });
           row.appendChild(nm0); row.appendChild(rm0); wrap.appendChild(row);
           return;
@@ -298,17 +299,17 @@
         sel.value = it[KEY] || '';
         sel.addEventListener('change', () => { it[KEY] = sel.value; if (!it.name) { const e = all.find((x) => x.id === sel.value); if (e) it.name = e.name.replace(/\s*(leistung|power|energy power)\s*$/i, ''); } write(items); render(); });
         const nm = el('input', css.input + ';margin-top:6px');
-        nm.placeholder = 'Anzeigename';
+        nm.placeholder = tr('Anzeigename');
         nm.value = it.name || '';
         nm.addEventListener('change', () => { it.name = nm.value; write(items); });
-        const rm = el('button', css.btn, 'Entfernen'); rm.type = 'button';
+        const rm = el('button', css.btn, tr('Entfernen')); rm.type = 'button';
         rm.addEventListener('click', () => { items.splice(i, 1); write(items); render(); });
         row.appendChild(sel); row.appendChild(nm);
         // Optional: Differenz (Hauptzähler minus Unterzähler, z. B. Zählerkaskade) und eigener Preis
         if (f.minusKey) {
-          row.appendChild(el('div', css.help + ';margin-top:8px', f.minusLabel || 'Davon abziehen (Differenz, optional):'));
+          row.appendChild(el('div', css.help + ';margin-top:8px', tr(f.minusLabel || 'Davon abziehen (Differenz, optional):')));
           const ms = el('select', css.input);
-          const m0 = document.createElement('option'); m0.value = ''; m0.textContent = '— nichts abziehen —'; ms.appendChild(m0);
+          const m0 = document.createElement('option'); m0.value = ''; m0.textContent = tr('— nichts abziehen —'); ms.appendChild(m0);
           const cur = Array.isArray(it[f.minusKey]) ? it[f.minusKey][0] : it[f.minusKey];
           all.forEach((e) => { if (e.id !== it[KEY]) { const o = document.createElement('option'); o.value = e.id; o.textContent = `${e.name} (${fmtState(e)})`; ms.appendChild(o); } });
           ms.value = cur || '';
@@ -319,12 +320,12 @@
           const ir = el('label', css.help + ';margin-top:8px;display:flex;gap:8px;align-items:center'), ic = document.createElement('input');
           ic.type = 'checkbox'; ic.checked = it[f.invertKey] === true;
           ic.addEventListener('change', () => { if (ic.checked) it[f.invertKey] = true; else delete it[f.invertKey]; write(items); });
-          ir.appendChild(ic); ir.appendChild(document.createTextNode(f.invertLabel || 'Vorzeichen umkehren (der Sensor meldet den Verbrauch negativ)'));
+          ir.appendChild(ic); ir.appendChild(document.createTextNode(tr(f.invertLabel || 'Vorzeichen umkehren (der Sensor meldet den Verbrauch negativ)')));
           row.appendChild(ir);
         }
         if (f.dailyKey) {
-          row.appendChild(el('div', css.help + ';margin-top:8px', f.dailyLabel || 'Tagesverbrauch heute (kWh, optional): eigene Kachel unten in der Karte'));
-          const ds = el('select', css.input), d0 = document.createElement('option'); d0.value = ''; d0.textContent = '— keiner —'; ds.appendChild(d0);
+          row.appendChild(el('div', css.help + ';margin-top:8px', tr(f.dailyLabel || 'Tagesverbrauch heute (kWh, optional): eigene Kachel unten in der Karte')));
+          const ds = el('select', css.input), d0 = document.createElement('option'); d0.value = ''; d0.textContent = tr('— keiner —'); ds.appendChild(d0);
           const eall = list(hass, 'energy');
           if (it[f.dailyKey] && !eall.some((e) => e.id === it[f.dailyKey])) { const o = document.createElement('option'); o.value = it[f.dailyKey]; o.textContent = it[f.dailyKey]; ds.appendChild(o); }
           eall.forEach((e) => { const o = document.createElement('option'); o.value = e.id; o.textContent = `${e.name} (${fmtState(e)})`; ds.appendChild(o); });
@@ -335,14 +336,14 @@
             const fr = el('label', css.help + ';margin-top:6px;display:flex;gap:8px;align-items:center'), fc = document.createElement('input');
             fc.type = 'checkbox'; fc.checked = it[f.dailyFromHomeKey] === true;
             fc.addEventListener('change', () => { if (fc.checked) it[f.dailyFromHomeKey] = true; else delete it[f.dailyFromHomeKey]; write(items); });
-            fr.appendChild(fc); fr.appendChild(document.createTextNode('Von „Haus heute“ abziehen'));
+            fr.appendChild(fc); fr.appendChild(document.createTextNode(tr('Von „Haus heute“ abziehen')));
             row.appendChild(fr);
           }
         }
         if (f.priceKey) {
           const pr = el('input', css.input + ';margin-top:6px');
           pr.type = 'number'; pr.step = '0.1';
-          pr.placeholder = f.priceLabel || 'Eigener Preis in Cent pro kWh (optional)';
+          pr.placeholder = tr(f.priceLabel || 'Eigener Preis in Cent pro kWh (optional)');
           pr.value = typeof it[f.priceKey] === 'number' ? it[f.priceKey] : '';
           pr.addEventListener('change', () => { const v = parseFloat(pr.value); if (isNaN(v)) delete it[f.priceKey]; else it[f.priceKey] = v; write(items); });
           row.appendChild(pr);
@@ -352,9 +353,9 @@
       });
       if (items.length < (f.max || 8)) {
         const add = el('div', css.box);
-        add.appendChild(el('div', css.help, 'Verbraucher hinzufügen:'));
+        add.appendChild(el('div', css.help, tr('Verbraucher hinzufügen:')));
         const sel = el('select', css.input);
-        const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— Sensor wählen —'; sel.appendChild(o0);
+        const o0 = document.createElement('option'); o0.value = ''; o0.textContent = tr('— Sensor wählen —'); sel.appendChild(o0);
         sugs.forEach((e) => { const o = document.createElement('option'); o.value = e.id; o.textContent = `${e.name} (${fmtState(e)})`; sel.appendChild(o); });
         sel.addEventListener('change', () => {
           if (!sel.value) return;
@@ -364,8 +365,8 @@
         });
         add.appendChild(sel);
         if (f.statusKey) {
-          add.appendChild(el('div', css.help + ';margin-top:10px', f.statusLabel || 'Statuskachel ohne Leistungssensor hinzufügen (zeigt EIN oder AUS, zählt nicht zum Verbrauch):'));
-          const ss = el('select', css.input), s0 = document.createElement('option'); s0.value = ''; s0.textContent = '— Schalter oder Binärsensor wählen —'; ss.appendChild(s0);
+          add.appendChild(el('div', css.help + ';margin-top:10px', tr(f.statusLabel || 'Statuskachel ohne Leistungssensor hinzufügen (zeigt EIN oder AUS, zählt nicht zum Verbrauch):')));
+          const ss = el('select', css.input), s0 = document.createElement('option'); s0.value = ''; s0.textContent = tr('— Schalter oder Binärsensor wählen —'); ss.appendChild(s0);
           list(hass, 'status').forEach((e) => { const o = document.createElement('option'); o.value = e.id; o.textContent = `${e.name} (${fmtState(e)})`; ss.appendChild(o); });
           ss.addEventListener('change', () => {
             if (!ss.value) return;
@@ -386,14 +387,14 @@
       // Fortschritt
       const prog = el('div', 'display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap');
       steps.forEach((s, i) => {
-        const b = el('button', 'cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid var(--divider-color,#555);background:' + (i === step ? 'var(--primary-color,#03a9f4)' : 'transparent') + ';color:' + (i === step ? 'var(--text-primary-color,#fff)' : 'inherit') + ';font:inherit;font-size:.85em', `${i + 1}. ${s.short || s.title}`);
+        const b = el('button', 'cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid var(--divider-color,#555);background:' + (i === step ? 'var(--primary-color,#03a9f4)' : 'transparent') + ';color:' + (i === step ? 'var(--text-primary-color,#fff)' : 'inherit') + ';font:inherit;font-size:.85em', `${i + 1}. ${tr(s.short || s.title)}`);
         b.type = 'button';
         b.addEventListener('click', () => { step = i; render(); });
         prog.appendChild(b);
       });
       root.appendChild(prog);
-      root.appendChild(el('div', 'font-size:1.15em;font-weight:700;margin:6px 0', st.title));
-      if (st.text) root.appendChild(el('div', css.help + ';font-size:.95em', st.text));
+      root.appendChild(el('div', 'font-size:1.15em;font-weight:700;margin:6px 0', tr(st.title)));
+      if (st.text) root.appendChild(el('div', css.help + ';font-size:.95em', tr(st.text)));
       (st.fields || []).forEach((f) => {
         if (f.kind === 'bool') root.appendChild(fieldBool(f));
         else if (f.kind === 'number') root.appendChild(fieldInput(f, 'number'));
@@ -406,13 +407,13 @@
       if (st.summary) {
         const rows = st.summary(cfg, hass);
         const b = el('div', css.box);
-        rows.forEach((r) => b.appendChild(el('div', 'margin:2px 0', r)));
+        rows.forEach((r) => b.appendChild(el('div', 'margin:2px 0', tr(r))));
         root.appendChild(b);
       }
       const nav = el('div', 'margin-top:14px');
-      if (step > 0) { const b = el('button', css.btn, '← Zurück'); b.type = 'button'; b.addEventListener('click', () => { step--; render(); }); nav.appendChild(b); }
-      if (step < steps.length - 1) { const b = el('button', css.primary, 'Weiter →'); b.type = 'button'; b.addEventListener('click', () => { step++; render(); }); nav.appendChild(b); }
-      else if (opts.done) { const b = el('button', css.primary, 'Fertig: alle Felder anzeigen'); b.type = 'button'; b.addEventListener('click', () => opts.done()); nav.appendChild(b); }
+      if (step > 0) { const b = el('button', css.btn, tr('← Zurück')); b.type = 'button'; b.addEventListener('click', () => { step--; render(); }); nav.appendChild(b); }
+      if (step < steps.length - 1) { const b = el('button', css.primary, tr('Weiter →')); b.type = 'button'; b.addEventListener('click', () => { step++; render(); }); nav.appendChild(b); }
+      else if (opts.done) { const b = el('button', css.primary, tr('Fertig: alle Felder anzeigen')); b.type = 'button'; b.addEventListener('click', () => opts.done()); nav.appendChild(b); }
       root.appendChild(nav);
     }
     render();

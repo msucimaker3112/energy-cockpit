@@ -44,6 +44,7 @@ load('src/i18n-nl.js');
 load('src/i18n-fr.js');
 load('src/i18n-fi.js');
 load('src/i18n-uk.js');
+load('src/editor-i18n.js');
 context.WD.D3 = { css: '' };
 load('src/flow-card.js');
 load('src/room-card.js');
@@ -299,4 +300,28 @@ test('every translation keeps the placeholders and the HTML tags of the German t
   }
   assert.deepEqual(problems, []);
   assert.ok(['en', 'nl', 'fr', 'fi', 'uk'].every((l) => Object.keys(captured.tr[l] || {}).length > 100));
+});
+
+test('translates the setup assistant into English and Ukrainian and keeps German as the source', () => {
+  WD.setLocale({ language: 'uk' });
+  assert.equal(WD.ed('Solaranlage'), 'Сонячна станція');
+  assert.equal(WD.ed('Assistent'), 'Майстер');
+  assert.equal(WD.ed('Alle Felder'), 'Усі поля');
+  assert.match(WD.ed('Wähle den Sensor, der die aktuelle Erzeugung der PV-Anlage in Watt anzeigt.'), /сенсор/i);
+  WD.setLocale({ language: 'en-GB' });
+  assert.equal(WD.ed('Solaranlage'), 'Solar system');
+  assert.equal(WD.ed('PV-Leistung'), 'PV power');
+  assert.equal(WD.ed('Hausverbrauch'), 'House consumption');
+  WD.setLocale({ language: 'de-DE' });
+  assert.equal(WD.ed('Solaranlage'), 'Solaranlage');
+  WD.setLocale({ language: 'nl-NL' });
+  assert.equal(WD.ed('Solaranlage'), 'Solaranlage');
+  const wiz = readFileSync(path.join(root, 'src/flow-editor.js'), 'utf8').slice(readFileSync(path.join(root, 'src/flow-editor.js'), 'utf8').indexOf('const steps'));
+  const strings = new Set();
+  const re = /(?:short|title|text|label|help):\s*'((?:\\'|[^'])*)'/g;
+  let m;
+  while ((m = re.exec(wiz))) strings.add(m[1].replace(/\\'/g, "'"));
+  WD.setLocale({ language: 'uk' });
+  const missing = [...strings].filter((s) => WD.ed(s) === s);
+  assert.deepEqual(missing, []);
 });
