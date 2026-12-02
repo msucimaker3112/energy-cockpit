@@ -43,6 +43,7 @@ load('src/i18n-en.js');
 load('src/i18n-nl.js');
 load('src/i18n-fr.js');
 load('src/i18n-fi.js');
+load('src/i18n-uk.js');
 context.WD.D3 = { css: '' };
 load('src/flow-card.js');
 load('src/room-card.js');
@@ -239,6 +240,27 @@ test('time format of the Home Assistant profile is respected', () => {
   assert.match(WD.hhmm(t), /4:49\s?pm/i);
 });
 
+test('selects Ukrainian from the Home Assistant language and from the card option', () => {
+  WD.setLocale({ language: 'uk' });
+  assert.equal(WD.state.lang, 'uk');
+  assert.equal(WD.state.loc, 'uk');
+  assert.equal(WD.T('flow.home'), 'Споживання будинку');
+  assert.equal(WD.T('flow.grid'), 'Мережа');
+  assert.equal(WD.T('dev.title'), 'Пристрої та споживання');
+  assert.equal(WD.T('st.title'), 'Статистика');
+  assert.equal(WD.T('room.month_label'), 'Місяць');
+  WD.setLocale({ language: 'uk-UA' });
+  assert.equal(WD.state.lang, 'uk');
+  assert.equal(WD.state.loc, 'uk-UA');
+  WD.setLocale({ language: 'ua' });
+  assert.equal(WD.state.lang, 'uk');
+  WD.setLocale({ language: 'en-GB' }, { language: 'uk' });
+  assert.equal(WD.state.lang, 'uk');
+  assert.equal(WD.T('why.q.bal'), 'Чому немає імпорту з мережі?');
+  WD.setLocale({ language: 'de-DE' }, { language: ' UK ' });
+  assert.equal(WD.state.lang, 'uk');
+});
+
 test('selects French and Finnish from the Home Assistant language, with German for missing texts', () => {
   WD.setLocale({ language: 'fr-FR' });
   assert.equal(WD.state.lang, 'fr');
@@ -276,5 +298,5 @@ test('every translation keeps the placeholders and the HTML tags of the German t
     }
   }
   assert.deepEqual(problems, []);
-  assert.ok(['en', 'nl', 'fr', 'fi'].every((l) => Object.keys(captured.tr[l] || {}).length > 100));
+  assert.ok(['en', 'nl', 'fr', 'fi', 'uk'].every((l) => Object.keys(captured.tr[l] || {}).length > 100));
 });

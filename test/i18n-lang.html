@@ -4,7 +4,7 @@
 <body><div id="host"></div><div id="res"></div>
 <script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
 <script>
-/* Prüft: Kartenoption language (de/en/nl/auto), Zahlenformat und Uhrzeitformat aus dem HA-Profil (hass.locale). Aufruf: ?test=1&still=1 */
+/* Prüft: Kartenoption language (de/en/nl/uk/auto), Zahlenformat und Uhrzeitformat aus dem HA-Profil (hass.locale). Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 const mk=(lang,loc)=>({states:{'sensor.pv':S(2570),'sensor.grid':S(-300),'sensor.h':S(1200)},language:lang,locale:Object.assign({language:lang},loc||{}),config:{currency:'EUR'},themes:{}});
 const base={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.h'},show_clock:true};
@@ -23,6 +23,10 @@ async function run(){
   ok('HA deutsch, language nl: Texte niederländisch',/huisverbruik/i.test(hub()),hub());
   e=mount({...base,language:'auto'},mk('nl-NL'));await wait(700);
   ok('language auto: folgt Home Assistant (nl)',/huisverbruik/i.test(hub()),hub());
+  e=mount(base,mk('uk'));await wait(700);
+  ok('HA ukrainisch, auto: Texte ukrainisch',/споживання будинку/i.test(hub()),hub());
+  e=mount({...base,language:'uk'},mk('de-DE'));await wait(700);
+  ok('HA deutsch, language uk: Texte ukrainisch',/споживання будинку/i.test(hub()),hub());
   e=mount({...base,language:'xx'},mk('en-GB'));await wait(700);
   ok('language unbekannt: Deutsch als Rückfall',/hausverbrauch/i.test(hub()),hub());
   // Zahlenformat
