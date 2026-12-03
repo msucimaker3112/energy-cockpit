@@ -4,7 +4,7 @@
   const { T, setLocale } = WD;
 
   WD.addStrings({
-    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
+    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte / Мова', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
     'ed.d.room': 'Raum', 'ed.d.room_name': 'Name', 'ed.d.icon': 'Symbol', 'ed.d.color': 'Farbe (z. B. 248,113,113)', 'ed.d.image': 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -68,6 +68,7 @@
       if (!groups[dk]) groups[dk] = { power: e, area: areaOf(e.id), dev: devOf(e.id) };
     });
     const rooms = {};
+    const other = WD.ed('Sonstiges');
     Object.keys(groups).slice(0, 80).forEach((k) => {
       const g = groups[k], d = g.dev && devs[g.dev];
       const name = String((d && (d.name_by_user || d.name)) || g.power.name).replace(/\s*(leistung|power|energy power)\s*$/i, '');
@@ -82,12 +83,12 @@
       }
       if (sws) dev.entity = sws.id; else { dev.entity = g.power.id; dev.lock = true; }
       const ar = areas[g.area];
-      const rn = ar ? ar.name : 'Sonstiges';
+      const rn = ar ? ar.name : other;
       if (!rooms[rn]) rooms[rn] = { name: rn, devices: [] };
       if (ar && ar.icon && !rooms[rn].icon) rooms[rn].icon = ar.icon;
       rooms[rn].devices.push(dev);
     });
-    return Object.keys(rooms).sort((a, b) => (a === 'Sonstiges') - (b === 'Sonstiges') || a.localeCompare(b, 'de')).map((k) => {
+    return Object.keys(rooms).sort((a, b) => (a === other) - (b === other) || a.localeCompare(b, 'de')).map((k) => {
       rooms[k].devices.sort((a, b) => a.name.localeCompare(b.name, 'de'));
       return rooms[k];
     });
@@ -114,7 +115,9 @@
     }
     set hass(h) {
       this._hass = h;
-      setLocale(h);
+      const prev = WD.state.lang;
+      setLocale(h, this._c);
+      if (WD.state.lang !== prev && this._wrap) { this._render(); return; }
       (this._forms || []).forEach((f) => { f.hass = h; });
     }
     _emit() {
@@ -123,7 +126,7 @@
     }
     _form(schema, data, onChange, labelFn) {
       const f = document.createElement('ha-form');
-      f.schema = schema;
+      f.schema = WD.trSchema(schema);
       f.data = data;
       f.computeLabel = labelFn;
       if (this._hass) f.hass = this._hass;
@@ -146,19 +149,20 @@
       ab.style.cssText = 'margin:0 0 14px;padding:12px;border:1px solid var(--primary-color,#03a9f4);border-radius:12px';
       const at = document.createElement('div');
       at.style.cssText = 'font-weight:700;margin-bottom:4px';
-      at.textContent = 'Assistent';
+      at.textContent = WD.ed('Assistent');
       const ax = document.createElement('div');
       ax.style.cssText = 'font-size:.9em;opacity:.8;margin-bottom:8px';
-      ax.textContent = 'Legt Räume anhand der Bereiche in Home Assistant an und ordnet alle Geräte mit Leistungssensor zu (Schalter und Energiezähler desselben Geräts werden mit übernommen). Danach kannst du alles anpassen.';
+      ax.textContent = WD.ed('Legt Räume anhand der Bereiche in Home Assistant an und ordnet alle Geräte mit Leistungssensor zu (Schalter und Energiezähler desselben Geräts werden mit übernommen). Danach kannst du alles anpassen.');
       ab.appendChild(at);
       ab.appendChild(ax);
-      ab.appendChild(this._btn('Räume und Geräte aus Bereichen vorschlagen', () => {
+      ab.appendChild(this._btn(WD.ed('Räume und Geräte aus Bereichen vorschlagen'), () => {
         if (!this._hass) return;
         const sug = suggestRooms(this._hass);
-        if (!sug.length) { window.alert('Es wurden keine Geräte mit Leistungssensor gefunden.'); return; }
+        if (!sug.length) { window.alert(WD.ed('Es wurden keine Geräte mit Leistungssensor gefunden.')); return; }
         const n = sug.reduce((a, r) => a + r.devices.length, 0);
         if (c.rooms.length) {
-          if (window.confirm(`${n} Geräte in ${sug.length} Räumen gefunden. Bestehende Räume ersetzen?\nOK = ersetzen, Abbrechen = anhängen`)) c.rooms = sug;
+          const ask = WD.ed('{n} Geräte in {r} Räumen gefunden. Bestehende Räume ersetzen?').replace('{n}', n).replace('{r}', sug.length) + '\n' + WD.ed('OK = ersetzen, Abbrechen = anhängen');
+          if (window.confirm(ask)) c.rooms = sug;
           else c.rooms = c.rooms.concat(sug);
         } else c.rooms = sug;
         this._emit();
@@ -171,13 +175,14 @@
         this._wrap = document.createElement('div');
         this.appendChild(this._wrap);
       }
+      if (this._hass) setLocale(this._hass, this._c);
       this._forms = [];
       const w = this._wrap;
       w.innerHTML = '';
       if (!customElements.get('ha-form')) {
         this._assist(w);
         const m = document.createElement('div');
-        m.textContent = 'Das Formular konnte nicht geladen werden. Bitte die Seite neu laden (Strg + F5) oder die Karte im YAML-Editor bearbeiten.';
+        m.textContent = WD.ed('Das Formular konnte nicht geladen werden. Bitte die Seite neu laden (Strg + F5) oder die Karte im YAML-Editor bearbeiten.');
         w.appendChild(m);
         return;
       }
@@ -187,7 +192,7 @@
         fit_screen: 'ed.d.fit', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
-      const label = (s) => (s.name === 'name' ? T('ed.d.room_name') : lbl[s.name] ? T(lbl[s.name]) : s.name);
+      const label = (s) => WD.ed(s.name === 'name' ? T('ed.d.room_name') : lbl[s.name] ? T(lbl[s.name]) : s.name);
 
       // Allgemein
       const top = this._form([
@@ -201,11 +206,14 @@
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
         if (v.theme && v.theme !== 'dunkel') c.theme = v.theme; else delete c.theme;
+        const prevLang = c.language || 'auto';
         if (v.language && v.language !== 'auto') c.language = v.language; else delete c.language;
+        if (this._hass) setLocale(this._hass, c);
         if (v.text_size && v.text_size !== 'normal') c.text_size = /^[0-9.,]+$/.test(String(v.text_size)) ? Number(String(v.text_size).replace(',', '.')) : v.text_size; else delete c.text_size;
         if (typeof v.label_size === 'number' && v.label_size > 0) c.label_size = v.label_size; else delete c.label_size;
         if (v.fit_screen === false) c.fit_screen = false; else delete c.fit_screen;
         this._emit();
+        if ((c.language || 'auto') !== prevLang) this._render();
       }, label);
       this._assist(w);
       w.appendChild(top);
@@ -216,7 +224,7 @@
         box.style.cssText = 'margin:16px 0;padding:12px;border:1px solid var(--divider-color,#444);border-radius:12px';
         const head = document.createElement('div');
         head.style.cssText = 'font-weight:600;margin-bottom:6px';
-        head.textContent = `${T('ed.d.room')} ${ri + 1}`;
+        head.textContent = `${WD.ed(T('ed.d.room'))} ${ri + 1}`;
         box.appendChild(head);
         box.appendChild(this._form([txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color')],
           { name: room.name || '', icon: room.icon || '', image: room.image || '', color: room.color || '' },
@@ -226,11 +234,11 @@
           dbox.style.cssText = 'margin:10px 0 0 8px;padding:8px 10px;border-left:3px solid var(--primary-color,#03a9f4)';
           const dh = document.createElement('div');
           dh.style.cssText = 'font-weight:500;opacity:.8';
-          dh.textContent = `${T('ed.d.dev')} ${di + 1}`;
+          dh.textContent = `${WD.ed(T('ed.d.dev'))} ${di + 1}`;
           dbox.appendChild(dh);
           dbox.appendChild(this._form([
             txt('name'),
-            { name: 'type', selector: { select: { mode: 'dropdown', options: TYPES.map((t) => ({ value: t, label: T('ed.d.t.' + t) })) } } },
+            { name: 'type', selector: { select: { mode: 'dropdown', options: TYPES.map((t) => ({ value: t, label: WD.ed(T('ed.d.t.' + t)) })) } } },
             ent('entity', ['switch', 'light', 'input_boolean', 'binary_sensor']), ent('power', ['sensor']), ent('energy', ['sensor']),
             numb('max_w', 1, 20000, 10), numb('run_w', 0, 5000, 1), bool('lock'), { name: 'icon', selector: { icon: {} } }, txt('color'),
           ], {
@@ -243,21 +251,21 @@
             if (dev.type === 'plug') delete dev.type;
             this._emit();
           }, label));
-          dbox.appendChild(this._btn(T('ed.d.up'), () => { if (di > 0) { room.devices.splice(di - 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
-          dbox.appendChild(this._btn(T('ed.d.down'), () => { if (di < room.devices.length - 1) { room.devices.splice(di + 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
-          dbox.appendChild(this._btn(T('ed.d.del'), () => { room.devices.splice(di, 1); this._emit(); this._render(); }, true));
+          dbox.appendChild(this._btn(WD.ed(T('ed.d.up')), () => { if (di > 0) { room.devices.splice(di - 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
+          dbox.appendChild(this._btn(WD.ed(T('ed.d.down')), () => { if (di < room.devices.length - 1) { room.devices.splice(di + 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
+          dbox.appendChild(this._btn(WD.ed(T('ed.d.del')), () => { room.devices.splice(di, 1); this._emit(); this._render(); }, true));
           box.appendChild(dbox);
         });
-        box.appendChild(this._btn(T('ed.d.add_dev'), () => { room.devices.push({ name: '' }); this._emit(); this._render(); }));
-        box.appendChild(this._btn(T('ed.d.up') + ' ' + T('ed.d.room'), () => { if (ri > 0) { c.rooms.splice(ri - 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
-        box.appendChild(this._btn(T('ed.d.down') + ' ' + T('ed.d.room'), () => { if (ri < c.rooms.length - 1) { c.rooms.splice(ri + 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
-        box.appendChild(this._btn(T('ed.d.del') + ' ' + T('ed.d.room'), () => { c.rooms.splice(ri, 1); this._emit(); this._render(); }, true));
+        box.appendChild(this._btn(WD.ed(T('ed.d.add_dev')), () => { room.devices.push({ name: '' }); this._emit(); this._render(); }));
+        box.appendChild(this._btn(WD.ed(T('ed.d.up')) + ' ' + WD.ed(T('ed.d.room')), () => { if (ri > 0) { c.rooms.splice(ri - 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
+        box.appendChild(this._btn(WD.ed(T('ed.d.down')) + ' ' + WD.ed(T('ed.d.room')), () => { if (ri < c.rooms.length - 1) { c.rooms.splice(ri + 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
+        box.appendChild(this._btn(WD.ed(T('ed.d.del')) + ' ' + WD.ed(T('ed.d.room')), () => { c.rooms.splice(ri, 1); this._emit(); this._render(); }, true));
         w.appendChild(box);
       });
-      w.appendChild(this._btn(T('ed.d.add_room'), () => { c.rooms.push({ name: T('ed.d.room') + ' ' + (c.rooms.length + 1), devices: [] }); this._emit(); this._render(); }));
+      w.appendChild(this._btn(WD.ed(T('ed.d.add_room')), () => { c.rooms.push({ name: WD.ed(T('ed.d.room')) + ' ' + (c.rooms.length + 1), devices: [] }); this._emit(); this._render(); }));
       const hint = document.createElement('p');
       hint.style.cssText = 'margin:12px 4px 0;font-size:.85rem;opacity:.7';
-      hint.textContent = T('ed.d.hint');
+      hint.textContent = WD.ed(T('ed.d.hint'));
       w.appendChild(hint);
     }
   }

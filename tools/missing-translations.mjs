@@ -34,7 +34,7 @@ WD.addTranslations = (l, o) => { if (l === lang) Object.keys(o).forEach((k) => h
 WD.D3 = { css: '' };
 const base = readFileSync(path.join(root, 'src/i18n.js'), 'utf8').match(/de: \{([\s\S]*?)\n    \},\n    en:/);
 (base[1].match(/'([^']+)':/g) || []).forEach((k) => de.add(k.slice(1, -2)));
-for (const f of ['devices-i18n.js', 'stats-i18n.js', 'flow-card.js', 'room-card.js', 'stats-card.js', 'i18n-en.js', 'i18n-nl.js', 'i18n-fr.js', 'i18n-fi.js']) {
+for (const f of ['devices-i18n.js', 'stats-i18n.js', 'flow-card.js', 'room-card.js', 'stats-card.js', 'i18n-en.js', 'i18n-nl.js', 'i18n-fr.js', 'i18n-fi.js', 'i18n-uk.js']) {
   try { load('src/' + f); } catch (e) { /* Datei fehlt oder gehört einer anderen Sprache */ }
 }
 WD.setLocale({ language: 'de-DE' });

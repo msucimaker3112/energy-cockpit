@@ -11,6 +11,9 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const ORDER = [
   'common.js',
   'i18n.js',
+  'editor-i18n.js',
+  'editor-i18n-forms.js',
+  'editor-i18n-forms-uk.js',
   'wizard.js',
   'editor-kit.js',
   'flow-3d.js',
@@ -28,6 +31,7 @@ const ORDER = [
   'i18n-nl.js',
   'i18n-fr.js',
   'i18n-fi.js',
+  'i18n-uk.js',
 ];
 
 const parts = ORDER.filter((f) => existsSync(join(root, 'src', f))).map((f) => `/* ---- ${f} ---- */\n` + readFileSync(join(root, 'src', f), 'utf8'));
@@ -37,5 +41,8 @@ if (!parts.length) {
 }
 const banner = `/*! energy-cockpit v${pkg.version} - MIT License */\n`;
 // __ECV__: Version im Code, z. B. für Zwischenspeicher, die nach einem Update neu aufgebaut werden
-writeFileSync(join(root, 'dist', 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version));
-console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version})`);
+// __EV_PHOTO__: assets/img/EV-charging.png, unverändert als Bild in der Auto-EV-Kachel
+const photoPath = join(root, 'assets', 'img', 'EV-charging.png');
+const photo = existsSync(photoPath) ? 'data:image/png;base64,' + readFileSync(photoPath).toString('base64') : '';
+writeFileSync(join(root, 'dist', 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version).replaceAll('__EV_PHOTO__', photo));
+// console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version})`);

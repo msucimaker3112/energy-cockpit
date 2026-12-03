@@ -41,6 +41,9 @@ const CASES = {
   'grid_import_total ': { yes: ['Stromzähler Verbrauch', 'bitShake SmartMeterReader SML Total_in'], no: ['Netzbezug monatlich', 'EV Energie aus Netz'] },
   'battery.soc ': { yes: ['Batterien Batterieladung'], no: ['NoteTab_Pro Battery level', 'EQA 250 State of Charge'] },
   'home.entity': { yes: ['SolarNet Load Power', 'Hausverbrauch'], no: ['Power Meter Verbrauch', 'Kühlschrank Verbrauch'] },
+  'ev.entity': { yes: ['Wallbox Ladeleistung', 'EV Charge Power', 'Ladepunkt Power'], no: ['SolarNet PV Power', 'Kühlschrank Power'] },
+  'ev.daily': { yes: ['Wallbox Energie heute', 'EV Energy today'], no: ['Wallbox Energie gesamt', 'PV Energie heute'] },
+  'ev.state': { yes: ['Wallbox Status', 'EV State'], no: ['SolarNet PV Power'] },
 };
 for (const [field, c] of Object.entries(CASES)) {
   test('Vorschlag ' + field, () => {
