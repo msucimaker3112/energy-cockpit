@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.18
+- **Fehler behoben, Statistik: Monate und Tage verschoben, wenn das Gerät in einer anderen Zeitzone liegt ([#132](https://github.com/msucimaker3112/energy-cockpit/issues/132), Meldung und Analyse von bbrand-ai):** Home Assistant teilt die Monats- und Tageswerte nach seiner eigenen Zeitzone ein, die Karte ordnete sie nach der Zeitzone des Geräts zu. Lag das Gerät westlich von Home Assistant (zum Beispiel ein Handy in New York bei Home Assistant in Berlin), stand jeder Balken im Diagramm „Solarertrag pro Monat“ einen Monat zu früh, der laufende Monat fiel heraus, und der Rekordtag lag einen Tag daneben. Liegt das Gerät östlich, passierte das Umgekehrte. Die Statistik-Karte rechnet Monate, Tage und Stunden jetzt in der Zeitzone von Home Assistant, auch die Nächte der Grundlast. Stimmen Gerät und Home Assistant überein, läuft alles wie bisher. Die Karten Energiefluss, Geräte und Räume sind in dieser Version nicht geändert.
+
 ## 0.49.17
 - **Fehler behoben, Statistik: Jahr und Gesamt leer ohne Einspeisezähler ([#133](https://github.com/msucimaker3112/energy-cockpit/issues/133), Meldung von bbrand-ai):** `grid_export_total` ist optional und zählt dann als 0 kWh. Die Prüfung, welche Monate vollständig sind, verlangte trotzdem einen Einspeisewert. Ohne Einspeisezähler galt deshalb kein Monat als vollständig, und unter „Jahr“ und „Gesamt“ standen Solar-Ersparnis, Einspeiseerlös, Stromkosten und Autarkie auf „keine Daten“. Jetzt wird die Einspeisung nur geprüft, wenn ein Einspeisezähler eingetragen ist. Ein Dummy-Sensor ist nicht mehr nötig.
 

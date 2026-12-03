@@ -1,0 +1,74 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik Zeitzone Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* #132: Monats- und Tageszeilen der Statistik beginnen um Mitternacht in der Zeitzone von Home Assistant.
+   Liegt das Gerät in einer anderen Zone, dürfen die Werte trotzdem nicht in den Vormonat oder auf den Vortag rutschen.
+   ?test=1 führt die Prüfungen aus und schreibt das Ergebnis in #res */
+const S=(state,u)=>({state:String(state),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const states={'sensor.pv':S(15400),'sensor.imp':S(7800),'sensor.exp':S(9100)};
+const now=new Date(),Y=now.getFullYear(),M=now.getMonth();
+const key=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
+// Zonen ohne Sommerzeit: HA-Mitternacht = UTC-Mitternacht minus Versatz. Indien liegt östlich, Hawaii westlich von fast jedem Gerät
+const ZONES=[{tz:'Asia/Kolkata'},{tz:'Pacific/Honolulu'},{tz:'America/Phoenix'},{tz:'Europe/Berlin'},{tz:'America/New_York'},{tz:'Pacific/Auckland'}];
+// Mitternacht des Tages in der Zone, unabhängig von ZDate: den Versatz suchen, bei dem die Zone genau dann 00:00 zeigt (Sommerzeit eingeschlossen)
+let ZTZ='Asia/Kolkata';
+const ZFMT={};
+const wall=(ms,tz)=>{const f=ZFMT[tz]||(ZFMT[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}));const o={};f.formatToParts(new Date(ms)).forEach(p=>{if(p.type!=='literal')o[p.type]=+p.value;});return o;};
+const ha=(y,m,d)=>{for(let h=-15*2;h<=15*2;h++){const ms=Date.UTC(y,m,d)-h*18e5,w=wall(ms,ZTZ);if(w.year===new Date(Date.UTC(y,m,d)).getUTCFullYear()&&w.month===new Date(Date.UTC(y,m,d)).getUTCMonth()+1&&w.day===new Date(Date.UTC(y,m,d)).getUTCDate()&&w.hour===0&&w.minute===0)return ms;}throw new Error('keine Mitternacht '+ZTZ+' '+y+'-'+m+'-'+d);};
+// Monatsreihe ab Januar des Vorjahres bis zum laufenden Monat: Wert = 100 + laufende Nummer, damit jede Verschiebung auffällt
+function monthRows(){const out=[];let i=0;for(let y=Y-1;y<=Y;y++)for(let m=0;m<12;m++){if(y===Y&&m>M)break;out.push({start:ha(y,m,1),change:100+i++});}return out;}
+
+// Hausverbrauch je Stunde der letzten 10 Tage in der HA-Zone. Nacht j (0 = älteste): Tiefstwert um 2 Uhr 200 W und um 5 Uhr bei geraden j 100 W, bei ungeraden 400 W, sonst 300 W (nachts) oder 500 W (tags).
+// Richtige Nächte ergeben im Wechsel 100/200 W. Wer die Nacht nach dem Gerätetag zerschneidet (Indien 0 bis 6 Uhr = 19:30 bis 1:30 in Berlin), mischt 5 Uhr der Vornacht dazu und bekommt eine andere Folge
+function homeRows(){const w=wall(Date.now(),ZTZ),out=[];for(let k=9;k>=0;k--){const d=new Date(Date.UTC(w.year,w.month-1,w.day-k)),y=d.getUTCFullYear(),m=d.getUTCMonth(),dd=d.getUTCDate();for(let h=0;h<24;h++)out.push({start:ha(y,m,dd)+h*36e5,mean:h===5?((9-k)%2===0?100:400):h===2?200:h<5?300:500});}return out;}
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR',time_zone:'Asia/Kolkata'},callWS:async(m)=>{
+  const r={};(m.statistic_ids||[]).forEach(id=>{r[id]=m.period==='month'?monthRows():m.period==='hour'&&id==='sensor.home'?homeRows():[];});return r;}};
+const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8};
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const card=document.createElement('energy-cockpit-stats-card');card.setConfig(c);h.appendChild(card);card.hass=hass;return card;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,extra)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(extra!==undefined?' -> '+extra:''));};
+const dev=Intl.DateTimeFormat().resolvedOptions().timeZone;
+async function run(){
+  lines.push('Gerätezone: '+dev);
+  // 1. Kalenderfelder und Konstruktor in einer festen Zone (New York: Winter UTC-5, Sommer UTC-4)
+  const Z=WD.ZDate;WD.state.tz='America/New_York';
+  const a=new Z(Date.UTC(2026,0,1,3,0));
+  ok('Getter in New York: 1.1.2026 03:00 UTC ist der 31.12.2025, 22 Uhr, Mittwoch',a.getFullYear()===2025&&a.getMonth()===11&&a.getDate()===31&&a.getHours()===22&&a.getDay()===3,[a.getFullYear(),a.getMonth(),a.getDate(),a.getHours(),a.getDay()].join());
+  ok('Konstruktor Winter: 1.1.2026 00:00 New York = 05:00 UTC',new Z(2026,0,1).getTime()===Date.UTC(2026,0,1,5));
+  ok('Konstruktor Sommer: 29.3.2026 00:00 New York = 04:00 UTC',new Z(2026,2,29).getTime()===Date.UTC(2026,2,29,4));
+  ok('Konstruktor Umstellungstag: 8.3.2026 12:00 New York = 16:00 UTC',new Z(2026,2,8,12).getTime()===Date.UTC(2026,2,8,16));
+  ok('Überlauf der Tage: 32.1. wird der 1.2.',(()=>{const d=new Z(2026,0,32);return d.getMonth()===1&&d.getDate()===1&&d.getHours()===0;})());
+  ok('Tage zurück über den Monatsanfang: 5.3. minus 7 Tage ist der 26.2.',(()=>{const d=new Z(2026,2,5-7);return d.getMonth()===1&&d.getDate()===26;})());
+  ok('Datum mit Zeitpunkt einmal hin und zurück gleich',(()=>{const d=new Z(2026,5,15,13,45);return new Z(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()).getTime()===d.getTime();})());
+  ok('Datum anzeigen nutzt die Zone',/31\.12\.2025/.test(a.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})),a.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}));
+  WD.state.tz=undefined;
+  ok('ohne Zone wie Date: Konstruktor und Getter',new Z(2026,0,1).getTime()===new Date(2026,0,1).getTime()&&new Z(Date.UTC(2026,0,1,3)).getDate()===new Date(Date.UTC(2026,0,1,3)).getDate());
+  // 2. Statistik-Karte: Monatswerte landen im richtigen Monat, auch wenn Gerät und HA verschiedene Zonen haben
+  for(const z of ZONES){
+    ZTZ=z.tz;hass.config.time_zone=z.tz;
+    const c=mount({...base,long_term:false});await wait(900);
+    const want={};let i=0;for(let y=Y-1;y<=Y;y++)for(let m=0;m<12;m++){if(y===Y&&m>M)break;want[key(y,m)]=100+i++;}
+    const got=c._m&&c._m.pv||{};
+    const bad=Object.keys(want).filter(k=>got[k]!==want[k]);
+    ok(z.tz+': jeder Monat bekommt seinen Wert ('+Object.keys(want).length+' Monate)',bad.length===0&&Object.keys(got).length===Object.keys(want).length,bad.length?'falsch: '+bad.slice(0,4).map(k=>k+'='+got[k]).join(' '):'');
+    ok(z.tz+': laufender Monat steht im Diagramm',got[key(Y,M)]===want[key(Y,M)],got[key(Y,M)]);
+  }
+  // Grundlast: jede Nacht der HA-Zone ist eine Nacht, auch wenn sie im Gerät über Mitternacht reicht (Indien 0 bis 6 Uhr = 19:30 bis 1:30 in Berlin)
+  for(const z of [ZONES[0],ZONES[4],ZONES[3]]){
+    ZTZ=z.tz;hass.config.time_zone=z.tz;
+    const g=mount({...base,home_power:'sensor.home'});await wait(900);
+    const N=g._nights||[];
+    ok(z.tz+': Grundlast, die sieben letzten Nächte der HA-Zone, im Wechsel 200/100 W',N.map(n=>n.v).join()==='200,100,200,100,200,100,200',N.map(n=>n.v).join(','));
+  }
+  ZTZ='Asia/Kolkata';hass.config.time_zone='Asia/Kolkata';
+  const c2=mount({...base,long_term:true});await wait(900);
+  ok('Langzeit in Indien: Januar des Vorjahres bleibt im Januar',c2._m.pv[key(Y-1,0)]===100&&c2._m.pv[key(Y-2,11)]===undefined,JSON.stringify(Object.keys(c2._m.pv).slice(0,3)));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+if(location.search.includes('test=1')){document.getElementById('host').style.height='0';run();}
+else{mount({...base,long_term:true});}
+</script></body></html>
