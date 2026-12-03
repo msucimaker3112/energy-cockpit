@@ -30,6 +30,7 @@
       else if (kind === 'switch') ok = ['switch', 'light', 'input_boolean'].indexOf(dom) >= 0;
       // Statuskachel (#108): Schalter und Binärsensoren ohne Leistungsmessung
       else if (kind === 'status') ok = ['input_boolean', 'binary_sensor', 'switch', 'light', 'fan', 'lock', 'cover'].indexOf(dom) >= 0;
+      else if (kind === 'state') ok = ['sensor', 'binary_sensor', 'input_select', 'select'].indexOf(dom) >= 0;
       if (ok) out.push({ id, name: a.friendly_name || id, state: s.state, unit: u });
     });
     return out.sort((x, y) => x.name.localeCompare(y.name, 'de'));
@@ -58,7 +59,7 @@
     dis: /entlad|discharg/,
     load: /load|haus|home|house|verbrauch|consumption/,
     fc: /forecast|prognose|solcast|tomorrow|morgen|estimate|gesch[aä]e?tzt/,
-    car: /(^|[ _.])(ev|eqa|evcc)($|[ _.])|wallbox|charger|fahrzeug/,
+    car: /(^|[ _.])(ev|eqa|evcc|evse)($|[ _.])|wallbox|charger|fahrzeug|ladepunkt|elektroauto|e[-_ ]?auto/,
     period: /monat|month|woche|week|jahr|year|stunde|st[uü]e?ndlich|hour|gestern|yesterday|spitze|peak/,
   };
   const fits = (e, path) => {
@@ -105,6 +106,7 @@
     if (/daily_discharge$|^discharge_today$|^battery_discharge_total$|^home_energy\.discharge$/.test(p)) return is('bat') && is('dis') && no('phone');
     if (/^gas\./.test(p)) return /gas|therme|heiz|boiler|brenner/.test(t);
     if (/^water2?\./.test(p)) return /wasser|water|zisterne|regen/.test(t);
+    if (/^ev\./.test(p)) return is('car') && no('phone');
     return true;
   };
 
