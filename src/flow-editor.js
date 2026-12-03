@@ -75,6 +75,7 @@
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
+      sec('ev', 'Auto EV (eigene Kachel wie Solar und Netz)', [Object.assign(txt('name'), { label: 'Name der Kachel' }), { name: 'icon', selector: { icon: {} } }, Object.assign(ent('entity', ['sensor']), { label: 'Ladeleistung' }), bool('invert', false), Object.assign(ent('state', ['sensor', 'binary_sensor', 'input_select', 'select']), { label: 'Zustand (Sensor)' }), Object.assign(ent('daily', ['sensor']), { label: 'Verbrauchte Energie heute (kWh)' })]),
       sec('consumers', 'Einzelverbraucher (bis zu 30)', slots(30, (n) => `Verbraucher ${n}`, consumerFields)),
       sec('consumer_groups', 'Gruppen (bis zu 10)', slots(10, (n) => `Gruppe ${n}`, groupFields)),
       ent('grid_price', ['sensor', 'input_number']),
@@ -264,6 +265,13 @@
       { path: 'hide_rest', label: 'Kachel "Nicht erfasst" ausblenden', kind: 'bool', help: 'Die Kachel zeigt den Teil des Hausverbrauchs, der keinem Gerät und keiner Gruppe zugeordnet ist (Hausverbrauch minus Summe der Gruppen).' },
       { path: 'groups_lines', label: 'Linien zu den Verbrauchern', kind: 'choice', options: [{ value: 'direkt', label: 'Eine Linie je Gerät oder Gruppe (Standard)' }, { value: 'sammel', label: 'Eine Sammel-Linie zum ganzen Verbraucherbereich' }], help: 'Bei vielen Geräten wirkt eine einzelne Sammel-Linie zum ganzen Bereich ruhiger.' },
     ] },
+    { short: 'Auto EV', title: 'Auto EV', text: 'Eigene Kachel wie Solar und Netz: Name, Leistung, Zustand (lädt oder wartet) und verbrauchte Energie. Die Leistung zählt als erfasster Verbraucher, die Wallbox also nicht noch einmal unter Einzelverbraucher eintragen. Überspringen, wenn du kein Elektroauto hast.', fields: [
+      { path: 'ev.name', label: 'Name der Kachel', kind: 'text', optional: true, help: 'Zum Beispiel „Wallbox“ oder „Tesla“. Leer lassen heißt „Auto EV“.' },
+      { path: 'ev.entity', label: 'Ladeleistung', kind: 'power', optional: true, hints: H(/ev|wallbox|charger|fahrzeug|ladepunkt|e-?auto|elektroauto/i, /power|leistung|charge|lade/i), help: 'Aktuelle Leistung der Wallbox in Watt. Sie erscheint groß in der Kachel, und eine Linie läuft zum Haus, solange geladen wird.' },
+      { path: 'ev.invert', label: 'Vorzeichen umkehren', kind: 'bool', help: 'Aktivieren, wenn der Sensor die Ladeleistung als negativen Wert meldet.' },
+      { path: 'ev.state', label: 'Zustand (Sensor)', kind: 'state', optional: true, hints: H(/ev|wallbox|charger|fahrzeug|ladepunkt|e-?auto/i, /status|state|zustand|mode|phase/i), help: 'Optional. Sensor mit Zuständen wie charging oder waiting. Ohne Sensor gilt: Leistung über der Schwelle heißt „Lädt“, sonst „Wartet“.' },
+      { path: 'ev.daily', label: 'Verbrauchte Energie heute (kWh)', kind: 'energy', optional: true, hints: H(/ev|wallbox|charger|fahrzeug|ladepunkt|e-?auto/i, /tag|daily|today|heute|energy|energie/i), help: 'Optional. Steht in der Kachel unter der Leistung.' },
+    ] },
     { short: 'Preise', title: 'Strompreise (optional)', text: 'Mit Preisen zeigt die Karte Kosten und Ersparnis. Wähle Sensoren oder input_number-Helfer in Euro pro kWh.', fields: [
       { path: 'grid_price', label: 'Strompreis Bezug', kind: 'price', optional: true, hints: H(/bezug|netz|strom|import|grid|price|preis/i) },
       { path: 'grid_price_ct', label: 'oder fester Strompreis (Cent pro kWh)', kind: 'number', optional: true, step: '0.1', help: 'Ohne Sensor oder Helfer: einfach den Preis aus deiner Rechnung eintragen, zum Beispiel 34.' },
@@ -311,12 +319,14 @@
       const home = (c.home && c.home.entity) || t('berechnet');
       const cons = WD.toList(c.consumers).filter((x) => x && x.entity).length;
       const price = c.grid_price || typeof c.grid_price_ct === 'number' ? t('Bezug gesetzt') : t('keine');
+      const evs = c.ev && (c.ev.name || c.ev.entity || c.ev.daily);
       return [
         t('Solar:') + ' ' + solar,
         t('Netz:') + ' ' + grid + inv,
         t('Batterie:') + ' ' + bat + more,
         t('Haus:') + ' ' + home,
         t('Einzelverbraucher:') + ' ' + cons,
+        t('Auto EV:') + ' ' + (evs || t('keine')),
         t('Preise:') + ' ' + price,
       ];
     } },

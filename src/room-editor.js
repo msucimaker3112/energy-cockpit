@@ -88,12 +88,16 @@
       { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' },
       { path: 'accent', label: 'Akzentfarbe (optional, z. B. 34,197,94 oder #22c55e)', kind: 'text', optional: true },
     ] },
-    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => [
-      `Raum: ${c.title || 'ohne Titel'}`,
-      `Zähler: ${(Array.isArray(c.devices) ? c.devices : []).filter((x) => x && x.energy).length}`,
-      `Herkunft: ${c.home_energy && c.home_energy.import ? 'aus Hauszählern' : 'nicht ermittelt'}`,
-      `Bewertung: ${(VAL.find((v) => v.value === (c.valuation || 'opportunity')) || VAL[0]).label}`,
-    ] },
+    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => {
+      const t = WD.ed;
+      const val = (VAL.find((v) => v.value === (c.valuation || 'opportunity')) || VAL[0]).label;
+      return [
+        t('Raum') + ': ' + (c.title || t('ohne Titel')),
+        t('Zähler') + ': ' + (Array.isArray(c.devices) ? c.devices : []).filter((x) => x && x.energy).length,
+        t('Herkunft') + ': ' + (c.home_energy && c.home_energy.import ? t('aus Hauszählern') : t('nicht ermittelt')),
+        t('Bewertung') + ': ' + t(val),
+      ];
+    } },
   ];
 
   WD.defineEditor('energy-cockpit-room-card-editor', {

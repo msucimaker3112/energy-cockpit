@@ -28,11 +28,11 @@ const WD = (() => {
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
-  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246' };
+  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', ev: '167,139,250' };
   const TH = 10;
-  // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water.
+  // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water, ev.
   // Ohne battery_discharge entlaedt die Batterie in der Farbe der Batterie. Ungueltige Werte werden ignoriert
-  const COLOR_KEYS = { pv: 'pv', grid_import: 'imp', grid_export: 'exp', battery: 'bat', battery_charge: 'chg', battery_discharge: 'dis', home: 'home', gas: 'gas', water: 'wat' };
+  const COLOR_KEYS = { pv: 'pv', grid_import: 'imp', grid_export: 'exp', battery: 'bat', battery_charge: 'chg', battery_discharge: 'dis', home: 'home', gas: 'gas', water: 'wat', ev: 'ev' };
   const palFor = (colors) => {
     const p = Object.assign({}, PAL), o = {};
     if (colors && typeof colors === 'object') {
@@ -269,7 +269,15 @@ const WD = (() => {
   const ed = (s) => {
     if (typeof s !== 'string' || !s || state.lang === 'de') return s;
     const d = ED[state.lang];
-    return d && Object.prototype.hasOwnProperty.call(d, s) ? d[s] : s;
+    if (!d) return s;
+    if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
+    // "Verbraucher 3" und "Bereich 2" nutzen den Eintrag "Verbraucher {n}" / "Bereich {n}"
+    if (!/\d/.test(s)) return s;
+    const nums = [];
+    const key = s.replace(/\d+/g, (n) => { nums.push(n); return '{n}'; });
+    if (!Object.prototype.hasOwnProperty.call(d, key)) return s;
+    let i = 0;
+    return d[key].replace(/\{n\}/g, () => nums[i++]);
   };
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
@@ -826,6 +834,19 @@ const WD = (() => {
     'Nur auf dem Handy': 'Phone only',
     'Immer': 'Always',
     'Immer, mit Zusatzinfos (Tablet)': 'Always, with extra info (tablet)',
+    'Auto EV': 'EV charger',
+    'Auto EV:': 'EV:',
+    'Auto EV (eigene Kachel wie Solar und Netz)': 'EV (its own tile, like solar and grid)',
+    'Eigene Kachel wie Solar und Netz: Name, Leistung, Zustand (lädt oder wartet) und verbrauchte Energie. Die Leistung zählt als erfasster Verbraucher, die Wallbox also nicht noch einmal unter Einzelverbraucher eintragen. Überspringen, wenn du kein Elektroauto hast.': 'Its own tile, like solar and grid: name, power, state (charging or waiting) and energy used. The power counts as a metered consumer, so do not add the wallbox again under individual consumers. Skip this if you have no electric car.',
+    'Name der Kachel': 'Tile name',
+    'Zum Beispiel „Wallbox“ oder „Tesla“. Leer lassen heißt „Auto EV“.': 'For example “Wallbox” or “Tesla”. Empty means “EV”.',
+    'Ladeleistung': 'Charging power',
+    'Aktuelle Leistung der Wallbox in Watt. Sie erscheint groß in der Kachel, und eine Linie läuft zum Haus, solange geladen wird.': 'Current wallbox power in watts. It is shown large on the tile, and a line runs to the house while charging.',
+    'Aktivieren, wenn der Sensor die Ladeleistung als negativen Wert meldet.': 'Turn on if the sensor reports charging power as a negative value.',
+    'Zustand (Sensor)': 'State (sensor)',
+    'Optional. Sensor mit Zuständen wie charging oder waiting. Ohne Sensor gilt: Leistung über der Schwelle heißt „Lädt“, sonst „Wartet“.': 'Optional. A sensor with states such as charging or waiting. Without a sensor, power above the threshold means “Charging”, otherwise “Waiting”.',
+    'Verbrauchte Energie heute (kWh)': 'Energy used today (kWh)',
+    'Optional. Steht in der Kachel unter der Leistung.': 'Optional. Shown on the tile under the power.',
   };
   const uk2 = {
     'Speicher': 'Накопичувач',
@@ -999,11 +1020,815 @@ const WD = (() => {
     'Nur auf dem Handy': 'Лише на телефоні',
     'Immer': 'Завжди',
     'Immer, mit Zusatzinfos (Tablet)': 'Завжди, з додатковою інформацією (планшет)',
+    'Auto EV': 'Авто EV',
+    'Auto EV:': 'Авто EV:',
+    'Auto EV (eigene Kachel wie Solar und Netz)': 'Авто EV (окрема картка, як сонце і мережа)',
+    'Eigene Kachel wie Solar und Netz: Name, Leistung, Zustand (lädt oder wartet) und verbrauchte Energie. Die Leistung zählt als erfasster Verbraucher, die Wallbox also nicht noch einmal unter Einzelverbraucher eintragen. Überspringen, wenn du kein Elektroauto hast.': 'Окрема картка, як сонце і мережа: назва, потужність, стан (заряджається чи очікує) і спожита енергія. Потужність уже врахована, тож зарядку не додавайте ще раз до окремих споживачів. Пропустіть, якщо електромобіля немає.',
+    'Name der Kachel': 'Назва картки',
+    'Zum Beispiel „Wallbox“ oder „Tesla“. Leer lassen heißt „Auto EV“.': 'Наприклад «Wallbox» або «Tesla». Порожнє поле означає «Авто EV».',
+    'Ladeleistung': 'Потужність заряду',
+    'Aktuelle Leistung der Wallbox in Watt. Sie erscheint groß in der Kachel, und eine Linie läuft zum Haus, solange geladen wird.': 'Поточна потужність зарядної станції у ватах. На картці вона велика, і лінія йде до будинку, поки йде заряд.',
+    'Aktivieren, wenn der Sensor die Ladeleistung als negativen Wert meldet.': 'Увімкніть, якщо сенсор повідомляє потужність заряду як від’ємне значення.',
+    'Zustand (Sensor)': 'Стан (сенсор)',
+    'Optional. Sensor mit Zuständen wie charging oder waiting. Ohne Sensor gilt: Leistung über der Schwelle heißt „Lädt“, sonst „Wartet“.': 'Необов’язково. Сенсор зі станами на кшталт charging або waiting. Без сенсора потужність вище порога означає «Заряджається», інакше «Очікування».',
+    'Verbrauchte Energie heute (kWh)': 'Спожита енергія сьогодні (кВт·год)',
+    'Optional. Steht in der Kachel unter der Leistung.': 'Необов’язково. Показується на картці під потужністю.',
   };
   WD.edAdd('en', en);
   WD.edAdd('en', en2);
   WD.edAdd('uk', uk);
   WD.edAdd('uk', uk2);
+})();
+
+
+/* ---- editor-i18n-forms.js ---- */
+/* Feldnamen, Auswahllisten und Hilfetexte aller Editoren. Deutsch bleibt im Quelltext. */
+(() => {
+  const en = {
+    '+ Gerät hinzufügen': '+ Add device',
+    '+ Raum hinzufügen': '+ Add room',
+    'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'From how many watts an area counts as active (W)',
+    'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.': 'Set the waste calendar, surplus suggestions and the grid alarm in the YAML editor.',
+    'Abschlag je Monat (€)': 'Monthly prepayment (€)',
+    'Abschlag je Monat (Zahl in € oder input_number)': 'Monthly prepayment (number in € or input_number)',
+    'Abschlag, Live und Archiv': 'Prepayment, live and archive',
+    'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)': 'AC charge from the house (sensor, only with “Passes through the battery”)',
+    'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.': 'AC power the battery draws from the house (on Anker: “grid import power”). Empty means 0.',
+    'Aktiv ab (W, Standard 10)': 'Active from (W, default 10)',
+    'Aktiv ab (W)': 'Active from (W)',
+    'Akzentfarbe (optional, z. B. 34,197,94 oder #22c55e)': 'Accent colour (optional, e.g. 34,197,94 or #22c55e)',
+    'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)': 'Accent colour (e.g. 245,158,11 or #f59e0b)',
+    'Akzentfarbe (z. B. 34,197,94 oder #22c55e)': 'Accent colour (e.g. 34,197,94 or #22c55e)',
+    'Alarm (Sensor, schaltet die Kachel rot)': 'Alarm (sensor, turns the tile red)',
+    'Alles hier ist optional. Mit einem Abschlag zeigt die Karte Fortschritt, Hochrechnung und Saldo. Für die Live-Anzeige trägst du je Bereich im Reiter "Alle Felder" einen Leistungssensor (W) ein.': 'Everything here is optional. With a prepayment the card shows progress, a forecast and the balance. For the live view, enter a power sensor (W) per area under “All fields”.',
+    'Alles ist gespeichert.': 'Everything is saved.',
+    'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.': 'Everything is saved. “Done” shows all fields.',
+    'Alles zum Bezugspreis': 'Everything at the import price',
+    'Amortisation': 'Payback',
+    'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon': 'System size (kWp): shows current generation as a percentage of it',
+    'Anschaffungskosten der PV-Anlage (Euro, fest)': 'Purchase cost of the PV system (euros, fixed)',
+    'Anschaffungskosten der PV-Anlage (Euro)': 'Purchase cost of the PV system (euros)',
+    'Anschaffungskosten PV-Anlage (Sensor oder input_number)': 'PV system purchase cost (sensor or input_number)',
+    'Anthrazit': 'Anthracite',
+    'Auf Bildschirmhöhe skalieren': 'Scale to the screen height',
+    'aus Hauszählern': 'from the house meters',
+    'Ausblenden': 'Hide',
+    'Ausblenden erst nach (Sekunden, Standard 30)': 'Hide only after (seconds, default 30)',
+    'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)': 'Output power to the house (sensor, only for batteries with their own modules, e.g. Anker Solarbank “AC house output”)',
+    'Auswertung': 'Results',
+    'Automatisch (hell oder dunkel wie Home Assistant)': 'Automatic (light or dark like Home Assistant)',
+    'Automatisch / Автоматично (Standard)': 'Automatic (default)',
+    'Batterie (optional)': 'Battery (optional)',
+    'Batterie (Ruhezustand)': 'Battery (idle)',
+    'Batterie entladen gesamt': 'Battery discharged total',
+    'Batterie entladen gesamt (kWh)': 'Battery discharged total (kWh)',
+    'Batterie entladen heute': 'Battery discharged today',
+    'Batterie entladen heute (kWh)': 'Battery discharged today (kWh)',
+    'Batterie entlädt': 'Battery discharging',
+    'Batterie geladen gesamt': 'Battery charged total',
+    'Batterie geladen gesamt (kWh)': 'Battery charged total (kWh)',
+    'Batterie geladen heute': 'Battery charged today',
+    'Batterie geladen heute (kWh)': 'Battery charged today (kWh)',
+    'Batterie lädt': 'Battery charging',
+    'Batterie lädt (gilt, wenn „Batterie“ leer ist)': 'Battery charging (used when “Battery” is empty)',
+    'Batterie: Ladestand in % neben der Leistung anzeigen': 'Battery: show charge level in % next to the power',
+    'Batteriekapazität (kWh)': 'Battery capacity (kWh)',
+    'Batteriepreis bei "feste Preise" (€ pro kWh, sonst PV-Preis)': 'Battery price for “fixed prices” (€ per kWh, otherwise the PV price)',
+    'Batterietemperatur': 'Battery temperature',
+    'Batterieverluste bei Ersparnis und Amortisation abziehen': 'Subtract battery losses from savings and payback',
+    'Bei drei Phasen den Summen-Sensor nehmen.': 'With three phases, use the sum sensor.',
+    'Bei größerer Textgröße verkleinert die Karte nicht mehr von selbst (dann wird gescrollt). Hier eingeschaltet, passt sie sich trotzdem auf Bildschirmhöhe ein.': 'With a larger text size the card no longer shrinks by itself (you scroll instead). Turned on here, it still fits the screen height.',
+    'Bereiche / Zähler (bis zu 8)': 'Areas / meters (up to 8)',
+    'Bereiche ausblenden': 'Hide sections',
+    'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Already earned before the meters started (euros)',
+    'Beschriftungen (sonst grau)': 'Labels (otherwise grey)',
+    'Bewertung': 'Valuation',
+    'Bewertung (entgangener Nutzen, feste Preise oder alles zum Bezugspreis)': 'Valuation (forgone benefit, fixed prices, or everything at the import price)',
+    'Bezeichnung der Historie': 'Name of the history',
+    'Bezug heute (kWh)': 'Import today (kWh)',
+    'Bezugspreis (€ pro kWh)': 'Import price (€ per kWh)',
+    'Bezugspreis (Sensor oder input_number, € pro kWh)': 'Import price (sensor or input_number, € per kWh)',
+    'Bezugspreis und Einspeisevergütung als Sensor oder input_number (Euro pro kWh). Die Bewertung "entgangener Nutzen" rechnet Strom, den dein Haus selbst gebraucht hätte, zum Bezugspreis ab.': 'Import price and feed-in tariff as a sensor or input_number (euros per kWh). The “forgone benefit” valuation prices electricity your house would have used itself at the import price.',
+    'Blau': 'Blue',
+    'Braun': 'Brown',
+    'CO₂-Intensität (g/kWh, z. B. Electricity Maps)': 'CO₂ intensity (g/kWh, e.g. Electricity Maps)',
+    'Dachfarbe in der 3D-Ansicht': 'Roof colour in the 3D view',
+    'Das Formular konnte nicht geladen werden. Bitte die Seite neu laden (Strg + F5) oder die Karte im YAML-Editor bearbeiten.': 'The form could not be loaded. Please reload the page (Ctrl + F5) or edit the card in the YAML editor.',
+    'Diagramm PV-Ertrag pro Monat': 'Chart of PV yield per month',
+    'Die vier Kacheln oben': 'The four tiles at the top',
+    'Differenz live: abziehen (Sensor, W)': 'Live difference: subtract (sensor, W)',
+    'Differenz live: dazurechnen (Sensor, W, optional)': 'Live difference: add (sensor, W, optional)',
+    'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade': 'Difference: subtract (sensor, W), e.g. meter 2 of a meter cascade',
+    'Differenz: abziehen (Zähler, kWh), z. B. Zähler 2 einer Zählerkaskade': 'Difference: subtract (meter, kWh), e.g. meter 2 of a meter cascade',
+    'Differenz: dazurechnen (Sensor, W, optional)': 'Difference: add (sensor, W, optional)',
+    'Differenz: dazurechnen (Zähler, kWh, optional)': 'Difference: add (meter, kWh, optional)',
+    'Doppelt (2, auch die großen Werte)': 'Double (2, including the large values)',
+    'Dritter Wasserzähler (eigene Kachel)': 'Third water meter (its own tile)',
+    'Dunkel (Mitternacht, Standard)': 'Dark (midnight, default)',
+    'Durchfluss (l/min oder m³/h, optional)': 'Flow (l/min or m³/h, optional)',
+    'Eigenbedarf des Speichers (Sensor, optional)': 'Battery self-consumption (sensor, optional)',
+    'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.': 'Custom colours as #hex (for example #22c55e) or r,g,b. Empty fields keep the default colour. Battery charging and battery discharging can be coloured separately.',
+    'Eigener Bezugspreis dieses Bereichs in Cent pro kWh (optional, z. B. Wärmestromtarif)': 'Own import price of this area in cents per kWh (optional, e.g. a heat-pump tariff)',
+    'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)': 'Own price (cents per kWh, shows the cost per hour)',
+    'Ein Sensor mit dem Gesundheitszustand der Batterie in Prozent (State of Health). Er erscheint als eigene Kachel in der Fußzeile.': 'A sensor with the battery state of health in percent. It appears as its own tile in the footer.',
+    'Einheit (optional)': 'Unit (optional)',
+    'Einspeiseerlös (Standard)': 'Feed-in revenue (default)',
+    'Einspeisevergütung (€ pro kWh)': 'Feed-in tariff (€ per kWh)',
+    'Einspeisevergütung (Sensor oder input_number, € pro kWh)': 'Feed-in tariff (sensor or input_number, € per kWh)',
+    'Einspeisevergütung (Sensor, pro kWh)': 'Feed-in tariff (sensor, per kWh)',
+    'Einspeisung': 'Export',
+    'Einspeisung gesamt': 'Export total',
+    'Einspeisung gesamt (leer lassen bei einer Inselanlage ohne Einspeisung)': 'Export total (leave empty for an off-grid system without export)',
+    'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)': 'Export total (meter, kWh, optional: empty for off-grid)',
+    'Einspeisung gesamt (Zähler, kWh)': 'Export total (meter, kWh)',
+    'Einspeisung heute': 'Export today',
+    'Einzelne Strings (bis zu 8, mit Name und Leistung)': 'Individual strings (up to 8, with name and power)',
+    'Einzelverbraucher (bis zu 30)': 'Individual consumers (up to 30)',
+    'Energie (Zähler in kWh)': 'Energy (meter in kWh)',
+    'Energiezähler': 'Energy meters',
+    'Energiezähler (kWh)': 'Energy meter (kWh)',
+    'Entgangener Nutzen (empfohlen): Netz, Batterie und PV, die das Haus gebraucht hätte, zum Bezugspreis': 'Forgone benefit (recommended): grid, battery and PV the house would have needed, at the import price',
+    'Entladegrenze (Sensor oder Helfer, %)': 'Discharge limit (sensor or helper, %)',
+    'Es wurden keine Geräte mit Leistungssensor gefunden.': 'No devices with a power sensor were found.',
+    'Farbe (z. B. #a78bfa)': 'Colour (e.g. #a78bfa)',
+    'Farbe (z. B. 248,113,113)': 'Colour (e.g. 248,113,113)',
+    'Farbe (z. B. 96,165,250)': 'Colour (e.g. 96,165,250)',
+    'Farben (z. B. #22c55e)': 'Colours (e.g. #22c55e)',
+    'Farben deines HA-Designs': 'Colours of your HA theme',
+    'Farben des Home-Assistant-Designs': 'Colours of the Home Assistant theme',
+    'Fernseher': 'Television',
+    'Feste Preise je Quelle (Netz, Batterie, PV)': 'Fixed prices per source (grid, battery, PV)',
+    'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.': 'Extra values you choose for this tile, for example voltage, current and temperature of an inverter. Each entry needs a sensor. Name and unit are optional; without them the card uses the sensor’s. With “warn from” or “warn below” the value turns yellow.',
+    'Frühere Grundpreise (Liste, siehe Assistent)': 'Earlier standing charges (list, see the assistant)',
+    'Frühere Strompreise (Liste, siehe Assistent)': 'Earlier electricity prices (list, see the assistant)',
+    'Früherer Grundpreis {n}: Euro pro Monat': 'Earlier standing charge {n}: euros per month',
+    'Früherer Grundpreis {n}: gültig bis (JJJJ-MM-TT)': 'Earlier standing charge {n}: valid until (YYYY-MM-DD)',
+    'Früherer Preis {n}: Cent pro kWh': 'Earlier price {n}: cents per kWh',
+    'Früherer Preis {n}: gültig bis (JJJJ-MM-TT)': 'Earlier price {n}: valid until (YYYY-MM-DD)',
+    'Für die Ansicht "Heute".': 'For the “Today” view.',
+    'Für einen Tarif mit zwei Preisen am Tag, zum Beispiel 0 bis 5 Uhr günstiger. Zeiten in ganzen Stunden, jeden Tag gleich, auch über Mitternacht (22 bis 6). Alle anderen Stunden zählen zum normalen Preis oben. Die Statistik rechnet dann Stunde für Stunde, auch rückwirkend, der Energiefluss nimmt den Preis der aktuellen Stunde.': 'For a tariff with two prices a day, for example cheaper from 0 to 5. Times are whole hours, the same every day, including across midnight (22 to 6). All other hours use the normal price above. Statistics calculate hour by hour, including the past; the energy flow uses the price of the current hour.',
+    'Für Hybrid-Wechselrichter, deren Zähler nur ihre Abgabe zählen. Zeichen dafür: "Autarkie" ist zu niedrig, oder der Verbrauch wirkt zu klein.': 'For hybrid inverters whose meters only count what they deliver. A sign: “independence” is too low, or consumption looks too small.',
+    'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.': 'For batteries with their own solar modules, for example Anker SOLIX Solarbank: PV 2 passes through the battery, not straight into the house. The battery number is the one on the tiles (1 = battery, 2 = the first entry under More batteries). The battery needs “output power to the house” (AC output) and counts as behind the meter.',
+    'Für Stromkosten, PV-Ersparnis und Kosten pro Verbraucher: So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben. Ein Sensor mit Langzeitstatistik, etwa bei dynamischem Tarif, braucht das nicht.': 'For electricity cost, PV savings and cost per consumer: past months then use the price from that time. After the date, the price above applies. A sensor with long-term statistics, for example a dynamic tariff, does not need this.',
+    'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.': 'For efficiency, full cycles and a more accurate independence figure.',
+    'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)': 'Footer (record day, efficiency, cycles ...)',
+    'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)': 'Gas or oil (its own tile, not counted as electricity)',
+    'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)': 'Money values hour by hour with the price sensor (time-of-use and dynamic tariffs)',
+    'Gerät': 'Device',
+    'Gesamtpreis der Anlage laut Rechnung, zum Beispiel 18000. Damit berechnet die Karte die Amortisation.': 'Total price of the system from the invoice, for example 18000. The card uses it for the payback.',
+    'Gesamtzähler': 'Lifetime meters',
+    'Gesamtzähler in kWh. Die Karte teilt ihn jede Stunde so auf, wie das Haus gerade versorgt wurde. Das ist eine Schätzung.': 'Lifetime meter in kWh. Each hour the card splits it the way the house was supplied at that time. This is an estimate.',
+    'Gesperrt (nur Anzeige)': 'Locked (display only)',
+    'Gesundheit der Batterie (SOH, in Prozent)': 'Battery health (SOH, in percent)',
+    'Gesundheit der Batterie (SOH, Sensor in Prozent)': 'Battery health (SOH, sensor in percent)',
+    'Gleichmäßig übers Jahr (Standard)': 'Evenly across the year (default)',
+    'Graphit (neutrales Dunkelgrau)': 'Graphite (neutral dark grey)',
+    'Grau': 'Grey',
+    'Groß (breite Kachel mit großer Zahl)': 'Large (wide tile with a large number)',
+    'Groß und Sehr groß vergrößern die kleinen Texte (Beschriftungen, Zeilen unter den Werten, Fußzeile). Doppelt und Dreifach vergrößern auch die großen Werte.': 'Large and Very large enlarge the small texts (labels, lines under the values, footer). Double and Triple also enlarge the large values.',
+    'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)': 'Label size (small texts only, a number such as 1.5)',
+    'Größe der Kachel': 'Tile size',
+    'Größe der Prozente über der Zahl (Faktor)': 'Size of the percentages above the number (factor)',
+    'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)': 'Size of the number above the house (factor, e.g. 1.5)',
+    'Größe von „Hausverbrauch“ unter der Zahl (Faktor)': 'Size of “House consumption” under the number (factor)',
+    'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)': 'Large number on the battery tile (only with “Solar passes through the battery”)',
+    'Grün': 'Green',
+    'Grundgebühr je Monat (€)': 'Standing charge per month (€)',
+    'Grundlast (nachts)': 'Base load (at night)',
+    'Grundlast zum 7-Tage-Durchschnittspreis': 'Base load at the 7-day average price',
+    'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)': 'Base load at the 7-day average price (only with hour-by-hour money values)',
+    'Grundpreis Strom (Euro pro Monat, optional)': 'Electricity standing charge (euros per month, optional)',
+    'Grundpreis Strom (Euro pro Monat)': 'Electricity standing charge (euros per month)',
+    'Gruppe {n}': 'Group {n}',
+    'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)': 'Group: name of the remainder row (only with a total sensor)',
+    'Gruppen (bis zu 10)': 'Groups (up to 10)',
+    'Gruppen pro Reihe (leer = alle nebeneinander)': 'Groups per row (empty = all side by side)',
+    'Haus (optional)': 'House (optional)',
+    'Haus-Energiequellen (für Netz / Batterie / PV)': 'House energy sources (for grid / battery / PV)',
+    'Hausverbrauch (Leistung, für Grundlast)': 'House consumption (power, for the base load)',
+    'Hausverbrauch (Leistung)': 'House consumption (power)',
+    'Heizung': 'Heating',
+    'Heizung heute (kWh oder m³)': 'Heating today (kWh or m³)',
+    'Helles Papier': 'Light paper',
+    'Herkunft': 'Origin',
+    'Heute': 'Today',
+    'Historie gilt bis einschließlich (JJJJ-MM)': 'History applies up to and including (YYYY-MM)',
+    'Home Assistant': 'Home Assistant',
+    'Importierte PV-Historie (nur mit Langzeit-Ansicht)': 'Imported PV history (only with the long-term view)',
+    'Importierte PV-Historie (Statistik-ID)': 'Imported PV history (statistic id)',
+    'Jahr': 'Year',
+    'Jahresziel für den Netzbezug (kWh)': 'Yearly target for grid import (kWh)',
+    'Jahresziel Netzbezug (kWh)': 'Yearly grid-import target (kWh)',
+    'Jede Stunde gleich (true)': 'Every hour the same (true)',
+    'Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen zeigen': 'Show the “Unmetered” tile for individual consumers without groups too',
+    'Kachel "Nicht erfasst" erst ab (%)': 'Show the “Unmetered” tile only from (%)',
+    'Kachel Einspeiseerlös': 'Feed-in revenue tile',
+    'Kaffeemaschine': 'Coffee machine',
+    'Kanäle, Ambilight, Zusatzverbraucher und Statistikquellen (home_energy) stellst du im YAML-Editor ein.': 'Channels, ambilight, extra consumers and statistics sources (home_energy) are set in the YAML editor.',
+    'Klick auf die Batterie-Kachel öffnet': 'A click on the battery tile opens',
+    'Klimaanlage': 'Air conditioner',
+    'Kosten': 'Cost',
+    'Kosten pro Verbraucher': 'Cost per consumer',
+    'Kosten pro Verbraucher (Liste, siehe Assistent)': 'Cost per consumer (list, see the assistant)',
+    'Kosten pro Verbraucher (optional)': 'Cost per consumer (optional)',
+    'Kosten pro Verbraucher: auch „Nicht erfasst“': 'Cost per consumer: include “Unmetered” too',
+    'Kühlschrank': 'Fridge',
+    'Kurzansicht (kompakt)': 'Compact view',
+    'kWh je Liter (nur Öl, Standard 10)': 'kWh per litre (oil only, default 10)',
+    'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)': 'kWh per m³ (calorific value × correction factor, only for m³)',
+    'Langzeit': 'Long term',
+    'Langzeit-Ansicht': 'Long-term view',
+    'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")': 'Long-term view (all years, “Total” tab)',
+    'Langzeit-Ansicht (optional)': 'Long-term view (optional)',
+    'Langzeit-Ansicht einschalten': 'Turn on the long-term view',
+    'Läuft ab Leistung (W)': 'Running from power (W)',
+    'Läuft durch Speicher Nr. (0 = direkt ins Haus)': 'Passes through battery no. (0 = straight into the house)',
+    'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.': 'Empty: “Grid import total”. A meter without the wallbox or heat pump reflects the base-load price more accurately.',
+    'Legt Räume anhand der Bereiche in Home Assistant an und ordnet alle Geräte mit Leistungssensor zu (Schalter und Energiezähler desselben Geräts werden mit übernommen). Danach kannst du alles anpassen.': 'Creates rooms from the areas in Home Assistant and assigns every device with a power sensor (the switch and energy meter of the same device are included). You can adjust everything afterwards.',
+    'Leistung (Sensor)': 'Power (sensor)',
+    'Leistung der Therme (W oder kW, optional)': 'Boiler power (W or kW, optional)',
+    'Leistung immer in Watt (nie kW)': 'Always show power in watts (never kW)',
+    'Leistungssensor (W, für die Live-Anzeige)': 'Power sensor (W, for the live view)',
+    'Licht': 'Light',
+    'Live-Anzeige: erhöht ab (W)': 'Live view: elevated from (W)',
+    'Live-Anzeige: hoch ab (W)': 'Live view: high from (W)',
+    'Logo (Bild-URL oder Data-URI)': 'Logo (image URL or data URI)',
+    'Logo (Bild-URL, ersetzt das Symbol)': 'Logo (image URL, replaces the icon)',
+    'Logo (Bild-URL)': 'Logo (image URL)',
+    'Maximale Leistung für Balken (W)': 'Maximum power for the bar (W)',
+    'Maximalladung (Sensor oder Helfer, %)': 'Maximum charge (sensor or helper, %)',
+    'Mediencenter': 'Media centre',
+    'Mit dem Verlauf des Vorjahres steigt das Soll im Winter schneller als im Sommer. Fehlt ein volles Vorjahr, rechnet die Karte gleichmäßig.': 'With last year’s pattern the target rises faster in winter than in summer. Without a full previous year the card spreads it evenly.',
+    'Mit den Zählern des ganzen Hauses ermittelt die Karte stündlich, welcher Anteil aus Netz, Batterie und PV stammt. Jeder Verbraucher bekommt in jeder Stunde den gleichen Mix wie das Haus.': 'From the meters of the whole house the card works out each hour what share came from the grid, the battery and PV. Every consumer gets the same mix as the house in that hour.',
+    'Mit Preisen zeigt die Karte Geldwerte. Die Anschaffungskosten ergeben die Amortisation, der Hausverbrauch die nächtliche Grundlast.': 'With prices the card shows money values. The purchase cost produces the payback, house consumption the nightly base load.',
+    'Mittel (eine Spalte, größere Zahl)': 'Medium (one column, a larger number)',
+    'Mitternachtsblau (Standard)': 'Midnight blue (default)',
+    'Monat (Standard)': 'Month (default)',
+    'Monatsarchiv (Sensor, optional)': 'Monthly archive (sensor, optional)',
+    'Monatsarchiv (Sensor)': 'Monthly archive (sensor)',
+    'Monatsbalken antippen: Kacheln zeigen diesen Monat': 'Tap a month bar: the tiles show that month',
+    'Nach dem Verlauf des Vorjahres': 'Following last year’s pattern',
+    'Nach Leistung, aktive Geräte oben': 'By power, active devices first',
+    'Nach Netzbezug gewichtet (import)': 'Weighted by grid import (import)',
+    'Nachkommastellen bei kWh (leer = automatisch)': 'Decimal places for kWh (empty = automatic)',
+    'Name': 'Name',
+    'Name der Tageswert-Kachel (optional)': 'Name of the daily-value tile (optional)',
+    'Name und Logo, die oben auf der Karte erscheinen.': 'Name and logo shown at the top of the card.',
+    'Name vor dem Zusatzwert (z. B. SoC eAuto)': 'Name in front of the extra value (e.g. EV SoC)',
+    'Netzbezug': 'Grid import',
+    'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)': 'Grid import for the weighting (optional, e.g. without the wallbox)',
+    'Netzbezug gesamt': 'Grid import total',
+    'Netzbezug gesamt (Zähler, kWh)': 'Grid import total (meter, kWh)',
+    'Netzbezug heute (kWh, nicht der Gesamtverbrauch)': 'Grid import today (kWh, not total consumption)',
+    'Netzbezug heute (nicht der Gesamtverbrauch)': 'Grid import today (not total consumption)',
+    'Neutrales Dunkelgrau': 'Neutral dark grey',
+    'nicht ermittelt': 'not determined',
+    'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.': 'Normal, Large, Very large, or a number (for example 2 or 1.5). A number also enlarges the numbers on the tiles. If the card becomes too tall, turn off “Scale to the screen height”.',
+    'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.': 'Normal, Medium (one column, a larger number) or Large (a wide tile with a large number). Useful for a heat pump and a wallbox.',
+    'Nur für einen zweiten Zähler mit eigenem Tarif, der Strom bezieht, zum Beispiel eine Wärmepumpe. Sein Bezug zählt zum Netzbezug und zu den Kosten, zu seinem eigenen Preis.': 'Only for a second meter with its own tariff that imports electricity, for example a heat pump. Its import counts toward grid import and toward cost, at its own price.',
+    'Nur für zuvor importierte Altdaten: Statistik-ID eintragen, zum Beispiel sensor:deye_ac_historisch. Die Werte erscheinen nur in den Balken und bei "PV gesamt", Geldwerte und Autarkie bleiben unverändert.': 'Only for previously imported old data: enter the statistic id, for example sensor:deye_ac_historisch. The values appear only in the bars and in “PV total”. Money values and independence stay unchanged.',
+    'Nur mit "Batterieverluste abziehen". Ein Sensor oder Helfer mit dem Wirkungsgrad in Prozent (zum Beispiel sensor.batterie_wirkungsgrad) oder direkt eine Zahl (zum Beispiel 90). Ohne Angabe rechnet die Karte mit dem Verhältnis von Entladung zu Ladung aus den Gesamtzählern.': 'Only with “Subtract battery losses”. A sensor or helper with the efficiency in percent (for example sensor.battery_efficiency) or a number directly (for example 90). Without it the card uses discharge divided by charge from the lifetime meters.',
+    'Nur nötig, wenn die Anlage schon lief, bevor Home Assistant die Zähler erfasst hat. Der Betrag wird zur Amortisation addiert.': 'Only needed if the system was already running before Home Assistant recorded the meters. The amount is added to the payback.',
+    'Nur wenn du eigene Zähler je Quelle hast, zum Beispiel von der Wallbox. Dann misst die Karte, statt zu schätzen, und braucht den Zähler oben nicht.': 'Only if you have your own meter per source, for example from the wallbox. The card then measures instead of estimating and does not need the meter above.',
+    'oder Anschaffungskosten aus einem Sensor oder Helfer': 'or the purchase cost from a sensor or helper',
+    'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)': 'or already earned from a sensor or helper (euros)',
+    'oder fester Bezugspreis (Cent pro kWh)': 'or a fixed import price (cents per kWh)',
+    'oder fester Preis des zweiten Zählers (Cent pro kWh)': 'or a fixed price of the second meter (cents per kWh)',
+    'oder getrennt: Bezug aus dem Netz (Sensor, W)': 'or separate: import from the grid (sensor, W)',
+    'oder getrennt: Einspeisung ins Netz (Sensor, W)': 'or separate: export to the grid (sensor, W)',
+    'oder getrennt: Entladeleistung (Sensor)': 'or separate: discharge power (sensor)',
+    'oder getrennt: Ladeleistung (Sensor)': 'or separate: charge power (sensor)',
+    'Ohne Namen (nur der Wert)': 'Without a name (value only)',
+    'ohne Titel': 'no title',
+    'OK = ersetzen, Abbrechen = anhängen': 'OK = replace, Cancel = append',
+    'Öl (Anzeige in Litern)': 'Oil (shown in litres)',
+    'Optional, nur bei zwei Zählern hintereinander: Davon abziehen (Differenz, z. B. Zähler 2):': 'Optional, only with two meters in series: subtract from this (difference, e.g. meter 2):',
+    'Optional, zum Beispiel 8000. Die Karte zeigt dann, wie viel vom Jahresziel verbraucht ist, das Soll bis heute und die Hochrechnung.': 'Optional, for example 8000. The card then shows how much of the yearly target is used, the target to date and the forecast.',
+    'Optional, zum Beispiel aus „Electricity Maps“. Zeigt CO₂ aus dem Netzbezug und die durch Solar vermiedene Menge. Der Sensor braucht eine Langzeitstatistik.': 'Optional, for example from “Electricity Maps”. Shows CO₂ from grid import and the amount avoided by solar. The sensor needs long-term statistics.',
+    'Optional. Den Grundpreis aus deiner Rechnung eintragen, zum Beispiel 12,50 pro Monat (Jahresbetrag durch 12 teilen). Er zählt anteilig je Tag in „Stromkosten Netz“ mit, für Heute, Woche, Monat, Jahr und Gesamt. Einmalige Anschlusskosten und Boni gehören nicht hierher.': 'Optional. Enter the standing charge from your bill, for example 12.50 per month (yearly amount divided by 12). It is included pro rata per day in “grid electricity cost”, for today, week, month, year and total. One-off connection fees and bonuses do not belong here.',
+    'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.': 'Optional. The same colour as the charging colour in the energy flow. It is used here for the battery when “Battery” stays empty. The cards do not copy colours from each other; enter them on each card.',
+    'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.': 'Optional. A sensor that reports a fault, for example the inverter alarm or status. An alarm shows a red note on the tile. Any state counts as an alarm except off, ok, normal, none, false, idle and 0. Set your own states (ok or on) in the YAML editor.',
+    'Optional. Ein Tipp auf einen früheren Monat im Diagramm zeigt Ersparnis, Kosten und Autarkie dieses Monats. Ein Tipp auf den Reiter führt zurück.': 'Optional. A tap on an earlier month in the chart shows that month’s savings, cost and independence. A tap on the tab goes back.',
+    'Optional. Ergänzt den Teil des Hausverbrauchs, der keinem Verbraucher zugeordnet ist.': 'Optional. Adds the part of house consumption that is not assigned to any consumer.',
+    'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.': 'Optional. For the daily values (import, export, yield, battery) enter lifetime meters, even in Wh. The card calculates today’s value itself from the long-term statistics.',
+    'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.': 'Optional. Enlarges only the small texts (names, extra values, labels) and leaves the numbers on the tiles as they are. Useful when the card should fit one screen but the labels are too small. Example: 1.5. Applied before the text size.',
+    'Optional. Von der Batterie kommen nur etwa 90 % der geladenen Energie wieder heraus, der Rest ist Verlust und hat nichts gespart. Mit dieser Option zieht die Karte den Verlust von der Solar-Ersparnis und der Amortisation ab (Ladung mal Verlustanteil). Der Wirkungsgrad kommt aus den Gesamtzählern für Ladung und Entladung (wie die Anzeige "Wirkungsgrad") oder aus dem Feld darunter. Nicht mit "PV-Zähler zählt ohne Batterie-Ladung", dort sind die Verluste schon heraus.': 'Optional. Only about 90% of the energy charged into the battery comes back out; the rest is loss and saved nothing. With this option the card subtracts the loss from the solar savings and the payback (charge times the loss share). Efficiency comes from the lifetime charge and discharge meters (like the “efficiency” display) or from the field below. Do not combine with “PV meter excludes battery charging”; the losses are already excluded there.',
+    'Preis': 'Price',
+    'Preis (Sensor oder Helfer, pro kWh)': 'Price (sensor or helper, per kWh)',
+    'Preise nach Uhrzeit (Liste, siehe Assistent)': 'Time-of-use prices (list, see the assistant)',
+    'Preise und Bewertung': 'Prices and valuation',
+    'Preise, Haus und Anlage (optional)': 'Prices, house and system (optional)',
+    'Prognose (Leistung in W/kW oder Tagesprognose in kWh)': 'Forecast (power in W/kW, or a daily forecast in kWh)',
+    'Prognose morgen (kWh, z. B. Forecast.Solar)': 'Forecast tomorrow (kWh, e.g. Forecast.Solar)',
+    'Prognose übermorgen (kWh, optional)': 'Forecast the day after tomorrow (kWh, optional)',
+    'Pumpe': 'Pump',
+    'PV Gesamtertrag': 'PV total yield',
+    'PV Gesamtertrag (Zähler, kWh)': 'PV total yield (meter, kWh)',
+    'PV gesamt': 'PV total',
+    'PV heute (kWh)': 'PV today (kWh)',
+    'PV und Netzbezug sind Pflicht, die Einspeisung ist optional (leer bei einer Inselanlage). Alle zählen dauerhaft hoch (kWh seit Inbetriebnahme).': 'PV and grid import are required, export is optional (empty for an off-grid system). All of them count up permanently (kWh since commissioning).',
+    'PV-Eigenverbrauch stattdessen': 'PV self-consumption instead',
+    'PV-Preis bei "feste Preise" (€ pro kWh, sonst Einspeisevergütung)': 'PV price for “fixed prices” (€ per kWh, otherwise the feed-in tariff)',
+    'PV-Überschuss (Leistung)': 'PV surplus (power)',
+    'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)': 'PV meter that does not reset, for payback (optional, if the PV meter returns to 0 every day)',
+    'PV-Zähler zählt ohne Batterie-Ladung': 'PV meter excludes battery charging',
+    'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'PV meter excludes battery charging (hybrid inverter)',
+    'Raum': 'Room',
+    'Räume und Geräte aus Bereichen vorschlagen': 'Suggest rooms and devices from areas',
+    'Reihenfolge der Geräte in Gruppen': 'Order of devices in groups',
+    'Reiter beim Öffnen': 'Tab when opening',
+    'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)': 'Hide idle consumers (below “Active from”)',
+    'Schalter (zum Ein- und Ausschalten)': 'Switch (to turn on and off)',
+    'Schwarz': 'Black',
+    'Sensor (Leistung)': 'Sensor (power)',
+    'Sensor Lade-/Entladeleistung': 'Charge/discharge power sensor',
+    'Sensor Ladestand (%)': 'Charge level sensor (%)',
+    'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)': 'Solar passes through the battery (e.g. Marstek B2500, Anker Solarbank)',
+    'Soll im Jahresbudget': 'Target in the yearly budget',
+    'Sonstiges': 'Other',
+    'Speicher {n}': 'Battery {n}',
+    'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Battery behind the meter (counts like a device in the house)',
+    'Spielkonsole': 'Game console',
+    'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',
+    'Standby-Schwelle (W)': 'Standby threshold (W)',
+    'Standby-Schwelle nachts (W, Zahl oder input_number)': 'Night standby threshold (W, a number or input_number)',
+    'Standby-Schwelle nachts (W)': 'Night standby threshold (W)',
+    'Status: EIN, AUS oder Unbekannt': 'Status: ON, OFF or unknown',
+    'Steckdose': 'Socket',
+    'Steckdosenleiste': 'Power strip',
+    'Steht in der Legende, zum Beispiel "AC-Abgabe". Sonst "Historie".': 'Shown in the legend, for example “AC output”. Otherwise “History”.',
+    'String {n}': 'String {n}',
+    'Strompreis Bezug (Sensor, pro kWh)': 'Import electricity price (sensor, per kWh)',
+    'Symbol': 'Icon',
+    'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'Daily yield excludes battery charging (hybrid inverter)',
+    'Tageswert heute (kWh)': 'Today’s value (kWh)',
+    'Tageswert von „Haus heute“ abziehen': 'Subtract the daily value from “House today”',
+    'Tageswerte (optional)': 'Daily values (optional)',
+    'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)': 'Calculate daily values from lifetime meters (like the energy dashboard)',
+    'Temperatur (Sensor, optional)': 'Temperature (sensor, optional)',
+    'Titel': 'Title',
+    'Trockner': 'Dryer',
+    'Typ': 'Type',
+    'Uhr anzeigen': 'Show the clock',
+    'Untertitel': 'Subtitle',
+    'Verbraucher {n}': 'Consumer {n}',
+    'Verbraucher {n}: Energie': 'Consumer {n}: energy',
+    'Verbraucher {n}: Energie aus dem Netz': 'Consumer {n}: energy from the grid',
+    'Verbraucher {n}: Energie aus der Batterie': 'Consumer {n}: energy from the battery',
+    'Verbraucher {n}: Energie aus PV': 'Consumer {n}: energy from PV',
+    'Verbraucher {n}: Leistung': 'Consumer {n}: power',
+    'Verbraucher {n}: Name': 'Consumer {n}: name',
+    'Verbraucher der Gruppe': 'Consumers in the group',
+    'Verbraucher: Anteil am Hausverbrauch in % anzeigen': 'Consumers: show the share of house consumption in %',
+    'Verlauf der Lade-/Entladeleistung (Standard)': 'History of charge/discharge power (default)',
+    'Verlauf des Ladestands in %': 'History of the charge level in %',
+    'Wähle die Zähler (kWh) der Bereiche oder Stromkreise dieses Raums, zum Beispiel Arbeitsplätze oder Chillecke. Hinter einem Zähler dürfen beliebig viele Geräte hängen. Der Verbrauch wird je Bereich und als Summe ausgewiesen.': 'Choose the meters (kWh) of the areas or circuits of this room, for example workstations or a lounge. Any number of devices may sit behind one meter. Consumption is shown per area and as a total.',
+    'Warm (helles Papier)': 'Warm (light paper)',
+    'Warmwasser heute (kWh oder m³)': 'Hot water today (kWh or m³)',
+    'Warnung ab (Wert wird gelb)': 'Warn from (the value turns yellow)',
+    'Warnung unter (Wert wird gelb)': 'Warn below (the value turns yellow)',
+    'Wasser (eigene Kachel)': 'Water (its own tile)',
+    'Wasser heute (Liter oder m³)': 'Water today (litres or m³)',
+    'Weiß mit kühlem Grau': 'White with cool grey',
+    'Weiter-Schaltfläche: Pfad': 'Next button: path',
+    'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)': 'Next button: path (e.g. /lovelace/devices)',
+    'Weiter-Schaltfläche: Text': 'Next button: text',
+    'Weitere Speicher (2. bis 5.)': 'More batteries (2nd to 5th)',
+    'Werte und Titel': 'Values and titles',
+    'Wetter (Entität, zeigt das Himmelsband)': 'Weather (entity, shows the sky band)',
+    'Wie bei den früheren Strompreisen: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.': 'As with the earlier electricity prices: the earlier standing charge applies up to this day, then the standing charge above.',
+    'Wie eingetragen (Standard)': 'As entered (default)',
+    'Wirkungsgrad der Batterie (optional)': 'Battery efficiency (optional)',
+    'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)': 'Battery efficiency in % (optional, otherwise from the meters)',
+    'Woche (mit Verbrauchern)': 'Week (with consumers)',
+    'Woher kommt der Strom?': 'Where does the electricity come from?',
+    'Zahl (Standard)': 'Number (default)',
+    'Zähler': 'Meters',
+    'Zähler 2': 'Meter 2',
+    'Zeigt je Gerät die Netzkosten und was Solar und Batterie gespart haben, heute, in dieser Woche, im Monat und im Jahr. Weitere Verbraucher gehen unter "Alle Felder" oder in YAML.': 'Shows each device’s grid cost and what solar and the battery saved, today, this week, this month and this year. More consumers go under “All fields” or in YAML.',
+    'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.': 'Shows a band under the header with the day’s weather (24 hours), plus temperature and sunrise and sunset. The hourly values need a weather integration with a forecast, for example Met.no or the German weather service. In the YAML editor, weather: auto turns on the first weather entity that exists.',
+    'Ziegelrot (Standard)': 'Brick red (default)',
+    'Zum Beispiel 2026-04. Ohne Angabe füllt die Historie nur Monate, für die dein PV-Zähler keine Werte hat.': 'For example 2026-04. Without a date the history only fills months your PV meter has no values for.',
+    'Zum Beispiel 25.45. Ohne Preis gilt der normale Strompreis.': 'For example 25.45. Without a price the normal electricity price applies.',
+    'Zum Beispiel E-Auto oder Wärmepumpe. Symbol und Farbe wählt die Karte selbst, in YAML gehen auch eigene.': 'For example an EV or a heat pump. The card chooses the icon and colour; YAML can set your own.',
+    'Zum Beispiel Wärmepumpe.': 'For example heat pump.',
+    'Zusatzwert (Sensor, z. B. Temperatur)': 'Extra value (sensor, e.g. temperature)',
+    'Zusatzwert {n}': 'Extra value {n}',
+    'Zusatzwert anzeigen als': 'Show the extra value as',
+    'Zusatzwerte': 'Extra values',
+    'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)': 'Extra values (up to 3, e.g. boiler temperature)',
+    'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)': 'Extra values (up to 6, e.g. voltage, current, temperature)',
+    'Zusatzwerte (bis zu 6)': 'Extra values (up to 6)',
+    'Zweite Solaranlage (z. B. Balkonkraftwerk)': 'Second solar system (e.g. a balcony plant)',
+    'Zweiter Netzzähler (optional)': 'Second grid meter (optional)',
+    'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)': 'Second grid meter (e.g. a heat pump with its own meter)',
+    'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)': 'Second water meter (its own tile, e.g. a cistern)',
+    'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)': 'Second meter total (kWh, optional, e.g. a heat pump)',
+    'Zweiter Zähler gesamt (kWh)': 'Second meter total (kWh)',
+    '{n} Geräte in {r} Räumen gefunden. Bestehende Räume ersetzen?': 'Found {n} devices in {r} rooms. Replace the existing rooms?',
+    'Bereich {n}': 'Area {n}',
+    'aus': 'off',
+    'ein': 'on',
+    'gesetzt': 'set',
+    'ja': 'yes',
+    'nein': 'no',
+  };
+  WD.edAdd('en', en);
+})();
+
+
+/* ---- editor-i18n-forms-uk.js ---- */
+/* Українські підписи полів, списків і підказок усіх редакторів. */
+(() => {
+  WD.edAdd('uk', {
+    '+ Gerät hinzufügen': '+ Додати пристрій',
+    '+ Raum hinzufügen': '+ Додати кімнату',
+    'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'Від скількох ват зона вважається активною (Вт)',
+    'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.': 'Календар сміття, пропозиції надлишку і тривогу мережі задають у редакторі YAML.',
+    'Abschlag je Monat (€)': 'Аванс на місяць (€)',
+    'Abschlag je Monat (Zahl in € oder input_number)': 'Аванс на місяць (число в € або input_number)',
+    'Abschlag, Live und Archiv': 'Аванс, наживо й архів',
+    'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)': 'AC-заряд з дому (сенсор, лише з «Йде через акумулятор»)',
+    'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.': 'Потужність AC, яку акумулятор бере з дому (у Anker: «споживання з мережі»). Якщо порожньо, вважається 0.',
+    'Aktiv ab (W, Standard 10)': 'Активний від (Вт, стандарт 10)',
+    'Aktiv ab (W)': 'Активний від (Вт)',
+    'Akzentfarbe (optional, z. B. 34,197,94 oder #22c55e)': 'Колір акценту (необов’язково, напр. 34,197,94 або #22c55e)',
+    'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)': 'Колір акценту (напр. 245,158,11 або #f59e0b)',
+    'Akzentfarbe (z. B. 34,197,94 oder #22c55e)': 'Колір акценту (напр. 34,197,94 або #22c55e)',
+    'Alarm (Sensor, schaltet die Kachel rot)': 'Тривога (сенсор, робить картку червоною)',
+    'Alles hier ist optional. Mit einem Abschlag zeigt die Karte Fortschritt, Hochrechnung und Saldo. Für die Live-Anzeige trägst du je Bereich im Reiter "Alle Felder" einen Leistungssensor (W) ein.': 'Усе тут необов’язкове. З авансом картка показує прогрес, прогноз і сальдо. Для показу наживо вкажіть у «Усі поля» сенсор потужності (Вт) для кожної зони.',
+    'Alles ist gespeichert.': 'Усе збережено.',
+    'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.': 'Усе збережено. «Готово» відкриває всі поля.',
+    'Alles zum Bezugspreis': 'Усе за ціною імпорту',
+    'Amortisation': 'Окупність',
+    'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon': 'Потужність станції (кВт·пік): показує поточну генерацію у % від неї',
+    'Anschaffungskosten der PV-Anlage (Euro, fest)': 'Вартість СЕС (євро, фіксована)',
+    'Anschaffungskosten der PV-Anlage (Euro)': 'Вартість СЕС (євро)',
+    'Anschaffungskosten PV-Anlage (Sensor oder input_number)': 'Вартість СЕС (сенсор або input_number)',
+    'Anthrazit': 'Антрацит',
+    'Auf Bildschirmhöhe skalieren': 'Масштабувати під висоту екрана',
+    'aus Hauszählern': 'з лічильників будинку',
+    'Ausblenden': 'Сховати',
+    'Ausblenden erst nach (Sekunden, Standard 30)': 'Ховати лише після (секунди, стандарт 30)',
+    'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)': 'Вихідна потужність у дім (сенсор, лише для акумулятора з власними модулями, напр. Anker Solarbank «AC-віддача в дім»)',
+    'Auswertung': 'Підсумки',
+    'Automatisch (hell oder dunkel wie Home Assistant)': 'Автоматично (світла або темна, як у Home Assistant)',
+    'Automatisch / Автоматично (Standard)': 'Автоматично (стандарт)',
+    'Batterie (optional)': 'Акумулятор (необов’язково)',
+    'Batterie (Ruhezustand)': 'Акумулятор (спокій)',
+    'Batterie entladen gesamt': 'Акумулятор розряджено загалом',
+    'Batterie entladen gesamt (kWh)': 'Акумулятор розряджено загалом (кВт·год)',
+    'Batterie entladen heute': 'Акумулятор розряджено сьогодні',
+    'Batterie entladen heute (kWh)': 'Акумулятор розряджено сьогодні (кВт·год)',
+    'Batterie entlädt': 'Акумулятор розряджається',
+    'Batterie geladen gesamt': 'Акумулятор заряджено загалом',
+    'Batterie geladen gesamt (kWh)': 'Акумулятор заряджено загалом (кВт·год)',
+    'Batterie geladen heute': 'Акумулятор заряджено сьогодні',
+    'Batterie geladen heute (kWh)': 'Акумулятор заряджено сьогодні (кВт·год)',
+    'Batterie lädt': 'Акумулятор заряджається',
+    'Batterie lädt (gilt, wenn „Batterie“ leer ist)': 'Акумулятор заряджається (діє, якщо «Акумулятор» порожній)',
+    'Batterie: Ladestand in % neben der Leistung anzeigen': 'Акумулятор: показувати рівень заряду в % поруч із потужністю',
+    'Batteriekapazität (kWh)': 'Ємність акумулятора (кВт·год)',
+    'Batteriepreis bei "feste Preise" (€ pro kWh, sonst PV-Preis)': 'Ціна акумулятора для «фіксованих цін» (€ за кВт·год, інакше ціна СЕС)',
+    'Batterietemperatur': 'Температура акумулятора',
+    'Batterieverluste bei Ersparnis und Amortisation abziehen': 'Віднімати втрати акумулятора від економії й окупності',
+    'Bei drei Phasen den Summen-Sensor nehmen.': 'Для трьох фаз візьміть сенсор суми.',
+    'Bei größerer Textgröße verkleinert die Karte nicht mehr von selbst (dann wird gescrollt). Hier eingeschaltet, passt sie sich trotzdem auf Bildschirmhöhe ein.': 'З більшим текстом картка сама вже не зменшується (тоді треба гортати). Якщо ввімкнути тут, вона все одно вміщується у висоту екрана.',
+    'Bereiche / Zähler (bis zu 8)': 'Зони / лічильники (до 8)',
+    'Bereiche ausblenden': 'Сховати розділи',
+    'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Уже зароблено до початку лічильників (євро)',
+    'Beschriftungen (sonst grau)': 'Підписи (інакше сірі)',
+    'Bewertung': 'Оцінка',
+    'Bewertung (entgangener Nutzen, feste Preise oder alles zum Bezugspreis)': 'Оцінка (втрачена вигода, фіксовані ціни або все за ціною імпорту)',
+    'Bezeichnung der Historie': 'Назва історії',
+    'Bezug heute (kWh)': 'Імпорт сьогодні (кВт·год)',
+    'Bezugspreis (€ pro kWh)': 'Ціна імпорту (€ за кВт·год)',
+    'Bezugspreis (Sensor oder input_number, € pro kWh)': 'Ціна імпорту (сенсор або input_number, € за кВт·год)',
+    'Bezugspreis und Einspeisevergütung als Sensor oder input_number (Euro pro kWh). Die Bewertung "entgangener Nutzen" rechnet Strom, den dein Haus selbst gebraucht hätte, zum Bezugspreis ab.': 'Ціна імпорту і тариф віддачі як сенсор або input_number (євро за кВт·год). Оцінка «втрачена вигода» рахує струм, який дім спожив би сам, за ціною імпорту.',
+    'Blau': 'Синій',
+    'Braun': 'Коричневий',
+    'CO₂-Intensität (g/kWh, z. B. Electricity Maps)': 'Інтенсивність CO₂ (г/кВт·год, напр. Electricity Maps)',
+    'Dachfarbe in der 3D-Ansicht': 'Колір даху в 3D',
+    'Das Formular konnte nicht geladen werden. Bitte die Seite neu laden (Strg + F5) oder die Karte im YAML-Editor bearbeiten.': 'Форму не вдалося завантажити. Оновіть сторінку (Ctrl + F5) або змініть картку в редакторі YAML.',
+    'Diagramm PV-Ertrag pro Monat': 'Діаграма виробітку СЕС за місяць',
+    'Die vier Kacheln oben': 'Чотири картки зверху',
+    'Differenz live: abziehen (Sensor, W)': 'Різниця наживо: відняти (сенсор, Вт)',
+    'Differenz live: dazurechnen (Sensor, W, optional)': 'Різниця наживо: додати (сенсор, Вт, необов’язково)',
+    'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade': 'Різниця: відняти (сенсор, Вт), напр. лічильник 2 у каскаді',
+    'Differenz: abziehen (Zähler, kWh), z. B. Zähler 2 einer Zählerkaskade': 'Різниця: відняти (лічильник, кВт·год), напр. лічильник 2 у каскаді',
+    'Differenz: dazurechnen (Sensor, W, optional)': 'Різниця: додати (сенсор, Вт, необов’язково)',
+    'Differenz: dazurechnen (Zähler, kWh, optional)': 'Різниця: додати (лічильник, кВт·год, необов’язково)',
+    'Doppelt (2, auch die großen Werte)': 'Подвійний (2, зокрема великі значення)',
+    'Dritter Wasserzähler (eigene Kachel)': 'Третій лічильник води (окрема картка)',
+    'Dunkel (Mitternacht, Standard)': 'Темна (північ, стандарт)',
+    'Durchfluss (l/min oder m³/h, optional)': 'Витрата (л/хв або м³/год, необов’язково)',
+    'Eigenbedarf des Speichers (Sensor, optional)': 'Власне споживання акумулятора (сенсор, необов’язково)',
+    'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.': 'Власні кольори як #hex (наприклад #22c55e) або r,g,b. Порожні поля лишають стандартний колір. Заряд і розряд акумулятора можна фарбувати окремо.',
+    'Eigener Bezugspreis dieses Bereichs in Cent pro kWh (optional, z. B. Wärmestromtarif)': 'Власна ціна імпорту цієї зони в центах за кВт·год (необов’язково, напр. тариф тепла)',
+    'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)': 'Власна ціна (центи за кВт·год, показує вартість за годину)',
+    'Ein Sensor mit dem Gesundheitszustand der Batterie in Prozent (State of Health). Er erscheint als eigene Kachel in der Fußzeile.': 'Сенсор стану здоров’я акумулятора у відсотках (State of Health). З’являється окремою карткою внизу.',
+    'Einheit (optional)': 'Одиниця (необов’язково)',
+    'Einspeiseerlös (Standard)': 'Дохід від віддачі (стандарт)',
+    'Einspeisevergütung (€ pro kWh)': 'Тариф віддачі (€ за кВт·год)',
+    'Einspeisevergütung (Sensor oder input_number, € pro kWh)': 'Тариф віддачі (сенсор або input_number, € за кВт·год)',
+    'Einspeisevergütung (Sensor, pro kWh)': 'Тариф віддачі (сенсор, за кВт·год)',
+    'Einspeisung': 'Віддача',
+    'Einspeisung gesamt': 'Віддача загалом',
+    'Einspeisung gesamt (leer lassen bei einer Inselanlage ohne Einspeisung)': 'Віддача загалом (порожньо для автономної станції без віддачі)',
+    'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)': 'Віддача загалом (лічильник, кВт·год, необов’язково: порожньо для автономної станції)',
+    'Einspeisung gesamt (Zähler, kWh)': 'Віддача загалом (лічильник, кВт·год)',
+    'Einspeisung heute': 'Віддача сьогодні',
+    'Einzelne Strings (bis zu 8, mit Name und Leistung)': 'Окремі стрінги (до 8, з назвою і потужністю)',
+    'Einzelverbraucher (bis zu 30)': 'Окремі споживачі (до 30)',
+    'Energie (Zähler in kWh)': 'Енергія (лічильник у кВт·год)',
+    'Energiezähler': 'Лічильники енергії',
+    'Energiezähler (kWh)': 'Лічильник енергії (кВт·год)',
+    'Entgangener Nutzen (empfohlen): Netz, Batterie und PV, die das Haus gebraucht hätte, zum Bezugspreis': 'Втрачена вигода (рекомендовано): мережа, акумулятор і СЕС, які знадобилися б дому, за ціною імпорту',
+    'Entladegrenze (Sensor oder Helfer, %)': 'Межа розряду (сенсор або помічник, %)',
+    'Es wurden keine Geräte mit Leistungssensor gefunden.': 'Не знайдено пристроїв із сенсором потужності.',
+    'Farbe (z. B. #a78bfa)': 'Колір (напр. #a78bfa)',
+    'Farbe (z. B. 248,113,113)': 'Колір (напр. 248,113,113)',
+    'Farbe (z. B. 96,165,250)': 'Колір (напр. 96,165,250)',
+    'Farben (z. B. #22c55e)': 'Кольори (напр. #22c55e)',
+    'Farben deines HA-Designs': 'Кольори вашої теми HA',
+    'Farben des Home-Assistant-Designs': 'Кольори теми Home Assistant',
+    'Fernseher': 'Телевізор',
+    'Feste Preise je Quelle (Netz, Batterie, PV)': 'Фіксовані ціни за джерелом (мережа, акумулятор, СЕС)',
+    'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.': 'Довільні додаткові значення на цій картці, наприклад напруга, струм і температура інвертора. Кожен запис потребує сенсора. Назва й одиниця необов’язкові: без них картка бере їх із сенсора. З «попередження від» або «попередження нижче» значення стає жовтим.',
+    'Frühere Grundpreise (Liste, siehe Assistent)': 'Колишні абонплати (список, див. майстер)',
+    'Frühere Strompreise (Liste, siehe Assistent)': 'Колишні ціни струму (список, див. майстер)',
+    'Früherer Grundpreis {n}: Euro pro Monat': 'Колишня абонплата {n}: євро на місяць',
+    'Früherer Grundpreis {n}: gültig bis (JJJJ-MM-TT)': 'Колишня абонплата {n}: діє до (РРРР-ММ-ДД)',
+    'Früherer Preis {n}: Cent pro kWh': 'Колишня ціна {n}: центи за кВт·год',
+    'Früherer Preis {n}: gültig bis (JJJJ-MM-TT)': 'Колишня ціна {n}: діє до (РРРР-ММ-ДД)',
+    'Für die Ansicht "Heute".': 'Для вигляду «Сьогодні».',
+    'Für einen Tarif mit zwei Preisen am Tag, zum Beispiel 0 bis 5 Uhr günstiger. Zeiten in ganzen Stunden, jeden Tag gleich, auch über Mitternacht (22 bis 6). Alle anderen Stunden zählen zum normalen Preis oben. Die Statistik rechnet dann Stunde für Stunde, auch rückwirkend, der Energiefluss nimmt den Preis der aktuellen Stunde.': 'Для тарифу з двома цінами на день, наприклад дешевше з 0 до 5. Час у цілих годинах, щодня однаково, також через північ (22 до 6). Решта годин іде за звичайною ціною вище. Статистика рахує годину за годиною, також назад, а потік енергії бере ціну поточної години.',
+    'Für Hybrid-Wechselrichter, deren Zähler nur ihre Abgabe zählen. Zeichen dafür: "Autarkie" ist zu niedrig, oder der Verbrauch wirkt zu klein.': 'Для гібридних інверторів, чий лічильник рахує лише віддачу. Ознака: «автономність» занизька або споживання виглядає замалим.',
+    'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.': 'Для акумулятора з власними модулями, наприклад Anker SOLIX Solarbank: СЕС 2 іде через акумулятор, а не прямо в дім. Номер як на картках (1 = акумулятор, 2 = перший запис у «Інші акумулятори»). Потрібна «вихідна потужність у дім» (AC-віддача), і він вважається за лічильником.',
+    'Für Stromkosten, PV-Ersparnis und Kosten pro Verbraucher: So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben. Ein Sensor mit Langzeitstatistik, etwa bei dynamischem Tarif, braucht das nicht.': 'Для вартості струму, економії СЕС і вартості за споживачем: минулі місяці рахуються ціною того часу. Після дати діє ціна вище. Сенсор із довгою статистикою, наприклад динамічний тариф, цього не потребує.',
+    'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.': 'Для ККД, повних циклів і точнішої автономності.',
+    'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)': 'Нижній рядок (рекордний день, ККД, цикли ...)',
+    'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)': 'Газ або олива (окрема картка, не входить у електрику)',
+    'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)': 'Гроші година за годиною з сенсором ціни (тарифи за часом і динамічні)',
+    'Gerät': 'Пристрій',
+    'Gesamtpreis der Anlage laut Rechnung, zum Beispiel 18000. Damit berechnet die Karte die Amortisation.': 'Повна ціна станції за рахунком, наприклад 18000. З неї картка рахує окупність.',
+    'Gesamtzähler': 'Лічильники за весь час',
+    'Gesamtzähler in kWh. Die Karte teilt ihn jede Stunde so auf, wie das Haus gerade versorgt wurde. Das ist eine Schätzung.': 'Лічильник за весь час у кВт·год. Щогодини картка ділить його так, як тоді живився дім. Це оцінка.',
+    'Gesperrt (nur Anzeige)': 'Заблоковано (лише показ)',
+    'Gesundheit der Batterie (SOH, in Prozent)': 'Здоров’я акумулятора (SOH, у відсотках)',
+    'Gesundheit der Batterie (SOH, Sensor in Prozent)': 'Здоров’я акумулятора (SOH, сенсор у відсотках)',
+    'Gleichmäßig übers Jahr (Standard)': 'Рівномірно протягом року (стандарт)',
+    'Graphit (neutrales Dunkelgrau)': 'Графіт (нейтральний темно-сірий)',
+    'Grau': 'Сірий',
+    'Groß (breite Kachel mit großer Zahl)': 'Велика (широка картка з великим числом)',
+    'Groß und Sehr groß vergrößern die kleinen Texte (Beschriftungen, Zeilen unter den Werten, Fußzeile). Doppelt und Dreifach vergrößern auch die großen Werte.': 'Великий і Дуже великий збільшують дрібні тексти (підписи, рядки під значеннями, низ). Подвійний і Потрійний збільшують також великі значення.',
+    'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)': 'Розмір підписів (лише дрібні тексти, число напр. 1,5)',
+    'Größe der Kachel': 'Розмір картки',
+    'Größe der Prozente über der Zahl (Faktor)': 'Розмір відсотків над числом (коефіцієнт)',
+    'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)': 'Розмір числа над будинком (коефіцієнт, напр. 1,5)',
+    'Größe von „Hausverbrauch“ unter der Zahl (Faktor)': 'Розмір «Споживання будинку» під числом (коефіцієнт)',
+    'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)': 'Велике число на картці акумулятора (лише з «Сонце йде через акумулятор»)',
+    'Grün': 'Зелений',
+    'Grundgebühr je Monat (€)': 'Абонплата на місяць (€)',
+    'Grundlast (nachts)': 'Базове навантаження (вночі)',
+    'Grundlast zum 7-Tage-Durchschnittspreis': 'Базове навантаження за середньою ціною 7 днів',
+    'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)': 'Базове навантаження за середньою ціною 7 днів (лише з грошима година за годиною)',
+    'Grundpreis Strom (Euro pro Monat, optional)': 'Абонплата за струм (євро на місяць, необов’язково)',
+    'Grundpreis Strom (Euro pro Monat)': 'Абонплата за струм (євро на місяць)',
+    'Gruppe {n}': 'Група {n}',
+    'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)': 'Група: назва рядка «решта» (лише із загальним сенсором)',
+    'Gruppen (bis zu 10)': 'Групи (до 10)',
+    'Gruppen pro Reihe (leer = alle nebeneinander)': 'Груп у ряд (порожньо = усі поруч)',
+    'Haus (optional)': 'Будинок (необов’язково)',
+    'Haus-Energiequellen (für Netz / Batterie / PV)': 'Джерела енергії будинку (мережа / акумулятор / СЕС)',
+    'Hausverbrauch (Leistung, für Grundlast)': 'Споживання будинку (потужність, для базового навантаження)',
+    'Hausverbrauch (Leistung)': 'Споживання будинку (потужність)',
+    'Heizung': 'Опалення',
+    'Heizung heute (kWh oder m³)': 'Опалення сьогодні (кВт·год або м³)',
+    'Helles Papier': 'Світлий папір',
+    'Herkunft': 'Походження',
+    'Heute': 'Сьогодні',
+    'Historie gilt bis einschließlich (JJJJ-MM)': 'Історія діє включно до (РРРР-ММ)',
+    'Home Assistant': 'Home Assistant',
+    'Importierte PV-Historie (nur mit Langzeit-Ansicht)': 'Імпортована історія СЕС (лише з довгостроковим виглядом)',
+    'Importierte PV-Historie (Statistik-ID)': 'Імпортована історія СЕС (ідентифікатор статистики)',
+    'Jahr': 'Рік',
+    'Jahresziel für den Netzbezug (kWh)': 'Річна ціль імпорту з мережі (кВт·год)',
+    'Jahresziel Netzbezug (kWh)': 'Річна ціль імпорту (кВт·год)',
+    'Jede Stunde gleich (true)': 'Кожна година однаково (true)',
+    'Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen zeigen': 'Показувати картку «Не враховано» і для окремих споживачів без груп',
+    'Kachel "Nicht erfasst" erst ab (%)': 'Картка «Не враховано» лише від (%)',
+    'Kachel Einspeiseerlös': 'Картка доходу від віддачі',
+    'Kaffeemaschine': 'Кавомашина',
+    'Kanäle, Ambilight, Zusatzverbraucher und Statistikquellen (home_energy) stellst du im YAML-Editor ein.': 'Канали, Ambilight, додаткових споживачів і джерела статистики (home_energy) задають у редакторі YAML.',
+    'Klick auf die Batterie-Kachel öffnet': 'Клік по картці акумулятора відкриває',
+    'Klimaanlage': 'Кондиціонер',
+    'Kosten': 'Вартість',
+    'Kosten pro Verbraucher': 'Вартість за споживачем',
+    'Kosten pro Verbraucher (Liste, siehe Assistent)': 'Вартість за споживачем (список, див. майстер)',
+    'Kosten pro Verbraucher (optional)': 'Вартість за споживачем (необов’язково)',
+    'Kosten pro Verbraucher: auch „Nicht erfasst“': 'Вартість за споживачем: також «Не враховано»',
+    'Kühlschrank': 'Холодильник',
+    'Kurzansicht (kompakt)': 'Короткий вигляд',
+    'kWh je Liter (nur Öl, Standard 10)': 'кВт·год на літр (лише олива, стандарт 10)',
+    'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)': 'кВт·год на м³ (теплота згоряння × коефіцієнт, лише для м³)',
+    'Langzeit': 'Довгий термін',
+    'Langzeit-Ansicht': 'Довгостроковий вигляд',
+    'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")': 'Довгостроковий вигляд (усі роки, вкладка «Усього»)',
+    'Langzeit-Ansicht (optional)': 'Довгостроковий вигляд (необов’язково)',
+    'Langzeit-Ansicht einschalten': 'Увімкнути довгостроковий вигляд',
+    'Läuft ab Leistung (W)': 'Працює від потужності (Вт)',
+    'Läuft durch Speicher Nr. (0 = direkt ins Haus)': 'Йде через акумулятор № (0 = прямо в дім)',
+    'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.': 'Порожньо: «Імпорт загалом». Лічильник без Wallbox чи теплового насоса точніше дає ціну базового навантаження.',
+    'Legt Räume anhand der Bereiche in Home Assistant an und ordnet alle Geräte mit Leistungssensor zu (Schalter und Energiezähler desselben Geräts werden mit übernommen). Danach kannst du alles anpassen.': 'Створює кімнати з зон Home Assistant і розкладає всі пристрої з сенсором потужності (перемикач і лічильник енергії того самого пристрою теж). Потім усе можна змінити.',
+    'Leistung (Sensor)': 'Потужність (сенсор)',
+    'Leistung der Therme (W oder kW, optional)': 'Потужність котла (Вт або кВт, необов’язково)',
+    'Leistung immer in Watt (nie kW)': 'Потужність завжди у ватах (ніколи кВт)',
+    'Leistungssensor (W, für die Live-Anzeige)': 'Сенсор потужності (Вт, для показу наживо)',
+    'Licht': 'Світло',
+    'Live-Anzeige: erhöht ab (W)': 'Показ наживо: підвищено від (Вт)',
+    'Live-Anzeige: hoch ab (W)': 'Показ наживо: високо від (Вт)',
+    'Logo (Bild-URL oder Data-URI)': 'Логотип (URL зображення або data URI)',
+    'Logo (Bild-URL, ersetzt das Symbol)': 'Логотип (URL зображення, замінює значок)',
+    'Logo (Bild-URL)': 'Логотип (URL зображення)',
+    'Maximale Leistung für Balken (W)': 'Максимальна потужність для смуги (Вт)',
+    'Maximalladung (Sensor oder Helfer, %)': 'Максимальний заряд (сенсор або помічник, %)',
+    'Mediencenter': 'Медіацентр',
+    'Mit dem Verlauf des Vorjahres steigt das Soll im Winter schneller als im Sommer. Fehlt ein volles Vorjahr, rechnet die Karte gleichmäßig.': 'За ходом минулого року план узимку росте швидше, ніж улітку. Без повного минулого року картка ділить рівномірно.',
+    'Mit den Zählern des ganzen Hauses ermittelt die Karte stündlich, welcher Anteil aus Netz, Batterie und PV stammt. Jeder Verbraucher bekommt in jeder Stunde den gleichen Mix wie das Haus.': 'За лічильниками всього будинку картка щогодини визначає частку мережі, акумулятора і СЕС. Кожен споживач у кожній годині отримує той самий мікс, що й дім.',
+    'Mit Preisen zeigt die Karte Geldwerte. Die Anschaffungskosten ergeben die Amortisation, der Hausverbrauch die nächtliche Grundlast.': 'З цінами картка показує гроші. Вартість покупки дає окупність, споживання будинку — нічне базове навантаження.',
+    'Mittel (eine Spalte, größere Zahl)': 'Середня (один стовпець, більше число)',
+    'Mitternachtsblau (Standard)': 'Опівнічна синя (стандарт)',
+    'Monat (Standard)': 'Місяць (стандарт)',
+    'Monatsarchiv (Sensor, optional)': 'Архів місяців (сенсор, необов’язково)',
+    'Monatsarchiv (Sensor)': 'Архів місяців (сенсор)',
+    'Monatsbalken antippen: Kacheln zeigen diesen Monat': 'Дотик до стовпця місяця: картки показують цей місяць',
+    'Nach dem Verlauf des Vorjahres': 'За ходом минулого року',
+    'Nach Leistung, aktive Geräte oben': 'За потужністю, активні пристрої зверху',
+    'Nach Netzbezug gewichtet (import)': 'Зважено за імпортом (import)',
+    'Nachkommastellen bei kWh (leer = automatisch)': 'Знаки після коми для кВт·год (порожньо = автоматично)',
+    'Name': 'Назва',
+    'Name der Tageswert-Kachel (optional)': 'Назва картки денного значення (необов’язково)',
+    'Name und Logo, die oben auf der Karte erscheinen.': 'Назва і логотип, які видно зверху картки.',
+    'Name vor dem Zusatzwert (z. B. SoC eAuto)': 'Назва перед додатковим значенням (напр. SoC авто)',
+    'Netzbezug': 'Імпорт',
+    'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)': 'Імпорт для зважування (необов’язково, напр. без Wallbox)',
+    'Netzbezug gesamt': 'Імпорт загалом',
+    'Netzbezug gesamt (Zähler, kWh)': 'Імпорт загалом (лічильник, кВт·год)',
+    'Netzbezug heute (kWh, nicht der Gesamtverbrauch)': 'Імпорт сьогодні (кВт·год, не загальне споживання)',
+    'Netzbezug heute (nicht der Gesamtverbrauch)': 'Імпорт сьогодні (не загальне споживання)',
+    'Neutrales Dunkelgrau': 'Нейтральний темно-сірий',
+    'nicht ermittelt': 'не визначено',
+    'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.': 'Звичайний, Великий, Дуже великий або число (наприклад 2 чи 1,5). Число збільшує також числа на картках. Якщо картка стає зависокою, вимкніть «Масштабувати під висоту екрана».',
+    'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.': 'Звичайний, Середній (один стовпець, більше число) або Великий (широка картка з великим числом). Добре для теплового насоса і Wallbox.',
+    'Nur für einen zweiten Zähler mit eigenem Tarif, der Strom bezieht, zum Beispiel eine Wärmepumpe. Sein Bezug zählt zum Netzbezug und zu den Kosten, zu seinem eigenen Preis.': 'Лише для другого лічильника з власним тарифом, який бере струм, наприклад тепловий насос. Його імпорт входить у імпорт і у вартість за власною ціною.',
+    'Nur für zuvor importierte Altdaten: Statistik-ID eintragen, zum Beispiel sensor:deye_ac_historisch. Die Werte erscheinen nur in den Balken und bei "PV gesamt", Geldwerte und Autarkie bleiben unverändert.': 'Лише для раніше імпортованих старих даних: вкажіть ідентифікатор статистики, наприклад sensor:deye_ac_historisch. Значення з’являються лише на стовпцях і в «СЕС загалом». Гроші й автономність не змінюються.',
+    'Nur mit "Batterieverluste abziehen". Ein Sensor oder Helfer mit dem Wirkungsgrad in Prozent (zum Beispiel sensor.batterie_wirkungsgrad) oder direkt eine Zahl (zum Beispiel 90). Ohne Angabe rechnet die Karte mit dem Verhältnis von Entladung zu Ladung aus den Gesamtzählern.': 'Лише з «Віднімати втрати акумулятора». Сенсор або помічник із ККД у відсотках (наприклад sensor.batterie_wirkungsgrad) або просто число (наприклад 90). Без цього картка ділить розряд на заряд за лічильниками за весь час.',
+    'Nur nötig, wenn die Anlage schon lief, bevor Home Assistant die Zähler erfasst hat. Der Betrag wird zur Amortisation addiert.': 'Потрібно, лише якщо станція вже працювала до того, як Home Assistant почав писати лічильники. Сума додається до окупності.',
+    'Nur wenn du eigene Zähler je Quelle hast, zum Beispiel von der Wallbox. Dann misst die Karte, statt zu schätzen, und braucht den Zähler oben nicht.': 'Лише якщо є власний лічильник на кожне джерело, наприклад від Wallbox. Тоді картка вимірює, а не оцінює, і лічильник вище не потрібен.',
+    'oder Anschaffungskosten aus einem Sensor oder Helfer': 'або вартість покупки з сенсора чи помічника',
+    'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)': 'або вже зароблено з сенсора чи помічника (євро)',
+    'oder fester Bezugspreis (Cent pro kWh)': 'або фіксована ціна імпорту (центи за кВт·год)',
+    'oder fester Preis des zweiten Zählers (Cent pro kWh)': 'або фіксована ціна другого лічильника (центи за кВт·год)',
+    'oder getrennt: Bezug aus dem Netz (Sensor, W)': 'або окремо: імпорт з мережі (сенсор, Вт)',
+    'oder getrennt: Einspeisung ins Netz (Sensor, W)': 'або окремо: віддача в мережу (сенсор, Вт)',
+    'oder getrennt: Entladeleistung (Sensor)': 'або окремо: потужність розряду (сенсор)',
+    'oder getrennt: Ladeleistung (Sensor)': 'або окремо: потужність заряду (сенсор)',
+    'Ohne Namen (nur der Wert)': 'Без назви (лише значення)',
+    'ohne Titel': 'без назви',
+    'OK = ersetzen, Abbrechen = anhängen': 'OK = замінити, Скасувати = додати',
+    'Öl (Anzeige in Litern)': 'Олива (показ у літрах)',
+    'Optional, nur bei zwei Zählern hintereinander: Davon abziehen (Differenz, z. B. Zähler 2):': 'Необов’язково, лише для двох лічильників поспіль: відняти від цього (різниця, напр. лічильник 2):',
+    'Optional, zum Beispiel 8000. Die Karte zeigt dann, wie viel vom Jahresziel verbraucht ist, das Soll bis heute und die Hochrechnung.': 'Необов’язково, наприклад 8000. Тоді картка показує, скільки річної цілі вже витрачено, план до сьогодні і прогноз.',
+    'Optional, zum Beispiel aus „Electricity Maps“. Zeigt CO₂ aus dem Netzbezug und die durch Solar vermiedene Menge. Der Sensor braucht eine Langzeitstatistik.': 'Необов’язково, наприклад з «Electricity Maps». Показує CO₂ з імпорту і обсяг, якого уникли завдяки сонцю. Сенсору потрібна довга статистика.',
+    'Optional. Den Grundpreis aus deiner Rechnung eintragen, zum Beispiel 12,50 pro Monat (Jahresbetrag durch 12 teilen). Er zählt anteilig je Tag in „Stromkosten Netz“ mit, für Heute, Woche, Monat, Jahr und Gesamt. Einmalige Anschlusskosten und Boni gehören nicht hierher.': 'Необов’язково. Впишіть абонплату з рахунку, наприклад 12,50 на місяць (річну суму поділити на 12). Вона входить пропорційно за день у «вартість струму з мережі»: сьогодні, тиждень, місяць, рік і загалом. Разове підключення і бонуси сюди не належать.',
+    'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.': 'Необов’язково. Той самий колір, що колір заряду в потоці енергії. Тут він для акумулятора, якщо «Акумулятор» лишається порожнім. Картки не копіюють кольори одна в одну: вкажіть їх у кожній.',
+    'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.': 'Необов’язково. Сенсор, що повідомляє про помилку, наприклад тривога або статус інвертора. Під час тривоги на картці з’являється червона позначка. Тривогою є будь-який стан, крім off, ok, normal, none, false, idle і 0. Власні стани (ok або on) задають у редакторі YAML.',
+    'Optional. Ein Tipp auf einen früheren Monat im Diagramm zeigt Ersparnis, Kosten und Autarkie dieses Monats. Ein Tipp auf den Reiter führt zurück.': 'Необов’язково. Дотик до попереднього місяця на діаграмі показує економію, вартість і автономність того місяця. Дотик до вкладки повертає назад.',
+    'Optional. Ergänzt den Teil des Hausverbrauchs, der keinem Verbraucher zugeordnet ist.': 'Необов’язково. Додає частку споживання будинку, не віднесену до жодного споживача.',
+    'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.': 'Необов’язково. Для денних значень (імпорт, віддача, виробіток, акумулятор) вкажіть лічильники за весь час, навіть у Вт·год. Картка сама рахує сьогодні зі довгої статистики.',
+    'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.': 'Необов’язково. Збільшує лише дрібні тексти (назви, додаткові значення, підписи) і лишає числа на картках як є. Добре, коли картка має вміститися на екран, а підписи замалі. Приклад: 1,5. Діє перед розміром тексту.',
+    'Optional. Von der Batterie kommen nur etwa 90 % der geladenen Energie wieder heraus, der Rest ist Verlust und hat nichts gespart. Mit dieser Option zieht die Karte den Verlust von der Solar-Ersparnis und der Amortisation ab (Ladung mal Verlustanteil). Der Wirkungsgrad kommt aus den Gesamtzählern für Ladung und Entladung (wie die Anzeige "Wirkungsgrad") oder aus dem Feld darunter. Nicht mit "PV-Zähler zählt ohne Batterie-Ladung", dort sind die Verluste schon heraus.': 'Необов’язково. З акумулятора повертається лише близько 90 % зарядженої енергії, решта — втрата і нічого не зекономила. З цією опцією картка віднімає втрату від економії сонця й окупності (заряд помножити на частку втрат). ККД береться з лічильників заряду і розряду за весь час (як показ «ККД») або з поля нижче. Не поєднуйте з «Лічильник СЕС без заряду акумулятора»: там втрати вже виключені.',
+    'Preis': 'Ціна',
+    'Preis (Sensor oder Helfer, pro kWh)': 'Ціна (сенсор або помічник, за кВт·год)',
+    'Preise nach Uhrzeit (Liste, siehe Assistent)': 'Ціни за часом (список, див. майстер)',
+    'Preise und Bewertung': 'Ціни й оцінка',
+    'Preise, Haus und Anlage (optional)': 'Ціни, будинок і станція (необов’язково)',
+    'Prognose (Leistung in W/kW oder Tagesprognose in kWh)': 'Прогноз (потужність у Вт/кВт або денний прогноз у кВт·год)',
+    'Prognose morgen (kWh, z. B. Forecast.Solar)': 'Прогноз на завтра (кВт·год, напр. Forecast.Solar)',
+    'Prognose übermorgen (kWh, optional)': 'Прогноз на післязавтра (кВт·год, необов’язково)',
+    'Pumpe': 'Насос',
+    'PV Gesamtertrag': 'Виробіток СЕС загалом',
+    'PV Gesamtertrag (Zähler, kWh)': 'Виробіток СЕС загалом (лічильник, кВт·год)',
+    'PV gesamt': 'СЕС загалом',
+    'PV heute (kWh)': 'СЕС сьогодні (кВт·год)',
+    'PV und Netzbezug sind Pflicht, die Einspeisung ist optional (leer bei einer Inselanlage). Alle zählen dauerhaft hoch (kWh seit Inbetriebnahme).': 'СЕС і імпорт обов’язкові, віддача необов’язкова (порожньо для автономної станції). Усі рахують угору постійно (кВт·год від запуску).',
+    'PV-Eigenverbrauch stattdessen': 'Натомість власне споживання СЕС',
+    'PV-Preis bei "feste Preise" (€ pro kWh, sonst Einspeisevergütung)': 'Ціна СЕС для «фіксованих цін» (€ за кВт·год, інакше тариф віддачі)',
+    'PV-Überschuss (Leistung)': 'Надлишок СЕС (потужність)',
+    'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)': 'Лічильник СЕС без скидання для окупності (необов’язково, якщо лічильник щодня падає на 0)',
+    'PV-Zähler zählt ohne Batterie-Ladung': 'Лічильник СЕС без заряду акумулятора',
+    'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'Лічильник СЕС без заряду акумулятора (гібридний інвертор)',
+    'Raum': 'Кімната',
+    'Räume und Geräte aus Bereichen vorschlagen': 'Запропонувати кімнати й пристрої з зон',
+    'Reihenfolge der Geräte in Gruppen': 'Порядок пристроїв у групах',
+    'Reiter beim Öffnen': 'Вкладка під час відкриття',
+    'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)': 'Ховати неактивних споживачів (нижче «Активний від»)',
+    'Schalter (zum Ein- und Ausschalten)': 'Перемикач (увімкнути і вимкнути)',
+    'Schwarz': 'Чорний',
+    'Sensor (Leistung)': 'Сенсор (потужність)',
+    'Sensor Lade-/Entladeleistung': 'Сенсор потужності заряду/розряду',
+    'Sensor Ladestand (%)': 'Сенсор рівня заряду (%)',
+    'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)': 'Сонце йде через акумулятор (напр. Marstek B2500, Anker Solarbank)',
+    'Soll im Jahresbudget': 'План у річному бюджеті',
+    'Sonstiges': 'Інше',
+    'Speicher {n}': 'Акумулятор {n}',
+    'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Акумулятор за лічильником (рахується як пристрій у домі)',
+    'Spielkonsole': 'Ігрова консоль',
+    'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Типово вимкнено. Увімкнене показує всі роки з довгої статистики Home Assistant: гортання років, вкладка «Усього» і підказки про пропущені місяці. Вимкнене лишає картку як раніше.',
+    'Standby-Schwelle (W)': 'Поріг очікування (Вт)',
+    'Standby-Schwelle nachts (W, Zahl oder input_number)': 'Нічний поріг очікування (Вт, число або input_number)',
+    'Standby-Schwelle nachts (W)': 'Нічний поріг очікування (Вт)',
+    'Status: EIN, AUS oder Unbekannt': 'Статус: УВІМК, ВИМК або невідомо',
+    'Steckdose': 'Розетка',
+    'Steckdosenleiste': 'Подовжувач',
+    'Steht in der Legende, zum Beispiel "AC-Abgabe". Sonst "Historie".': 'Стоїть у легенді, наприклад «AC-віддача». Інакше «Історія».',
+    'String {n}': 'Стрінг {n}',
+    'Strompreis Bezug (Sensor, pro kWh)': 'Ціна імпорту (сенсор, за кВт·год)',
+    'Symbol': 'Значок',
+    'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'Денний виробіток без заряду акумулятора (гібридний інвертор)',
+    'Tageswert heute (kWh)': 'Значення за сьогодні (кВт·год)',
+    'Tageswert von „Haus heute“ abziehen': 'Відняти денне значення від «Будинок сьогодні»',
+    'Tageswerte (optional)': 'Денні значення (необов’язково)',
+    'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)': 'Рахувати денні значення з лічильників за весь час (як енергетична панель)',
+    'Temperatur (Sensor, optional)': 'Температура (сенсор, необов’язково)',
+    'Titel': 'Заголовок',
+    'Trockner': 'Сушарка',
+    'Typ': 'Тип',
+    'Uhr anzeigen': 'Показувати годинник',
+    'Untertitel': 'Підзаголовок',
+    'Verbraucher {n}': 'Споживач {n}',
+    'Verbraucher {n}: Energie': 'Споживач {n}: енергія',
+    'Verbraucher {n}: Energie aus dem Netz': 'Споживач {n}: енергія з мережі',
+    'Verbraucher {n}: Energie aus der Batterie': 'Споживач {n}: енергія з акумулятора',
+    'Verbraucher {n}: Energie aus PV': 'Споживач {n}: енергія з СЕС',
+    'Verbraucher {n}: Leistung': 'Споживач {n}: потужність',
+    'Verbraucher {n}: Name': 'Споживач {n}: назва',
+    'Verbraucher der Gruppe': 'Споживачі групи',
+    'Verbraucher: Anteil am Hausverbrauch in % anzeigen': 'Споживачі: показувати частку споживання будинку в %',
+    'Verlauf der Lade-/Entladeleistung (Standard)': 'Історія потужності заряду/розряду (стандарт)',
+    'Verlauf des Ladestands in %': 'Історія рівня заряду в %',
+    'Wähle die Zähler (kWh) der Bereiche oder Stromkreise dieses Raums, zum Beispiel Arbeitsplätze oder Chillecke. Hinter einem Zähler dürfen beliebig viele Geräte hängen. Der Verbrauch wird je Bereich und als Summe ausgewiesen.': 'Оберіть лічильники (кВт·год) зон або кіл цієї кімнати, наприклад робочі місця чи куток відпочинку. За одним лічильником може бути скільки завгодно пристроїв. Споживання показано по зонах і сумою.',
+    'Warm (helles Papier)': 'Тепла (світлий папір)',
+    'Warmwasser heute (kWh oder m³)': 'Гаряча вода сьогодні (кВт·год або м³)',
+    'Warnung ab (Wert wird gelb)': 'Попередження від (значення стає жовтим)',
+    'Warnung unter (Wert wird gelb)': 'Попередження нижче (значення стає жовтим)',
+    'Wasser (eigene Kachel)': 'Вода (окрема картка)',
+    'Wasser heute (Liter oder m³)': 'Вода сьогодні (літри або м³)',
+    'Weiß mit kühlem Grau': 'Білий із холодним сірим',
+    'Weiter-Schaltfläche: Pfad': 'Кнопка «Далі»: шлях',
+    'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)': 'Кнопка «Далі»: шлях (напр. /lovelace/geraete)',
+    'Weiter-Schaltfläche: Text': 'Кнопка «Далі»: текст',
+    'Weitere Speicher (2. bis 5.)': 'Інші акумулятори (з 2-го по 5-й)',
+    'Werte und Titel': 'Значення і заголовки',
+    'Wetter (Entität, zeigt das Himmelsband)': 'Погода (сутність, показує смугу неба)',
+    'Wie bei den früheren Strompreisen: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.': 'Як із колишніми цінами струму: до цього дня діє стара абонплата, далі — абонплата вище.',
+    'Wie eingetragen (Standard)': 'Як вписано (стандарт)',
+    'Wirkungsgrad der Batterie (optional)': 'ККД акумулятора (необов’язково)',
+    'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)': 'ККД акумулятора в % (необов’язково, інакше з лічильників)',
+    'Woche (mit Verbrauchern)': 'Тиждень (зі споживачами)',
+    'Woher kommt der Strom?': 'Звідки струм?',
+    'Zahl (Standard)': 'Число (стандарт)',
+    'Zähler': 'Лічильники',
+    'Zähler 2': 'Лічильник 2',
+    'Zeigt je Gerät die Netzkosten und was Solar und Batterie gespart haben, heute, in dieser Woche, im Monat und im Jahr. Weitere Verbraucher gehen unter "Alle Felder" oder in YAML.': 'Показує для кожного пристрою вартість мережі і що зекономили сонце й акумулятор: сьогодні, цього тижня, місяця і року. Інші споживачі — у «Усі поля» або в YAML.',
+    'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.': 'Показує під заголовком смугу погоди дня (24 години), а також температуру, схід і захід сонця. Погодинні значення потребують інтеграції погоди з прогнозом, наприклад Met.no або німецької метеослужби. У редакторі YAML weather: auto вмикає першу наявну сутність погоди.',
+    'Ziegelrot (Standard)': 'Цегляно-червоний (стандарт)',
+    'Zum Beispiel 2026-04. Ohne Angabe füllt die Historie nur Monate, für die dein PV-Zähler keine Werte hat.': 'Наприклад 2026-04. Без дати історія заповнює лише місяці, для яких у лічильника СЕС немає значень.',
+    'Zum Beispiel 25.45. Ohne Preis gilt der normale Strompreis.': 'Наприклад 25.45. Без ціни діє звичайна ціна струму.',
+    'Zum Beispiel E-Auto oder Wärmepumpe. Symbol und Farbe wählt die Karte selbst, in YAML gehen auch eigene.': 'Наприклад електроавто або тепловий насос. Значок і колір картка обирає сама, у YAML можна задати свої.',
+    'Zum Beispiel Wärmepumpe.': 'Наприклад тепловий насос.',
+    'Zusatzwert (Sensor, z. B. Temperatur)': 'Додаткове значення (сенсор, напр. температура)',
+    'Zusatzwert {n}': 'Додаткове значення {n}',
+    'Zusatzwert anzeigen als': 'Показувати додаткове значення як',
+    'Zusatzwerte': 'Додаткові значення',
+    'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)': 'Додаткові значення (до 3, напр. температура котла)',
+    'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)': 'Додаткові значення (до 6, напр. напруга, струм, температура)',
+    'Zusatzwerte (bis zu 6)': 'Додаткові значення (до 6)',
+    'Zweite Solaranlage (z. B. Balkonkraftwerk)': 'Друга сонячна станція (напр. балконна)',
+    'Zweiter Netzzähler (optional)': 'Другий лічильник мережі (необов’язково)',
+    'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)': 'Другий лічильник мережі (напр. тепловий насос із власним лічильником)',
+    'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)': 'Другий лічильник води (окрема картка, напр. цистерна)',
+    'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)': 'Другий лічильник загалом (кВт·год, необов’язково, напр. тепловий насос)',
+    'Zweiter Zähler gesamt (kWh)': 'Другий лічильник загалом (кВт·год)',
+    '{n} Geräte in {r} Räumen gefunden. Bestehende Räume ersetzen?': 'Знайдено пристроїв: {n}, кімнат: {r}. Замінити наявні кімнати?',
+    'Bereich {n}': 'Зона {n}',
+    'aus': 'вимкнено',
+    'ein': 'увімкнено',
+    'gesetzt': 'задано',
+    'ja': 'так',
+    'nein': 'ні',
+  });
 })();
 
 
@@ -1040,6 +1865,7 @@ const WD = (() => {
       else if (kind === 'switch') ok = ['switch', 'light', 'input_boolean'].indexOf(dom) >= 0;
       // Statuskachel (#108): Schalter und Binärsensoren ohne Leistungsmessung
       else if (kind === 'status') ok = ['input_boolean', 'binary_sensor', 'switch', 'light', 'fan', 'lock', 'cover'].indexOf(dom) >= 0;
+      else if (kind === 'state') ok = ['sensor', 'binary_sensor', 'input_select', 'select'].indexOf(dom) >= 0;
       if (ok) out.push({ id, name: a.friendly_name || id, state: s.state, unit: u });
     });
     return out.sort((x, y) => x.name.localeCompare(y.name, 'de'));
@@ -1068,7 +1894,7 @@ const WD = (() => {
     dis: /entlad|discharg/,
     load: /load|haus|home|house|verbrauch|consumption/,
     fc: /forecast|prognose|solcast|tomorrow|morgen|estimate|gesch[aä]e?tzt/,
-    car: /(^|[ _.])(ev|eqa|evcc)($|[ _.])|wallbox|charger|fahrzeug/,
+    car: /(^|[ _.])(ev|eqa|evcc|evse)($|[ _.])|wallbox|charger|fahrzeug|ladepunkt|elektroauto|e[-_ ]?auto/,
     period: /monat|month|woche|week|jahr|year|stunde|st[uü]e?ndlich|hour|gestern|yesterday|spitze|peak/,
   };
   const fits = (e, path) => {
@@ -1115,6 +1941,7 @@ const WD = (() => {
     if (/daily_discharge$|^discharge_today$|^battery_discharge_total$|^home_energy\.discharge$/.test(p)) return is('bat') && is('dis') && no('phone');
     if (/^gas\./.test(p)) return /gas|therme|heiz|boiler|brenner/.test(t);
     if (/^water2?\./.test(p)) return /wasser|water|zisterne|regen/.test(t);
+    if (/^ev\./.test(p)) return is('car') && no('phone');
     return true;
   };
 
@@ -1457,6 +2284,23 @@ const WD = (() => {
     return !!customElements.get('ha-form');
   };
 
+  // Auswahltexte und Abschnittstitel stehen direkt im Schema, ha-form fragt dafür nicht computeLabel
+  WD.trSchema = (schema) => (schema || []).map((item) => {
+    const o = Object.assign({}, item);
+    if (typeof o.label === 'string') o.label = WD.ed(o.label);
+    if (typeof o.title === 'string') o.title = WD.ed(o.title);
+    const sel = o.selector && o.selector.select;
+    if (sel && Array.isArray(sel.options)) {
+      o.selector = Object.assign({}, o.selector, {
+        select: Object.assign({}, sel, {
+          options: sel.options.map((opt) => Object.assign({}, opt, { label: typeof opt.label === 'string' ? WD.ed(opt.label) : opt.label })),
+        }),
+      });
+    }
+    if (Array.isArray(o.schema)) o.schema = WD.trSchema(o.schema);
+    return o;
+  });
+
   // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
   WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
@@ -1536,7 +2380,7 @@ const WD = (() => {
           if (!ok) { holder.textContent = WD.ed('Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'); return; }
           const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
           const form = document.createElement('ha-form');
-          form.schema = f.schema;
+          form.schema = WD.trSchema(f.schema);
           form.computeLabel = (s) => WD.ed(f.computeLabel(s));
           if (f.computeHelper) form.computeHelper = (s) => { const h = f.computeHelper(s); return typeof h === 'string' ? WD.ed(h) : h; };
           // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
@@ -1546,7 +2390,7 @@ const WD = (() => {
             ev.stopPropagation();
             this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
             if (f.toData) form.data = f.toData(this._c);
-            if (f.dynamic) { const sc = def.form(this._c).schema; if (names(sc) !== names(form.schema)) form.schema = sc; }
+            if (f.dynamic) { const sc = WD.trSchema(def.form(this._c).schema); if (names(sc) !== names(form.schema)) form.schema = sc; }
           });
           this._form = form;
           holder.appendChild(form);
@@ -1958,7 +2802,7 @@ WD.addStrings({
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
 WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
+WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute', 'flow.ev': 'Auto EV', 'ev.today': 'Verbraucht', 'tag.ev.charging': 'Lädt', 'tag.ev.waiting': 'Wartet' });
 const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
@@ -2091,7 +2935,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 @keyframes breathe{50%{opacity:1}}
 .node:not(.on){border-color:rgba(var(--ov),.05)}
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
-.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}
+.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
+.s3d .node.ev{display:block}.s3d .node.ev .ico{display:flex}.s3d .node.ev>.o3d{display:none}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
 .side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
@@ -2106,6 +2951,14 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
+.layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
+.layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
+.layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
+.layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
+.layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
+.layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
+.layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
+.layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
 .n-top{display:flex;align-items:center;color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 .ico{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c),.16);color:rgb(var(--c));flex:none;margin-right:9px}
 .ico ha-icon{--mdc-icon-size:18px;display:flex}
@@ -2337,6 +3190,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* pv_to_battery: direkt auf dem Handy: Solar und Netz nebeneinander, der Speicher darunter (Solar fließt senkrecht in ihn) */
 .narrow .layout.via-bat{grid-template-areas:"hub hub" "pv grid" "bat bat";row-gap:34px}
 .narrow .layout.via-bat.has-pv2{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid"}
+.narrow .layout.has-ev{grid-template-areas:"hub hub" "pv bat" "grid bat" "ev ev"}
+.narrow .layout.has-pv2.has-ev{grid-template-areas:"hub hub" "pv bat" "pv2 bat" "grid bat" "ev ev"}
+.narrow .layout.gr.has-ev{grid-template-areas:"hub hub" "pv grid" "ev ev"}
+.narrow .layout.gr.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 grid" "ev ev"}
+.narrow .layout.gr.gr-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "ev bat"}
+.narrow .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 bat" "ev bat"}
+.narrow .layout.via-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "bat bat" "ev ev"}
+.narrow .layout.via-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid" "ev ev"}
 .narrow .via-bat .mix{order:-1;margin:0 0 12px}
 .narrow .hub{max-width:210px}
 .narrow .num{font-size:calc(1.5rem*var(--vs,1))}
@@ -2368,6 +3229,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap.cmp .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .wrap.cmp .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .wrap.cmp .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
+.wrap.cmp .layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
+.wrap.cmp .layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
+.wrap.cmp .layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
+.wrap.cmp .layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
+.wrap.cmp .layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
+.wrap.cmp .layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
+.wrap.cmp .layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
+.wrap.cmp .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
 .cmp .node{padding:10px 11px;border-radius:17px}
 .cmp .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.06em}
 .cmp .ico{width:24px;height:24px;border-radius:8px;margin-right:6px}
@@ -2515,6 +3384,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._c.grid2 = null;
     }
     if (this._c.grid2) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
+    const ev0 = this._c.ev;
+    this._c.ev = ev0 && typeof ev0 === 'object' && (ev0.entity || ev0.daily || ev0.state) ? ev0 : null;
     this._c.consumer_groups = arr(this._c.consumer_groups)
       .map((g) => Object.assign({}, g, { items: arr(g && g.items).filter(used) }))
       .filter((g) => g.name || g.items.length);
@@ -2553,6 +3424,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid) { add(c.grid.daily_import); add(c.grid.daily_export); }
     c.batteries.forEach((b) => { add(b.daily_charge); add(b.daily_discharge); });
     if (c.home) add(c.home.daily);
+    if (c.ev) add(c.ev.daily);
     c.consumers.forEach((x) => { if (x && x.daily) add(x.daily); });
     return ids;
   }
@@ -3038,6 +3910,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const hw = (k) => (whySet.includes(k) ? ' has-why' : '');
     this._whyOn = whySet.length > 0;
     if (c.grid) { nodes += (gridH = node('grid', 'grid' + hw('grid'), c.grid.icon || 'mdi:transmission-tower', c.grid.name || T('flow.grid'), PAL.imp, c.grid.entity, '', c.grid, whyBtn('grid'))); links.push('grid'); }
+    if (c.ev) { nodes += node('ev', 'ev', c.ev.icon || 'mdi:car-electric', c.ev.name || T('flow.ev'), PAL.ev, c.ev.entity || c.ev.daily || '', '', c.ev); links.push('ev'); }
     if (c.batteries.length) {
       const nB = c.batteries.length;
       const bHtml0 = c.batteries.map((b, i) => node(this._bk(i), 'bat' + hw('bat'), b.icon || 'mdi:home-battery-outline', b.name || (T('flow.battery') + (nB > 1 ? ' ' + (i + 1) : '')), PAL.bat, (b.tap === 'soc' && b.soc) || b.power || b.power_charge || b.power_discharge,
@@ -3164,7 +4037,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
-        <div class="layout${hasPv2 ? ' has-pv2' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
+        <div class="layout${hasPv2 ? ' has-pv2' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}${c.ev ? ' has-ev' : ''}">
           ${nodes}
           <div class="hub-wrap">
             <div class="hub" data-e="${esc(c.home && c.home.entity)}">
@@ -3385,7 +4258,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const R = this._s3d ? WD.D3.ring.rx * rs : hr.width * 0.465 / k0;
     const Ry = this._s3d ? WD.D3.ring.ry * rs : R;
     // 3D: Die Kacheln neben dem Haus reichen unter den Ring, Linien zu den Verbrauchern müssen unter ihnen durch
-    const walls = this._s3d ? [...this.shadowRoot.querySelectorAll('[data-k]')].filter((e) => /^(pv2?|grid|bat\d*)$/.test(e.dataset.k) && e.offsetParent).map((e) => e.getBoundingClientRect()).map((b) => ({ l: (b.left - sr.left) / k0, r: (b.right - sr.left) / k0, b: (b.bottom - sr.top) / k0 })) : [];
+    const walls = this._s3d ? [...this.shadowRoot.querySelectorAll('[data-k]')].filter((e) => /^(pv2?|grid|bat\d*|ev)$/.test(e.dataset.k) && e.offsetParent).map((e) => e.getBoundingClientRect()).map((b) => ({ l: (b.left - sr.left) / k0, r: (b.right - sr.left) / k0, b: (b.bottom - sr.top) / k0 })) : [];
     for (const L of this._links) {
       if (L.k === 'pvbat') {
         // Solar -> Speicher: gerade Verbindung zwischen den beiden Kacheln (untereinander oder nebeneinander)
@@ -3432,7 +4305,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'ev'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -3654,6 +4527,52 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (gridLeft > TH) this._link('grid', true, true, PAL.imp, gridLeft);
     else if (expLeft > TH) this._link('grid', true, false, PAL.exp, expLeft);
     else this._link('grid', false, true, PAL.imp, 0);
+  }
+  // Auto EV: eigene Kachel wie Solar und Netz. Leistung zählt als erfasster Verbraucher, Ring und Autarkie bleiben unverändert
+  _evKwh() {
+    const c = this._c, id = c.ev && c.ev.daily;
+    if (!id || !this._hass) return null;
+    if (c.daily_from_total && !this._dErr) return this._dTot && id in this._dTot ? this._dTot[id] : null;
+    return kwh(this._hass, id, rawUnits(c));
+  }
+  _evMode(power) {
+    const h = this._hass, ev = this._c.ev, st = ev.state && h.states[ev.state];
+    const raw = st ? String(st.state).trim() : '';
+    const s = raw.toLowerCase();
+    if (raw && !['unavailable', 'unknown'].includes(s)) {
+      if (/not[_ .-]?charg|nicht|no[_ .-]?charg|uncharg/.test(s)) return { mode: 'waiting' };
+      if (/charg|laden|lädt|laedt|^on$|^true$|^c$/.test(s)) return { mode: 'charging' };
+      if (/wait|idle|standby|pause|ready|connected|available|sleep|disconnected|^off$|^false$|^a$|^b$/.test(s)) return { mode: 'waiting' };
+      return { mode: 'other', text: raw };
+    }
+    if (power === null) return { mode: 'offline' };
+    return { mode: power > TH ? 'charging' : 'waiting' };
+  }
+  _evUpdate() {
+    const ev = this._c.ev, el = this._$('[data-k="ev"]');
+    if (!ev || !el) return 0;
+    const h = this._hass;
+    let p = ev.entity ? watt(h, ev.entity) : null;
+    if (p !== null && (ev.invert === true || String(ev.invert).toLowerCase() === 'true')) p = -p;
+    if (p !== null) p = Math.max(0, p);
+    const info = this._evMode(p);
+    const on = info.mode === 'charging' || (info.mode !== 'waiting' && p !== null && p > TH);
+    el.classList.toggle('on', on);
+    el.style.setProperty('--c', on ? PAL.ev : PAL.mut);
+    const ek = this._evKwh();
+    if (p !== null) this._anim('ev', p, el);
+    else if (ek !== null) {
+      const ne = el.querySelector('.num'), ue = el.querySelector('.unit'), t = this._fk(ek);
+      if (ne.textContent !== t) ne.textContent = t;
+      if (ue.textContent !== 'kWh') ue.textContent = 'kWh';
+      this._tw.ev = { target: null };
+    } else this._anim('ev', null, el);
+    const tag = info.mode === 'charging' ? T('tag.ev.charging') : info.mode === 'waiting' ? T('tag.ev.waiting') : info.mode === 'other' ? info.text : T('tag.offline');
+    this._set('.tag', tag, false, el);
+    const sub = p !== null && ek !== null ? `<div class="sr"><span>${T('ev.today')}</span> <b>${this._fk(ek)} kWh</b></div>` : '';
+    this._set('.sub', sub, true, el);
+    this._link('ev', on, false, PAL.ev, p || 0);
+    return p || 0;
   }
   // #65: Gas und Wasser. Großer Wert: Leistung bzw. Durchfluss (entity), sonst der Verbrauch heute. Zählt nicht zum Strom
   _utilUpdate() {
@@ -4270,11 +5189,12 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._set(`[data-k="c${i}"] .unit`, parts.slice(1).join(' '));
       }
     });
+    const evW = this._evUpdate();
     this._topCons(pw);
     // Kachel "Nicht erfasst" bei einzelnen Verbrauchern (show_rest: true): Hausverbrauch minus Summe der Verbraucher
     const crel = this._$('[data-k="crest"]');
     if (crel) {
-      const restW = Math.max(0, home - sumAll - bmChg), restMin = parseFloat(c.rest_min) || 0;
+      const restW = Math.max(0, home - sumAll - evW - bmChg), restMin = parseFloat(c.rest_min) || 0;
       const show = restMin <= 0 || (home > TH && restW / home * 100 >= restMin), on = show && restW > TH;
       crel.style.display = show ? '' : 'none';
       crel.classList.toggle('on', on);
@@ -4285,7 +5205,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const G = c.consumer_groups || [];
     if (G.length) {
       // Einzelverbraucher neben den Gruppen zaehlen ebenfalls als erfasst (sumAll enthaelt hier erst die Einzelverbraucher)
-      let known = sumAll, vis = 0;
+      let known = sumAll + evW, vis = 0;
       G.forEach((g, i) => {
         const el = this._$(`[data-k="g${i}"]`);
         if (!el) return;
@@ -4335,7 +5255,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
-      const restW = Math.max(0, home - known - bmChg);
+        const restW = Math.max(0, home - known - bmChg);
       const restMin = parseFloat(c.rest_min) || 0;
       const restShow = !!rel && (restMin <= 0 || (home > TH && restW / home * 100 >= restMin));
       if (rel) { rel.style.display = restShow ? '' : 'none'; if (restShow) vis++; }
@@ -4495,6 +5415,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
+      sec('ev', 'Auto EV (eigene Kachel wie Solar und Netz)', [Object.assign(txt('name'), { label: 'Name der Kachel' }), { name: 'icon', selector: { icon: {} } }, Object.assign(ent('entity', ['sensor']), { label: 'Ladeleistung' }), bool('invert', false), Object.assign(ent('state', ['sensor', 'binary_sensor', 'input_select', 'select']), { label: 'Zustand (Sensor)' }), Object.assign(ent('daily', ['sensor']), { label: 'Verbrauchte Energie heute (kWh)' })]),
       sec('consumers', 'Einzelverbraucher (bis zu 30)', slots(30, (n) => `Verbraucher ${n}`, consumerFields)),
       sec('consumer_groups', 'Gruppen (bis zu 10)', slots(10, (n) => `Gruppe ${n}`, groupFields)),
       ent('grid_price', ['sensor', 'input_number']),
@@ -4684,6 +5605,13 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'hide_rest', label: 'Kachel "Nicht erfasst" ausblenden', kind: 'bool', help: 'Die Kachel zeigt den Teil des Hausverbrauchs, der keinem Gerät und keiner Gruppe zugeordnet ist (Hausverbrauch minus Summe der Gruppen).' },
       { path: 'groups_lines', label: 'Linien zu den Verbrauchern', kind: 'choice', options: [{ value: 'direkt', label: 'Eine Linie je Gerät oder Gruppe (Standard)' }, { value: 'sammel', label: 'Eine Sammel-Linie zum ganzen Verbraucherbereich' }], help: 'Bei vielen Geräten wirkt eine einzelne Sammel-Linie zum ganzen Bereich ruhiger.' },
     ] },
+    { short: 'Auto EV', title: 'Auto EV', text: 'Eigene Kachel wie Solar und Netz: Name, Leistung, Zustand (lädt oder wartet) und verbrauchte Energie. Die Leistung zählt als erfasster Verbraucher, die Wallbox also nicht noch einmal unter Einzelverbraucher eintragen. Überspringen, wenn du kein Elektroauto hast.', fields: [
+      { path: 'ev.name', label: 'Name der Kachel', kind: 'text', optional: true, help: 'Zum Beispiel „Wallbox“ oder „Tesla“. Leer lassen heißt „Auto EV“.' },
+      { path: 'ev.entity', label: 'Ladeleistung', kind: 'power', optional: true, hints: H(/ev|wallbox|charger|fahrzeug|ladepunkt|e-?auto|elektroauto/i, /power|leistung|charge|lade/i), help: 'Aktuelle Leistung der Wallbox in Watt. Sie erscheint groß in der Kachel, und eine Linie läuft zum Haus, solange geladen wird.' },
+      { path: 'ev.invert', label: 'Vorzeichen umkehren', kind: 'bool', help: 'Aktivieren, wenn der Sensor die Ladeleistung als negativen Wert meldet.' },
+      { path: 'ev.state', label: 'Zustand (Sensor)', kind: 'state', optional: true, hints: H(/ev|wallbox|charger|fahrzeug|ladepunkt|e-?auto/i, /status|state|zustand|mode|phase/i), help: 'Optional. Sensor mit Zuständen wie charging oder waiting. Ohne Sensor gilt: Leistung über der Schwelle heißt „Lädt“, sonst „Wartet“.' },
+      { path: 'ev.daily', label: 'Verbrauchte Energie heute (kWh)', kind: 'energy', optional: true, hints: H(/ev|wallbox|charger|fahrzeug|ladepunkt|e-?auto/i, /tag|daily|today|heute|energy|energie/i), help: 'Optional. Steht in der Kachel unter der Leistung.' },
+    ] },
     { short: 'Preise', title: 'Strompreise (optional)', text: 'Mit Preisen zeigt die Karte Kosten und Ersparnis. Wähle Sensoren oder input_number-Helfer in Euro pro kWh.', fields: [
       { path: 'grid_price', label: 'Strompreis Bezug', kind: 'price', optional: true, hints: H(/bezug|netz|strom|import|grid|price|preis/i) },
       { path: 'grid_price_ct', label: 'oder fester Strompreis (Cent pro kWh)', kind: 'number', optional: true, step: '0.1', help: 'Ohne Sensor oder Helfer: einfach den Preis aus deiner Rechnung eintragen, zum Beispiel 34.' },
@@ -4731,12 +5659,14 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       const home = (c.home && c.home.entity) || t('berechnet');
       const cons = WD.toList(c.consumers).filter((x) => x && x.entity).length;
       const price = c.grid_price || typeof c.grid_price_ct === 'number' ? t('Bezug gesetzt') : t('keine');
+      const evs = c.ev && (c.ev.name || c.ev.entity || c.ev.daily);
       return [
         t('Solar:') + ' ' + solar,
         t('Netz:') + ' ' + grid + inv,
         t('Batterie:') + ' ' + bat + more,
         t('Haus:') + ' ' + home,
         t('Einzelverbraucher:') + ' ' + cons,
+        t('Auto EV:') + ' ' + (evs || t('keine')),
         t('Preise:') + ' ' + price,
       ];
     } },
@@ -5479,6 +6409,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       if (!groups[dk]) groups[dk] = { power: e, area: areaOf(e.id), dev: devOf(e.id) };
     });
     const rooms = {};
+    const other = WD.ed('Sonstiges');
     Object.keys(groups).slice(0, 80).forEach((k) => {
       const g = groups[k], d = g.dev && devs[g.dev];
       const name = String((d && (d.name_by_user || d.name)) || g.power.name).replace(/\s*(leistung|power|energy power)\s*$/i, '');
@@ -5493,12 +6424,12 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       }
       if (sws) dev.entity = sws.id; else { dev.entity = g.power.id; dev.lock = true; }
       const ar = areas[g.area];
-      const rn = ar ? ar.name : 'Sonstiges';
+      const rn = ar ? ar.name : other;
       if (!rooms[rn]) rooms[rn] = { name: rn, devices: [] };
       if (ar && ar.icon && !rooms[rn].icon) rooms[rn].icon = ar.icon;
       rooms[rn].devices.push(dev);
     });
-    return Object.keys(rooms).sort((a, b) => (a === 'Sonstiges') - (b === 'Sonstiges') || a.localeCompare(b, 'de')).map((k) => {
+    return Object.keys(rooms).sort((a, b) => (a === other) - (b === other) || a.localeCompare(b, 'de')).map((k) => {
       rooms[k].devices.sort((a, b) => a.name.localeCompare(b.name, 'de'));
       return rooms[k];
     });
@@ -5525,7 +6456,9 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     }
     set hass(h) {
       this._hass = h;
-      setLocale(h);
+      const prev = WD.state.lang;
+      setLocale(h, this._c);
+      if (WD.state.lang !== prev && this._wrap) { this._render(); return; }
       (this._forms || []).forEach((f) => { f.hass = h; });
     }
     _emit() {
@@ -5534,7 +6467,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     }
     _form(schema, data, onChange, labelFn) {
       const f = document.createElement('ha-form');
-      f.schema = schema;
+      f.schema = WD.trSchema(schema);
       f.data = data;
       f.computeLabel = labelFn;
       if (this._hass) f.hass = this._hass;
@@ -5557,19 +6490,20 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       ab.style.cssText = 'margin:0 0 14px;padding:12px;border:1px solid var(--primary-color,#03a9f4);border-radius:12px';
       const at = document.createElement('div');
       at.style.cssText = 'font-weight:700;margin-bottom:4px';
-      at.textContent = 'Assistent';
+      at.textContent = WD.ed('Assistent');
       const ax = document.createElement('div');
       ax.style.cssText = 'font-size:.9em;opacity:.8;margin-bottom:8px';
-      ax.textContent = 'Legt Räume anhand der Bereiche in Home Assistant an und ordnet alle Geräte mit Leistungssensor zu (Schalter und Energiezähler desselben Geräts werden mit übernommen). Danach kannst du alles anpassen.';
+      ax.textContent = WD.ed('Legt Räume anhand der Bereiche in Home Assistant an und ordnet alle Geräte mit Leistungssensor zu (Schalter und Energiezähler desselben Geräts werden mit übernommen). Danach kannst du alles anpassen.');
       ab.appendChild(at);
       ab.appendChild(ax);
-      ab.appendChild(this._btn('Räume und Geräte aus Bereichen vorschlagen', () => {
+      ab.appendChild(this._btn(WD.ed('Räume und Geräte aus Bereichen vorschlagen'), () => {
         if (!this._hass) return;
         const sug = suggestRooms(this._hass);
-        if (!sug.length) { window.alert('Es wurden keine Geräte mit Leistungssensor gefunden.'); return; }
+        if (!sug.length) { window.alert(WD.ed('Es wurden keine Geräte mit Leistungssensor gefunden.')); return; }
         const n = sug.reduce((a, r) => a + r.devices.length, 0);
         if (c.rooms.length) {
-          if (window.confirm(`${n} Geräte in ${sug.length} Räumen gefunden. Bestehende Räume ersetzen?\nOK = ersetzen, Abbrechen = anhängen`)) c.rooms = sug;
+          const ask = WD.ed('{n} Geräte in {r} Räumen gefunden. Bestehende Räume ersetzen?').replace('{n}', n).replace('{r}', sug.length) + '\n' + WD.ed('OK = ersetzen, Abbrechen = anhängen');
+          if (window.confirm(ask)) c.rooms = sug;
           else c.rooms = c.rooms.concat(sug);
         } else c.rooms = sug;
         this._emit();
@@ -5582,13 +6516,14 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         this._wrap = document.createElement('div');
         this.appendChild(this._wrap);
       }
+      if (this._hass) setLocale(this._hass, this._c);
       this._forms = [];
       const w = this._wrap;
       w.innerHTML = '';
       if (!customElements.get('ha-form')) {
         this._assist(w);
         const m = document.createElement('div');
-        m.textContent = 'Das Formular konnte nicht geladen werden. Bitte die Seite neu laden (Strg + F5) oder die Karte im YAML-Editor bearbeiten.';
+        m.textContent = WD.ed('Das Formular konnte nicht geladen werden. Bitte die Seite neu laden (Strg + F5) oder die Karte im YAML-Editor bearbeiten.');
         w.appendChild(m);
         return;
       }
@@ -5598,7 +6533,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         fit_screen: 'ed.d.fit', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
-      const label = (s) => (s.name === 'name' ? T('ed.d.room_name') : lbl[s.name] ? T(lbl[s.name]) : s.name);
+      const label = (s) => WD.ed(s.name === 'name' ? T('ed.d.room_name') : lbl[s.name] ? T(lbl[s.name]) : s.name);
 
       // Allgemein
       const top = this._form([
@@ -5612,11 +6547,14 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
         if (v.theme && v.theme !== 'dunkel') c.theme = v.theme; else delete c.theme;
+        const prevLang = c.language || 'auto';
         if (v.language && v.language !== 'auto') c.language = v.language; else delete c.language;
+        if (this._hass) setLocale(this._hass, c);
         if (v.text_size && v.text_size !== 'normal') c.text_size = /^[0-9.,]+$/.test(String(v.text_size)) ? Number(String(v.text_size).replace(',', '.')) : v.text_size; else delete c.text_size;
         if (typeof v.label_size === 'number' && v.label_size > 0) c.label_size = v.label_size; else delete c.label_size;
         if (v.fit_screen === false) c.fit_screen = false; else delete c.fit_screen;
         this._emit();
+        if ((c.language || 'auto') !== prevLang) this._render();
       }, label);
       this._assist(w);
       w.appendChild(top);
@@ -5627,7 +6565,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         box.style.cssText = 'margin:16px 0;padding:12px;border:1px solid var(--divider-color,#444);border-radius:12px';
         const head = document.createElement('div');
         head.style.cssText = 'font-weight:600;margin-bottom:6px';
-        head.textContent = `${T('ed.d.room')} ${ri + 1}`;
+        head.textContent = `${WD.ed(T('ed.d.room'))} ${ri + 1}`;
         box.appendChild(head);
         box.appendChild(this._form([txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color')],
           { name: room.name || '', icon: room.icon || '', image: room.image || '', color: room.color || '' },
@@ -5637,11 +6575,11 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
           dbox.style.cssText = 'margin:10px 0 0 8px;padding:8px 10px;border-left:3px solid var(--primary-color,#03a9f4)';
           const dh = document.createElement('div');
           dh.style.cssText = 'font-weight:500;opacity:.8';
-          dh.textContent = `${T('ed.d.dev')} ${di + 1}`;
+          dh.textContent = `${WD.ed(T('ed.d.dev'))} ${di + 1}`;
           dbox.appendChild(dh);
           dbox.appendChild(this._form([
             txt('name'),
-            { name: 'type', selector: { select: { mode: 'dropdown', options: TYPES.map((t) => ({ value: t, label: T('ed.d.t.' + t) })) } } },
+            { name: 'type', selector: { select: { mode: 'dropdown', options: TYPES.map((t) => ({ value: t, label: WD.ed(T('ed.d.t.' + t)) })) } } },
             ent('entity', ['switch', 'light', 'input_boolean', 'binary_sensor']), ent('power', ['sensor']), ent('energy', ['sensor']),
             numb('max_w', 1, 20000, 10), numb('run_w', 0, 5000, 1), bool('lock'), { name: 'icon', selector: { icon: {} } }, txt('color'),
           ], {
@@ -5654,21 +6592,21 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
             if (dev.type === 'plug') delete dev.type;
             this._emit();
           }, label));
-          dbox.appendChild(this._btn(T('ed.d.up'), () => { if (di > 0) { room.devices.splice(di - 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
-          dbox.appendChild(this._btn(T('ed.d.down'), () => { if (di < room.devices.length - 1) { room.devices.splice(di + 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
-          dbox.appendChild(this._btn(T('ed.d.del'), () => { room.devices.splice(di, 1); this._emit(); this._render(); }, true));
+          dbox.appendChild(this._btn(WD.ed(T('ed.d.up')), () => { if (di > 0) { room.devices.splice(di - 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
+          dbox.appendChild(this._btn(WD.ed(T('ed.d.down')), () => { if (di < room.devices.length - 1) { room.devices.splice(di + 1, 0, room.devices.splice(di, 1)[0]); this._emit(); this._render(); } }));
+          dbox.appendChild(this._btn(WD.ed(T('ed.d.del')), () => { room.devices.splice(di, 1); this._emit(); this._render(); }, true));
           box.appendChild(dbox);
         });
-        box.appendChild(this._btn(T('ed.d.add_dev'), () => { room.devices.push({ name: '' }); this._emit(); this._render(); }));
-        box.appendChild(this._btn(T('ed.d.up') + ' ' + T('ed.d.room'), () => { if (ri > 0) { c.rooms.splice(ri - 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
-        box.appendChild(this._btn(T('ed.d.down') + ' ' + T('ed.d.room'), () => { if (ri < c.rooms.length - 1) { c.rooms.splice(ri + 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
-        box.appendChild(this._btn(T('ed.d.del') + ' ' + T('ed.d.room'), () => { c.rooms.splice(ri, 1); this._emit(); this._render(); }, true));
+        box.appendChild(this._btn(WD.ed(T('ed.d.add_dev')), () => { room.devices.push({ name: '' }); this._emit(); this._render(); }));
+        box.appendChild(this._btn(WD.ed(T('ed.d.up')) + ' ' + WD.ed(T('ed.d.room')), () => { if (ri > 0) { c.rooms.splice(ri - 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
+        box.appendChild(this._btn(WD.ed(T('ed.d.down')) + ' ' + WD.ed(T('ed.d.room')), () => { if (ri < c.rooms.length - 1) { c.rooms.splice(ri + 1, 0, c.rooms.splice(ri, 1)[0]); this._emit(); this._render(); } }));
+        box.appendChild(this._btn(WD.ed(T('ed.d.del')) + ' ' + WD.ed(T('ed.d.room')), () => { c.rooms.splice(ri, 1); this._emit(); this._render(); }, true));
         w.appendChild(box);
       });
-      w.appendChild(this._btn(T('ed.d.add_room'), () => { c.rooms.push({ name: T('ed.d.room') + ' ' + (c.rooms.length + 1), devices: [] }); this._emit(); this._render(); }));
+      w.appendChild(this._btn(WD.ed(T('ed.d.add_room')), () => { c.rooms.push({ name: WD.ed(T('ed.d.room')) + ' ' + (c.rooms.length + 1), devices: [] }); this._emit(); this._render(); }));
       const hint = document.createElement('p');
       hint.style.cssText = 'margin:12px 4px 0;font-size:.85rem;opacity:.7';
-      hint.textContent = T('ed.d.hint');
+      hint.textContent = WD.ed(T('ed.d.hint'));
       w.appendChild(hint);
     }
   }
@@ -6445,12 +7383,16 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' },
       { path: 'accent', label: 'Akzentfarbe (optional, z. B. 34,197,94 oder #22c55e)', kind: 'text', optional: true },
     ] },
-    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => [
-      `Raum: ${c.title || 'ohne Titel'}`,
-      `Zähler: ${(Array.isArray(c.devices) ? c.devices : []).filter((x) => x && x.energy).length}`,
-      `Herkunft: ${c.home_energy && c.home_energy.import ? 'aus Hauszählern' : 'nicht ermittelt'}`,
-      `Bewertung: ${(VAL.find((v) => v.value === (c.valuation || 'opportunity')) || VAL[0]).label}`,
-    ] },
+    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => {
+      const t = WD.ed;
+      const val = (VAL.find((v) => v.value === (c.valuation || 'opportunity')) || VAL[0]).label;
+      return [
+        t('Raum') + ': ' + (c.title || t('ohne Titel')),
+        t('Zähler') + ': ' + (Array.isArray(c.devices) ? c.devices : []).filter((x) => x && x.energy).length,
+        t('Herkunft') + ': ' + (c.home_energy && c.home_energy.import ? t('aus Hauszählern') : t('nicht ermittelt')),
+        t('Bewertung') + ': ' + t(val),
+      ];
+    } },
   ];
 
   WD.defineEditor('energy-cockpit-room-card-editor', {
@@ -8281,15 +9223,19 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' },
       { path: 'text_size', label: 'Textgröße', kind: 'choice', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }], help: 'Groß und Sehr groß vergrößern die kleinen Texte (Beschriftungen, Zeilen unter den Werten, Fußzeile). Doppelt und Dreifach vergrößern auch die großen Werte.' },
     ] },
-    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.', summary: (c) => [
-      `PV gesamt: ${c.pv_total || 'nicht gewählt'}`,
-      `Netzbezug gesamt: ${c.grid_import_total || 'nicht gewählt'}`,
-      `Einspeisung gesamt: ${c.grid_export_total || 'nicht gewählt'}`,
-      `Batterie: ${c.battery_charge_total ? 'ja' : 'nein'}`,
-      `Preise: ${c.grid_price || typeof c.grid_price_ct === 'number' ? 'gesetzt' : 'keine'}`,
-      `Kosten pro Verbraucher: ${c.cost_consumers ? Object.keys(c.cost_consumers).length : 'keine'}`,
-      `Langzeit-Ansicht: ${c.long_term ? 'ein' : 'aus'}`,
-    ] },
+    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.', summary: (c) => {
+      const t = WD.ed;
+      const none = t('nicht gewählt');
+      return [
+        t('PV gesamt') + ': ' + (c.pv_total || none),
+        t('Netzbezug gesamt') + ': ' + (c.grid_import_total || none),
+        t('Einspeisung gesamt') + ': ' + (c.grid_export_total || none),
+        t('Batterie') + ': ' + (c.battery_charge_total ? t('ja') : t('nein')),
+        t('Preise') + ': ' + (c.grid_price || typeof c.grid_price_ct === 'number' ? t('gesetzt') : t('keine')),
+        t('Kosten pro Verbraucher') + ': ' + (c.cost_consumers ? Object.keys(c.cost_consumers).length : t('keine')),
+        t('Langzeit-Ansicht') + ': ' + (c.long_term ? t('ein') : t('aus')),
+      ];
+    } },
   ];
 
   WD.defineEditor('energy-cockpit-stats-card-editor', {
@@ -8306,7 +9252,7 @@ WD.addTranslations('en', {
   'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'House consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
-  'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
+  'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'flow.ev': 'EV', 'ev.today': 'Used', 'tag.ev.charging': 'Charging', 'tag.ev.waiting': 'Waiting', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
   'pill.aut': 'Current energy independence', 'pill.self': 'Current self-consumption', 'pv.use.home': 'Home', 'pv.use.bat': 'Battery', 'pv.use.grid': 'Grid', 'pv.use.store': 'Storage',
   'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.bat': 'Battery ± today', 'stat.aut': 'Energy independence today',
   'mix.pv': 'Solar', 'mix.bat': 'Battery', 'mix.grid': 'Grid',
@@ -8463,7 +9409,7 @@ WD.addTranslations('nl', {
   'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Huisverbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
-  'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
+  'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'flow.ev': 'EV', 'ev.today': 'Verbruikt', 'tag.ev.charging': 'Laadt', 'tag.ev.waiting': 'Wacht', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
   'pill.aut': 'Zelfvoorziening nu', 'pill.self': 'Zelfverbruik nu', 'pv.use.home': 'Huis', 'pv.use.bat': 'Batterij', 'pv.use.grid': 'Net', 'pv.use.store': 'Opslag',
   'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.bat': 'Batterij ± vandaag', 'stat.aut': 'Zelfvoorziening vandaag',
   'mix.pv': 'Zonne-energie', 'mix.bat': 'Batterij', 'mix.grid': 'Net',
@@ -8817,6 +9763,7 @@ WD.addTranslations('fr', {
 
   // --- Gaz & Eau ---
   'flow.gas': 'Gaz',
+  'flow.ev': 'VE', 'ev.today': 'Consommée', 'tag.ev.charging': 'En charge', 'tag.ev.waiting': 'En attente',
   'flow.oil': 'Fioul',
   'flow.water': 'Eau',
   'gas.heat': 'Chauffage',
@@ -9365,6 +10312,7 @@ WD.addTranslations('fi', {
   'sky.wind': "Tuuli",
   'sky.nofc': "Sääentiteetti ei anna ennustetta",
   'flow.gas': "Kaasu",
+  'flow.ev': "Sähköauto", 'ev.today': "Kulutettu", 'tag.ev.charging': "Latautuu", 'tag.ev.waiting': "Odottaa",
   'flow.oil': "Öljy",
   'flow.water': "Vesi",
   'gas.heat': "Lämmitys",
@@ -9492,7 +10440,7 @@ WD.addTranslations('uk', {
   'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
   'flow.cons_total': 'Споживачі', 'flow.rest': 'Не враховано', 'flow.grest': 'Інше', 'flow.restpct': 'виміряно {n} %', 'flow.soc': 'Рівень заряду', 'flow.temp': 'Температура',
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
-  'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
+  'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'flow.ev': 'Авто EV', 'ev.today': 'Спожито', 'tag.ev.charging': 'Заряджається', 'tag.ev.waiting': 'Очікування', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
   'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
   'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
   'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',

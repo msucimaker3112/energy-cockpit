@@ -26,11 +26,11 @@ const WD = (() => {
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
-  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246' };
+  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', ev: '167,139,250' };
   const TH = 10;
-  // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water.
+  // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water, ev.
   // Ohne battery_discharge entlaedt die Batterie in der Farbe der Batterie. Ungueltige Werte werden ignoriert
-  const COLOR_KEYS = { pv: 'pv', grid_import: 'imp', grid_export: 'exp', battery: 'bat', battery_charge: 'chg', battery_discharge: 'dis', home: 'home', gas: 'gas', water: 'wat' };
+  const COLOR_KEYS = { pv: 'pv', grid_import: 'imp', grid_export: 'exp', battery: 'bat', battery_charge: 'chg', battery_discharge: 'dis', home: 'home', gas: 'gas', water: 'wat', ev: 'ev' };
   const palFor = (colors) => {
     const p = Object.assign({}, PAL), o = {};
     if (colors && typeof colors === 'object') {
@@ -267,7 +267,15 @@ const WD = (() => {
   const ed = (s) => {
     if (typeof s !== 'string' || !s || state.lang === 'de') return s;
     const d = ED[state.lang];
-    return d && Object.prototype.hasOwnProperty.call(d, s) ? d[s] : s;
+    if (!d) return s;
+    if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
+    // "Verbraucher 3" und "Bereich 2" nutzen den Eintrag "Verbraucher {n}" / "Bereich {n}"
+    if (!/\d/.test(s)) return s;
+    const nums = [];
+    const key = s.replace(/\d+/g, (n) => { nums.push(n); return '{n}'; });
+    if (!Object.prototype.hasOwnProperty.call(d, key)) return s;
+    let i = 0;
+    return d[key].replace(/\{n\}/g, () => nums[i++]);
   };
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
