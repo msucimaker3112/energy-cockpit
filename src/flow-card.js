@@ -156,7 +156,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
 .node.ev{overflow:hidden}
 .ev-photo{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none}
-.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:-2%;top:-6%;bottom:-8%;width:62%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0}
+.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:0%;top:-6%;bottom:-8%;width:70%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0}
 .wrap:not(.s3d) .node.ev>.o3d .ev-photo{width:100%;height:100%;object-fit:contain;object-position:right center}
 .wrap:not(.s3d) .node.ev .n-top,.wrap:not(.s3d) .node.ev .val,.wrap:not(.s3d) .node.ev .tag,.wrap:not(.s3d) .node.ev .sub,.wrap:not(.s3d) .node.ev .xt{position:relative;z-index:1}
 .s3d .node.ev{grid-template-columns:minmax(0,calc(172px*min(var(--ts,1),1.4))) minmax(0,1fr)}
