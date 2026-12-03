@@ -77,9 +77,9 @@ Beim ersten Hinzufügen einer Karte (oder über **Bearbeiten** an einer noch lee
 
 | Schritt | Aufgabe |
 |---|---|
-| 1. Solar | PV-Leistung wählen (W oder kW). Tagesertrag und Prognose sind optional. Zählt der Tagesertrag ohne Batterie-Ladung, gibt es dafür einen eigenen Schalter. Mit einer zweiten Anlage (zum Beispiel Balkonkraftwerk) bekommt sie eine eigene Kachel; die Bilanz rechnet mit der Summe. |
-| 2. Netz | Netzleistung wählen. Wird Bezug als Einspeisung angezeigt: **Vorzeichen umkehren**. Unten gibt es optional einen **zweiten Netzzähler** (zum Beispiel eine Wärmepumpe mit eigenem Zähler und Tarif) mit Name und Preis. |
-| 3. Batterie | Leistung und Ladestand wählen. Ohne Batterie überspringen. |
+| 1. Solar | PV-Leistung wählen (W oder kW). Tagesertrag und Prognose sind optional, aber der Tagesertrag ist zusammen mit „Netzbezug heute“ nötig für die Kachel „Autarkie heute“ (ohne beide steht dort ein Strich). Zählt der Tagesertrag ohne Batterie-Ladung, gibt es dafür einen eigenen Schalter. Mit einer zweiten Anlage (zum Beispiel Balkonkraftwerk) bekommt sie eine eigene Kachel; die Bilanz rechnet mit der Summe. |
+| 2. Netz | Netzleistung wählen. „Netzbezug heute (kWh)“ ist optional, braucht aber „Autarkie heute“. Wird Bezug als Einspeisung angezeigt: **Vorzeichen umkehren**. Unten gibt es optional einen **zweiten Netzzähler** (zum Beispiel eine Wärmepumpe mit eigenem Zähler und Tarif) mit Name und Preis. |
+| 3. Batterie | Leistung und Ladestand aus der Liste wählen (hier gibt es keinen automatischen Vorschlag). Ohne Batterie überspringen. Wer den Schritt überspringt, sieht keine Batterie. |
 | 4. Weitere Speicher | Optional. Hast du mehr als einen Speicher, trägst du hier den zweiten und dritten ein, jeder bekommt eine eigene Kachel. |
 | 5. Haus | Optional. Ohne Angabe wird der Hausverbrauch berechnet. |
 | 6. Verbraucher | Einzelverbraucher mit eigenem Leistungssensor hinzufügen (Wärmepumpe, Wallbox, ...). Hier wählst du auch, ob jede Gruppe eine eigene Linie bekommt oder eine Sammel-Linie den ganzen Bereich speist. |

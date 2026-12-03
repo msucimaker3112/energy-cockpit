@@ -1,0 +1,30 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Assistent Hilfetexte Test</title>
+<style>html,body{margin:0;background:#111;color:#e1e1e1;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* Einrichtungsassistent Energiefluss: "Autarkie heute" braucht Tagesertrag und Netzbezug heute (beide optional).
+   Die Schritte Solar, Netz und Batterie sagen das. ?test=1 führt die Prüfungen aus und schreibt das Ergebnis in #res */
+const S=(state,a)=>({state:String(state),attributes:a||{},last_changed:'',last_updated:''});
+const W=(n,v)=>S(v,{unit_of_measurement:'W',device_class:'power',friendly_name:n});
+const K=(n,v)=>S(v,{unit_of_measurement:'kWh',device_class:'energy',friendly_name:n,state_class:'total_increasing'});
+const states={'sensor.pv_leistung':W('PV Leistung',3240),'sensor.netz_leistung':W('Netz Leistung',-1180),'sensor.pv_heute':K('PV Ertrag heute',12.4),'sensor.netzbezug_heute':K('Netzbezug heute',6.7)};
+const hass={states,language:'de',config:{currency:'EUR'},areas:{},devices:{},entities:{},callWS:async()=>({})};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  const ed=document.createElement('energy-cockpit-flow-card-editor');document.getElementById('host').appendChild(ed);ed.hass=hass;ed.setConfig({type:'custom:energy-cockpit-flow-card'});
+  await wait(300);
+  const txt=()=>ed.textContent.replace(/\s+/g,' ');
+  const next=()=>{const b=[...ed.querySelectorAll('button')].find(x=>/^Weiter/.test(x.textContent));if(b)b.click();return wait(80);};
+  ok('Solar: Hilfe beim Tagesertrag nennt "Autarkie heute" und den Strich',/Autarkie heute/.test(txt())&&/steht dort ein Strich/.test(txt())&&/Tagesertrag \(kWh\)/.test(txt()),'');
+  await next();
+  ok('Netz: Hilfe bei "Netzbezug heute" nennt "Autarkie heute" und den Strich',/Netzbezug heute \(kWh\)/.test(txt())&&/Autarkie heute/.test(txt())&&/steht dort ein Strich/.test(txt()),'');
+  await next();
+  ok('Batterie: Text sagt, dass nichts automatisch vorgeschlagen wird und die Batterie beim Überspringen fehlt',/schlägt hier nichts automatisch vor/.test(txt())&&/sieht die Batterie nicht/.test(txt()),'');
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+if(location.search.includes('test=1'))run();else{const ed=document.createElement('energy-cockpit-flow-card-editor');document.getElementById('host').appendChild(ed);ed.hass=hass;ed.setConfig({type:'custom:energy-cockpit-flow-card'});}
+</script></body></html>

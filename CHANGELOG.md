@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.20
+- **Assistent: Hilfetexte zu „Autarkie heute“ ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Frage von smartmatic):** Die Kachel „Autarkie heute“ zeigt einen Strich, wenn „Tagesertrag (kWh)“ im Schritt Solar oder „Netzbezug heute (kWh)“ im Schritt Netz fehlt. Beide Felder sind optional und hatten keinen Hilfetext, wer nur die Vorschläge übernahm, bekam deshalb nie einen Wert. Beide Felder sagen das jetzt. Im Schritt Batterie steht, dass die Karte dort nichts automatisch vorschlägt und die Batterie ohne Sensor fehlt. Es ändert sich nur Text im Editor, keine Anzeige und keine Rechnung.
+- **Dokumentation:** Neue Seite „Häufige Fragen“ ([docs/FAQ.md](docs/FAQ.md)), verlinkt aus README, Installationsanleitung und Issue-Vorlage.
+
 ## 0.49.19
 - **Fehler behoben, Geräte: ein einzelner Raum nutzte auf dem Handy nur die halbe Breite ([#120](https://github.com/msucimaker3112/energy-cockpit/issues/120), Meldung von Merlin1956):** Unter 700 px Breite legt die Geräte-Karte die Räume in zwei Spalten. Gab es nur einen Raum, blieb die zweite Spalte leer, und die Kachel war halb so breit, sodass Namen und Werte abgeschnitten wurden. Ein einzelner Raum füllt jetzt die ganze Breite. Bei zwei oder mehr Räumen und in den breiteren Ansichten ändert sich nichts.
 - **Dokumentation:** Bei `standby_w` steht, dass der Wert `0` den Standby-Hinweis abschaltet ([#135](https://github.com/msucimaker3112/energy-cockpit/issues/135)).
