@@ -102,7 +102,7 @@ WD.addTranslations('fr', {
   'st.cc.est': "selon mix maison",
   'st.cc.cost': "Coût réseau",
   'st.cc.saved': "Économie",
-  'st.cc.nohist': "Uniquement pour Aujourd'hui, Semaine, Mois et l'année en cours. Pas de valeurs pour « Total »",
+  'st.cc.nohist.p': 'Uniquement pour Aujourd\'hui, Semaine, le mois en cours et l\'année en cours. Pas de valeurs pour les mois et années précédents', 'st.cc.nohist': "Uniquement pour Aujourd'hui, Semaine, Mois et l'année en cours. Pas de valeurs pour « Total »",
   'st.cc.grid': "Réseau",
   'st.cc.bat': "Batterie",
   'st.cc.pv': "PV",
