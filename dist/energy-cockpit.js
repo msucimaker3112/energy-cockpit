@@ -1885,6 +1885,48 @@ function wmeter(fl,pre,large,text,label){
   return `<svg viewBox="${xMin.toFixed(1)} ${yMin.toFixed(1)} ${(xMax-xMin).toFixed(1)} ${(yMax-yMin).toFixed(1)}" role="img" aria-label="${WD.esc(label)}"><defs>${defs}</defs>${body}</svg>`;
 }
 
+/* Auto EV: Limousine an der Ladesäule. Der grüne Pfad leuchtet und läuft, solange geladen wird */
+function ev(on, pre, large, label) {
+  const green = '74,222,128';
+  const sw = large ? 3.2 : 2.2;
+  const defs = glow(pre + 'sh', 'var(--shadow)', 1) + glow(pre + 'gl', `rgb(${green})`, on ? 0.55 : 0)
+    + grad(pre + 'bd', '#3b82f6', '#1d4ed8') + grad(pre + 'bs', '#1e3a8a', '#172554') + grad(pre + 'bt', '#60a5fa', '#2563eb', 1, 1)
+    + grad(pre + 'rf', '#0f172a', '#1e293b', 1, 1) + grad(pre + 'ch', '#f8fafc', '#cbd5e1') + grad(pre + 'cr', '#e2e8f0', '#94a3b8')
+    + grad(pre + 'gls', '#bae6fd', '#0c4a6e');
+  const box = (x0, x1, y0, y1, z0, z1, front, side, top) => poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], front) + poly([[x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [x1, y1, z1]], side) + poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], top);
+  const wheel = (x, y) => {
+    const a = P(x, y, 5), b = P(x, y, 13);
+    return `<ellipse cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" rx="10" ry="5.6" fill="#0b1220"/>` + `<ellipse cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" rx="6.4" ry="3.6" fill="#1f2937" stroke="#94a3b8" stroke-width=".7"/>`;
+  };
+  let body = '';
+  const ctr = P(66, 25, 0);
+  body += `<ellipse cx="${(ctr[0] + 6).toFixed(1)}" cy="${(ctr[1] + 8).toFixed(1)}" rx="118" ry="62" fill="url(#${pre}sh)"/>`;
+  if (on) body += `<ellipse cx="${ctr[0].toFixed(1)}" cy="${(ctr[1] + 2).toFixed(1)}" rx="108" ry="56" fill="url(#${pre}gl)"/>`;
+  body += wheel(28, 8) + wheel(104, 8);
+  // Säule hinter dem Heck, dann die Karosserie davor
+  body += box(142, 164, 14, 38, 0, 78, `fill:url(#${pre}ch)`, `fill:url(#${pre}cr)`, 'fill:#fff');
+  body += poly([[148, 38, 16], [155, 38, 16], [155, 38, 64], [148, 38, 64]], 'fill:#e11d48');
+  body += `<g class="${on ? 'd3-lamp' : ''}">${poly([[156, 38, 54], [161, 38, 54], [161, 38, 62], [156, 38, 62]], `fill:rgb(${on ? green : '148,163,184'})`)}</g>`;
+  body += box(38, 124, 6, 46, 15, 32, `fill:url(#${pre}bd)`, `fill:url(#${pre}bs)`, `fill:url(#${pre}bt)`);
+  body += poly([[16, 6, 22], [16, 46, 22], [38, 46, 32], [38, 6, 32]], `fill:url(#${pre}bt)`);
+  body += poly([[16, 46, 15], [38, 46, 15], [38, 46, 32], [16, 46, 22]], `fill:url(#${pre}bd)`);
+  body += poly([[16, 6, 15], [16, 46, 15], [16, 46, 22], [16, 6, 22]], `fill:url(#${pre}bs)`);
+  body += box(44, 96, 11, 41, 32, 50, `fill:url(#${pre}bd)`, `fill:url(#${pre}bs)`, `fill:url(#${pre}rf)`);
+  body += poly([[50, 41, 36], [88, 41, 36], [82, 41, 48], [56, 41, 48]], `fill:url(#${pre}gls);fill-opacity:.92`);
+  body += poly([[96, 36, 36], [96, 16, 36], [96, 18, 47], [96, 34, 47]], 'fill:#7dd3fc;fill-opacity:.42');
+  body += poly([[110, 46, 24], [120, 46, 24], [120, 46, 28], [110, 46, 28]], 'fill:#fecaca');
+  body += poly([[20, 46, 18], [30, 46, 18], [30, 46, 22], [20, 46, 22]], 'fill:#fef3c7');
+  body += seg([78, 46, 16], [78, 46, 31], 'stroke:#0b1b3a;stroke-opacity:.45;stroke-width:1.1');
+  body += wheel(28, 42) + wheel(104, 42);
+  body += seg([138, 30, 32], [124, 34, 24], 'stroke:#334155;stroke-width:2.6;stroke-linecap:round');
+  const flow = [[22, 46, 21], [40, 46, 24], [58, 46, 29], [78, 46, 31], [98, 46, 29], [116, 46, 23]];
+  const d = flow.map((q) => P(q[0], q[1], q[2]).map((n) => n.toFixed(1)).join(',')).join(' ');
+  body += `<polyline points="${d}" style="fill:none;stroke:rgb(${green});stroke-width:${sw};stroke-linecap:round;stroke-linejoin:round;opacity:${on ? 1 : 0.28}"${on ? ' class="d3-fl"' : ''}/>`;
+  if (on) body += seg([138, 30, 32], [124, 34, 24], `stroke:rgb(${green});stroke-width:1.4;stroke-linecap:round`);
+  const xMin = P(10, 46, 0)[0] - 18, xMax = P(164, 6, 0)[0] + 14, yMin = P(142, 14, 78)[1] - 10, yMax = P(124, 46, 0)[1] + 18;
+  return `<svg viewBox="${xMin.toFixed(1)} ${yMin.toFixed(1)} ${(xMax - xMin).toFixed(1)} ${(yMax - yMin).toFixed(1)}" role="img" aria-label="${WD.esc(label)}"><defs>${defs}</defs>${body}</svg>`;
+}
+
 const css = '.s3d{--hl0:#46536b;--hl1:#262f42;--hr0:#2a3448;--hr1:#161d2b;--ht0:#5a6880;--ht1:#3c485e;--edge:rgba(255,255,255,.34);--slot:#080c14;--hole:#05080f;--wall:#111827;--alu0:#aeb9ca;--alu1:#5c6a80;--ink:#06101f;--shadow:rgba(0,0,0,.6);--rf0:#8a4a3c;--rf1:#54291f;--wl0:#d9d5ca;--wl1:#b4b0a5;--wr0:#8d8a81;--wr1:#6f6c64;--plinth:#4a4d55;--path:rgba(255,255,255,.14);--terrace:#6a6e76;--step:#7c8089}\n:host([data-theme="hell"]) .s3d,:host([data-theme="warm"]) .s3d{--hl0:#fbfcfe;--hl1:#d4dbe6;--hr0:#c2ccd9;--hr1:#9aa6b8;--ht0:#ffffff;--ht1:#e8ecf3;--edge:rgba(255,255,255,.9);--slot:#5d6a7e;--hole:#1a2233;--wall:#2a3448;--alu0:#c9d2de;--alu1:#7d8a9e;--shadow:rgba(15,23,42,.3);--rf0:#a8574a;--rf1:#7c3d33;--wl0:#fffdf7;--wl1:#e4dfd3;--wr0:#bdb8ac;--wr1:#a09b8f;--plinth:#737780;--path:rgba(15,23,42,.14);--terrace:#a7abb3;--step:#b8bcc4}\n.s3d .node{display:grid;grid-template-columns:minmax(0,calc(132px*min(var(--ts,1),1.4))) minmax(0,1fr);column-gap:14px;align-content:center}\n.s3d .node>*{grid-column:2}\n.s3d .node>.o3d{grid-column:1;grid-row:1 / span 7;align-self:center;min-width:0}\n.s3d .o3d svg{display:block;width:100%;height:auto;overflow:visible}\n.s3d .node .ico,.s3d .soc{display:none}\n.s3d .tag{justify-self:start}\n.s3d .soc-row{gap:6px}\n.s3d .soc-row b{white-space:nowrap}\n.s3d.cmp .node{grid-template-columns:calc(52px*min(var(--ts,1),1.4)) minmax(0,1fr);column-gap:9px}\n.s3d.cmp .node>*{grid-column:2}\n.s3d.cmp .node>.o3d{grid-column:1;grid-row:1 / span 7}\n.s3d.cmp .node>.o3d svg{height:auto;margin-bottom:0}\n.s3d .node.d3tall{grid-template-columns:minmax(0,1fr)}\n.s3d .node.d3tall>*,.s3d .node.d3tall>.o3d{grid-column:1;grid-row:auto}\n.s3d .node.d3tall>.o3d svg{height:calc(112px*min(var(--ts,1),1.9));margin-bottom:6px}\n.s3d.cmp .node.d3tall>.o3d svg{height:calc(60px*min(var(--ts,1),1.9));margin-bottom:4px}\n.s3d .hub{display:flex;flex-direction:column;max-width:340px}\n.wide.s3d .hub{max-width:460px}\n.wide.s3d .layout{row-gap:72px}\n.s3d .hub:before,.s3d .hub>svg{display:none}\n.s3d .hub .o3d svg{position:static;transform:none;height:auto}\n.s3d.cmp .hub{max-width:240px}\n.s3d .core{position:static;order:-1;background:none;border:0;box-shadow:none;animation:none;padding:0;margin-bottom:2px}\n.s3d .core ha-icon{display:none}\n.s3d .hub-wrap .mix{order:-1;margin:0 0 6px}\n.s3d .link[data-l^="r:"]:not(.on){display:none}\n.d3-band{animation:d3rise var(--dur) linear infinite;animation-delay:var(--dl)}\n@keyframes d3rise{0%{transform:translateY(0);opacity:0}12%{opacity:.75}88%{opacity:.75}100%{transform:translateY(var(--d));opacity:0}}\n.d3-band.rev{animation-direction:reverse}\n.d3-lamp{animation:d3lamp 2.2s ease-in-out infinite}\n.d3-spin{animation:d3spin 2s linear infinite;transform-origin:0 0}\n@keyframes d3spin{to{transform:rotate(360deg)}}\n@keyframes d3lamp{50%{opacity:.4}}\n.d3-sheen{animation:d3sheen var(--dur) ease-in-out infinite}\n@keyframes d3sheen{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}\n.d3-fl{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1.5 11;animation:d3flow 1.1s linear infinite}\n@keyframes d3flow{to{stroke-dashoffset:-12.5}}\n.anim-off .d3-band,.anim-off .d3-lamp,.anim-off .d3-sheen,.anim-off .d3-fl,.anim-off .d3-spin{animation:none}.anim-off .d3-band,.anim-off .d3-sheen{opacity:0}@media (prefers-reduced-motion:reduce){.wrap:not(.anim-on) .d3-band,.wrap:not(.anim-on) .d3-lamp,.wrap:not(.anim-on) .d3-sheen,.wrap:not(.anim-on) .d3-fl,.wrap:not(.anim-on) .d3-spin{animation:none}.wrap:not(.anim-on) .d3-band,.wrap:not(.anim-on) .d3-sheen{opacity:0}}';
 // Überträgt nur die Unterschiede in das vorhandene SVG, damit laufende Animationen nicht neu starten
 const tpl = document.createElement('template');
@@ -1917,7 +1959,7 @@ const roof = (v) => {
 };
 // Maße des Rings aus house() (R = 92): für den Anschluss der Linien in der Karte
 const ring = { w: 2 * (92 * 1.23 + 6), bottom: 92 * 0.71 + 8, rx: 92 * Math.SQRT2 * C, ry: 92 * Math.SQRT2 * S };
-WD.D3 = { stack, solar, meter, house, boiler, wmeter, css, draw, ring, roof };
+WD.D3 = { stack, solar, meter, house, boiler, wmeter, ev, css, draw, ring, roof };
 })();
 
 
@@ -2078,7 +2120,10 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .node:not(.on){border-color:rgba(var(--ov),.05)}
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
 .pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
-.s3d .node.ev{display:block}.s3d .node.ev .ico{display:flex}.s3d .node.ev>.o3d{display:none}
+.node.ev{overflow:hidden}
+.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:-4px;top:0;bottom:0;width:54%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 42%);mask-image:linear-gradient(90deg,transparent 0%,#000 42%)}
+.wrap:not(.s3d) .node.ev>.o3d svg{width:128%;height:auto;max-height:108%}
+.wrap:not(.s3d) .node.ev .n-top,.wrap:not(.s3d) .node.ev .val,.wrap:not(.s3d) .node.ev .tag,.wrap:not(.s3d) .node.ev .sub,.wrap:not(.s3d) .node.ev .xt{position:relative;z-index:1}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
 .side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
@@ -3052,7 +3097,12 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const hw = (k) => (whySet.includes(k) ? ' has-why' : '');
     this._whyOn = whySet.length > 0;
     if (c.grid) { nodes += (gridH = node('grid', 'grid' + hw('grid'), c.grid.icon || 'mdi:transmission-tower', c.grid.name || T('flow.grid'), PAL.imp, c.grid.entity, '', c.grid, whyBtn('grid'))); links.push('grid'); }
-    if (c.ev) { nodes += node('ev', 'ev', c.ev.icon || 'mdi:car-electric', c.ev.name || T('flow.ev'), PAL.ev, c.ev.entity || c.ev.daily || '', '', c.ev); links.push('ev'); }
+    if (c.ev) {
+      let evHtml = node('ev', 'ev', c.ev.icon || 'mdi:car-electric', c.ev.name || T('flow.ev'), PAL.ev, c.ev.entity || c.ev.daily || '', '', c.ev);
+      if (!this._s3d) evHtml = evHtml.replace('<div class="n-top">', '<div class="o3d" data-o="ev"></div><div class="n-top">');
+      nodes += evHtml;
+      links.push('ev');
+    }
     if (c.batteries.length) {
       const nB = c.batteries.length;
       const bHtml0 = c.batteries.map((b, i) => node(this._bk(i), 'bat' + hw('bat'), b.icon || 'mdi:home-battery-outline', b.name || (T('flow.battery') + (nB > 1 ? ' ' + (i + 1) : '')), PAL.bat, (b.tap === 'soc' && b.soc) || b.power || b.power_charge || b.power_discharge,
@@ -3714,6 +3764,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sub = p !== null && ek !== null ? `<div class="sr"><span>${T('ev.today')}</span> <b>${this._fk(ek)} kWh</b></div>` : '';
     this._set('.sub', sub, true, el);
     this._link('ev', on, false, PAL.ev, p || 0);
+    const pic = this._$('[data-o="ev"]');
+    if (pic && WD.D3.ev) {
+      this._3k = this._3k || {};
+      const key = (on ? '1' : '0') + (this._cmp ? 'c' : 'f');
+      if (this._3k.ev !== key) {
+        this._3k.ev = key;
+        WD.D3.draw(pic, WD.D3.ev(on, 'ev', !this._cmp, ev.name || T('flow.ev')));
+      }
+    }
     return p || 0;
   }
   // #65: Gas und Wasser. Großer Wert: Leistung bzw. Durchfluss (entity), sonst der Verbrauch heute. Zählt nicht zum Strom
