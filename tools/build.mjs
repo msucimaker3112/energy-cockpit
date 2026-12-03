@@ -15,6 +15,7 @@ const ORDER = [
   'wizard.js',
   'editor-kit.js',
   'flow-3d.js',
+  'ev-photo.js',
   'flow-card.js',
   'flow-editor.js',
   'devices-i18n.js',
