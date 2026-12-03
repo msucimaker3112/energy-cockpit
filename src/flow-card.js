@@ -1138,7 +1138,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid) { nodes += (gridH = node('grid', 'grid' + hw('grid'), c.grid.icon || 'mdi:transmission-tower', c.grid.name || T('flow.grid'), PAL.imp, c.grid.entity, '', c.grid, whyBtn('grid'))); links.push('grid'); }
     if (c.ev) {
       let evHtml = node('ev', 'ev', c.ev.icon || 'mdi:car-electric', c.ev.name || T('flow.ev'), PAL.ev, c.ev.entity || c.ev.daily || '', '', c.ev);
-      const evPic = `<div class="o3d" data-o="ev"><img class="ev-photo" alt="" src="${WD.EV_PHOTO || ''}"></div>`;
+      const evPic = `<div class="o3d" data-o="ev"><img class="ev-photo" alt="" src="__EV_PHOTO__"></div>`;
       evHtml = this._s3d ? evHtml.replace('<div class="o3d" data-o="ev"></div>', evPic) : evHtml.replace('<div class="n-top">', evPic + '<div class="n-top">');
       nodes += evHtml;
       links.push('ev');

@@ -17,7 +17,6 @@ const ORDER = [
   'wizard.js',
   'editor-kit.js',
   'flow-3d.js',
-  'ev-photo.js',
   'flow-card.js',
   'flow-editor.js',
   'devices-i18n.js',
@@ -42,5 +41,8 @@ if (!parts.length) {
 }
 const banner = `/*! energy-cockpit v${pkg.version} - MIT License */\n`;
 // __ECV__: Version im Code, z. B. für Zwischenspeicher, die nach einem Update neu aufgebaut werden
-writeFileSync(join(root, 'dist', 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version));
-console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version})`);
+// __EV_PHOTO__: assets/img/EV-charging.png, unverändert als Bild in der Auto-EV-Kachel
+const photoPath = join(root, 'assets', 'img', 'EV-charging.png');
+const photo = existsSync(photoPath) ? 'data:image/png;base64,' + readFileSync(photoPath).toString('base64') : '';
+writeFileSync(join(root, 'dist', 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version).replaceAll('__EV_PHOTO__', photo));
+// console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version})`);
