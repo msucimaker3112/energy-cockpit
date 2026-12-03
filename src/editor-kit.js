@@ -12,6 +12,23 @@
     return !!customElements.get('ha-form');
   };
 
+  // Auswahltexte und Abschnittstitel stehen direkt im Schema, ha-form fragt dafür nicht computeLabel
+  WD.trSchema = (schema) => (schema || []).map((item) => {
+    const o = Object.assign({}, item);
+    if (typeof o.label === 'string') o.label = WD.ed(o.label);
+    if (typeof o.title === 'string') o.title = WD.ed(o.title);
+    const sel = o.selector && o.selector.select;
+    if (sel && Array.isArray(sel.options)) {
+      o.selector = Object.assign({}, o.selector, {
+        select: Object.assign({}, sel, {
+          options: sel.options.map((opt) => Object.assign({}, opt, { label: typeof opt.label === 'string' ? WD.ed(opt.label) : opt.label })),
+        }),
+      });
+    }
+    if (Array.isArray(o.schema)) o.schema = WD.trSchema(o.schema);
+    return o;
+  });
+
   // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
   WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
@@ -91,7 +108,7 @@
           if (!ok) { holder.textContent = WD.ed('Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'); return; }
           const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
           const form = document.createElement('ha-form');
-          form.schema = f.schema;
+          form.schema = WD.trSchema(f.schema);
           form.computeLabel = (s) => WD.ed(f.computeLabel(s));
           if (f.computeHelper) form.computeHelper = (s) => { const h = f.computeHelper(s); return typeof h === 'string' ? WD.ed(h) : h; };
           // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
@@ -101,7 +118,7 @@
             ev.stopPropagation();
             this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
             if (f.toData) form.data = f.toData(this._c);
-            if (f.dynamic) { const sc = def.form(this._c).schema; if (names(sc) !== names(form.schema)) form.schema = sc; }
+            if (f.dynamic) { const sc = WD.trSchema(def.form(this._c).schema); if (names(sc) !== names(form.schema)) form.schema = sc; }
           });
           this._form = form;
           holder.appendChild(form);

@@ -73,7 +73,7 @@ Mindestens `pv` **oder** `grid` ist nötig.
 | `home.entity`, `home.name` | Sensor, Text | Hausverbrauch (sonst berechnet). Bei einem negativen Sensorwert rechnet die Karte den Verbrauch selbst |
 | `home.daily` | Sensor | Hausverbrauch heute (kWh) für die Kachel "Haus heute". Ohne Angabe berechnet die Karte ihn aus PV-Ertrag, Bezug, Einspeisung und Batterie heute (sobald `pv.daily` und `grid.daily_import` gesetzt sind) |
 | `grid_price`, `feed_in` | Sensor, `input_number` oder Zahl | Preis je kWh (Euro) für Kostenangaben |
-| `language` | Text | Sprache der Karte: `auto` (Standard, folgt der Sprache in deinem Home-Assistant-Profil), `de`, `en`, `nl`, `fr`, `fi` oder `uk`. Andere Sprachen zeigen Deutsch. Gilt für alle vier Karten. Der Schalter oben rechts im Assistenten stellt dieselbe Sprache ein. Der Assistent der Energiefluss-Karte folgt Deutsch, Englisch und Ukrainisch, die übrigen Assistenten-Sprachen bleiben deutsch |
+| `language` | Text | Sprache der Karte: `auto` (Standard, folgt der Sprache in deinem Home-Assistant-Profil), `de`, `en`, `nl`, `fr`, `fi` oder `uk`. Andere Sprachen zeigen Deutsch. Gilt für alle vier Karten. Der Schalter oben rechts im Assistenten stellt dieselbe Sprache ein. Assistent und Formular folgen Deutsch, Englisch und Ukrainisch, die übrigen Editor-Sprachen bleiben deutsch |
 | `theme` | Text | Farbschema: `dunkel` (Standard), `graphit`, `hell`, `warm`, `auto` (folgt dem Home-Assistant-Design hell/dunkel) oder `ha` (Farben des HA-Designs). Gilt für alle vier Karten |
 | `accent` | Text | Nur Raum-Abrechnung: Akzentfarbe als `R,G,B` oder `#rrggbb` |
 | `grid_base_fee` | Zahl | Nur Statistik: Grundpreis Strom in Euro pro Monat, zählt anteilig in „Stromkosten Netz“ mit (siehe Abschnitt Statistik), mit `grid_base_fee_history` auch für frühere Grundpreise |
@@ -1205,7 +1205,7 @@ Die Summe in der Plakette ist die Summe der Messwerte der Einzelverbraucher und 
 
 ## Sprache, Zahlen und Uhrzeit
 
-Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Ukrainisch**. Englisch, Niederländisch und Ukrainisch sind vollständig. Bei **Französisch und Finnisch** fehlt noch etwa die Hälfte der Texte, sie erscheinen vorerst auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
+Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Ukrainisch**. Englisch, Niederländisch und Ukrainisch sind vollständig. Bei **Französisch und Finnisch** fehlt noch etwa die Hälfte der Texte, sie erscheinen vorerst auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Assistent und Formular folgen Deutsch, Englisch und Ukrainisch. Niederländisch, Französisch und Finnisch bleiben in den Editoren deutsch.
 
 Läuft dein Home Assistant auf Englisch, du möchtest die Karte aber auf Deutsch lesen, legst du die Sprache in der Karte fest. Steht im Profil Ukrainisch, folgt die Karte dem automatisch (`uk`):
 

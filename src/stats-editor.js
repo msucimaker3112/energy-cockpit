@@ -173,15 +173,19 @@
       { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' },
       { path: 'text_size', label: 'Textgröße', kind: 'choice', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }], help: 'Groß und Sehr groß vergrößern die kleinen Texte (Beschriftungen, Zeilen unter den Werten, Fußzeile). Doppelt und Dreifach vergrößern auch die großen Werte.' },
     ] },
-    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.', summary: (c) => [
-      `PV gesamt: ${c.pv_total || 'nicht gewählt'}`,
-      `Netzbezug gesamt: ${c.grid_import_total || 'nicht gewählt'}`,
-      `Einspeisung gesamt: ${c.grid_export_total || 'nicht gewählt'}`,
-      `Batterie: ${c.battery_charge_total ? 'ja' : 'nein'}`,
-      `Preise: ${c.grid_price || typeof c.grid_price_ct === 'number' ? 'gesetzt' : 'keine'}`,
-      `Kosten pro Verbraucher: ${c.cost_consumers ? Object.keys(c.cost_consumers).length : 'keine'}`,
-      `Langzeit-Ansicht: ${c.long_term ? 'ein' : 'aus'}`,
-    ] },
+    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.', summary: (c) => {
+      const t = WD.ed;
+      const none = t('nicht gewählt');
+      return [
+        t('PV gesamt') + ': ' + (c.pv_total || none),
+        t('Netzbezug gesamt') + ': ' + (c.grid_import_total || none),
+        t('Einspeisung gesamt') + ': ' + (c.grid_export_total || none),
+        t('Batterie') + ': ' + (c.battery_charge_total ? t('ja') : t('nein')),
+        t('Preise') + ': ' + (c.grid_price || typeof c.grid_price_ct === 'number' ? t('gesetzt') : t('keine')),
+        t('Kosten pro Verbraucher') + ': ' + (c.cost_consumers ? Object.keys(c.cost_consumers).length : t('keine')),
+        t('Langzeit-Ansicht') + ': ' + (c.long_term ? t('ein') : t('aus')),
+      ];
+    } },
   ];
 
   WD.defineEditor('energy-cockpit-stats-card-editor', {
