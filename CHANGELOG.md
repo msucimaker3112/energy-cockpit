@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.17
+- **Fehler behoben, Statistik: Jahr und Gesamt leer ohne Einspeisezähler ([#133](https://github.com/msucimaker3112/energy-cockpit/issues/133), Meldung von bbrand-ai):** `grid_export_total` ist optional und zählt dann als 0 kWh. Die Prüfung, welche Monate vollständig sind, verlangte trotzdem einen Einspeisewert. Ohne Einspeisezähler galt deshalb kein Monat als vollständig, und unter „Jahr“ und „Gesamt“ standen Solar-Ersparnis, Einspeiseerlös, Stromkosten und Autarkie auf „keine Daten“. Jetzt wird die Einspeisung nur geprüft, wenn ein Einspeisezähler eingetragen ist. Ein Dummy-Sensor ist nicht mehr nötig.
+
 ## 0.49.16
 - **Fehler behoben, Statistik: Hinweis bei „Kosten pro Verbraucher“ für frühere Monate ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Hinweis von smartmatic):** Wählt man mit `month_select` einen früheren Monat (oder bei `long_term` ein früheres Jahr), zeigt „Kosten pro Verbraucher“ nur Striche, weil es diese Werte nur für Heute, Woche, den laufenden Monat und das laufende Jahr gibt. Der Hinweis dort nannte „Monat“ als vorhanden und war damit irreführend. Er sagt jetzt, dass es für frühere Monate und Jahre keine Werte gibt. Die Werte selbst ändern sich nicht.
 

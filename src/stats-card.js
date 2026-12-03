@@ -1239,7 +1239,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     // Nur Monate mit PV, Bezug und Einspeisung ergeben stimmige Summen; der Speicher kann später dazugekommen sein
     _complete() {
       const M = this._m;
-      return Object.keys(M.pv).filter((k) => M.imp[k] !== undefined && M.exp[k] !== undefined).sort();
+      // #133: ohne grid_export_total (optional, zählt als 0 kWh) gibt es keine Einspeise-Monate, die man prüfen könnte
+      const needExp = !!this._c.grid_export_total;
+      return Object.keys(M.pv).filter((k) => M.imp[k] !== undefined && (!needExp || M.exp[k] !== undefined)).sort();
     }
     // Monate von first bis einschließlich zum aktuellen Monat, die in set fehlen
     _missing(first, set) {

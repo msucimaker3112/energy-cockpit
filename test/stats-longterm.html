@@ -84,6 +84,14 @@ ok('Historienbalken markiert',!!q(c,'.b.cur.hist'));
   data['sensor.pv']=()=>[{start:new Date(Y,M-1,1).getTime(),change:300},{start:new Date(Y,M,1).getTime(),change:10}];
   c=mount({...base,long_term:true});await wait(600);
   ok('junge Anlage: erster Monat bleibt',c._m.pv[key(new Date(Y,M-1,1).getFullYear(),new Date(Y,M-1,1).getMonth())]===300);
+  // 5. #133: ohne grid_export_total (optional, zählt 0 kWh) sind die Monate trotzdem vollständig
+  const {grid_export_total,...noExp}=base;
+  c=mount({...noExp,long_term:true});await wait(600);
+  ok('#133 ohne Einspeisezähler: Monate vollständig',c._complete().length===2,c._complete().join());
+  c._period='year';c._yr=Y;c._render();
+  ok('#133 ohne Einspeisezähler: Jahr zeigt Werte statt „keine Daten“',txt(c,'[data-t="cost"]')!=='—'&&txt(c,'[data-f="costSub"]')!=='keine Daten',txt(c,'[data-t="cost"]')+' / '+txt(c,'[data-f="costSub"]'));
+  c=mount({...base,long_term:true});await wait(600);
+  ok('#133 mit Einspeisezähler, aber ohne Einspeise-Monate: bleibt unvollständig',(()=>{c._m.exp={};return c._complete().length===0;})());
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(location.search.includes('test=1')){document.getElementById('host').style.height='0';run();}
