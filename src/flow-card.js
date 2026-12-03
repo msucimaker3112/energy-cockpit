@@ -155,9 +155,12 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
 .pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
 .node.ev{overflow:hidden}
-.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:-4px;top:0;bottom:0;width:54%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 42%);mask-image:linear-gradient(90deg,transparent 0%,#000 42%)}
-.wrap:not(.s3d) .node.ev>.o3d svg{width:128%;height:auto;max-height:108%}
+.ev-photo{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none}
+.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:0;top:0;bottom:0;width:48%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 18%);mask-image:linear-gradient(90deg,transparent 0%,#000 18%)}
+.wrap:not(.s3d) .node.ev>.o3d .ev-photo{width:100%;height:100%;object-fit:contain;object-position:center}
 .wrap:not(.s3d) .node.ev .n-top,.wrap:not(.s3d) .node.ev .val,.wrap:not(.s3d) .node.ev .tag,.wrap:not(.s3d) .node.ev .sub,.wrap:not(.s3d) .node.ev .xt{position:relative;z-index:1}
+.s3d .node.ev>.o3d .ev-photo{width:100%;height:auto}
+.s3d .node.d3tall>.o3d .ev-photo{height:calc(112px*min(var(--ts,1),1.9));width:100%;object-fit:contain;margin-bottom:6px}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
 .side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
@@ -1133,7 +1136,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid) { nodes += (gridH = node('grid', 'grid' + hw('grid'), c.grid.icon || 'mdi:transmission-tower', c.grid.name || T('flow.grid'), PAL.imp, c.grid.entity, '', c.grid, whyBtn('grid'))); links.push('grid'); }
     if (c.ev) {
       let evHtml = node('ev', 'ev', c.ev.icon || 'mdi:car-electric', c.ev.name || T('flow.ev'), PAL.ev, c.ev.entity || c.ev.daily || '', '', c.ev);
-      if (!this._s3d) evHtml = evHtml.replace('<div class="n-top">', '<div class="o3d" data-o="ev"></div><div class="n-top">');
+      const evPic = `<div class="o3d" data-o="ev"><img class="ev-photo" alt="" src="${WD.EV_PHOTO || ''}"></div>`;
+      evHtml = this._s3d ? evHtml.replace('<div class="o3d" data-o="ev"></div>', evPic) : evHtml.replace('<div class="n-top">', evPic + '<div class="n-top">');
       nodes += evHtml;
       links.push('ev');
     }
@@ -1798,15 +1802,6 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sub = p !== null && ek !== null ? `<div class="sr"><span>${T('ev.today')}</span> <b>${this._fk(ek)} kWh</b></div>` : '';
     this._set('.sub', sub, true, el);
     this._link('ev', on, false, PAL.ev, p || 0);
-    const pic = this._$('[data-o="ev"]');
-    if (pic && WD.D3.ev) {
-      this._3k = this._3k || {};
-      const key = (on ? '1' : '0') + (this._cmp ? 'c' : 'f');
-      if (this._3k.ev !== key) {
-        this._3k.ev = key;
-        WD.D3.draw(pic, WD.D3.ev(on, 'ev', !this._cmp, ev.name || T('flow.ev')));
-      }
-    }
     return p || 0;
   }
   // #65: Gas und Wasser. Großer Wert: Leistung bzw. Durchfluss (entity), sonst der Verbrauch heute. Zählt nicht zum Strom
