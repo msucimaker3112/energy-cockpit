@@ -45,6 +45,8 @@ load('src/i18n-fr.js');
 load('src/i18n-fi.js');
 load('src/i18n-uk.js');
 load('src/editor-i18n.js');
+load('src/editor-i18n-forms.js');
+load('src/editor-i18n-forms-uk.js');
 context.WD.D3 = { css: '' };
 load('src/flow-card.js');
 load('src/room-card.js');
@@ -324,4 +326,40 @@ test('translates the setup assistant into English and Ukrainian and keeps German
   WD.setLocale({ language: 'uk' });
   const missing = [...strings].filter((s) => WD.ed(s) === s);
   assert.deepEqual(missing, []);
+});
+
+test('translates every editor field into Ukrainian and English', () => {
+  const files = ['src/flow-editor.js', 'src/stats-editor.js', 'src/room-editor.js', 'src/devices-editor.js', 'src/common.js'];
+  const strings = new Set();
+  for (const file of files) {
+    const src = readFileSync(path.join(root, file), 'utf8');
+    for (let i = 0; i < src.length; i++) {
+      if (src[i] !== "'") continue;
+      let j = i + 1, s = '';
+      while (j < src.length && src[j] !== "'" && src[j] !== '\n' && src[j] !== '\r') {
+        if (src[j] === '\\' && src[j + 1] === "'") { s += "'"; j += 2; continue; }
+        s += src[j++];
+      }
+      if (src[j] === "'") strings.add(s);
+      i = j;
+    }
+  }
+  const skip = /^(de|en|nl|fr|fi|uk|auto|dunkel|any|box|sensor|switch|light|power|energy|true|false|import|avg|kWh|Deutsch|English|Français|Nederlands|Suomi|Українська|Home Assistant|narrowSymbol)$/;
+  const sameInEnglish = /^(Solar|Solar:|Name|Warm)$/;
+  const code = (s) => /Math\.|style\.|^\s|[;{}]|=>|function |const |return |document\.|Object\.|this\.|===/.test(s);
+  const ui = [...strings].filter((s) => s.length >= 2 && s.length < 900 && !skip.test(s) && !code(s) && (/[äöüÄÖÜß]/.test(s) || /[A-ZÄÖÜ][a-zäöüß]/.test(s)));
+  WD.setLocale({ language: 'uk' });
+  const missUk = ui.filter((s) => WD.ed(s) === s);
+  WD.setLocale({ language: 'en' });
+  const missEn = ui.filter((s) => WD.ed(s) === s && !sameInEnglish.test(s));
+  assert.deepEqual(missUk, []);
+  assert.deepEqual(missEn, []);
+  WD.setLocale({ language: 'uk' });
+  assert.equal(WD.ed('String 3'), 'Стрінг 3');
+  assert.equal(WD.ed('Bereich 4'), 'Зона 4');
+  assert.equal(WD.ed('Verbraucher 2: Energie'), 'Споживач 2: енергія');
+  assert.equal(WD.ed('Gesamtzähler'), 'Лічильники за весь час');
+  assert.equal(WD.ed('Räume und Geräte aus Bereichen vorschlagen'), 'Запропонувати кімнати й пристрої з зон');
+  WD.setLocale({ language: 'de' });
+  assert.equal(WD.ed('Gesamtzähler'), 'Gesamtzähler');
 });

@@ -225,7 +225,15 @@ const WD = (() => {
   const ed = (s) => {
     if (typeof s !== 'string' || !s || state.lang === 'de') return s;
     const d = ED[state.lang];
-    return d && Object.prototype.hasOwnProperty.call(d, s) ? d[s] : s;
+    if (!d) return s;
+    if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
+    // "Verbraucher 3" und "Bereich 2" nutzen den Eintrag "Verbraucher {n}" / "Bereich {n}"
+    if (!/\d/.test(s)) return s;
+    const nums = [];
+    const key = s.replace(/\d+/g, (n) => { nums.push(n); return '{n}'; });
+    if (!Object.prototype.hasOwnProperty.call(d, key)) return s;
+    let i = 0;
+    return d[key].replace(/\{n\}/g, () => nums[i++]);
   };
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
