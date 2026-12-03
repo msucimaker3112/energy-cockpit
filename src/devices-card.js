@@ -142,6 +142,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .mid .rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
 .narrow{padding:16px}
 .narrow .rooms{grid-template-columns:1fr 1fr}
+.narrow .rooms .room:only-child{grid-column:1/-1}
 .narrow .hero{flex-direction:column;align-items:stretch}
 .narrow .kpi{margin:0 0 12px}
 .dv.tvon.t-media .ic{animation:flick 3.2s ease-in-out infinite}

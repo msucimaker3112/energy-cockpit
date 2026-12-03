@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.49.19
+- **Fehler behoben, Geräte: ein einzelner Raum nutzte auf dem Handy nur die halbe Breite ([#120](https://github.com/msucimaker3112/energy-cockpit/issues/120), Meldung von Merlin1956):** Unter 700 px Breite legt die Geräte-Karte die Räume in zwei Spalten. Gab es nur einen Raum, blieb die zweite Spalte leer, und die Kachel war halb so breit, sodass Namen und Werte abgeschnitten wurden. Ein einzelner Raum füllt jetzt die ganze Breite. Bei zwei oder mehr Räumen und in den breiteren Ansichten ändert sich nichts.
+- **Dokumentation:** Bei `standby_w` steht, dass der Wert `0` den Standby-Hinweis abschaltet ([#135](https://github.com/msucimaker3112/energy-cockpit/issues/135)).
+
 ## 0.49.18
 - **Fehler behoben, Statistik: Monate und Tage verschoben, wenn das Gerät in einer anderen Zeitzone liegt ([#132](https://github.com/msucimaker3112/energy-cockpit/issues/132), Meldung und Analyse von bbrand-ai):** Home Assistant teilt die Monats- und Tageswerte nach seiner eigenen Zeitzone ein, die Karte ordnete sie nach der Zeitzone des Geräts zu. Lag das Gerät westlich von Home Assistant (zum Beispiel ein Handy in New York bei Home Assistant in Berlin), stand jeder Balken im Diagramm „Solarertrag pro Monat“ einen Monat zu früh, der laufende Monat fiel heraus, und der Rekordtag lag einen Tag daneben. Liegt das Gerät östlich, passierte das Umgekehrte. Die Statistik-Karte rechnet Monate, Tage und Stunden jetzt in der Zeitzone von Home Assistant, auch die Nächte der Grundlast. Stimmen Gerät und Home Assistant überein, läuft alles wie bisher. Die Karten Energiefluss, Geräte und Räume sind in dieser Version nicht geändert.
 
