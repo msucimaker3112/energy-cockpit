@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         Danke fürs Melden! Mit diesen Angaben kann ich den Fehler meist direkt nachstellen.
+        Viele Fragen beantwortet schon die FAQ: https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md
         English is fine, too.
   - type: dropdown
     id: karte

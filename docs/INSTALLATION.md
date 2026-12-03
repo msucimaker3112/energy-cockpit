@@ -182,6 +182,8 @@ Marketplace: Eintrag unter *Einstellungen → Marketplace* öffnen → ⋮ → *
 
 ## Fehlerbehebung
 
+Kurze Antworten auf die häufigsten Fragen stehen auch in den [häufigen Fragen](FAQ.md).
+
 | Problem | Ursache und Lösung |
 |---|---|
 | Handy oder Tablet wird warm, wenn die Energiefluss-Karte offen ist | Aktualisiere mindestens auf 0.18.2, dort rechnet die Karte deutlich sparsamer. Hilft das nicht, schalte am Gerät "Bewegung reduzieren" ein: Dann stehen die Animationen still. Melde dich gern in einem Issue und schreib dazu, welches Gerät und welche Karte es betrifft. |

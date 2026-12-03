@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Häufige Fragen (bitte vor dem Melden lesen)
+    url: https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md
+    about: Strich statt Wert, falsche Sensoren, Standby-Hinweis, keine Kosten und mehr.
   - name: Anleitung und alle Optionen
     url: https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md
     about: Viele Fragen beantwortet die Konfigurationsanleitung.
