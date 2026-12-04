@@ -1,0 +1,38 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik Batterie-Kacheln Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script>
+<script>document.write('<script src="'+(new URLSearchParams(location.search).get('dist')||'../dist/energy-cockpit.js')+'"><\/script>');</script>
+<script src="_theme.js"></script>
+<script>
+/* #137: Die Batterie-Kacheln in der Fußzeile (Wirkungsgrad, Zyklen, Temperatur) erscheinen nur, wenn ihre Daten eingetragen sind.
+   ?test=1 führt die Prüfungen aus und schreibt das Ergebnis in #res */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.chg':S(3300),'sensor.dis':S(3000),'sensor.tmp':S(24,'°C'),'sensor.soh':S(97,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30};
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(c);h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  const has=(e,f)=>!!e.shadowRoot.querySelector(`[data-f="${f}"]`);
+  const n=(e)=>e.shadowRoot.querySelectorAll('footer .stat').length;
+  let e=mount(base);await wait(900);
+  ok('ohne Batterie: keine Wirkungsgrad-, Zyklen- und Temperatur-Kachel',!has(e,'eff')&&!has(e,'cyc')&&!has(e,'temp'),n(e)+' Kacheln');
+  ok('ohne Batterie: Solar und Rekordtag bleiben',has(e,'pvAll')&&has(e,'rec')&&n(e)===2,n(e));
+  e=mount({...base,battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis'});await wait(900);
+  ok('mit Lade- und Entladezähler: Wirkungsgrad da, Zyklen und Temperatur nicht',has(e,'eff')&&!has(e,'cyc')&&!has(e,'temp'));
+  ok('mit Zählern: Wirkungsgrad hat einen Wert',/\d/.test(e.shadowRoot.querySelector('[data-f="eff"]').textContent),e.shadowRoot.querySelector('[data-f="eff"]').textContent);
+  e=mount({...base,battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',battery_capacity_kwh:10});await wait(900);
+  ok('mit Kapazität: Zyklen da, mit Wert',has(e,'cyc')&&/\d/.test(e.shadowRoot.querySelector('[data-f="cyc"]').textContent),e.shadowRoot.querySelector('[data-f="cyc"]').textContent);
+  e=mount({...base,battery_temp:'sensor.tmp'});await wait(900);
+  ok('nur Temperatursensor: Temperatur da, mit Wert, sonst nichts',has(e,'temp')&&!has(e,'eff')&&!has(e,'cyc')&&/24/.test(e.shadowRoot.querySelector('[data-f="temp"]').textContent),e.shadowRoot.querySelector('[data-f="temp"]').textContent);
+  e=mount({...base,battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',battery_capacity_kwh:10,battery_temp:'sensor.tmp',battery_soh:'sensor.soh'});await wait(900);
+  ok('volle Batterie: alle vier Kacheln und SOH wie bisher',has(e,'eff')&&has(e,'cyc')&&has(e,'temp')&&has(e,'soh')&&n(e)===6,n(e));
+  e=mount({...base,battery_temp:'sensor.tmp',hide:['battery_temp']});await wait(900);
+  ok('hide: battery_temp blendet die Temperatur-Kachel weiter aus',getComputedStyle(e.shadowRoot.querySelector('.stat-temp')).display==='none');
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+if(location.search.includes('test=1'))run();else mount({...base,battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis'});
+</script></body></html>

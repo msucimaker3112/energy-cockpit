@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.21
+- **Fehler behoben, Statistik: leere Batterie-Kacheln ohne Batterie ([#137](https://github.com/msucimaker3112/energy-cockpit/issues/137), Meldung von stepmarc):** Die Fußzeile der Statistik-Karte zeigte „Batterie – Wirkungsgrad“, „Batteriezyklen – Gesamt“ und „Batterie – Temperatur“ immer, auch ohne Batterie, dann jeweils mit einem Strich. Jede Kachel erscheint jetzt nur noch, wenn ihre Daten eingetragen sind: der Wirkungsgrad mit `battery_charge_total` und `battery_discharge_total`, die Zyklen mit `battery_charge_total` und `battery_capacity_kwh`, die Temperatur mit `battery_temp`. Wer eine Batterie eingetragen hat, sieht alles wie bisher.
+
 ## 0.49.20
 - **Assistent: Hilfetexte zu „Autarkie heute“ ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Frage von smartmatic):** Die Kachel „Autarkie heute“ zeigt einen Strich, wenn „Tagesertrag (kWh)“ im Schritt Solar oder „Netzbezug heute (kWh)“ im Schritt Netz fehlt. Beide Felder sind optional und hatten keinen Hilfetext, wer nur die Vorschläge übernahm, bekam deshalb nie einen Wert. Beide Felder sagen das jetzt. Im Schritt Batterie steht, dass die Karte dort nichts automatisch vorschlägt und die Batterie ohne Sensor fehlt. Es ändert sich nur Text im Editor, keine Anzeige und keine Rechnung.
 - **Dokumentation:** Neue Seite „Häufige Fragen“ ([docs/FAQ.md](docs/FAQ.md)), verlinkt aus README, Installationsanleitung und Issue-Vorlage.
