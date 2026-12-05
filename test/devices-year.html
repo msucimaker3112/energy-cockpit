@@ -1,0 +1,38 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Geräte: Zeitraum Jahr (#143)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}#host{width:600px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script>
+<script>document.write('<script src="'+(new URLSearchParams(location.search).get('dist')||'../dist/energy-cockpit.js')+'"><\/script>');</script>
+<script src="_theme.js"></script>
+<script>
+/* #143: HA liefert für den ersten Abschnitt einer Abfrage mitunter den ganzen Zählerstand als "change".
+   Der Test simuliert das (Statistik täglich seit 1.9.2025, 1 kWh pro Tag, erste Zeile = Summe). Erwartet: nur der Verbrauch seit 1.1. */
+const S=(state,u)=>({state:String(state),attributes:u?{unit_of_measurement:u}:{},last_changed:new Date(Date.now()-3600e3).toISOString(),last_updated:'x'});
+const states={'sensor.house':S(1400,'W'),'switch.a':S('on'),'sensor.a_p':S(48,'W'),'sensor.a_e':S(500,'kWh')};
+const D=864e5,t0=new Date(2025,8,1).getTime();
+const callWS=async(m)=>{
+  const out={};const st=Date.parse(m.start_time);const now=Date.now();
+  (m.statistic_ids||[]).forEach(id=>{const rows=[];
+    const step=m.period==='hour'?3600e3:D;
+    for(let t=Math.max(Math.ceil((st-t0)/step)*step+t0,t0);t<now;t+=step){const n=Math.round((t-t0)/step)+1;rows.push({start:t,end:t+step,change:m.period==='hour'?1/24:1,_n:n});}
+    if(rows.length&&st>t0)rows[0].change=(m.period==='hour'?1/24:1)*(Math.round((rows[0].start-t0)/(m.period==='hour'?3600e3:D))+1);
+    out[id]=rows;});
+  return out;};
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS,callService:async()=>{}};
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  try{localStorage.setItem('energy-cockpit-devices-period','year');}catch(e){}
+  const h=document.getElementById('host');const c=document.createElement('energy-cockpit-devices-card');
+  c.setConfig({home:'sensor.house',rooms:[{name:'Eins',devices:[{name:'Gerät',entity:'switch.a',power:'sensor.a_p',energy:'sensor.a_e'}]}]});h.appendChild(c);c.hass=hass;
+  await wait(1500);
+  const y=new Date(new Date().getFullYear(),0,1).getTime();
+  const days=Math.round((new Date(new Date().setHours(0,0,0,0))-y)/D)+1;
+  const v=c._energy&&c._energy['sensor.a_e'];
+  ok('Jahr: Verbrauch seit 1.1. und nicht der ganze Zählerstand',typeof v==='number'&&Math.abs(v-days)<=2,v+' kWh (erwartet etwa '+days+')');
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+if(location.search.includes('test=1')){run();}
+</script></body></html>

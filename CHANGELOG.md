@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.22
+- **Fehler behoben, Geräte: Zeitraum „Jahr“ zeigte fast den ganzen Zählerstand ([#143](https://github.com/msucimaker3112/energy-cockpit/issues/143), Meldung von PV-Joe27):** Bei „Jahr“ fragt die Karte die Statistik ab 1. Januar in Tagesschritten ab. Home Assistant liefert für den ersten Abschnitt einer Abfrage nicht immer einen sauberen Startwert und gibt dann den ganzen Zählerstand als Änderung zurück. Bei Geräten mit langlaufendem Energiezähler stand deshalb statt dem Verbrauch seit 1. Januar fast der Zählerstand in der Karte, und „Dieses Jahr gemessen“ war entsprechend zu hoch. Die Karte beginnt die Abfrage jetzt früher und verwirft den unsicheren ersten Abschnitt. Heute, Woche und Monat sind unverändert.
+
 ## 0.49.21
 - **Fehler behoben, Statistik: leere Batterie-Kacheln ohne Batterie ([#137](https://github.com/msucimaker3112/energy-cockpit/issues/137), Meldung von stepmarc):** Die Fußzeile der Statistik-Karte zeigte „Batterie – Wirkungsgrad“, „Batteriezyklen – Gesamt“ und „Batterie – Temperatur“ immer, auch ohne Batterie, dann jeweils mit einem Strich. Jede Kachel erscheint jetzt nur noch, wenn ihre Daten eingetragen sind: der Wirkungsgrad mit `battery_charge_total` und `battery_discharge_total`, die Zyklen mit `battery_charge_total` und `battery_capacity_kwh`, die Temperatur mit `battery_temp`. Wer eine Batterie eingetragen hat, sieht alles wie bisher.
 
