@@ -33,6 +33,8 @@ const cfg={title:'Büro Keller',subtitle:'Strommiete',price:'input_number.price'
   advance:'input_number.abschlag',standby_w:80,archive:'sensor.archiv',
   devices:[{energy:'sensor.e1',name:'Arbeitsplätze',power:'sensor.p1',color:'96,165,250'},{energy:'sensor.e2',name:'Chillecke',power:'sensor.p2',color:'52,211,153',items:[{energy:'sensor.e3',name:'Kühlschrank',power:'sensor.p3'}]}],
   home_energy:{pv:'sensor.pv',import:'sensor.imp',export:'sensor.exp',charge:'sensor.chg',discharge:'sensor.dis'}};
+// #130: ?colors=1 zeigt eigene Farben der Herkunft (wie in der Statistik-Karte), battery_charge statt battery prüft die Ersatzregel
+if (new URLSearchParams(location.search).get('colors')) cfg.colors={grid_import:'#4a90d9',battery_charge:'#34d399',pv:'#f59e0b'};
 const c=document.createElement('energy-cockpit-room-card');c.setConfig(cfg);document.getElementById('host').appendChild(c);c.hass=hass;
 window.card=c;
 // Für Screenshots: ?show=head,kpis,0,1 zeigt nur die genannten Bereiche (Zahlen = Panel-Index)

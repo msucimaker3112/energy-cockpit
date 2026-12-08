@@ -27,6 +27,8 @@
     watt_warn: 'Live-Anzeige: erhöht ab (W)', watt_high: 'Live-Anzeige: hoch ab (W)',
   };
 
+  const COLOR_LABELS = { grid_import: 'Netz', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', pv: 'PV' };
+
   WD.roomForm = () => ({
     schema: [
       txt('title'), txt('subtitle'), txt('image'),
@@ -48,8 +50,10 @@
       { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
+      // #130: eigene Farben für die Herkunft (Netz, Batterie, PV). Eigene Beschriftung, weil pv im Formular schon der PV-Zähler ist
+      sec('colors', 'Farben der Herkunft (z. B. #22c55e)', ['grid_import', 'battery', 'battery_charge', 'pv'].map((n) => ({ name: n, selector: { text: {} }, colorLabel: COLOR_LABELS[n] }))),
     ],
-    computeLabel: (s) => LABELS[s.name] || s.title || s.name,
+    computeLabel: (s) => s.colorLabel || LABELS[s.name] || s.title || s.name,
   });
 
   const H = (...re) => re;

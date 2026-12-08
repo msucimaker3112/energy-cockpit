@@ -520,12 +520,13 @@ colors:
 
 Werte sind `#hex` (zum Beispiel `#22c55e`) oder `r,g,b` (zum Beispiel `34,197,94`). Ungültige Werte werden ignoriert. Die Farben gelten nur für die Karte, in der sie stehen, andere Karten bleiben unberührt.
 
-**Auch in Statistik und Geräte & Verbrauch:** Denselben Schlüssel `colors` verstehen auch die Statistik-Karte und die Geräte-Karte, zum Beispiel für dunklere Töne im hellen Farbschema. Trag ihn dort ebenfalls ein, die Karten übernehmen ihn nicht voneinander. In der Statistik-Karte gibt es dafür im Editor (Reiter „Alle Felder“) den Abschnitt **Farben**. Bei der Geräte-Karte geht es bisher nur im YAML-Editor.
+**Auch in Statistik, Geräte & Verbrauch und Raum-Abrechnung:** Denselben Schlüssel `colors` verstehen auch die Statistik-Karte, die Geräte-Karte und die Raum-Abrechnung, zum Beispiel für dunklere Töne im hellen Farbschema. Trag ihn dort ebenfalls ein, die Karten übernehmen ihn nicht voneinander. In der Statistik-Karte gibt es dafür im Editor (Reiter „Alle Felder“) den Abschnitt **Farben**, in der Raum-Abrechnung den Abschnitt **Farben der Herkunft**. Bei der Geräte-Karte geht es bisher nur im YAML-Editor.
 
 | Karte | Schlüssel, die wirken |
 |---|---|
 | Statistik | `pv` (Solar), `grid_import` (Stromkosten Netz, Bezug), `grid_export` (Einspeisung), `battery` (ohne Angabe gilt `battery_charge`, so passt derselbe `colors`-Block aus dem Energiefluss), `home` (Autarkie) |
 | Geräte & Verbrauch | `pv` (Solaranteil, „Jetzt mit Sonne“), `grid_import` (Netzanteil) |
+| Raum-Abrechnung | Herkunft der Energie in Balken, Ring und Legende: `grid_import` (Netz), `battery` (ohne Angabe gilt `battery_charge`), `pv` |
 
 `text_muted` und `text` wirken in allen Karten (Energiefluss, Statistik, Geräte & Verbrauch, Raum-Abrechnung) und in jedem Farbschema.
 
@@ -1082,6 +1083,7 @@ Unterhalb der Tabelle zeigt die Karte zum Vergleich immer auch den Betrag für "
 | `standby_w` | Schwelle für die nächtliche Grundlast (0 bis 5 Uhr) in Watt (Zahl oder `input_number`, Standard 80). |
 | `active_w` | Ab dieser Leistung gilt eine Stunde als aktiv (Standard 100 W). |
 | `archive` | Optional: Sensor mit dem Attribut `monate` (Monatsarchiv). Siehe unten. |
+| `colors` | Optional: eigene Farben für die Herkunft (Netz, Batterie, PV) mit `grid_import`, `battery` (ohne Angabe gilt `battery_charge`) und `pv`, als `#hex` oder `r,g,b`. Dieselben Werte wie in der Statistik-Karte, damit beide Karten gleich aussehen. Siehe „Eigene Farben: `colors`“. |
 
 **Hinweise:** Die Kosten werden mit den **aktuellen** Preisen berechnet. Ändert sich ein Preis, ändern sich auch die Werte vergangener Zeiträume. Für eine rechtssichere Abrechnung die Monatswerte (Tabelle oder CSV) am Monatsende festhalten und die Bewertungsregel mit dem Mieter schriftlich vereinbaren.
 

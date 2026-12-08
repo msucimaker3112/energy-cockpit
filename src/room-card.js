@@ -7,6 +7,12 @@
   const monthLong = (m) => new Date(2020, m, 1).toLocaleDateString(WD.state.loc, { month: 'long' });
   const dayShort = (d) => new Date(2020, 0, 5 + d).toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace(/\.$/, '');
   const SRC = [['room.grid', '255,92,122'], ['room.battery', '96,165,250'], ['room.pv', '255,197,61']];
+  // #130: colors wie in Statistik und Geräten für die Herkunft: grid_import, battery (ohne battery gilt battery_charge), pv. Ohne colors die Standardfarben
+  const srcOf = (c) => {
+    const col = c && c.colors && typeof c.colors === 'object' ? c.colors : {};
+    const v = [col.grid_import, col.battery || col.battery_charge, col.pv];
+    return SRC.map((s, i) => [s[0], WD.accentRgb(v[i]) || s[1]]);
+  };
   const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const fk = (v) => nf(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const fe = (v) => nf(v, 2);
@@ -429,6 +435,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     // Zusatzbereiche: Abrechnung/Hochrechnung, Live, Herkunft heute, Grundlast, Betriebszeiten (top) und Monatsarchiv (bottom)
     _extra(P, CUR, mix) {
       const c = this._c, now = new Date(), y = now.getFullYear(), m = now.getMonth();
+      const SRC = srcOf(c);
       const hrs = this._hrs || [];
       const adv = this._rate(c.advance, 0), sb = this._rate(c.standby_w, 80), act = this._rate(c.active_w, 100);
       const sumW = (x) => x.dev.reduce((a, v) => a + v, 0) * 1000;
@@ -576,6 +583,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     }
     _render() {
       const c = this._c;
+      const SRC = srcOf(c);
       if (!c) return;
       const tab = this._tab, CUR = cur(), P = this._prices();
       const nd = c.devices.length;
