@@ -43,6 +43,7 @@ load('src/i18n-en.js');
 load('src/i18n-nl.js');
 load('src/i18n-fr.js');
 load('src/i18n-fi.js');
+load('src/i18n-es.js');
 context.WD.D3 = { css: '' };
 load('src/flow-card.js');
 load('src/room-card.js');
@@ -76,13 +77,13 @@ test('selects English from a regional language tag and preserves placeholders', 
 
 test('uses German translations for unsupported languages while formatting with the HA locale', () => {
   WD.addStrings({ 'test.german-only': 'Nur auf Deutsch' });
-  WD.setLocale({ language: 'es-ES' });
+  WD.setLocale({ language: 'it-IT' });
 
   assert.equal(WD.state.lang, 'de');
-  assert.equal(WD.state.loc, 'es-ES');
+  assert.equal(WD.state.loc, 'it-IT');
   assert.equal(WD.T('flow.home'), 'Hausverbrauch');
   assert.equal(WD.T('test.german-only'), 'Nur auf Deutsch');
-  assert.equal(WD.nf(1234.5, 1), new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(1234.5));
+  assert.equal(WD.nf(1234.5, 1), new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(1234.5));
 });
 
 test('falls back to German locale for an invalid Home Assistant language tag', () => {
@@ -197,7 +198,7 @@ test('card option language overrides the Home Assistant language, auto follows i
   assert.equal(WD.state.lang, 'nl');
   WD.setLocale({ language: 'en-GB' }, { language: ' AUTO ' });
   assert.equal(WD.state.lang, 'en');
-  WD.setLocale({ language: 'en-GB' }, { language: 'es' });
+  WD.setLocale({ language: 'en-GB' }, { language: 'it' });
   assert.equal(WD.state.lang, 'de');
   WD.setLocale({ language: 'en-GB' }, {});
   assert.equal(WD.state.lang, 'en');
@@ -254,6 +255,12 @@ test('selects French and Finnish from the Home Assistant language, with German f
   assert.equal(WD.state.lang, 'fr');
   WD.setLocale({ language: 'en-GB' }, { language: 'fi' });
   assert.equal(WD.state.lang, 'fi');
+  WD.setLocale({ language: 'es-ES' });
+  assert.equal(WD.state.lang, 'es');
+  assert.equal(WD.T('flow.grid'), 'Red');
+  assert.equal(WD.T('st.n.imp'), 'Importación de red hoy');
+  WD.setLocale({ language: 'en-GB' }, { language: 'es' });
+  assert.equal(WD.state.lang, 'es');
 });
 
 test('every translation keeps the placeholders and the HTML tags of the German text', () => {
@@ -276,5 +283,5 @@ test('every translation keeps the placeholders and the HTML tags of the German t
     }
   }
   assert.deepEqual(problems, []);
-  assert.ok(['en', 'nl', 'fr', 'fi'].every((l) => Object.keys(captured.tr[l] || {}).length > 100));
+  assert.ok(['en', 'nl', 'fr', 'fi', 'es'].every((l) => Object.keys(captured.tr[l] || {}).length > 100));
 });
