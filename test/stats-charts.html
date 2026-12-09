@@ -4,7 +4,7 @@
 <body><div class="bar"><button onclick="tab('day')">Heute</button><button onclick="tab('week')">Woche</button><button onclick="tab('month')">Monat</button><button onclick="tab('year')">Jahr</button><button onclick="tab('all')">Gesamt</button></div><div id="host"></div>
 <script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
 <script>
-/* Donut (#128), Verlauf (#126, #141) und Strompreis (#110) nebeneinander. Aufruf: ?still=1, nur Verlauf: ?only=sc, ohne Preis: ?noprice=1, ohne Vorschau morgen: ?notomorrow=1 */
+/* Donut (#128), Verlauf (#126, #141) und Strompreis (#110) nebeneinander. Aufruf: ?still=1, nur Verlauf: ?only=sc, ohne Preis: ?noprice=1, ohne Vorschau morgen: ?notomorrow=1, ohne Batterie: ?nobat=1, Verlauf als Erzeugung: ?mode=production */
 const q=new URLSearchParams(location.search);
 const S=(state,u,a)=>({state:String(state),attributes:Object.assign({unit_of_measurement:u||'kWh'},a||{}),last_updated:'x'});
 const now=new Date(),y=now.getFullYear(),H=36e5,d0=new Date(y,now.getMonth(),now.getDate());
@@ -34,6 +34,9 @@ const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},
 const cfg={pv_total:'sensor.pv_total',grid_import_total:'sensor.imp_total',grid_export_total:'sensor.exp_total',battery_charge_total:'sensor.chg_total',battery_discharge_total:'sensor.dis_total',
   grid_price:'sensor.preis',feed_in:'input_number.feed',long_term:true,start_period:q.get('p')||'day',donut:true,source_chart:true,price_chart:!q.get('noprice'),hide:['baseload','amortisation','footer']};
 if(q.get('only')==='sc'){cfg.donut=false;cfg.price_chart=false;}
+// nobat=1: ohne Batterie (Donut und Verlauf ohne Batterie-Teil), mode=production: Verlauf startet mit Erzeugung
+if(q.get('nobat')){delete cfg.battery_charge_total;delete cfg.battery_discharge_total;}
+if(q.get('mode'))cfg.source_chart_mode=q.get('mode');
 let card;function mount(){const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-stats-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;}
 function tab(p){const t=card.shadowRoot.querySelector(`.tab[data-p="${p}"]`);if(t)t.click();}
 mount();

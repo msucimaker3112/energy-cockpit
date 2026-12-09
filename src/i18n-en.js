@@ -63,6 +63,7 @@ WD.addTranslations('en', {
   'st.pvsav': 'Solar savings', 'st.feed': 'Export revenue', 'st.selfc': 'Solar self-consumption', 'st.cost': 'Grid electricity costs', 'st.aut': 'Energy independence',
   'st.amo': 'Solar system payback', 'st.base': 'Base load (overnight)', 'st.monthly': 'Solar yield per month', 'st.record': 'Record day',
   'st.eff': 'Efficiency', 'st.bat': 'Battery', 'st.sum': 'Total', 'st.solar': 'Solar', 'st.recon': 'on {d}', 'st.cycles': 'Battery cycles', 'st.temp': 'Temperature', 'st.soh': 'Health', 'st.pvall': 'Total solar',
+  'st.sc.cons': 'Consumption', 'st.sc.prod': 'Production', 'st.sc.self': 'Self-consumption', 'st.sc.exp': 'Feed-in',
   'st.sc.title': 'History', 'st.sc.h': 'per hour', 'st.sc.d': 'per day', 'st.sc.m': 'per month', 'st.sc.y': 'per year', 'st.pc.title': 'Electricity price', 'st.pc.today': 'today', 'st.pc.tomorrow': 'tomorrow', 'st.pc.now': 'now', 'st.pc.min': 'min', 'st.pc.max': 'max',
   'st.dn.title': 'Energy sources', 'st.dn.grid': 'Grid', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Battery', 'st.dn.cost': 'cost', 'st.dn.saved': 'saved',
   'st.r.pv': 'Production', 'st.r.self': 'Used directly', 'st.r.fed': 'Exported', 'st.r.drawn': 'Imported', 'st.r.selfq': 'Self-consumption', 'st.r.cons': 'Consumption',

@@ -63,6 +63,7 @@ WD.addTranslations('nl', {
   'st.pvsav': 'Besparing door zonne-energie', 'st.feed': 'Opbrengst teruglevering', 'st.selfc': 'Zelfverbruik zonne-energie', 'st.cost': 'Kosten netstroom', 'st.aut': 'Zelfvoorziening',
   'st.amo': 'Terugverdientijd zonne-installatie', 'st.base': 'Basisverbruik (nacht)', 'st.monthly': 'Opbrengst zonne-energie per maand', 'st.record': 'Recorddag',
   'st.eff': 'Rendement', 'st.bat': 'Batterij', 'st.sum': 'Totaal', 'st.solar': 'Zonne-energie', 'st.recon': 'op {d}', 'st.cycles': 'Batterijcycli', 'st.temp': 'Temperatuur', 'st.soh': 'Gezondheid', 'st.pvall': 'Zonne-energie totaal',
+  'st.sc.cons': 'Verbruik', 'st.sc.prod': 'Opwek', 'st.sc.self': 'Eigen verbruik', 'st.sc.exp': 'Teruglevering',
   'st.sc.title': 'Verloop', 'st.sc.h': 'per uur', 'st.sc.d': 'per dag', 'st.sc.m': 'per maand', 'st.sc.y': 'per jaar', 'st.pc.title': 'Stroomprijs', 'st.pc.today': 'vandaag', 'st.pc.tomorrow': 'morgen', 'st.pc.now': 'nu', 'st.pc.min': 'min', 'st.pc.max': 'max',
   'st.dn.title': 'Energiebronnen', 'st.dn.grid': 'Net', 'st.dn.pv': 'Zon', 'st.dn.bat': 'Batterij', 'st.dn.cost': 'kosten', 'st.dn.saved': 'bespaard',
   'st.r.pv': 'Opwekking', 'st.r.self': 'Direct gebruikt', 'st.r.fed': 'Teruggeleverd', 'st.r.drawn': 'Afgenomen', 'st.r.selfq': 'Zelfverbruik', 'st.r.cons': 'Verbruik',

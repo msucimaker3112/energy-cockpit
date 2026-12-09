@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.50.0-beta.5 (Vorabversion)
+- **Statistik, Verlauf: Verbrauch oder Erzeugung ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Vorschlag von Moosbueffel):** Über dem Verlauf schaltest du jetzt um. **Verbrauch** zeigt wie bisher Netz, Solar und Batterie (zusammen der Gesamtverbrauch, also die Autarkie). **Erzeugung** zeigt Eigenverbrauch und Einspeisung (zusammen die PV-Erzeugung, also den Eigenverbrauchsanteil). Startansicht mit `source_chart_mode: consumption` oder `production`. Unter dem Verlauf steht eine kleine Legende, der Tooltip zeigt beim Verbrauch auch die Summe.
+- **Ohne Batterie keine Batterie:** Donut, Verlauf und Tooltip lassen die Batterie weg, wenn keine Batteriezähler eingetragen sind.
+
 ## 0.50.0-beta.4 (Vorabversion)
 - **Neue Sprache: Spanisch ([#149](https://github.com/msucimaker3112/energy-cockpit/pull/149), von bananet):** Die Texte der Karten gibt es jetzt auch auf Spanisch, von einem Muttersprachler geprüft. Sie erscheinen automatisch, wenn Home Assistant auf Spanisch steht, oder mit `language: es`. Die Editoren sind vorerst weiter deutsch. Die Texte der neuen 0.50-Funktionen (Donut, Verlauf, Strompreis) habe ich ergänzt, damit nichts auf Deutsch bleibt. Danke an bananet ([#147](https://github.com/msucimaker3112/energy-cockpit/issues/147))!
 - **Doku: Beta oder bestimmte Version installieren:** Neuer Abschnitt in der Installationsanleitung und im README, für den Marketplace (⋮ → „Andere Version installieren“) und für HACS (⋮ → „Erneut herunterladen“ → „Beta-Versionen anzeigen“). Hinweis von Moosbueffel in [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126).
