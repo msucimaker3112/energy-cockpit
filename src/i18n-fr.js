@@ -327,6 +327,7 @@ WD.addTranslations('fr', {
   'room.tab.year': "Année",
   'room.tab.prev': "Année précédente",
   'room.sum': "Total",
+  'room.loading_hist': 'chargement des mois précédents …',
   'room.loading': "Chargement des données…",
   'room.noprice': "Aucun prix configuré : affichage en kWh uniquement.",
   'room.csv': "Copier en CSV",

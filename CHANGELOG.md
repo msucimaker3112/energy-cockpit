@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.50.0-beta.3 (Vorabversion)
+- **Raum-Abrechnung lädt viel schneller ([#148](https://github.com/msucimaker3112/energy-cockpit/issues/148), Meldung von smartmatic):** Bisher lud die Karte bei jedem Öffnen die Stundenwerte aller Bereiche und Haus-Zähler seit dem ersten Messtag, bis zu fast zwei Jahre am Stück, und zeigte erst danach etwas. Jetzt merkt sich der Browser die abgeschlossenen Tage (Verbrauch je Bereich nach Netz, Batterie und PV). Frisch geladen werden nur noch die letzten 57 Tage, die Woche, Monat, Grundlast und Betriebszeiten brauchen. Im Test sind das beim erneuten Öffnen rund elfmal weniger Werte. Beim allerersten Öffnen erscheint die Karte schon nach den letzten Wochen, ältere Monate laden im Hintergrund nach („ältere Monate werden geladen …“). Die Ergebnisse sind dieselben wie vorher.
+- **Statistik, Donut:** Die Punkte in der Legende stehen jetzt auf einer Höhe mit den Namen (Hinweis von PV-Joe in [#128](https://github.com/msucimaker3112/energy-cockpit/issues/128)).
+
 ## 0.50.0-beta.2 (Vorabversion)
 - **Statistik: Verlauf und Strompreis neben dem Donut ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), [#141](https://github.com/msucimaker3112/energy-cockpit/issues/141), [#110](https://github.com/msucimaker3112/energy-cockpit/issues/110)):** Zwei neue Optionen, die auf breiten Bildschirmen neben dem Donut stehen und auf schmalen darunter. `source_chart: true` zeigt Netz, Solar und Batterie als gestapelte Balken, passend zum Reiter je Stunde, Tag, Monat oder Jahr. `price_chart: true` zeigt den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Nord Pool, EPEX Spot, Tibber u. a., auch 15-Minuten-Preise), für morgen: günstig grün, teuer rot, die laufende Stunde umrandet. Beide gehen auch ohne Donut. Im Editor unter „Alle Felder“. Ohne die Optionen ändert sich nichts.
 

@@ -95,7 +95,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
 .dn-leg.nm{grid-template-columns:auto 1fr auto auto}
 .dn-leg>div{display:contents}
-.dn-leg i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));align-self:center}
+.dn-leg i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));align-self:start;margin-top:calc(.62em - 4.5px)}
 .dn-leg span{color:var(--txt);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dn-leg b{font-weight:700;color:var(--txt);text-align:right;white-space:nowrap}
 .dn-leg em{font-style:normal;color:rgb(var(--mut));text-align:right;white-space:nowrap}

@@ -1096,6 +1096,8 @@ Unterhalb der Tabelle zeigt die Karte zum Vergleich immer auch den Betrag für "
 | `archive` | Optional: Sensor mit dem Attribut `monate` (Monatsarchiv). Siehe unten. |
 | `colors` | Optional: eigene Farben für die Herkunft (Netz, Batterie, PV) mit `grid_import`, `battery` (ohne Angabe gilt `battery_charge`) und `pv`, als `#hex` oder `r,g,b`. Dieselben Werte wie in der Statistik-Karte, damit beide Karten gleich aussehen. Siehe „Eigene Farben: `colors`“. |
 
+**Laden:** Die Karte merkt sich die abgeschlossenen Tage im Browser und lädt danach nur noch die letzten 57 Tage neu. Beim allerersten Öffnen (oder nach einer geänderten Zählerliste) lädt sie die älteren Monate einmal im Hintergrund nach, unten steht dann „ältere Monate werden geladen …“. Preise stecken nicht im Speicher, ein geänderter Preis wirkt sofort ([#148](https://github.com/msucimaker3112/energy-cockpit/issues/148)).
+
 **Hinweise:** Die Kosten werden mit den **aktuellen** Preisen berechnet. Ändert sich ein Preis, ändern sich auch die Werte vergangener Zeiträume. Für eine rechtssichere Abrechnung die Monatswerte (Tabelle oder CSV) am Monatsende festhalten und die Bewertungsregel mit dem Mieter schriftlich vereinbaren.
 
 

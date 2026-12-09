@@ -17,6 +17,24 @@
   const fk = (v) => nf(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
+  const RCACHE = 'ecr:__ECV__:', RMEM = new Map();
+  const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
+  const rGet = (k) => {
+    if (RMEM.has(k)) return RMEM.get(k);
+    try { const v = JSON.parse(window.localStorage.getItem(k)); if (v) RMEM.set(k, v); return v || null; } catch (e) { return null; }
+  };
+  const rSet = (k, v) => {
+    RMEM.set(k, v);
+    try {
+      const ls = window.localStorage;
+      Object.keys(ls).forEach((x) => { if (x.startsWith('ecr:') && !x.startsWith(RCACHE)) ls.removeItem(x); });
+      // Jede Raum-Karte hat einen Eintrag: nur die neuesten behalten
+      const at = (x) => { try { return JSON.parse(ls.getItem(x)).at || 0; } catch (e) { return 0; } };
+      Object.keys(ls).filter((x) => x.startsWith(RCACHE) && x !== k).sort((a, b) => at(b) - at(a)).slice(10).forEach((x) => ls.removeItem(x));
+      ls.setItem(k, JSON.stringify(v));
+    } catch (e) { /* Speicher voll oder gesperrt: dann nur bis zum Neuladen merken */ }
+  };
 
   const CSS = `
 ${WD.themeCss()}:host{display:block;--acc:245,158,11}
@@ -107,7 +125,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
   WD.addStrings({
     'room.title': 'Raum-Abrechnung', 'room.week': 'Diese Woche', 'room.month': 'Dieser Monat', 'room.year': 'Dieses Jahr', 'room.prev': 'Vorjahr',
     'room.tab.week': 'Woche', 'room.tab.month': 'Monat', 'room.tab.year': 'Jahr', 'room.tab.prev': 'Vorjahr',
-    'room.sum': 'Summe', 'room.loading': 'Daten werden geladen …',
+    'room.sum': 'Summe', 'room.loading': 'Daten werden geladen …', 'room.loading_hist': 'ältere Monate werden geladen …',
     'room.noprice': 'Kein Preis eingestellt: Es werden nur kWh angezeigt.', 'room.csv': 'Als CSV kopieren', 'room.copied': 'Kopiert',
     'room.since': 'Daten seit', 'room.unconf': 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Zähler auszuwählen.',
     'room.grid': 'Netz', 'room.battery': 'Batterie', 'room.pv': 'PV', 'room.csv.period': 'Zeitraum', 'room.csv.total': 'Summe kWh', 'room.csv.grid': 'Netz kWh', 'room.csv.battery': 'Batterie kWh', 'room.csv.pv': 'PV kWh', 'room.csv.cost': 'Kosten', 'room.csv.import_cost': 'bei Bezugspreis',
@@ -235,10 +253,14 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       const batt = this._rate(c.price_battery, pv);
       return { grid, pv, batt, feed };
     }
+    // #148: Laden in Etappen mit Speicher. Abgeschlossene Tage (Verbrauch je Bereich nach Netz, Batterie, PV) merkt sich der Browser.
+    // Jedes Mal frisch: die letzten 57 Tage als Stundenwerte (für Woche, Monat, Grundlast, Betriebszeiten und Haus-Mix). Ältere Tage nur,
+    // wenn sie noch nicht gemerkt sind, im Hintergrund nach der ersten Anzeige. Vorher lud jedes Öffnen bis zu zwei Jahre Stundenwerte am Stück
     async _load() {
       const h = this._hass, c = this._c;
       if (!h || !h.callWS || !c) return;
       this._loading = true;
+      const gen = this._gen = (this._gen || 0) + 1, old = () => gen !== this._gen;
       try {
         const ids = c.devices.map((d) => d.energy);
         const nd = ids.length;
@@ -253,81 +275,103 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         const hasDiff = allD.some((d) => L(d.energy_minus).length);
         // Wert eines Geräts in einer Zeile: ohne energy_minus unverändert row[energy]; sonst energy - Summe(minus) + Summe(plus), nie negativ
         const rowVal = (d, row) => (L(d.energy_minus).length ? Math.max(0, (row[d.energy] || 0) - sumRow(row, d.energy_minus) + sumRow(row, d.energy_plus)) : (row[d.energy] || 0));
-        const y = new Date().getFullYear();
-        const start = new Date(y - 1, 0, 1);
+        const now = new Date(), y = now.getFullYear(), start = new Date(y - 1, 0, 1), td0 = new Date(y, now.getMonth(), now.getDate());
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
-        // 1) Tageswerte der Geräte: erster Messtag, Gesamtverbrauch
-        const dr = await h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), period: 'day', statistic_ids: ids.concat(iids, extraIds), types: ['change'], ...WD.statUnits(c) });
-        let firstTs = null;
-        ids.forEach((id) => (dr[id] || []).forEach((x) => { const t = ts(x); if (x.change !== null && x.change !== undefined && (firstTs === null || t < firstTs)) firstTs = t; }));
-        const days = {};
+        const stat = (period, list, from, to) => h.callWS({ type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...WD.statUnits(c) });
         const he = c.home_energy || {};
         const srcIds = ['pv', 'import', 'export', 'charge', 'discharge'].map((k) => he[k]).filter(Boolean);
         this._hasMix = !!(he.import && (he.pv || he.discharge));
-        if (firstTs === null) {
-          this._first = null;
-        } else if (!this._hasMix) {
-          if (!hasDiff) {
-            ids.concat(iids).forEach((id, di) => (dr[id] || []).forEach((x) => {
-              const k = key(new Date(ts(x)));
-              (days[k] = days[k] || ids.concat(iids).map(() => [0, 0, 0, 0]))[di][0] += x.change > 0 ? x.change : 0;
-            }));
-          } else {
+        const blank = () => ids.concat(iids).map(() => [0, 0, 0, 0]);
+        if (!this._hasMix) {
+          // Ohne Haus-Zähler reichen Tageswerte, eine kleine Abfrage
+          const dr = await stat('day', ids.concat(iids, extraIds), start);
+          if (old()) return;
+          let firstTs = null;
+          ids.forEach((id) => (dr[id] || []).forEach((x) => { const t = ts(x); if (x.change !== null && x.change !== undefined && (firstTs === null || t < firstTs)) firstTs = t; }));
+          const days = {};
+          if (firstTs !== null && !hasDiff) {
+            ids.concat(iids).forEach((id, di) => (dr[id] || []).forEach((x) => { const k = key(new Date(ts(x))); (days[k] = days[k] || blank())[di][0] += x.change > 0 ? x.change : 0; }));
+          } else if (firstTs !== null) {
             // mit Differenz-Messstellen: erst alle Zähler je Tag sammeln, dann je Gerät rechnen
             const per = {};
             ids.concat(iids, extraIds).forEach((id) => (dr[id] || []).forEach((x) => { (per[ts(x)] = per[ts(x)] || {})[id] = x.change > 0 ? x.change : 0; }));
-            Object.keys(per).forEach((tt) => {
-              const k = key(new Date(+tt));
-              allD.forEach((d, di) => { if (per[tt][d.energy] === undefined) return; (days[k] = days[k] || allD.map(() => [0, 0, 0, 0]))[di][0] += rowVal(d, per[tt]); });
-            });
+            Object.keys(per).forEach((tt) => { const k = key(new Date(+tt)); allD.forEach((d, di) => { if (per[tt][d.energy] === undefined) return; (days[k] = days[k] || blank())[di][0] += rowVal(d, per[tt]); }); });
           }
-          this._first = key(new Date(firstTs));
+          this._first = firstTs === null ? null : key(new Date(firstTs));
+          this._firstTs = firstTs; this._days = days; this._nd = nd + ni; this._partial = false;
+          this._loadedAt = Date.now();
         } else {
-          // 2) Stundenwerte: Geräte und Haus-Mix (PV, Bezug, Einspeisung, Batterie laden/entladen)
-          const from = new Date(firstTs);
-          from.setHours(0, 0, 0, 0);
           const all = ids.concat(iids, srcIds, extraIds);
-          const hr = await h.callWS({ type: 'recorder/statistics_during_period', start_time: from.toISOString(), period: 'hour', statistic_ids: all, types: ['change'], ...WD.statUnits(c) });
-          const at = {};
-          all.forEach((id, i) => (hr[id] || []).forEach((x) => {
-            const t = ts(x);
-            (at[t] = at[t] || {})[id] = x.change > 0 ? x.change : 0;
-          }));
-          this._hrs = [];
-          this._mixH = Array.from({ length: 24 }, () => ({ n: 0, g: 0, b: 0, p: 0 }));
-          const mixFrom = Date.now() - 30 * 864e5;
-          Object.keys(at).forEach((t) => {
-            const row = at[t];
-            const dev = c.devices.map((d) => rowVal(d, row));
-            const idev = c.items.map((d) => rowVal(d, row));
-            const pv = row[he.pv] || 0, imp = row[he.import] || 0, exp = row[he.export] || 0, chg = row[he.charge] || 0, dis = row[he.discharge] || 0;
-            const home = pv + imp - exp - chg + dis;
-            let g = 1, b = 0;
-            if (home > 0.0001) { g = clamp(imp / home, 0, 1); b = clamp(dis / home, 0, 1 - g); }
-            const p = 1 - g - b;
-            // Stundenwerte (auch Stunden ohne Verbrauch) für Grundlast, Betriebszeiten und beste Zeit
-            if (ids.some((id) => row[id] !== undefined)) this._hrs.push({ t: +t, dev, idev });
-            if (row[he.import] !== undefined && home > 0.0001 && +t >= mixFrom) {
-              const m = this._mixH[new Date(+t).getHours()];
-              m.n++; m.g += g; m.b += b; m.p += p;
-            }
-            if (!dev.some((v) => v > 0)) return;
-            const k = key(new Date(+t));
-            const a = (days[k] = days[k] || ids.concat(iids).map(() => [0, 0, 0, 0]));
-            const sur = exp > 0.0001; // in dieser Stunde wurde eingespeist: PV-Anteil hätte sonst Einspeisevergütung gebracht
-            dev.forEach((v, di) => { a[di][0] += v * g; a[di][1] += v * b; a[di][sur ? 3 : 2] += v * p; });
-            idev.forEach((v, j) => { const q = a[nd + j]; q[0] += v * g; q[1] += v * b; q[sur ? 3 : 2] += v * p; });
-          });
-          this._first = key(new Date(firstTs));
+          // Stundenwerte je Tag aufteilen: jeder Bereich bekommt den Haus-Mix der Stunde. hrsOut/mixOut nur für die frischen letzten 57 Tage
+          const proc = (hr, days, hrsOut, mixOut, mixFrom) => {
+            const at = {};
+            all.forEach((id) => ((hr && hr[id]) || []).forEach((x) => { const t = ts(x); (at[t] = at[t] || {})[id] = x.change > 0 ? x.change : 0; }));
+            Object.keys(at).forEach((t) => {
+              const row = at[t];
+              const dev = c.devices.map((d) => rowVal(d, row));
+              const idev = c.items.map((d) => rowVal(d, row));
+              const pv = row[he.pv] || 0, imp = row[he.import] || 0, exp = row[he.export] || 0, chg = row[he.charge] || 0, dis = row[he.discharge] || 0;
+              const home = pv + imp - exp - chg + dis;
+              let g = 1, b = 0;
+              if (home > 0.0001) { g = clamp(imp / home, 0, 1); b = clamp(dis / home, 0, 1 - g); }
+              const p = 1 - g - b;
+              // Stundenwerte (auch Stunden ohne Verbrauch) für Grundlast, Betriebszeiten und beste Zeit
+              if (hrsOut && ids.some((id) => row[id] !== undefined)) hrsOut.push({ t: +t, dev, idev });
+              if (mixOut && row[he.import] !== undefined && home > 0.0001 && +t >= mixFrom) { const m = mixOut[new Date(+t).getHours()]; m.n++; m.g += g; m.b += b; m.p += p; }
+              if (!dev.some((v) => v > 0)) return;
+              const k = key(new Date(+t)), a = (days[k] = days[k] || blank());
+              const sur = exp > 0.0001; // in dieser Stunde wurde eingespeist: PV-Anteil hätte sonst Einspeisevergütung gebracht
+              dev.forEach((v, di) => { a[di][0] += v * g; a[di][1] += v * b; a[di][sur ? 3 : 2] += v * p; });
+              idev.forEach((v, j) => { const q = a[nd + j]; q[0] += v * g; q[1] += v * b; q[sur ? 3 : 2] += v * p; });
+            });
+          };
+          // Gemerkter Stand: gilt nur für genau diese Zähler (Schlüssel aus Version und Zählerliste)
+          const ck = RCACHE + rHash(JSON.stringify([all, c.devices.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), c.items.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), he]));
+          const kept = rGet(ck);
+          const aFrom = new Date(td0.getFullYear(), td0.getMonth(), td0.getDate() - 57), aKey = key(aFrom);
+          // Etappe 1: Tageswerte für den Messbeginn (klein) und die Stundenwerte der letzten 57 Tage (Betriebszeiten brauchen 56), gleichzeitig
+          const [dr, hrA] = await Promise.all([kept && kept.first !== undefined ? Promise.resolve(null) : stat('day', ids.concat(iids), start), stat('hour', all, aFrom)]);
+          if (old()) return;
+          let firstTs = kept && kept.first !== undefined ? kept.first : null;
+          if (dr) ids.forEach((id) => (dr[id] || []).forEach((x) => { const t = ts(x); if (x.change !== null && x.change !== undefined && (firstTs === null || t < firstTs)) firstTs = t; }));
+          const days = {};
+          // Gemerkte Tage vor dem frischen Abschnitt übernehmen, der frische Abschnitt wird immer neu gerechnet
+          if (kept && kept.days) Object.keys(kept.days).forEach((k) => { if (k < aKey) days[k] = kept.days[k]; });
+          const hrs = [], mixH = Array.from({ length: 24 }, () => ({ n: 0, g: 0, b: 0, p: 0 }));
+          proc(hrA, days, hrs, mixH, Date.now() - 30 * 864e5);
+          // Was vor dem frischen Abschnitt noch fehlt: ab dem ersten Messtag bzw. ab dem Tag nach dem gemerkten Stand
+          const fFrom = firstTs === null ? null : new Date(firstTs);
+          if (fFrom) fFrom.setHours(0, 0, 0, 0);
+          const nextKept = kept && kept.upTo ? new Date(kept.upTo + 'T00:00:00') : null;
+          if (nextKept) nextKept.setDate(nextKept.getDate() + 1);
+          const bFrom = fFrom && nextKept && nextKept > fFrom ? nextKept : fFrom;
+          const needB = !!bFrom && bFrom < aFrom;
+          this._first = firstTs === null ? null : key(new Date(firstTs));
+          this._firstTs = firstTs; this._days = days; this._nd = nd + ni; this._hrs = hrs; this._mixH = mixH; this._partial = needB;
+          this._loadedAt = Date.now();
+          const save = () => {
+            const store = {}, yk = key(new Date(td0.getFullYear(), td0.getMonth(), td0.getDate() - 1)), r5 = (v) => Math.round(v * 1e7) / 1e7;
+            Object.keys(this._days).forEach((k) => { if (k <= yk) store[k] = this._days[k].map((q) => q.map(r5)); });
+            rSet(ck, { first: firstTs, upTo: yk, days: store, at: Date.now() });
+          };
+          if (needB) {
+            // Erst zeigen, dann die älteren Tage im Hintergrund
+            this._loading = false;
+            this._render();
+            const hrB = await stat('hour', all, bFrom, aFrom);
+            if (old()) return;
+            const bDays = {};
+            proc(hrB, bDays);
+            Object.keys(bDays).forEach((k) => { if (k < aKey) this._days[k] = bDays[k]; });
+            this._partial = false;
+          }
+          if (firstTs !== null) save();
         }
-        this._firstTs = firstTs;
-        this._days = days;
-        this._nd = nd + ni;
-        this._loadedAt = Date.now();
       } catch (e) {
         console.warn('energy-cockpit-room-card: load failed', e);
         this._loadedAt = Date.now() - 12 * 60 * 1000;
         this._days = this._days || {};
+        this._partial = false;
       }
       this._loading = false;
       this._render();
@@ -654,7 +698,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           <div class="panel"><span class="lbl">${T('room.chart')}</span><div class="tw"><table><thead>${th}</thead><tbody>${trs}${sumRow}</tbody></table></div></div>
           <div class="panel"><span class="lbl">${T('room.by_area')}</span><div class="tw"><table><thead><tr><th>${T('room.area')}</th><th>kWh</th>${mix ? `<th>${T('room.grid_label')}</th><th>${T('room.battery_label')}</th><th>${T('room.pv')}</th>` : ''}<th>${CUR}</th></tr></thead><tbody>${devRows}</tbody></table></div>
             <div class="note">${priceTxt}${full}<br>${explain}</div>
-            <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
+            <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}${this._partial ? ` · ${T('room.loading_hist')}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
       }
       const sub = c.subtitle !== undefined ? c.subtitle : T('room.subtitle');
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap">

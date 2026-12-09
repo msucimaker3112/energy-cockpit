@@ -145,6 +145,7 @@ WD.addTranslations('fi', {
   'room.tab.year': "Vuosi",
   'room.tab.prev': "Ed. vuosi",
   'room.sum': "Yhteensä",
+  'room.loading_hist': 'aiempia kuukausia ladataan …',
   'room.loading': "Ladataan tietoja …",
   'room.noprice': "Hintaa ei ole määritetty, joten näytetään vain kWh.",
   'room.csv': "Kopioi CSV:nä",
