@@ -1240,16 +1240,16 @@ Die Summe in der Plakette ist die Summe der Messwerte der Einzelverbraucher und 
 
 ## Sprache, Zahlen und Uhrzeit
 
-Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch und Finnisch**. Englisch und Niederländisch sind vollständig. Bei **Französisch und Finnisch** fehlt noch etwa die Hälfte der Texte, sie erscheinen vorerst auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
+Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Spanisch**. Fehlt in einer Sprache ein Text, erscheint er auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
 
 Läuft dein Home Assistant auf Englisch, du möchtest die Karte aber auf Deutsch lesen, legst du die Sprache in der Karte fest:
 
 ```yaml
-language: de        # auto (Standard), de, en, nl, fr oder fi
+language: de        # auto (Standard), de, en, nl, fr, fi oder es
 ```
 
 Im Assistenten steht das Feld im Schritt „Aussehen“ als **Sprache der Karte**. Jede Karte hat ihre eigene Einstellung. Mischst du Karten mit verschiedenen Sprachen auf einer Ansicht, sind Texte, die erst beim Antippen entstehen (zum Beispiel das „?“-Fenster), unter Umständen in der Sprache der zuletzt aktualisierten Karte.
 
 **Zahlen und Uhrzeit** richten sich nach deinem Profil in Home Assistant: **Zahlenformat** („1.234,5“, „1,234.5“ oder „1 234,5“) und **Uhrzeitformat** (12 oder 24 Stunden). Steht dort „Sprache“, gilt das Format der Kartensprache. Ohne Eintrag ändert sich für dich nichts, wenn Home Assistant auf Deutsch läuft.
 
-Die Übersetzungen sind ein erster Durchgang. Dank an [@aavdberg](https://github.com/aavdberg) (Umschaltung, Englisch, Niederländisch), [@bartjackbakker](https://github.com/bartjackbakker) (Prüfung Niederländisch), Shadowspocket (Französisch, [#39](https://github.com/msucimaker3112/energy-cockpit/pull/39)) und [@omcberry](https://github.com/omcberry) (Finnisch, [#30](https://github.com/msucimaker3112/energy-cockpit/issues/30)). Verbesserungen sind willkommen, am liebsten als kleiner Pull Request für die Dateien `src/i18n-en.js`, `src/i18n-nl.js`, `src/i18n-fr.js` und `src/i18n-fi.js`. Welche Texte in einer Sprache noch fehlen, zeigt `npm run missing -- fr` (oder `fi`).
+Die Übersetzungen sind ein erster Durchgang. Dank an [@aavdberg](https://github.com/aavdberg) (Umschaltung, Englisch, Niederländisch), [@bartjackbakker](https://github.com/bartjackbakker) (Prüfung Niederländisch), Shadowspocket (Französisch, [#39](https://github.com/msucimaker3112/energy-cockpit/pull/39)), [@omcberry](https://github.com/omcberry) (Finnisch, [#30](https://github.com/msucimaker3112/energy-cockpit/issues/30)) und [@bananet](https://github.com/bananet) (Spanisch, [#149](https://github.com/msucimaker3112/energy-cockpit/pull/149)). Verbesserungen sind willkommen, am liebsten als kleiner Pull Request für die Dateien `src/i18n-en.js`, `src/i18n-nl.js`, `src/i18n-fr.js`, `src/i18n-fi.js` und `src/i18n-es.js`. Welche Texte in einer Sprache noch fehlen, zeigt `npm run missing -- fr` (oder `fi`, `es`).

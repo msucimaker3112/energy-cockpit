@@ -124,6 +124,8 @@ Energy-Cockpit steht im offiziellen Katalog. Am schnellsten geht es über den Kn
 3. Browser-Cache leeren (Strg+F5), in der Home-Assistant-App die App einmal ganz neu starten.
 4. Im Dashboard eine Karte hinzufügen: **Energy-Cockpit Energiefluss**, **… Geräte & Verbrauch**, **… Statistik** oder **… Raum-Abrechnung**. Der Assistent führt dich durch die Einrichtung.
 
+**Beta oder bestimmte Version testen:** im Marketplace beim Eintrag über ⋮ → **Andere Version installieren**, in HACS über ⋮ → **Erneut herunterladen** → „Beta-Versionen anzeigen“. Mehr dazu: [Beta oder eine bestimmte Version installieren](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md#beta-oder-eine-bestimmte-version-installieren).
+
 Mit manueller Installation und Fehlerbehebung: [Installationsanleitung](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
 
 **Das sollte vorhanden sein:**
@@ -491,7 +493,7 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 
 **A personal request:** I build Energy-Cockpit in my free time, it is free and has no ads. If you like it, a ⭐ at the top right of this page means a lot to me. It helps others find the card and tells me the work is worth it. Thank you!
 
-Card runtime text is available in **German, English, Dutch, French and Finnish**, selected from Home Assistant's language (French and Finnish are about half translated, the rest shows in German). Unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. Card editors and the setup wizard are still German-only. Issues and pull requests in English are welcome.
+Card runtime text is available in **German, English, Dutch, French, Finnish and Spanish**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. Card editors and the setup wizard are still German-only. Issues and pull requests in English are welcome.
 
 ## Lizenz
 

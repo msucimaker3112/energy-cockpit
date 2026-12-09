@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.50.0-beta.4 (Vorabversion)
+- **Neue Sprache: Spanisch ([#149](https://github.com/msucimaker3112/energy-cockpit/pull/149), von bananet):** Die Texte der Karten gibt es jetzt auch auf Spanisch, von einem Muttersprachler geprüft. Sie erscheinen automatisch, wenn Home Assistant auf Spanisch steht, oder mit `language: es`. Die Editoren sind vorerst weiter deutsch. Die Texte der neuen 0.50-Funktionen (Donut, Verlauf, Strompreis) habe ich ergänzt, damit nichts auf Deutsch bleibt. Danke an bananet ([#147](https://github.com/msucimaker3112/energy-cockpit/issues/147))!
+- **Doku: Beta oder bestimmte Version installieren:** Neuer Abschnitt in der Installationsanleitung und im README, für den Marketplace (⋮ → „Andere Version installieren“) und für HACS (⋮ → „Erneut herunterladen“ → „Beta-Versionen anzeigen“). Hinweis von Moosbueffel in [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126).
+
 ## 0.50.0-beta.3 (Vorabversion)
 - **Raum-Abrechnung lädt viel schneller ([#148](https://github.com/msucimaker3112/energy-cockpit/issues/148), Meldung von smartmatic):** Bisher lud die Karte bei jedem Öffnen die Stundenwerte aller Bereiche und Haus-Zähler seit dem ersten Messtag, bis zu fast zwei Jahre am Stück, und zeigte erst danach etwas. Jetzt merkt sich der Browser die abgeschlossenen Tage (Verbrauch je Bereich nach Netz, Batterie und PV). Frisch geladen werden nur noch die letzten 57 Tage, die Woche, Monat, Grundlast und Betriebszeiten brauchen. Im Test sind das beim erneuten Öffnen rund elfmal weniger Werte. Beim allerersten Öffnen erscheint die Karte schon nach den letzten Wochen, ältere Monate laden im Hintergrund nach („ältere Monate werden geladen …“). Die Ergebnisse sind dieselben wie vorher.
 - **Statistik, Donut:** Die Punkte in der Legende stehen jetzt auf einer Höhe mit den Namen (Hinweis von PV-Joe in [#128](https://github.com/msucimaker3112/energy-cockpit/issues/128)).

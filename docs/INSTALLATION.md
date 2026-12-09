@@ -35,6 +35,28 @@ Findet die Suche die Karte nicht, ist die Liste deines HACS noch nicht aktuell. 
 
 HACS legt die Ressource automatisch an. Du kannst sie prüfen unter *Einstellungen → Dashboards → ⋮ → Ressourcen*. Dort steht `/hacsfiles/energy-cockpit/energy-cockpit.js` als **JavaScript-Modul**.
 
+### Beta oder eine bestimmte Version installieren
+
+Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0-beta.4`). Sie wird nicht automatisch angeboten, du wählst sie selbst aus. Genauso kommst du zu einer älteren Version zurück.
+
+**Marketplace (ab Home Assistant 2026.11):**
+
+1. **Einstellungen → Marketplace** → Eintrag **energy-cockpit** öffnen.
+2. Oben rechts auf die drei Punkte (⋮) → **Andere Version installieren**.
+3. Die gewünschte Version wählen (Betas stehen mit in der Liste) und bestätigen.
+4. Browser neu laden (Strg + F5), in der App die App ganz neu starten.
+
+**HACS (bis Home Assistant 2026.10):**
+
+1. **HACS** → Eintrag **energy-cockpit** öffnen.
+2. Oben rechts auf die drei Punkte (⋮) → **Erneut herunterladen**.
+3. Im Fenster **Beta-Versionen anzeigen** einschalten (nur für Betas nötig) und die Version auswählen.
+4. **Herunterladen**, danach Browser neu laden (Strg + F5).
+
+**Zurück zur normalen Version:** genauso, dann die neueste Version ohne „beta“ wählen. Sobald eine Beta als normale Version erscheint, bietet dir der Marketplace bzw. HACS das Update wie gewohnt an.
+
+**Ohne Marketplace und HACS:** Die Datei `energy-cockpit.js` jeder Version, auch der Betas, liegt auf der Release-Seite: https://github.com/msucimaker3112/energy-cockpit/releases (Installation wie unten unter „Manuelle Installation“).
+
 ## 3. Manuelle Installation (ohne HACS)
 
 1. Datei `energy-cockpit.js` aus dem neuesten Release herunterladen: https://github.com/msucimaker3112/energy-cockpit/releases
