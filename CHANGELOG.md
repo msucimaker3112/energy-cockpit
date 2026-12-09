@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## 0.50.0-beta.1 (Vorabversion)
 - **Statistik: Donut der Energiequellen ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Wunsch von PV-Joe):** Neue Option `donut: true`. Unter den Geldkacheln zeigt ein Donut, woher der Verbrauch im gewählten Zeitraum kam: Netz, Solar (direkt genutzt) und Batterie. In der Mitte steht der Verbrauch in kWh, auf den Segmenten der Anteil in Prozent, in der Legende kWh, Anteil und Euro (Netz: Kosten, Solar und Batterie: Ersparnis). Gezeichnet ohne Fremdbibliothek. Im Editor unter „Alle Felder“. Ohne die Option ändert sich nichts.
 - **Raum-Abrechnung: eigene Farben für die Herkunft ([#130](https://github.com/msucimaker3112/energy-cockpit/issues/130), Wunsch von GitHup-peter):** Die Farben für Netz, Batterie und PV waren in der Raum-Abrechnung fest. Mit `colors` gelten jetzt dieselben Schlüssel wie in der Statistik-Karte: `grid_import` (Netz), `battery` (ohne Angabe gilt `battery_charge`) und `pv`. Sie wirken in den Herkunfts-Balken, im Ring, in den Tagesbalken und in den Legenden. Wer in beiden Karten dieselben Werte einträgt, bekommt dieselben Farben. Im Editor steht dafür der Abschnitt „Farben der Herkunft“. Ohne `colors` ändert sich nichts.
 
