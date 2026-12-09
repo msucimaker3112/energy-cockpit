@@ -1,5 +1,16 @@
 /* Gemeinsamer Editor-Baukasten: Reiter "Assistent" (Schritt für Schritt) und "Alle Felder" (Formular von Home Assistant). */
 (() => {
+  // #150: Felder, die mehrere Sensoren aufnehmen (Differenz abziehen/dazurechnen), als Liste anzeigen. Ein einzelner Text im YAML
+  // (z. B. aus dem Assistenten älterer Versionen) blieb sonst im Formular leer. Ohne solche Felder bleibt die Konfiguration unverändert.
+  const MULTI = ['minus', 'plus', 'energy_minus', 'energy_plus', 'power_minus', 'power_plus'];
+  const rowsOf = (c) => [].concat(c.consumers || [], c.devices || [], ...(c.consumer_groups || []).map((g) => (g && g.items) || []));
+  const hasStr = (r) => r && typeof r === 'object' && MULTI.some((k) => typeof r[k] === 'string' && r[k]);
+  const listsAsArrays = (c) => {
+    if (!c || typeof c !== 'object' || !rowsOf(c).some(hasStr)) return c;
+    const d = JSON.parse(JSON.stringify(c));
+    rowsOf(d).forEach((r) => { if (r && typeof r === 'object') MULTI.forEach((k) => { if (typeof r[k] === 'string' && r[k]) r[k] = [r[k]]; }); });
+    return d;
+  };
   // ha-form ist in Home Assistant nicht immer geladen: über die Karten-Helfer nachladen
   WD.ensureForm = async () => {
     if (customElements.get('ha-form')) return true;
@@ -70,7 +81,7 @@
           form.computeLabel = f.computeLabel;
           if (f.computeHelper) form.computeHelper = f.computeHelper;
           // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
-          form.data = f.toData ? f.toData(this._c) : this._c;
+          form.data = f.toData ? f.toData(this._c) : listsAsArrays(this._c);
           if (this._hass) form.hass = this._hass;
           form.addEventListener('value-changed', (ev) => {
             ev.stopPropagation();

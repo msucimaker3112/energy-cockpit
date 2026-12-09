@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>energy-cockpit Assistent: Differenz abziehen als Liste (#150)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* Prüft #150: Der Assistent schreibt "Differenz: abziehen" als Liste, behält weitere Zähler und löscht das Feld bei "nichts abziehen".
+   Aufruf: ?test=1&still=1 */
+const S=(v,n)=>({state:String(v),attributes:{unit_of_measurement:'W',device_class:'power',friendly_name:n},last_updated:'x'});
+const hass={states:{'sensor.z1':S(500,'Zähler 1'),'sensor.z2':S(200,'Zähler 2'),'sensor.z3':S(100,'Zähler 3'),'sensor.z4':S(50,'Zähler 4')},language:'de'};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+let out=null;
+function mount(cfg){const w=WD.createWizard({config:cfg,hass,onChange:(c)=>{out=c;},steps:[{title:'t',fields:[{path:'consumers',label:'Verbraucher',kind:'list',max:5,minusKey:'minus'}]}]});
+  const h=document.getElementById('host');h.innerHTML='';h.appendChild(w.el);return w.el;}
+function pick(root,idx,val){const s=[...root.querySelectorAll('select')][idx];s.value=val;s.dispatchEvent(new Event('change'));}
+(async()=>{
+  // Zeile mit Hauptzähler und Auswahl "abziehen" (zweites Auswahlfeld der Zeile)
+  let r=mount({consumers:[{entity:'sensor.z1',name:'Haus'}]});
+  pick(r,1,'sensor.z2');
+  ok('abziehen wird als Liste gespeichert',Array.isArray(out.consumers[0].minus)&&out.consumers[0].minus[0]==='sensor.z2',JSON.stringify(out.consumers[0].minus));
+  r=mount({consumers:[{entity:'sensor.z1',name:'Haus',minus:['sensor.z2','sensor.z3']}]});
+  pick(r,1,'sensor.z4');
+  ok('weitere Zähler bleiben erhalten',JSON.stringify(out.consumers[0].minus)==='["sensor.z4","sensor.z3"]',JSON.stringify(out.consumers[0].minus));
+  r=mount({consumers:[{entity:'sensor.z1',name:'Haus',minus:['sensor.z2','sensor.z3']}]});
+  pick(r,1,'sensor.z3');
+  ok('kein Zähler doppelt',JSON.stringify(out.consumers[0].minus)==='["sensor.z3"]',JSON.stringify(out.consumers[0].minus));
+  r=mount({consumers:[{entity:'sensor.z1',name:'Haus',minus:'sensor.z2'}]});
+  pick(r,1,'');
+  ok('alter Text: "nichts abziehen" entfernt das Feld',out.consumers[0].minus===undefined,JSON.stringify(out.consumers[0].minus));
+  r=mount({consumers:[{entity:'sensor.z1',name:'Haus',minus:['sensor.z2','sensor.z3']}]});
+  pick(r,1,'');
+  ok('mit weiteren Zählern bleibt der Rest',JSON.stringify(out.consumers[0].minus)==='["sensor.z3"]',JSON.stringify(out.consumers[0].minus));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+})();
+</script></body></html>

@@ -312,7 +312,8 @@
           const cur = Array.isArray(it[f.minusKey]) ? it[f.minusKey][0] : it[f.minusKey];
           all.forEach((e) => { if (e.id !== it[KEY]) { const o = document.createElement('option'); o.value = e.id; o.textContent = `${e.name} (${fmtState(e)})`; ms.appendChild(o); } });
           ms.value = cur || '';
-          ms.addEventListener('change', () => { if (ms.value) it[f.minusKey] = ms.value; else delete it[f.minusKey]; write(items); });
+          // #150: immer als Liste speichern (so zeigt "Alle Felder" den Wert), weitere eingetragene Zähler bleiben erhalten
+          ms.addEventListener('change', () => { const rest = Array.isArray(it[f.minusKey]) ? it[f.minusKey].slice(1) : []; if (ms.value) it[f.minusKey] = [ms.value].concat(rest.filter((x) => x !== ms.value)); else if (rest.length) it[f.minusKey] = rest; else delete it[f.minusKey]; write(items); });
           row.appendChild(ms);
         }
         if (f.invertKey) {

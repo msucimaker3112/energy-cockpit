@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.50.0-beta.5 - MIT License */
+/*! energy-cockpit v0.50.0 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -629,7 +629,8 @@ const WD = (() => {
           const cur = Array.isArray(it[f.minusKey]) ? it[f.minusKey][0] : it[f.minusKey];
           all.forEach((e) => { if (e.id !== it[KEY]) { const o = document.createElement('option'); o.value = e.id; o.textContent = `${e.name} (${fmtState(e)})`; ms.appendChild(o); } });
           ms.value = cur || '';
-          ms.addEventListener('change', () => { if (ms.value) it[f.minusKey] = ms.value; else delete it[f.minusKey]; write(items); });
+          // #150: immer als Liste speichern (so zeigt "Alle Felder" den Wert), weitere eingetragene Zähler bleiben erhalten
+          ms.addEventListener('change', () => { const rest = Array.isArray(it[f.minusKey]) ? it[f.minusKey].slice(1) : []; if (ms.value) it[f.minusKey] = [ms.value].concat(rest.filter((x) => x !== ms.value)); else if (rest.length) it[f.minusKey] = rest; else delete it[f.minusKey]; write(items); });
           row.appendChild(ms);
         }
         if (f.invertKey) {
@@ -751,6 +752,17 @@ const WD = (() => {
 /* ---- editor-kit.js ---- */
 /* Gemeinsamer Editor-Baukasten: Reiter "Assistent" (Schritt für Schritt) und "Alle Felder" (Formular von Home Assistant). */
 (() => {
+  // #150: Felder, die mehrere Sensoren aufnehmen (Differenz abziehen/dazurechnen), als Liste anzeigen. Ein einzelner Text im YAML
+  // (z. B. aus dem Assistenten älterer Versionen) blieb sonst im Formular leer. Ohne solche Felder bleibt die Konfiguration unverändert.
+  const MULTI = ['minus', 'plus', 'energy_minus', 'energy_plus', 'power_minus', 'power_plus'];
+  const rowsOf = (c) => [].concat(c.consumers || [], c.devices || [], ...(c.consumer_groups || []).map((g) => (g && g.items) || []));
+  const hasStr = (r) => r && typeof r === 'object' && MULTI.some((k) => typeof r[k] === 'string' && r[k]);
+  const listsAsArrays = (c) => {
+    if (!c || typeof c !== 'object' || !rowsOf(c).some(hasStr)) return c;
+    const d = JSON.parse(JSON.stringify(c));
+    rowsOf(d).forEach((r) => { if (r && typeof r === 'object') MULTI.forEach((k) => { if (typeof r[k] === 'string' && r[k]) r[k] = [r[k]]; }); });
+    return d;
+  };
   // ha-form ist in Home Assistant nicht immer geladen: über die Karten-Helfer nachladen
   WD.ensureForm = async () => {
     if (customElements.get('ha-form')) return true;
@@ -821,7 +833,7 @@ const WD = (() => {
           form.computeLabel = f.computeLabel;
           if (f.computeHelper) form.computeHelper = f.computeHelper;
           // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
-          form.data = f.toData ? f.toData(this._c) : this._c;
+          form.data = f.toData ? f.toData(this._c) : listsAsArrays(this._c);
           if (this._hass) form.hass = this._hass;
           form.addEventListener('value-changed', (ev) => {
             ev.stopPropagation();
@@ -2395,7 +2407,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
           <div class="val"><span class="num">—</span><span class="unit"></span></div>
-          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(x.name || x.entity)}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
+          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
         </div>`;
       }).join('');
       const showRest = c.rest !== false && !c.hide_rest;
@@ -3134,7 +3146,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const st = x.entity ? h.states[x.entity] : null;
       if (x.entity && (!st || st.state === 'unavailable')) return '';
       const o = this._gSort && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
-      return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(x.name || x.entity)}</span><b></b></div>`;
+      return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`;
     }).join('');
     const ico = g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`;
     dl.style.setProperty('--c', rgb(g.color, '167,139,250'));
@@ -3179,6 +3191,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (!x || x.entity || !x.secondary) return false;
     if (x.secondary_mode === 'status') return true;
     return x.secondary_mode === undefined && /^(input_boolean|binary_sensor|switch|light|fan|lock|cover)\./.test(String(x.secondary));
+  }
+
+  // Anzeigename eines Geraets: eigener Name, sonst Name der Entitaet in Home Assistant, zuletzt die Entitaets-ID (#151)
+  _nm(x) {
+    if (x.name) return x.name;
+    const id = x.entity || x.secondary, st = id && this._hass && this._hass.states && this._hass.states[id];
+    return (st && st.attributes && st.attributes.friendly_name) || id;
   }
 
   // Leistung eines Verbrauchers. Mit minus (Differenz, z. B. Zählerkaskade): entity - minus (+ plus), nie negativ. Ohne minus unverändert.
@@ -3589,6 +3608,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
           it.classList.toggle('on', (p || 0) > onW(x));
           const b = it.querySelector('b');
           if (b.textContent !== txt) b.textContent = txt;
+          // #151: Name der Entität erst setzen, wenn Home Assistant die Zustände geliefert hat (beim Aufbau der Karte fehlen sie noch)
+          if (!x.name) { const nn = it.querySelector('.in'), nv = this._nm(x); if (nn && nn.textContent !== nv) nn.textContent = nv; }
         });
         if (this._gSort) this._sortGroup(i, g);
         // #79: Gesamtsensor der Gruppe (entity, z. B. Zwischenzähler). Die Gruppe zeigt dann dessen Wert, die Zeile "Rest" die Differenz
@@ -3604,7 +3625,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         }
         known += gv;
         sumAll += gv;
-        const wi = (g.items || []).map((x) => ({ n: x.name || x.entity, w: x.entity ? (this._cw(x) || 0) : 0 })).filter((x) => x.w > TH).sort((a, b) => b.w - a.w);
+        const wi = (g.items || []).map((x) => ({ n: this._nm(x), w: x.entity ? (this._cw(x) || 0) : 0 })).filter((x) => x.w > TH).sort((a, b) => b.w - a.w);
         this._wyItems.push({ n: g.name, w: gv, c: g.color, top: wi.length > 1 && wi[0].w >= gv * 0.5 ? wi[0] : null });
         let shown = tot !== null || (g.items || []).some((x) => !x.entity || (h.states[x.entity] && h.states[x.entity].state !== 'unavailable'));
         if (this._hzOn() && shown && this._hz('g' + i, !(gv > onW(g)))) shown = false;
@@ -4971,7 +4992,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.50.0-beta.5:', RMEM = new Map();
+  const RCACHE = 'ecr:0.50.0:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6089,7 +6110,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.50.0-beta.5:';
+  const CACHE = 'ecs:0.50.0:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
