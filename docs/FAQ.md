@@ -16,6 +16,9 @@ Stelle die Ansicht auf **Panel** (Ansicht bearbeiten, Ansichtstyp). In Ansichten
 **Ich habe aktualisiert, aber es sieht aus wie vorher.**
 Strg+F5, in der App die App neu starten. Die Version steht im Marketplace beziehungsweise in HACS bei der Karte.
 
+**Mir wird kein Update angeboten, oder bei mir ist eine Beta installiert.**
+Eine Beta ersetzt die normale Version nur, solange du sie selbst installiert lässt. Das Update auf die nächste normale Version bietet dir der Marketplace beziehungsweise HACS erst an, wenn diese neuer ist als deine Beta (z. B. nach `0.50.0-beta.3` kommt `0.50.0`). Direkt nach einer Veröffentlichung kann die Anzeige noch eine Weile die alte Version nennen. Dann wähle die neue Version selbst aus: Marketplace ⋮ → **Andere Version installieren**, HACS ⋮ → **Erneut herunterladen**. Schritt für Schritt: [Beta oder eine bestimmte Version installieren](INSTALLATION.md#beta-oder-eine-bestimmte-version-installieren).
+
 ## Sensoren und Werte
 
 **Was ist der Unterschied zwischen Leistung (W) und Energie (kWh)?**
@@ -85,4 +88,5 @@ Entferne vorher **Zugangsdaten**, zum Beispiel Tokens in Stream-Karten oder Pass
 - **No costs shown:** there is no default price. Set `grid_price` (sensor, €/kWh) or `grid_price_ct`, plus `feed_in`.
 - **Yellow standby hint:** shown for a device that is on and draws between 0.5 W and `standby_w` (default 15 W). Set `standby_w: 0` to turn it off.
 - **Device card shows "100 % Netz":** add `home_energy` (`pv`, `import`, `export`: kWh counters of the whole house) in YAML.
+- **No update offered, or a beta is installed:** a beta stays until a normal release is newer than it, then Marketplace or HACS offers it. Right after a release the list can still show the old version for a while. Choose the version yourself: Marketplace ⋮ → *Install another version*, HACS ⋮ → *Redownload* (switch on *Show beta versions* for betas). More in the [installation guide](INSTALLATION.md#beta-oder-eine-bestimmte-version-installieren).
 - **Reporting a bug:** open an [issue](https://github.com/msucimaker3112/energy-cockpit/issues/new/choose) with the card, version, device or browser, card YAML (remove tokens and passwords) and a screenshot. English is fine.

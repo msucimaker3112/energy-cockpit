@@ -37,7 +37,7 @@ HACS legt die Ressource automatisch an. Du kannst sie prüfen unter *Einstellung
 
 ### Beta oder eine bestimmte Version installieren
 
-Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0-beta.4`). Sie wird nicht automatisch angeboten, du wählst sie selbst aus. Genauso kommst du zu einer älteren Version zurück.
+Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0-beta.1`). Sie wird nicht automatisch angeboten, du wählst sie selbst aus. Genauso kommst du zu einer älteren Version zurück.
 
 **Marketplace (ab Home Assistant 2026.11):**
 
@@ -53,7 +53,7 @@ Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0
 3. Im Fenster **Beta-Versionen anzeigen** einschalten (nur für Betas nötig) und die Version auswählen.
 4. **Herunterladen**, danach Browser neu laden (Strg + F5).
 
-**Zurück zur normalen Version:** genauso, dann die neueste Version ohne „beta“ wählen. Sobald eine Beta als normale Version erscheint, bietet dir der Marketplace bzw. HACS das Update wie gewohnt an.
+**Zurück zur normalen Version:** genauso, dann die neueste Version ohne „beta“ wählen. Sobald eine Beta als normale Version erscheint, bietet dir der Marketplace bzw. HACS das Update wie gewohnt an. Direkt nach einer Veröffentlichung kann die Anzeige noch eine Weile die alte Version nennen: Dann wähle die neue Version einfach selbst wie oben beschrieben.
 
 **Ohne Marketplace und HACS:** Die Datei `energy-cockpit.js` jeder Version, auch der Betas, liegt auf der Release-Seite: https://github.com/msucimaker3112/energy-cockpit/releases (Installation wie unten unter „Manuelle Installation“).
 
