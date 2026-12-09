@@ -988,6 +988,17 @@ donut: true
 - **Legende:** je Quelle kWh, Anteil und Euro. Netz zeigt seine Kosten ohne Grundgebühr, Solar und Batterie teilen sich die Solar-Ersparnis der Kachel nach kWh. Ohne Preise fehlt die Euro-Spalte.
 - Im Editor unter „Alle Felder“: **Donut der Energiequellen**. Ohne die Option ändert sich nichts.
 
+**Verlauf und Strompreis daneben (optional):** Auf breiten Bildschirmen stehen bis zu drei Teile nebeneinander, auf schmalen untereinander. Jeder Teil lässt sich einzeln einschalten, auch ohne Donut:
+
+```yaml
+donut: true
+source_chart: true      # Verlauf: Netz, Solar und Batterie als gestapelte Balken
+price_chart: true       # Strompreis je Stunde aus grid_price (oder: price_chart: sensor.nordpool)
+```
+
+- **Verlauf (`source_chart`):** gestapelte Balken in denselben Farben wie der Donut. Der Verlauf folgt dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage (auch ein angetippter früherer Monat), Jahr 12 Monate, Gesamt die Jahre. Ein Balken antippen oder mit der Maus darüber zeigt die Werte. Die Stunden enden mit der letzten vollen Stunde. Dafür lädt die Karte zwei kleine Abfragen (Stunden von heute, Tage seit Wochen- bzw. Monatsbeginn), Jahr und Gesamt kommen aus den schon geladenen Monatswerten. Anlass: [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), [#141](https://github.com/msucimaker3112/energy-cockpit/issues/141).
+- **Strompreis (`price_chart`):** Preis je Stunde für heute, mit Vorschau auch für morgen. Abgeschlossene Stunden kommen aus der Statistik des Sensors (blasser), die laufende ist umrandet, kommende Stunden stammen aus der Vorschau im Sensor. Gelesen werden die üblichen Attribute: `raw_today`/`raw_tomorrow` (Nord Pool), `data` (EPEX Spot), `today`/`tomorrow`, `prices` und `forecast`, auch mit 15-Minuten-Preisen (gemittelt je Stunde). Farben: günstig grün, mittel gelb, teuer rot, gemessen am Tag. `price_chart: true` nimmt `grid_price`, wenn das ein Sensor ist; mit `price_chart: sensor.…` ein eigener Sensor. Ein fester Preis ohne Vorschau zeigt nichts. Sensoren in Cent (Einheit „ct“) werden umgerechnet. Anlass: [#110](https://github.com/msucimaker3112/energy-cockpit/issues/110).
+
 Anlass: [#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Wunsch von PV-Joe. Ein Segment für die Verluste des Wechselrichters braucht einen eigenen Zähler und kommt später zusammen mit der Hybrid-Ansicht ([#145](https://github.com/msucimaker3112/energy-cockpit/issues/145)).
 
 ### Langzeit-Ansicht (optional)

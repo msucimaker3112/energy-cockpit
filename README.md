@@ -255,7 +255,7 @@ Die Sensoren müssen Zähler in kWh sein, ein Sensor in Watt reicht nicht. Mehr 
 
 ## Neu: Donut der Energiequellen
 
-Woher kam dein Strom heute, diesen Monat, dieses Jahr? Mit `donut: true` zeigt die Statistik einen Donut mit den Anteilen von **Netz, Solar und Batterie**, in der Mitte der Verbrauch, daneben kWh, Anteil und Euro je Quelle. Er folgt den Reitern oben. Im Editor unter „Alle Felder“: **Donut der Energiequellen**.
+Woher kam dein Strom heute, diesen Monat, dieses Jahr? Mit `donut: true` zeigt die Statistik einen Donut mit den Anteilen von **Netz, Solar und Batterie**, in der Mitte der Verbrauch, daneben kWh, Anteil und Euro je Quelle. Er folgt den Reitern oben. Daneben passen zwei weitere Teile: der **Verlauf** als gestapelte Balken (`source_chart: true`, je Stunde, Tag, Monat oder Jahr) und der **Strompreis je Stunde** für heute und morgen (`price_chart: true`, mit Vorschau von Nord Pool, EPEX Spot, Tibber und Co.). Im Editor unter „Alle Felder“.
 
 ![Donut der Energiequellen](https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/stats-donut.png)
 
@@ -360,6 +360,7 @@ Das meiste stellst du im Assistenten ein. Die genauen Einstellungen stehen in de
 | **Farbe der Zahl beim Haus** nach der größten Quelle (PV gelb, Speicher blau, Netz rot) | `home_color: source` |
 | **Statistik** startet mit „Heute“, der Woche oder dem Jahr | `start_period: day` |
 | **Donut der Energiequellen** in der Statistik: Netz, Solar und Batterie mit kWh, Anteil und Euro | `donut: true` |
+| **Verlauf der Quellen** als gestapelte Balken und **Strompreis je Stunde** (heute und morgen) neben dem Donut | `source_chart: true`, `price_chart: true` |
 | **Aktiv ab:** ab welcher Leistung Rahmen und Linie erscheinen | `on_w` |
 | **Batterie:** Entladegrenze und Maximalladung, Ladestand im nutzbaren Bereich, Temperatur | `reserve_soc`, `max_soc`, `soc_display: nutzbar`, `temp` |
 | **PV-Prognose** für morgen und übermorgen, zum Beispiel von Forecast.Solar oder Solcast | `pv.forecast_tomorrow`, `pv.forecast_day_after` |
@@ -480,7 +481,7 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 - **New: the card explains itself.** A "?" on the grid, solar and battery tiles tells you in plain language why power is coming from the grid or going to it, why solar is producing so little and what the battery is doing: which consumers use it, why the battery is not delivering, why there is no solar (night, weather, forecast). Rule-based, no AI, no cloud. Turn it on with `why: true`.
 - **Optional extras:** a weather band under the header (`weather`), extra values and an alarm on the solar, grid and battery tiles (`extra`, `alarm`), your own colors (`colors`), large consumer tiles (`size: gross`), separate label size (`label_size`) and a storage with its own solar modules such as the Anker SOLIX Solarbank (`pv2.to_battery`). See the [configuration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (German).
 - **Devices & consumption, statistics** (savings, self-sufficiency, payback, cost per consumer) and **room billing** (cost per room, source grid/battery/PV, base load, monthly archive).
-- **New: energy sources donut in the statistics.** With `donut: true` a donut shows where your energy came from in the selected period (grid, solar, battery) with the total in the middle and kWh, share and cost/savings per source. `colors` now also works in the room billing card.
+- **New: energy sources donut in the statistics.** With `donut: true` a donut shows where your energy came from in the selected period (grid, solar, battery) with the total in the middle and kWh, share and cost/savings per source. Next to it: a stacked history chart (`source_chart: true`) and the hourly electricity price for today and tomorrow (`price_chart: true`, reads Nord Pool, EPEX Spot, Tibber and similar forecast attributes). `colors` now also works in the room billing card.
 - **New: time-of-use and dynamic tariffs in the statistics.** With `hourly_pricing: true` and a `grid_price` sensor with long-term statistics, grid cost, solar savings and feed-in revenue are priced hour by hour at that hour's price, so cheap overnight charging shows its real cost. Hours where the price changes mid-hour (e.g. at 23:30) are priced in 5-minute slices while Home Assistant still keeps short-term statistics (the recorder's `purge_keep_days`, 10 days by default). Solar self-use is counted per hour, so battery export outside solar hours no longer reduces it. It is off by default, and without price statistics nothing changes.
 - **Older wall tablets:** `animations: off` stops all motion, including the counting numbers, and roughly halves the card's CPU load. The card also pauses its animations while it is not visible.
 

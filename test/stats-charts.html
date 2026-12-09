@@ -1,0 +1,40 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik: Donut, Verlauf und Strompreis</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1600px;margin:0 auto;padding:8px}.bar{padding:8px;display:flex;gap:6px;flex-wrap:wrap}.bar button{background:#1a2238;color:#e8eefc;border:1px solid #2c3656;border-radius:8px;padding:6px 10px;cursor:pointer}</style></head>
+<body><div class="bar"><button onclick="tab('day')">Heute</button><button onclick="tab('week')">Woche</button><button onclick="tab('month')">Monat</button><button onclick="tab('year')">Jahr</button><button onclick="tab('all')">Gesamt</button></div><div id="host"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Donut (#128), Verlauf (#126, #141) und Strompreis (#110) nebeneinander. Aufruf: ?still=1, nur Verlauf: ?only=sc, ohne Preis: ?noprice=1, ohne Vorschau morgen: ?notomorrow=1 */
+const q=new URLSearchParams(location.search);
+const S=(state,u,a)=>({state:String(state),attributes:Object.assign({unit_of_measurement:u||'kWh'},a||{}),last_updated:'x'});
+const now=new Date(),y=now.getFullYear(),H=36e5,d0=new Date(y,now.getMonth(),now.getDate());
+// Strompreis wie an der Börse: nachts günstig, morgens und abends teuer, mittags durch Solar günstig. 15-Minuten-Preise wie bei Nord Pool seit 2025
+const priceAt=(day,hr)=>0.22+0.09*Math.exp(-Math.pow((hr-8)/1.6,2))+0.13*Math.exp(-Math.pow((hr-19)/1.8,2))-0.08*Math.exp(-Math.pow((hr-13)/2.2,2))+0.01*((day*7+Math.floor(hr))%3);
+const raw=(day)=>Array.from({length:96},(_,i)=>{const s=new Date(y,now.getMonth(),now.getDate()+day,0,i*15);return{start:s.toISOString(),end:new Date(s.getTime()+9e5).toISOString(),value:+priceAt(day,i/4).toFixed(4)};});
+const attrs={raw_today:raw(0)};if(!q.get('notomorrow'))attrs.raw_tomorrow=raw(1);
+const states={'sensor.pv_total':S(15400),'sensor.imp_total':S(7800),'sensor.exp_total':S(9100),'sensor.chg_total':S(3300),'sensor.dis_total':S(3000),
+  'sensor.preis':S(priceAt(0,now.getHours()+now.getMinutes()/60).toFixed(4),'€/kWh',attrs),'input_number.feed':S(0.08,'€/kWh')};
+// Stundenwerte: Solar als Glocke, Haus 0,4 bis 1,1 kWh, Batterie lädt mittags und liefert abends, Rest Netz
+function hourVals(t){const d=new Date(t),hr=d.getHours(),day=Math.floor((t-d0)/864e5);const sun=Math.max(0,Math.sin(Math.PI*(hr-6.5)/13))*(2.6+0.4*Math.sin(day));
+  const home=0.45+0.35*Math.exp(-Math.pow((hr-19)/2,2))+0.25*Math.exp(-Math.pow((hr-7.5)/1.2,2));
+  let pv=hr>=6&&hr<=20?sun:0,chg=0,dis=0,imp=0,exp=0;const free=pv-home;
+  if(free>0){chg=Math.min(free,0.9);exp=free-chg;}else{dis=hr>=17||hr<=1?Math.min(-free,0.55):0;imp=-free-dis;}
+  return{pv,imp,exp,chg,dis};}
+const id2={'sensor.pv_total':'pv','sensor.imp_total':'imp','sensor.exp_total':'exp','sensor.chg_total':'chg','sensor.dis_total':'dis'};
+function months(base){const out=[];for(const yy of [y-2,y-1,y]){for(let m=0;m<12;m++){if(yy===y&&m>now.getMonth())break;out.push({start:new Date(yy,m,1).getTime(),change:base*(0.3+0.7*Math.sin(Math.PI*(m+0.5)/12))*(yy===y?1.1:yy===y-2?0.8:1)})}}return out}
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async(m)=>{
+  const r={},ids=m.statistic_ids||[],from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):Date.now();
+  ids.forEach(id=>{const k=id2[id];
+    if(id==='sensor.preis'){const out=[];for(let t=Math.ceil(from/H)*H;t+H<=Date.now();t+=H){const d=new Date(t);out.push({start:t,mean:priceAt(Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-d0)/864e5),d.getHours()+0.5)});}r[id]=out;return;}
+    if(!k)return;
+    if(m.period==='month')r[id]=months({pv:420,imp:140,exp:200,chg:90,dis:85}[k]);
+    else if(m.period==='day'){const out=[];for(let d=new Date(from);d.getTime()<to;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){let s=0;for(let hr=0;hr<24;hr++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hr).getTime();if(t+H<=Date.now())s+=hourVals(t)[k]*(0.8+0.4*((d.getDate()*5)%7)/7);}out.push({start:d.getTime(),change:s});}r[id]=out;}
+    else if(m.period==='hour'){const out=[];for(let t=Math.ceil(from/H)*H;t+H<=Math.min(to,Date.now());t+=H)out.push({start:t,change:hourVals(t)[k],state:parseFloat(states[id].state)});r[id]=out;}
+  });return r;}};
+const cfg={pv_total:'sensor.pv_total',grid_import_total:'sensor.imp_total',grid_export_total:'sensor.exp_total',battery_charge_total:'sensor.chg_total',battery_discharge_total:'sensor.dis_total',
+  grid_price:'sensor.preis',feed_in:'input_number.feed',long_term:true,start_period:q.get('p')||'day',donut:true,source_chart:true,price_chart:!q.get('noprice'),hide:['baseload','amortisation','footer']};
+if(q.get('only')==='sc'){cfg.donut=false;cfg.price_chart=false;}
+let card;function mount(){const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-stats-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;}
+function tab(p){const t=card.shadowRoot.querySelector(`.tab[data-p="${p}"]`);if(t)t.click();}
+mount();
+</script></body></html>

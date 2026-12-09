@@ -306,6 +306,7 @@ WD.addTranslations('fr', {
   'st.r.fed': "Injecté",
   'st.r.drawn': "Soutiré",
   'st.r.selfq': "Taux d'autoconsommation",
+  'st.sc.title': 'Historique', 'st.sc.h': 'par heure', 'st.sc.d': 'par jour', 'st.sc.m': 'par mois', 'st.sc.y': 'par an', 'st.pc.title': 'Prix de l’électricité', 'st.pc.today': 'aujourd’hui', 'st.pc.tomorrow': 'demain', 'st.pc.now': 'maintenant', 'st.pc.min': 'min', 'st.pc.max': 'max',
   'st.dn.title': 'Sources d’énergie', 'st.dn.grid': 'Réseau', 'st.dn.pv': 'Solaire', 'st.dn.bat': 'Batterie', 'st.dn.cost': 'coût', 'st.dn.saved': 'économisé',
   'st.r.cons': "Consommation",
   'st.note': "Réseau {p} ct/kWh · injection {f} ct/kWh · {g} · amortissement calculé aux prix actuels",
