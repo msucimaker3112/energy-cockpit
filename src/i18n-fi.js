@@ -229,6 +229,7 @@ WD.addTranslations('fi', {
   'st.r.fed': "Myyty",
   'st.r.drawn': "Ostettu",
   'st.r.selfq': "Omakäyttö",
+  'st.dn.title': 'Energialähteet', 'st.dn.grid': 'Verkko', 'st.dn.pv': 'Aurinko', 'st.dn.bat': 'Akku', 'st.dn.cost': 'kustannus', 'st.dn.saved': 'säästetty',
   'st.r.cons': "Kulutus",
   'st.note': "Ostosähkö {p} c/kWh · myynti {f} c/kWh · {g} · takaisinmaksu arvioitu nykyhinnoilla",
   'st.note.nofee': "vain energiakulut ilman perusmaksuja",

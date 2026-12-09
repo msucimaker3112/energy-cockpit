@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+- **Statistik: Donut der Energiequellen ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Wunsch von PV-Joe):** Neue Option `donut: true`. Unter den Geldkacheln zeigt ein Donut, woher der Verbrauch im gewählten Zeitraum kam: Netz, Solar (direkt genutzt) und Batterie. In der Mitte steht der Verbrauch in kWh, auf den Segmenten der Anteil in Prozent, in der Legende kWh, Anteil und Euro (Netz: Kosten, Solar und Batterie: Ersparnis). Gezeichnet ohne Fremdbibliothek. Im Editor unter „Alle Felder“. Ohne die Option ändert sich nichts.
+
 ## 0.49.22
 - **Fehler behoben, Geräte: Zeitraum „Jahr“ zeigte fast den ganzen Zählerstand ([#143](https://github.com/msucimaker3112/energy-cockpit/issues/143), Meldung von PV-Joe27):** Bei „Jahr“ fragt die Karte die Statistik ab 1. Januar in Tagesschritten ab. Home Assistant liefert für den ersten Abschnitt einer Abfrage nicht immer einen sauberen Startwert und gibt dann den ganzen Zählerstand als Änderung zurück. Bei Geräten mit langlaufendem Energiezähler stand deshalb statt dem Verbrauch seit 1. Januar fast der Zählerstand in der Karte, und „Dieses Jahr gemessen“ war entsprechend zu hoch. Die Karte beginnt die Abfrage jetzt früher und verwirft den unsicheren ersten Abschnitt. Heute, Woche und Monat sind unverändert.
 
