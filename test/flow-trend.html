@@ -52,7 +52,7 @@ async function run(){
   e=mount({...base,trend:60,compact:'immer'},900);await wait(1200);
   ok('Kurzansicht: Band ausgeblendet',!q(e,'.trend')||getComputedStyle(q(e,'.trend')).display==='none','');
   e=mount({...base,trend:60,style:'3d'},900);await wait(1200);
-  ok('3D: Band über dem 3D-Haus',!!q(e,'.trend')&&!q(e,'.trend').hidden&&q(e,'.trend').getBoundingClientRect().bottom<=q(e,'.stage').getBoundingClientRect().top+1,'');
+  ok('3D: kein Band',!q(e,'.trend'),'');
   e=mount({...base,trend:30},380);await wait(1500);
   const xs2=Array.from(e.shadowRoot.querySelectorAll('.tr-x span')).map(s=>s.textContent);
   ok('trend: 30 am Handy: Zeitachse −30 … jetzt, Band nicht breiter als die Karte',xs2.join('|')==='−30|−20|−10|jetzt'&&q(e,'.trend').getBoundingClientRect().right<=q(e,'.wrap').getBoundingClientRect().right+1,xs2.join('|'));
