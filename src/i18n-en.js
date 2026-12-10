@@ -1,6 +1,6 @@
 /* Englische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('en', {
-  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'House consumption',
+  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
   'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
@@ -13,7 +13,7 @@ WD.addTranslations('en', {
   'forecast': 'Forecast', 'forecast.day': 'Forecast today', 'offline': 'offline',
   'ka.on': '● Awake', 'ka.wait': '☝ Tap once to keep the screen on',
   'waste.today': 'Today', 'waste.tomorrow': 'Tomorrow',
-  'bat.usable_pct': 'usable', 'bat.usable_slow': '<div class="sr"><span>Usable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Charging</span> <b>slowly</b></div>', 'bat.full_at': '<div class="sr"><span>Full at</span> <b>{time}</b></div><div class="sr"><span>Full in</span> <b>{dur}</b></div>',
+  'bat.usable_pct': 'usable', 'bat.usable_lbl': 'Usable', 'bat.usable_slow': '<div class="sr"><span>Usable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Charging</span> <b>slowly</b></div>', 'bat.full_at': '<div class="sr"><span>Full at</span> <b>{time}</b></div><div class="sr"><span>Full in</span> <b>{dur}</b></div>',
   'bat.last_24': '<div class="sr"><span>Lasts</span> <b>over 24 h</b></div><div class="sr"><span>Usable</span> <b>{kwh} kWh</b></div>', 'bat.last_until': '<div class="sr"><span>Empty at</span> <b>{time}</b></div><div class="sr"><span>Empty in</span> <b>{dur}</b></div>',
   'bat.full': '<div class="sr"><span>Usable</span> <b>{kwh} kWh</b></div>', 'bat.usable': '<div class="sr"><span>Usable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Reserve</span> <b>{res} %</b></div>', 'bat.usable0': '<div class="sr"><span>Usable</span> <b>{kwh} kWh</b></div>',
   'dur.2days': '> 2 days',

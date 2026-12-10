@@ -218,7 +218,7 @@ consumers:
   - { entity: sensor.wallbox, name: Wallbox, size: gross }
 label_size: 1.5     # nur Namen und Zusatzwerte größer
 home_size: 1.5      # nur die Zahl über dem Haus
-home_label_size: 1.5       # „Hausverbrauch“ unter der Zahl
+home_label_size: 1.5       # „Verbrauch“ unter der Zahl
 home_percentage_size: 1.4  # Prozente über der Zahl
 ```
 

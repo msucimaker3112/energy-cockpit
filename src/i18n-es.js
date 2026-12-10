@@ -1,6 +1,6 @@
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
 WD.addTranslations('es', {
-  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo de la vivienda',
+  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
@@ -13,7 +13,7 @@ WD.addTranslations('es', {
   'forecast': 'Previsión', 'forecast.day': 'Previsión de hoy', 'offline': 'sin conexión',
   'ka.on': '● Activa', 'ka.wait': '☝ Toca una vez para mantener la pantalla encendida',
   'waste.today': 'Hoy', 'waste.tomorrow': 'Mañana',
-  'bat.usable_pct': 'utilizable', 'bat.usable_slow': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Cargando</span> <b>lentamente</b></div>', 'bat.full_at': '<div class="sr"><span>Carga completa a las</span> <b>{time}</b></div><div class="sr"><span>Tiempo hasta la carga completa</span> <b>{dur}</b></div>',
+  'bat.usable_pct': 'utilizable', 'bat.usable_lbl': 'Utilizable', 'bat.usable_slow': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Cargando</span> <b>lentamente</b></div>', 'bat.full_at': '<div class="sr"><span>Carga completa a las</span> <b>{time}</b></div><div class="sr"><span>Tiempo hasta la carga completa</span> <b>{dur}</b></div>',
   'bat.last_24': '<div class="sr"><span>Duración</span> <b>más de 24 h</b></div><div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div>', 'bat.last_until': '<div class="sr"><span>Se agotará a las</span> <b>{time}</b></div><div class="sr"><span>Tiempo hasta agotarse</span> <b>{dur}</b></div>',
   'bat.full': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div>', 'bat.usable': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Reserva</span> <b>{res} %</b></div>', 'bat.usable0': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div>',
   'dur.2days': '> 2 días',

@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.50.2
+Design-Feinschliff aus der Sammelliste [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Wünsche von PV-Joe:
+- **„Verbrauch“ statt „Hausverbrauch“:** Die Beschriftung unter der Zahl im Haus-Ring ist kürzer und passt für alle, auch ohne eigenes Haus. Mit `home.name` lässt sich weiter ein eigener Name setzen.
+- **Batterie mit `soc_display: nutzbar`:** Die Zeile heißt jetzt „Nutzbar“ (statt „Ladestand … nutzbar“) und steht direkt über „Nutzbar … kWh“, die Temperatur folgt danach. Am Handy mit großer Schrift passt „Nutzbar 0 %“ so in eine Zeile.
+- **Statistik: Donut, Verlauf und Strompreis im Glas-Look:** Jeder Teil steht in einer eigenen Kachel mit farbigem Rahmen und Schimmer, wie „Kosten pro Verbraucher“ (Donut gelb, Verlauf türkis, Strompreis rot).
+
 ## 0.50.1
 - **Donut auf dem Handy mit Rand ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Hinweis von PV-Joe):** Im Hochformat klebten die Euro-Beträge der Legende am rechten Kartenrand, weil die Spalten neben dem Donut mindestens 300 px breit waren, auch wenn weniger Platz da war. Jetzt sind sie nie breiter als der Platz, rechts bleibt derselbe Abstand wie links.
 - **Verlauf und Strompreis mit Farbverlauf ([#141](https://github.com/msucimaker3112/energy-cockpit/issues/141), Wunsch von gzander):** Die Balken werden nach unten dunkler, bei gestapelten Balken jeder Anteil für sich, passend zu den übrigen Balkendiagrammen.

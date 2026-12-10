@@ -1,6 +1,6 @@
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('nl', {
-  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Huisverbruik',
+  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
   'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
@@ -13,7 +13,7 @@ WD.addTranslations('nl', {
   'forecast': 'Prognose', 'forecast.day': 'Prognose vandaag', 'offline': 'offline',
   'ka.on': '● Actief', 'ka.wait': '☝ Tik één keer om het scherm aan te houden',
   'waste.today': 'Vandaag', 'waste.tomorrow': 'Morgen',
-  'bat.usable_pct': 'bruikbaar', 'bat.usable_slow': '<div class="sr"><span>Bruikbaar</span> <b>{kwh} kWh</b></div><div class="sr"><span>Laden</span> <b>langzaam</b></div>', 'bat.full_at': '<div class="sr"><span>Vol om</span> <b>{time}</b></div><div class="sr"><span>Vol over</span> <b>{dur}</b></div>',
+  'bat.usable_pct': 'bruikbaar', 'bat.usable_lbl': 'Bruikbaar', 'bat.usable_slow': '<div class="sr"><span>Bruikbaar</span> <b>{kwh} kWh</b></div><div class="sr"><span>Laden</span> <b>langzaam</b></div>', 'bat.full_at': '<div class="sr"><span>Vol om</span> <b>{time}</b></div><div class="sr"><span>Vol over</span> <b>{dur}</b></div>',
   'bat.last_24': '<div class="sr"><span>Gaat mee</span> <b>langer dan 24 uur</b></div><div class="sr"><span>Bruikbaar</span> <b>{kwh} kWh</b></div>', 'bat.last_until': '<div class="sr"><span>Leeg om</span> <b>{time}</b></div><div class="sr"><span>Leeg over</span> <b>{dur}</b></div>',
   'bat.full': '<div class="sr"><span>Bruikbaar</span> <b>{kwh} kWh</b></div>', 'bat.usable': '<div class="sr"><span>Bruikbaar</span> <b>{kwh} kWh</b></div><div class="sr"><span>Reserve</span> <b>{res} %</b></div>', 'bat.usable0': '<div class="sr"><span>Bruikbaar</span> <b>{kwh} kWh</b></div>',
   'dur.2days': '> 2 dagen',
