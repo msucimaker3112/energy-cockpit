@@ -72,9 +72,13 @@
         const holder = document.createElement('div');
         root.appendChild(holder);
         holder.textContent = 'Formular wird geladen …';
+        const fail0 = (e) => { holder.textContent = 'Das Formular konnte nicht angezeigt werden (' + ((e && e.message) || e) + '). Bitte den Assistenten oder den Code-Editor verwenden.'; };
         WD.ensureForm().then((ok) => {
           holder.textContent = '';
           if (!ok) { holder.textContent = 'Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'; return; }
+          // #153: Fehler beim Aufbau sichtbar machen statt einer leeren Fläche (z. B. in der iPhone-App)
+          const fail = (e) => { holder.textContent = 'Das Formular konnte nicht angezeigt werden (' + ((e && e.message) || e) + '). Bitte den Assistenten oder den Code-Editor verwenden und diese Meldung gern im Issue melden.'; };
+          try {
           const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
           const form = document.createElement('ha-form');
           form.schema = f.schema;
@@ -91,7 +95,10 @@
           });
           this._form = form;
           holder.appendChild(form);
-        });
+          // Bleibt das Formular nach einigen Sekunden ohne Höhe, ist es leer geblieben: Hinweis statt leerer Fläche
+          setTimeout(() => { if (this._form === form && form.isConnected && form.offsetHeight === 0) { const n = document.createElement('div'); n.textContent = 'Das Formular ist leer geblieben. Bitte den Assistenten oder den Code-Editor verwenden und das gern im Issue melden (Gerät und App).'; n.style.cssText = 'padding:8px 0;color:var(--secondary-text-color,#999)'; holder.appendChild(n); } }, 5000);
+          } catch (e) { fail(e); }
+        }).catch(fail0);
       }
     }
     if (!customElements.get(tag)) customElements.define(tag, Editor);
