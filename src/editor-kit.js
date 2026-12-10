@@ -79,7 +79,7 @@
           // #153: Fehler beim Aufbau sichtbar machen statt einer leeren Fläche (z. B. in der iPhone-App)
           const fail = (e) => { holder.textContent = 'Das Formular konnte nicht angezeigt werden (' + ((e && e.message) || e) + '). Bitte den Assistenten oder den Code-Editor verwenden und diese Meldung gern im Issue melden.'; };
           try {
-          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
+          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name + (x.schema ? '(' + names(x.schema) + ')' : '')).join();
           const form = document.createElement('ha-form');
           form.schema = f.schema;
           form.computeLabel = f.computeLabel;
