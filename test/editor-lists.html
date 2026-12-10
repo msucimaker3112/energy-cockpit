@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><!-- #153/#155: "Alle Felder" mit Listen als Objekt (so speichert Home Assistant das Formular). Aufruf: ?test=1 --><pre id="res">x</pre><script src="../dist/energy-cockpit.js"></script><script>const P=new URLSearchParams(location.search);const testMode=P.get('test');</script><script>
+customElements.define('ha-form', class extends HTMLElement { set data(d){this._d=d;} get data(){return this._d;} connectedCallback(){this.style.display='block';this.style.height='10px';} });
+setTimeout(async()=>{const out=[];
+for (const [n,c] of [['Gruppen als Objekt, minus als Text',{type:'custom:energy-cockpit-flow-card',pv:{entity:'s'},grid:{entity:'g'},consumer_groups:{'0':{name:'g',items:{'0':{entity:'a',minus:'sensor.x'}}}},consumers:{'0':{entity:'b'}}}],['Listen normal',{type:'custom:energy-cockpit-flow-card',pv:{entity:'s'},grid:{entity:'g'},consumer_groups:[{name:'g',items:[{entity:'a',minus:'sensor.x'}]}]}]]){
+ const ed=document.createElement('energy-cockpit-flow-card-editor');document.body.appendChild(ed);ed.setConfig(c);
+ [...ed.querySelectorAll('button')].find(b=>b.textContent==='Alle Felder').click();await new Promise(r=>setTimeout(r,800));
+ const f=ed.querySelector('ha-form');out.push(n+': '+(f?'Formular da, minus='+JSON.stringify((f.data.consumer_groups[0]||f.data.consumer_groups['0']).items[0]?(f.data.consumer_groups[0]||f.data.consumer_groups['0']).items[0].minus:(f.data.consumer_groups[0]||f.data.consumer_groups['0']).items['0'].minus):'FEHLT: '+ed.textContent.slice(0,160)));ed.remove();}
+const bad=out.filter(l=>/FEHLT/.test(l)).length;document.getElementById('res').textContent=(bad?'FEHLER '+bad:'ALLE OK')+'\n'+out.map(l=>(/FEHLT/.test(l)?'FAIL ':'OK   ')+l).join('\n');},400);
+</script></body></html>

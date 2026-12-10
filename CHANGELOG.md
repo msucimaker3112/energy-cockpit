@@ -1,6 +1,9 @@
 # Änderungsprotokoll
 
-## 0.51.0-beta.2 (Vorabversion, noch nicht veröffentlicht)
+## 0.51.0-beta.3 (Vorabversion)
+- **Editor „Alle Felder“ blieb leer ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153), [#155](https://github.com/msucimaker3112/energy-cockpit/issues/155)):** Waren Gruppen oder Verbraucher so gespeichert, wie Home Assistant sie aus dem Formular schreibt (als `"0": …, "1": …` statt als Liste), brach das Formular beim Öffnen ab. Seit 0.50.0 (Fix für #150) war das auf allen Geräten so, mit beta.2 erschien dafür die Meldung „….map is not a function“. Beide Schreibweisen gehen jetzt.
+
+## 0.51.0-beta.2 (Vorabversion)
 - **Editor „Alle Felder“ zeigt Fehler an ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153)):** Kann das Formular nicht aufgebaut werden oder bleibt es leer (gemeldet aus der iPhone-App), steht dort jetzt ein Hinweis mit der Fehlermeldung statt einer leeren Fläche. Der Assistent und der Code-Editor funktionieren weiter.
 - **Editor „Alle Felder“ öffnet deutlich schneller:** Listen wie Verbraucher, Gruppen, Geräte in Gruppen, Strings, Zusatzwerte und weitere Speicher zeigen nur noch die belegten Plätze und einen freien, nicht mehr alle bis zum Maximum. Sobald der freie Platz belegt ist, erscheint der nächste. Bei einer typischen Konfiguration (9 Gruppen mit je 3 Geräten) baut das Formular so 858 statt 2002 Felder auf, bei einer leeren Karte 517.
 
