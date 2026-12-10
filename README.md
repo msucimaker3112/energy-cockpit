@@ -495,6 +495,8 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 
 Card runtime text is available in **German, English, Dutch, French, Finnish and Spanish**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. Card editors and the setup wizard are still German-only. Issues and pull requests in English are welcome.
 
+Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/fi/ASENNUS.md).
+
 ## Lizenz
 
 MIT, siehe [LICENSE](https://github.com/msucimaker3112/energy-cockpit/blob/main/LICENSE).
