@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.50.0 - MIT License */
+/*! energy-cockpit v0.50.1 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -4992,7 +4992,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.50.0:', RMEM = new Map();
+  const RCACHE = 'ecr:0.50.1:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -5910,7 +5910,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .ring2 div{flex:1}
 .duo.one{grid-template-columns:1fr}
 .dn{margin-top:14px}
-.dn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));grid-gap:18px 28px;gap:18px 28px;margin-top:12px;align-items:stretch}
+.dn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));grid-gap:18px 28px;gap:18px 28px;margin-top:12px;align-items:stretch}
 .dn-row>[hidden]{display:none}
 .dn-body{display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px}
 .dn-c{display:flex;flex-direction:column;min-width:0}
@@ -5918,10 +5918,10 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-h b{color:var(--txt);font-weight:700}
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
 .sb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column-reverse}
-.sb i{display:block;background:rgb(var(--c));flex:none}
+.sb i{display:block;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45));flex:none}
 .sb i:last-child{border-radius:3px 3px 0 0}
 .sb.cur{box-shadow:0 2px 0 0 rgb(var(--mut))}
-.pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:rgb(var(--c))}
+.pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
 .pb.past{opacity:.4}
 .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
 .pb.sep{margin-left:6px}
@@ -5934,7 +5934,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-leg i{width:8px;height:8px;border-radius:2px;background:rgb(var(--c))}
 .sc-lab,.pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.64rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
 .sc-lab span,.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
-.pc-lab span.sep{margin-left:6px}
+.pc-lab span.sep{margin-left:6px;text-align:left}
 .dn svg{width:156px;height:156px;flex:none}
 .dn svg .pc{font-size:8px;font-weight:800;fill:#0b1020;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
@@ -6110,7 +6110,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.50.0:';
+  const CACHE = 'ecs:0.50.1:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -7650,7 +7650,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
         return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
       }).join('');
-      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+      // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
+      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
       const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
       this._f('pcH', `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`);
       this._f('pcB', `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`);
