@@ -275,6 +275,7 @@ WD.addTranslations('fr', {
   'status.off': "ARRÊT",
   'status.unknown': "Inconnu",
   'close': "Fermer",
+  'trend.title': "{m} dernières min", 'trend.pv': "Production", 'trend.home': "Consommation", 'trend.sur': "Surplus", 'trend.def': "Soutirage", 'trend.now': "maint.",
 
   // --- Météo (sky.*) ---
   'sky.sunny': "Ensoleillé",

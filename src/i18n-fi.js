@@ -135,6 +135,7 @@ WD.addTranslations('fi', {
   'status.off': "POIS",
   'status.unknown': "Tuntematon",
   'close': "Sulje",
+  'trend.title': "Viimeiset {m} min", 'trend.pv': "Tuotanto", 'trend.home': "Kulutus", 'trend.sur': "Ylijäämä", 'trend.def': "Osto", 'trend.now': "nyt",
   'room.title': "Huonekohtainen kulutus",
   'room.week': "Tämä viikko",
   'room.month': "Tämä kuukausi",

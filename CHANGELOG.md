@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.51.0-beta.1 (Vorabversion)
+- **Energiefluss: Live-Linie über dem Haus ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Wunsch von Moosbueffel):** Neue Option `trend: 60` (Minuten, 15 bis 240). Ein Band über dem Haus zeigt Erzeugung (gelb) und Verbrauch (türkis) der letzten Stunde, grün eingefärbt bei Überschuss, rot bei Bezug aus Netz oder Batterie. Beim Öffnen holt die Karte den Verlauf der vorhandenen Sensoren aus dem Recorder und rechnet ihn genauso wie die Live-Werte (auch mit `invert`, getrennten Netz- und Batteriesensoren, `grid2`), danach läuft die Linie live mit. Nicht in der 3D-Ansicht und der Kurzansicht. Im Editor unter „Alle Felder“. Ohne die Option ändert sich nichts und es werden keine zusätzlichen Daten geladen.
+
 ## 0.50.2
 Design-Feinschliff aus der Sammelliste [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Wünsche von PV-Joe:
 - **„Verbrauch“ statt „Hausverbrauch“:** Die Beschriftung unter der Zahl im Haus-Ring ist kürzer und passt für alle, auch ohne eigenes Haus. Mit `home.name` lässt sich weiter ein eigener Name setzen.
