@@ -55,6 +55,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .money.two,.money.three.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .money.three.two .m:last-child{grid-column:1 / -1}
 .money.two.one,.money.three.two.one{grid-template-columns:minmax(0,1fr)}
+/* #95 (PV-Joe): Geldkacheln und CO\u2082 im Glas-Look wie "Kosten pro Verbraucher": Rahmen und Schimmer in der Farbe des Punkts */
+.panel.m,.panel.co2{background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.22)}
 .m .v{display:flex;align-items:baseline;margin-top:10px}
 .m .num{font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
 .m .unit{font-size:calc(.95rem*var(--ts,1));font-weight:700;color:rgb(var(--c));opacity:.8;margin-left:5px}
@@ -104,7 +106,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
 .dn-leg.nm{grid-template-columns:auto 1fr auto auto}
 .dn-leg>div{display:contents}
-.dn-leg i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));align-self:start;margin-top:calc(.62em - 4.5px)}
+.dn-leg i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));align-self:start;margin-top:calc(.7em - 4.5px)}
 .dn-leg span{color:var(--txt);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dn-leg b{font-weight:700;color:var(--txt);text-align:right;white-space:nowrap}
 .dn-leg em{font-style:normal;color:rgb(var(--mut));text-align:right;white-space:nowrap}
@@ -534,7 +536,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         </div>
         <div class="dhint" data-f="dHint" style="display:none"></div>
         ${c._row ? `<div class="panel dn" style="display:none"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.dn.title')} · <span data-f="dnP" style="margin-left:4px"></span></span><div class="dn-row">${c._dn ? '<div class="dn-body" data-f="dnB" data-p="dn" style="--c:var(--pv)"></div>' : ''}${c._sc ? '<div class="dn-c" data-p="sc" style="--c:var(--home)"><div class="dn-h" data-f="scH"></div><div data-f="scB"></div></div>' : ''}${c._pc ? '<div class="dn-c" data-p="pc" style="--c:var(--imp)"><div class="dn-h" data-f="pcH"></div><div data-f="pcB"></div></div>' : ''}</div></div>` : ''}
-        ${c._co2 ? `<div class="panel co2" style="display:none"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
+        ${c._co2 ? `<div class="panel co2" style="display:none;--c:var(--sav)"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
           <div class="cg"><div><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
           <div class="expl" style="display:none">${T('st.co2.help')}${c._co2f ? ' ' + T('st.co2.help.f') : ''} ${T('st.co2.src')} <a href="https://www.home-assistant.io/integrations/co2signal" target="_blank" rel="noopener">Electricity Maps</a>.</div>
           <div class="hint" data-f="co2H"></div></div>` : ''}

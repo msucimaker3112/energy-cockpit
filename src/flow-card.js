@@ -542,7 +542,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // consumer_groups_sort: leistung (#24): Geräte einer Gruppe nach aktueller Leistung, aktive oben. Reihenfolge je Gruppe merken
     this._gSort = this._c.consumer_groups_sort === 'leistung' || this._c.consumer_groups_sort === 'power';
     this._gOrd = {}; this._gSortT = 0;
-    this._dTot = null; this._dLoaded = 0; this._dErr = false;
+    this._dTot = null; this._dTotV = null; this._dLoaded = 0; this._dErr = false;
     // Listen können als Array oder als Objekt {0:…, 1:…} vorliegen (so speichert sie das Formular von Home Assistant)
     const arr = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []));
     const used = (x) => x && (x.entity || x.secondary);
@@ -584,6 +584,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const trn = this._c.trend === true ? 60 : parseInt(this._c.trend, 10);
     this._trM = !isNaN(trn) && trn > 0 ? Math.min(240, Math.max(15, trn)) : 0;
     this._tr = []; this._trLoaded = false; this._trDrawn = 0;
+    // update_interval (optional, #158): höchstens alle N Sekunden neu zeichnen (1 bis 60), z. B. für langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde
+    const ui = parseFloat(String(this._c.update_interval === undefined ? '' : this._c.update_interval).replace(',', '.'));
+    this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
     this._tsn = !isNaN(tsn) && !/^(normal|gross|sehr_gross)$/.test(String(this._c.text_size)) ? Math.min(4, Math.max(0.5, tsn)) : 0;
     this._c.consumers = arr(this._c.consumers).filter(used);
     this._topCur = null; this._topPend = 0;
@@ -607,7 +610,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
   set hass(h) {
     this._hNext = h;
     if (this._hT) return;
-    const wait = (WD.flowUpdateMs === undefined ? 1000 : WD.flowUpdateMs) - (Date.now() - (this._hLast || 0));
+    const wait = (this._upMs || (WD.flowUpdateMs === undefined ? 1000 : WD.flowUpdateMs)) - (Date.now() - (this._hLast || 0));
     if (wait > 0) { this._hT = setTimeout(() => { this._hT = null; this._applyHass(this._hNext); }, wait); return; }
     this._applyHass(h);
   }
@@ -638,20 +641,36 @@ class EnergyCockpitFlowCard extends HTMLElement {
     c.consumers.forEach((x) => { if (x && x.daily) add(x.daily); });
     return ids;
   }
+  // #154: Gas, Öl und Wasser ebenfalls aus Gesamtzählern. Eigene Abfrage ohne Umrechnung, damit der Wert in der Einheit des Sensors bleibt (m³, L, kWh)
+  _dailyVolIds() {
+    const c = this._c, ids = [], add = (id) => { if (id && typeof id === 'string' && ids.indexOf(id) < 0) ids.push(id); };
+    const g = c.gas && typeof c.gas === 'object' ? c.gas : null;
+    if (g) { add(g.daily); add(g.heating); add(g.hot_water); }
+    const L = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? (Object.keys(v).length && Object.keys(v).every((k) => /^\d+$/.test(k)) ? Object.keys(v).map((k) => v[k]) : [v]) : []));
+    L(c.water).concat(L(c.water2), L(c.water3)).forEach((w) => { if (w && typeof w === 'object') add(w.daily); });
+    return ids;
+  }
+  // Zustand eines Tageszählers: mit daily_from_total der Wert seit Mitternacht aus der Statistik (Einheit des Sensors bleibt), sonst der Sensor
+  _dState(h, id) {
+    const c = this._c, v = this._dTotV && id && id in this._dTotV ? this._dTotV[id] : undefined;
+    if (!c || !c.daily_from_total || this._dErr || !h.states[id]) return h;
+    if (v === undefined || v === null) return { states: {} };
+    return { states: { [id]: { state: String(v), attributes: h.states[id].attributes } } };
+  }
   async _loadDaily() {
     const c = this._c, h = this._hass;
     if (!c || !c.daily_from_total || !h || !h.callWS || this._dLoading) return;
     const now = new Date(), day = now.toDateString();
     if (this._dDay === day && Date.now() - (this._dLoaded || 0) < 120000) return;
-    const ids = this._dailyIds();
-    if (!ids.length) return;
+    const ids = this._dailyIds(), vids = this._dailyVolIds();
+    if (!ids.length && !vids.length) return;
     this._dLoading = true;
     try {
       const s = new Date(now); s.setHours(0, 0, 0, 0);
-      const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: '5minute', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
-      const t = {};
-      ids.forEach((id) => { const rows = (r && r[id]) || []; t[id] = rows.length ? rows.reduce((a, x) => a + (x.change > 0 ? x.change : 0), 0) : null; });
-      this._dTot = t; this._dErr = false;
+      const sum = (r, list) => { const t = {}; list.forEach((id) => { const rows = (r && r[id]) || []; t[id] = rows.length ? rows.reduce((a, x) => a + (x.change > 0 ? x.change : 0), 0) : null; }); return t; };
+      const q = (list, extra) => (list.length ? h.callWS(Object.assign({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: '5minute', statistic_ids: list, types: ['change'] }, extra)) : Promise.resolve({}));
+      const [r, rv] = await Promise.all([q(ids, WD.statUnits(c)), q(vids, {})]);
+      this._dTot = sum(r, ids); this._dTotV = sum(rv, vids); this._dErr = false;
     } catch (e) { this._dErr = true; }
     this._dDay = day; this._dLoaded = Date.now(); this._dLoading = false;
     this._update();
@@ -1750,7 +1769,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (g) {
       const oil = this._oil, el = this._$('[data-k="gas"]'), f = parseFloat(String(oil ? (g.kwh_per_l === undefined ? 10 : g.kwh_per_l) : g.kwh_per_m3 || '').replace(',', '.')) || 0;
       const p = g.entity ? watt(h, g.entity) : null;
-      const hv = g.heating ? gasVal(h, g.heating, f, oil) : null, wv = g.hot_water ? gasVal(h, g.hot_water, f, oil) : null, dv = g.daily ? gasVal(h, g.daily, f, oil) : null;
+      const hv = g.heating ? gasVal(this._dState(h, g.heating), g.heating, f, oil) : null, wv = g.hot_water ? gasVal(this._dState(h, g.hot_water), g.hot_water, f, oil) : null, dv = g.daily ? gasVal(this._dState(h, g.daily), g.daily, f, oil) : null;
       const parts = [hv, wv].filter(Boolean), tot = dv || (parts.length ? { kwh: parts.some((x) => x.kwh === null) ? null : parts.reduce((a, x) => a + x.kwh, 0), m3: parts.every((x) => x.m3 !== null) ? parts.reduce((a, x) => a + x.m3, 0) : null } : null);
       // m³ ohne kwh_per_m3: Anzeige in m³
       const lit = (v) => nf(v, v < 10 ? 1 : 0);
@@ -1777,7 +1796,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     (this._wats || []).forEach((w) => {
       const k = w._k, el = this._$(`[data-k="${k}"]`);
       if (!el) return;
-      const fl = w.entity ? flowLmin(h, w.entity) : null, dl = w.daily ? waterL(h, w.daily) : null;
+      const fl = w.entity ? flowLmin(h, w.entity) : null, dl = w.daily ? waterL(this._dState(h, w.daily), w.daily) : null;
       const fmtL = (l) => (l === null ? '—' : l >= 1000 ? nf(l / 1000, 2) + ' m³' : nf(l, 0) + ' L');
       const on = fl !== null ? fl > 0.05 : (dl || 0) > 0;
       el.classList.toggle('on', on);

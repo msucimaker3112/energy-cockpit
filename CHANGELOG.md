@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.51.0-beta.4 (Vorabversion)
+- **Gas und Wasser mit `daily_from_total` ([#154](https://github.com/msucimaker3112/energy-cockpit/issues/154), CalvinSchwartz):** Bisher galt die Option nicht für die Gas-, Öl- und Wasser-Kachel, dort stand weiter der Zählerstand. Jetzt kommen auch `gas.daily`, `gas.heating`, `gas.hot_water` und `water.daily` aus der Langzeitstatistik, in der Einheit des Sensors (m³, L, kWh).
+- **Hinweis auf „Tageswerte aus Gesamtzählern“ im Assistenten:** Die Option steht jetzt auch im Assistenten (Schritt Solar), und die Felder für Tageswerte weisen auf sie hin.
+- **Energiefluss: `update_interval` ([#158](https://github.com/msucimaker3112/energy-cockpit/issues/158), therealprof):** Neue Option, 1 bis 60 Sekunden. Die Karte zeichnet höchstens so oft neu, für ruhigere Zahlen oder langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde.
+- **Statistik: Geldkacheln und CO₂ im Glas-Look ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Solar-Ersparnis, Einspeiseerlös, Stromkosten Netz, Autarkie und die CO₂-Kachel bekommen Rahmen und Schimmer in der Farbe ihres Punkts, wie Donut, Verlauf und Strompreis seit 0.50.2.
+- **Statistik: Punkte in der Donut-Legende mittig zur Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).**
+
 ## 0.51.0-beta.3 (Vorabversion)
 - **Editor „Alle Felder“ blieb leer ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153), [#155](https://github.com/msucimaker3112/energy-cockpit/issues/155)):** Waren Gruppen oder Verbraucher so gespeichert, wie Home Assistant sie aus dem Formular schreibt (als `"0": …, "1": …` statt als Liste), brach das Formular beim Öffnen ab. Seit 0.50.0 (Fix für #150) war das auf allen Geräten so, mit beta.2 erschien dafür die Meldung „….map is not a function“. Beide Schreibweisen gehen jetzt.
 

@@ -1,0 +1,33 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit daily_from_total für Gas und Wasser (#154)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px;width:900px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* #154: Mit daily_from_total zeigen Gas und Wasser den Verbrauch seit Mitternacht aus der Statistik, nicht den Zählerstand.
+   Gaszähler 12345,6 m³ (heute +2,4 m³), Wasser 456,789 m³ (heute +0,180 m³ = 180 L). Aufruf: ?test=1 */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u,state_class:'total_increasing'},last_updated:'x'});
+const calls=[];
+const hass={states:{'sensor.pv':S(500,'W'),'sensor.grid':S(300,'W'),'sensor.gas_total':S(12345.6,'m³'),'sensor.water_total':S(456.789,'m³'),'sensor.pv_total':S(9999,'kWh')},language:'de',locale:{language:'de'},config:{currency:'EUR'},
+  callWS:async(r)=>{calls.push(r);if(r.type!=='recorder/statistics_during_period')return {};const o={};
+    (r.statistic_ids||[]).forEach(id=>{o[id]=id==='sensor.gas_total'?[{change:1.0},{change:1.4}]:id==='sensor.water_total'?[{change:0.12},{change:0.06}]:id==='sensor.pv_total'?[{change:3.5}]:[];});return o;}};
+const base={fit_screen:false,pv:{entity:'sensor.pv',daily:'sensor.pv_total'},grid:{entity:'sensor.grid'},gas:{daily:'sensor.gas_total',kwh_per_m3:10},water:{daily:'sensor.water_total'}};
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const txt=(e,s)=>{const el=e.shadowRoot.querySelector(s);return el?el.textContent.replace(/\s+/g,' ').trim():'';};
+async function run(){
+  let e=mount({...base,daily_from_total:true});await wait(2000);
+  const g=txt(e,'[data-k="gas"]'), w=txt(e,'[data-k="water"]');
+  ok('Gas zeigt heute 2,4 m³ = 24 kWh, nicht den Zählerstand',/24/.test(g)&&!/123/.test(g),g.slice(0,120));
+  ok('Wasser zeigt heute 180 L, nicht 456.789 L',/180/.test(w)&&!/456/.test(w),w.slice(0,120));
+  const vq=calls.find(c=>c.type==='recorder/statistics_during_period'&&(c.statistic_ids||[]).includes('sensor.gas_total'));
+  ok('Gas/Wasser-Abfrage ohne Einheiten-Umrechnung',!!vq&&!vq.units,vq?JSON.stringify(vq.units||null):'keine');
+  e=mount(base);await wait(1500);
+  const g2=txt(e,'[data-k="gas"]');
+  ok('ohne daily_from_total: Sensorwert wie bisher',/123/.test(g2.replace(/\./g,'')),g2.slice(0,120));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}else{mount({...base,daily_from_total:true});}
+</script></body></html>
