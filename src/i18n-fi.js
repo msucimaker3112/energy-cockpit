@@ -233,7 +233,7 @@ WD.addTranslations('fi', {
   'st.r.selfq': "Omakäyttö",
   'st.sc.cons': 'Kulutus', 'st.sc.prod': 'Tuotanto', 'st.sc.self': 'Oma käyttö', 'st.sc.exp': 'Verkkoon syöttö',
   'st.sc.title': 'Historia', 'st.sc.h': 'tunneittain', 'st.sc.d': 'päivittäin', 'st.sc.m': 'kuukausittain', 'st.sc.y': 'vuosittain', 'st.pc.title': 'Sähkön hinta', 'st.pc.today': 'tänään', 'st.pc.tomorrow': 'huomenna', 'st.pc.now': 'nyt', 'st.pc.min': 'min', 'st.pc.max': 'max',
-  'st.dn.title': 'Energialähteet', 'st.dn.grid': 'Verkko', 'st.dn.pv': 'Aurinko', 'st.dn.bat': 'Akku', 'st.dn.cost': 'kustannus', 'st.dn.saved': 'säästetty',
+  'st.dn.title': 'Energialähteet', 'st.dn.grid': 'Verkko', 'st.dn.pv': 'Aurinko', 'st.dn.bat': 'Akku', 'st.dn.cost': 'kustannus', 'st.dn.saved': 'säästö',
   'st.r.cons': "Kulutus",
   'st.note': "Ostosähkö {p} c/kWh · myynti {f} c/kWh · {g} · takaisinmaksu arvioitu nykyhinnoilla",
   'st.note.nofee': "vain energiakulut ilman perusmaksuja",

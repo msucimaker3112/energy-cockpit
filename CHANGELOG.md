@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 0.51.0
+Fasst die Vorabversionen 0.51.0-beta.1 bis beta.4 zusammen (Einzelheiten darunter), dazu:
+- **Donut-Legende: „Ersparnis“ statt „gespart“** unter Solar und Batterie, passend zu „Kosten“ beim Netz ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).
+
+Neu in 0.51 im Überblick:
+- **Energiefluss: Live-Linie über dem Haus** mit `trend: 60` ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126)), nur in der flachen Ansicht.
+- **Energiefluss: `update_interval`** (1 bis 60 Sekunden) für ruhigere Zahlen und langsame Wandpanels ([#158](https://github.com/msucimaker3112/energy-cockpit/issues/158)).
+- **`daily_from_total` auch für Gas, Öl und Wasser**, mit Hinweis im Assistenten ([#154](https://github.com/msucimaker3112/energy-cockpit/issues/154)).
+- **Editor „Alle Felder“:** öffnet wieder auf allen Geräten ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153), [#155](https://github.com/msucimaker3112/energy-cockpit/issues/155)), deutlich schneller und mit Fehlermeldung statt leerer Fläche.
+- **Statistik:** Geldkacheln und CO₂ im Glas-Look, Legendenpunkte mittig ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+- **Finnische Installationsanleitung** ([#156](https://github.com/msucimaker3112/energy-cockpit/pull/156), omcberry).
+
 ## 0.51.0-beta.4 (Vorabversion)
 - **Gas und Wasser mit `daily_from_total` ([#154](https://github.com/msucimaker3112/energy-cockpit/issues/154), CalvinSchwartz):** Bisher galt die Option nicht für die Gas-, Öl- und Wasser-Kachel, dort stand weiter der Zählerstand. Jetzt kommen auch `gas.daily`, `gas.heating`, `gas.hot_water` und `water.daily` aus der Langzeitstatistik, in der Einheit des Sensors (m³, L, kWh).
 - **Hinweis auf „Tageswerte aus Gesamtzählern“ im Assistenten:** Die Option steht jetzt auch im Assistenten (Schritt Solar), und die Felder für Tageswerte weisen auf sie hin.

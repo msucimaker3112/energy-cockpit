@@ -153,7 +153,7 @@ WD.addTranslations('es', {
   "bat.io.pv": "Entrada solar <b>{in}</b> · salida <b>{out}</b>",
   "st.cc.title": "Coste por consumidor",
   // Textos nuevos de 0.50.0 (donut, historial, precio, carga de la facturación por estancias), añadidos por Flo: revisión bienvenida
-  'st.dn.title': 'Fuentes de energía', 'st.dn.grid': 'Red', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batería', 'st.dn.cost': 'coste', 'st.dn.saved': 'ahorrado',
+  'st.dn.title': 'Fuentes de energía', 'st.dn.grid': 'Red', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batería', 'st.dn.cost': 'coste', 'st.dn.saved': 'ahorro',
   'st.sc.cons': 'Consumo', 'st.sc.prod': 'Producción', 'st.sc.self': 'Autoconsumo', 'st.sc.exp': 'Inyección a red',
   'st.sc.title': 'Historial', 'st.sc.h': 'por hora', 'st.sc.d': 'por día', 'st.sc.m': 'por mes', 'st.sc.y': 'por año',
   'st.pc.title': 'Precio de la electricidad', 'st.pc.today': 'hoy', 'st.pc.tomorrow': 'mañana', 'st.pc.now': 'ahora', 'st.pc.min': 'mín', 'st.pc.max': 'máx',
