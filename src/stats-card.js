@@ -50,14 +50,18 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .panel{position:relative;padding:16px 18px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke)}
 .lbl{font-size:calc(.68rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650;color:rgb(var(--mut));display:flex;align-items:center}
 .lbl i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35);margin-right:7px}
-.money{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:14px;gap:14px}
-.money.three{grid-template-columns:repeat(3,1fr)}
+.money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:14px;gap:14px}
+.money.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .money.two,.money.three.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .money.three.two .m:last-child{grid-column:1 / -1}
 .money.two.one,.money.three.two.one{grid-template-columns:minmax(0,1fr)}
-.m .v{display:flex;align-items:baseline;margin-top:10px}
-.m .num{font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
-.m .unit{font-size:calc(.95rem*var(--ts,1));font-weight:700;color:rgb(var(--c));opacity:.8;margin-left:5px}
+/* #95 (PV-Joe): Geldkacheln und CO\u2082 im Glas-Look wie "Kosten pro Verbraucher": Rahmen und Schimmer in der Farbe des Punkts */
+.panel.m,.panel.co2{background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.22)}
+.panel.m{min-width:0}
+/* #95: lange Werte (Jahr, Gesamt) auf dem Handy: die Zahl schrumpft mit --fit (siehe _fitNums), statt rechts aus der Kachel zu laufen */
+.m .v{display:flex;align-items:baseline;margin-top:10px;min-width:0;white-space:nowrap}
+.m .num{font-size:calc(2rem*var(--vs,1)*var(--fit,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
+.m .unit{font-size:calc(.95rem*var(--ts,1)*var(--fit,1));font-weight:700;color:rgb(var(--c));opacity:.8;margin-left:5px}
 .m .sub{font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));margin-top:7px}
 .m .sub b{color:var(--txt);font-weight:600}
 .m .sub .kv{display:flex;justify-content:space-between;align-items:baseline;column-gap:10px;min-width:0}
@@ -70,18 +74,20 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .ring2 div{flex:1}
 .duo.one{grid-template-columns:1fr}
 .dn{margin-top:14px}
-.dn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));grid-gap:18px 28px;gap:18px 28px;margin-top:12px;align-items:stretch}
+.dn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));grid-gap:18px 28px;gap:18px 28px;margin-top:12px;align-items:stretch}
 .dn-row>[hidden]{display:none}
+/* #95 (PV-Joe): Donut, Verlauf und Strompreis als eigene Kacheln im Glas-Look wie "Kosten pro Verbraucher", Farbe nach dem Inhalt */
+.dn-row>[data-p]{position:relative;min-width:0;box-sizing:border-box;padding:14px 15px 13px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2)}
 .dn-body{display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px}
 .dn-c{display:flex;flex-direction:column;min-width:0}
 .dn-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));margin-bottom:8px}
 .dn-h b{color:var(--txt);font-weight:700}
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
 .sb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column-reverse}
-.sb i{display:block;background:rgb(var(--c));flex:none}
+.sb i{display:block;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45));flex:none}
 .sb i:last-child{border-radius:3px 3px 0 0}
 .sb.cur{box-shadow:0 2px 0 0 rgb(var(--mut))}
-.pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:rgb(var(--c))}
+.pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
 .pb.past{opacity:.4}
 .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
 .pb.sep{margin-left:6px}
@@ -94,7 +100,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-leg i{width:8px;height:8px;border-radius:2px;background:rgb(var(--c))}
 .sc-lab,.pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.64rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
 .sc-lab span,.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
-.pc-lab span.sep{margin-left:6px}
+.pc-lab span.sep{margin-left:6px;text-align:left}
 .dn svg{width:156px;height:156px;flex:none}
 .dn svg .pc{font-size:8px;font-weight:800;fill:#0b1020;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
@@ -102,7 +108,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
 .dn-leg.nm{grid-template-columns:auto 1fr auto auto}
 .dn-leg>div{display:contents}
-.dn-leg i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));align-self:start;margin-top:calc(.62em - 4.5px)}
+.dn-leg i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));align-self:start;margin-top:calc(.7em - 4.5px)}
 .dn-leg span{color:var(--txt);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dn-leg b{font-weight:700;color:var(--txt);text-align:right;white-space:nowrap}
 .dn-leg em{font-style:normal;color:rgb(var(--mut));text-align:right;white-space:nowrap}
@@ -249,10 +255,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .cc-warn ha-icon{--mdc-icon-size:14px;width:14px;height:14px;vertical-align:-2px;margin-right:5px}
 .wide{padding:24px 30px}
 .wide .title{font-size:calc(1.25rem*var(--vs,1))}
-.wide .m .num{font-size:calc(2.4rem*var(--vs,1))}.wide .co2 .cg b{font-size:calc(2.4rem*var(--vs,1))}
+.wide .m .num{font-size:calc(2.4rem*var(--vs,1)*var(--fit,1))}.wide .co2 .cg b{font-size:calc(2.4rem*var(--vs,1))}
 .wide .bars{height:140px}
 .narrow{padding:16px}
-.narrow .money{grid-template-columns:1fr 1fr}
+.narrow .money{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .narrow .m .lbl{min-height:3em;align-items:flex-start}
 .narrow .m .lbl i{margin-top:.28em;flex:none}
 .narrow .money.three .m:last-child{grid-column:1 / -1}
@@ -466,10 +472,29 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       this._fit();
       for (const k of ['two', 'one']) {
         // Nur mit groesserer Schrift: in normaler Groesse bleibt alles wie bisher
-        if (!this._bigText() || !money || !money.clientWidth || money.scrollWidth <= money.clientWidth + 1) break;
+        if (!this._bigText() || !money || !money.clientWidth || (money.scrollWidth <= money.clientWidth + 1 && !this._vOver())) break;
         money.classList.add(k);
         this._fit();
       }
+      this._fitNums();
+    }
+    // #95 (PV-Joe): Die Geldwerte bekommen im Jahr und in "Gesamt" mehr Stellen. Passt die Zahl nicht in die Kachel (Handy, zwei Kacheln
+    // nebeneinander), wird sie so viel kleiner, dass sie passt (nicht unter 55 %). Passt sie, bleibt alles wie bisher
+    // Läuft eine Zahl über ihre Kachel hinaus (Schrift auf Normalgröße zurückgesetzt)? Damit entscheidet bei großer Schrift die Anordnung (zu zweit, untereinander)
+    _vOver() {
+      let over = false;
+      this.shadowRoot.querySelectorAll('.money .m .v').forEach((v) => { v.style.setProperty('--fit', '1'); if (v.clientWidth && v.scrollWidth > v.clientWidth + 1) over = true; });
+      return over;
+    }
+    _fitNums() {
+      // Wer text_size größer stellt, will die Größe sehen: dann regelt die Anordnung (siehe _mode), die Zahl bleibt, wie eingestellt
+      const keep = this._bigText();
+      this.shadowRoot.querySelectorAll('.money .m .v').forEach((v) => {
+        v.style.setProperty('--fit', '1');
+        if (keep) return;
+        const cw = v.clientWidth, sw = v.scrollWidth;
+        if (cw && sw > cw + 1) v.style.setProperty('--fit', String(Math.max(0.55, cw / sw * 0.97)));
+      });
     }
     _bigText() {
       const v = String(this._c.text_size == null ? '' : this._c.text_size).trim();
@@ -531,8 +556,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           ${m('aut', T('st.aut'), 'var(--home)')}
         </div>
         <div class="dhint" data-f="dHint" style="display:none"></div>
-        ${c._row ? `<div class="panel dn" style="display:none"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.dn.title')} · <span data-f="dnP" style="margin-left:4px"></span></span><div class="dn-row">${c._dn ? '<div class="dn-body" data-f="dnB" data-p="dn"></div>' : ''}${c._sc ? '<div class="dn-c" data-p="sc"><div class="dn-h" data-f="scH"></div><div data-f="scB"></div></div>' : ''}${c._pc ? '<div class="dn-c" data-p="pc"><div class="dn-h" data-f="pcH"></div><div data-f="pcB"></div></div>' : ''}</div></div>` : ''}
-        ${c._co2 ? `<div class="panel co2" style="display:none"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
+        ${c._row ? `<div class="panel dn" style="display:none"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.dn.title')} · <span data-f="dnP" style="margin-left:4px"></span></span><div class="dn-row">${c._dn ? '<div class="dn-body" data-f="dnB" data-p="dn" style="--c:var(--pv)"></div>' : ''}${c._sc ? '<div class="dn-c" data-p="sc" style="--c:var(--home)"><div class="dn-h" data-f="scH"></div><div data-f="scB"></div></div>' : ''}${c._pc ? '<div class="dn-c" data-p="pc" style="--c:var(--imp)"><div class="dn-h" data-f="pcH"></div><div data-f="pcB"></div></div>' : ''}</div></div>` : ''}
+        ${c._co2 ? `<div class="panel co2" style="display:none;--c:var(--sav)"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
           <div class="cg"><div><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
           <div class="expl" style="display:none">${T('st.co2.help')}${c._co2f ? ' ' + T('st.co2.help.f') : ''} ${T('st.co2.src')} <a href="https://www.home-assistant.io/integrations/co2signal" target="_blank" rel="noopener">Electricity Maps</a>.</div>
           <div class="hint" data-f="co2H"></div></div>` : ''}
@@ -1281,13 +1306,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const t = this._tw[k] || (this._tw[k] = { cur: 0 });
       // Nur die letzte Animation schreibt, sonst überschreibt eine laufende das "—" eines neuen Zeitraums
       const run = t.run = (t.run || 0) + 1;
-      if (target === null || !isFinite(target)) { el.textContent = '—'; return; }
+      if (target === null || !isFinite(target)) { el.textContent = '—'; if (el.closest('.m')) this._fitNums(); return; }
       t.from = t.cur; t.to = target; t.t0 = performance.now();
       const step = (n) => {
         if (t.run !== run) return;
         const p = Math.max(0, Math.min(1, (n - t.t0) / 1300)), e = 1 - Math.pow(1 - p, 3);
         t.cur = t.from + (t.to - t.from) * e;
         el.textContent = nf(t.cur, dec);
+        if (el.closest('.m')) this._fitNums();
         if (p < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -1810,7 +1836,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
         return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
       }).join('');
-      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+      // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
+      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
       const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
       this._f('pcH', `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`);
       this._f('pcB', `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`);
@@ -1827,8 +1854,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       let off = 0, arcs = '', pcs = '';
       seg.forEach((s) => {
         if (!(s.v > 0)) return;
-        const f = s.v / tot, len = f * C, d = Math.max(0, len - gap);
-        arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="18" stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+        const f = s.v / tot, len = f * C;
+        // #128 (PV-Joe): abgerundete Enden wie beim Verbrauchs-Ring im Energiefluss. Die Rundung ragt je Seite einen halben Strich über
+        // das Ende der Linie hinaus, darum die Linie um die Strichbreite kürzen. Ein einziges Segment bleibt ein voller Ring. Ein Segment,
+        // das für zwei runde Enden zu kurz ist, bleibt eckig, sonst wäre es breiter als sein Anteil
+        const W = 18, GV = 3, round = n > 1 && len >= W + GV + 3;
+        const d = round ? len - GV - W : Math.max(0, len - gap), st = round ? off + GV / 2 + W / 2 : off;
+        arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
         // Anteil auf dem Segment, nur wenn es breit genug ist
         if (f >= 0.08) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; pcs += `<text class="pc" x="${(60 + R * Math.cos(a)).toFixed(1)}" y="${(60 + R * Math.sin(a)).toFixed(1)}">${Math.round(f * 100)}%</text>`; }
         off += len;

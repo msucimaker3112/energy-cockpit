@@ -4,7 +4,7 @@ WD.addStrings({
   'st.pvsav': 'Solar-Ersparnis', 'st.feed': 'Einspeiseerlös', 'st.selfc': 'Solar-Eigenverbrauch', 'st.cost': 'Stromkosten Netz', 'st.aut': 'Autarkie',
   'st.amo': 'Amortisation Solaranlage', 'st.base': 'Grundlast (nachts)', 'st.monthly': 'Solarertrag pro Monat', 'st.record': 'Rekordtag',
   'st.eff': 'Wirkungsgrad', 'st.bat': 'Batterie', 'st.sum': 'Gesamt', 'st.solar': 'Solar', 'st.recon': 'am {d}', 'st.cycles': 'Batteriezyklen', 'st.temp': 'Temperatur', 'st.soh': 'Gesundheit', 'st.pvall': 'Solar gesamt',
-  'st.dn.title': 'Energiequellen', 'st.dn.grid': 'Netz', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batterie', 'st.dn.cost': 'Kosten', 'st.dn.saved': 'gespart',
+  'st.dn.title': 'Energiequellen', 'st.dn.grid': 'Netz', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batterie', 'st.dn.cost': 'Kosten', 'st.dn.saved': 'Ersparnis',
   'st.sc.title': 'Verlauf', 'st.sc.cons': 'Verbrauch', 'st.sc.prod': 'Erzeugung', 'st.sc.self': 'Eigenverbrauch', 'st.sc.exp': 'Einspeisung', 'st.sc.h': 'je Stunde', 'st.sc.d': 'je Tag', 'st.sc.m': 'je Monat', 'st.sc.y': 'je Jahr', 'st.pc.title': 'Strompreis', 'st.pc.today': 'heute', 'st.pc.tomorrow': 'morgen', 'st.pc.now': 'jetzt', 'st.pc.min': 'min', 'st.pc.max': 'max',
   'st.r.pv': 'Erzeugung', 'st.r.self': 'Selbst genutzt', 'st.r.fed': 'Einspeisung', 'st.r.drawn': 'Bezug', 'st.r.selfq': 'Eigenverbrauch', 'st.r.cons': 'Verbrauch',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>von {i} {cur} Investition</small>", 'st.eta': "Amortisation ca. <b>{y} {cur}</b> pro Jahr", "st.eta.d": "fertig ca. <b>{yr}</b>", 'st.paid': '<b>Anlage hat sich bezahlt gemacht 🎉</b>', 'st.eta.far': 'Prognose noch nicht aussagekräftig', 'st.price.warn': '⚠ Strompreis nur {p} ct/kWh: Das Feld erwartet <b>Cent</b> (zum Beispiel 23.88), nicht Euro.',

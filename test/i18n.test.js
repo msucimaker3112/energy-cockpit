@@ -55,7 +55,7 @@ test('selects Dutch from a regional Home Assistant language and formats numbers 
 
   assert.equal(WD.state.lang, 'nl');
   assert.equal(WD.state.loc, 'nl-NL');
-  assert.equal(WD.T('flow.home'), 'Huisverbruik');
+  assert.equal(WD.T('flow.home'), 'Verbruik');
   assert.equal(WD.T('stat.imp'), 'Netafname vandaag');
   assert.equal(WD.T('dev.title'), 'Apparaten en verbruik');
   assert.equal(WD.T('st.n.imp'), 'Netafname vandaag');
@@ -68,7 +68,7 @@ test('selects English from a regional language tag and preserves placeholders', 
   WD.setLocale({ language: 'en-GB' });
 
   assert.equal(WD.state.lang, 'en');
-  assert.equal(WD.T('flow.home'), 'House consumption');
+  assert.equal(WD.T('flow.home'), 'Consumption');
   assert.equal(WD.T('st.n.imp'), 'Grid import today');
   assert.equal(WD.T('room.month_label'), 'Month');
   assert.equal(WD.T('bat.io', { in: '1 kW', out: '2 kW' }), 'Input <b>1 kW</b> · output <b>2 kW</b>');
@@ -81,7 +81,7 @@ test('uses German translations for unsupported languages while formatting with t
 
   assert.equal(WD.state.lang, 'de');
   assert.equal(WD.state.loc, 'it-IT');
-  assert.equal(WD.T('flow.home'), 'Hausverbrauch');
+  assert.equal(WD.T('flow.home'), 'Verbrauch');
   assert.equal(WD.T('test.german-only'), 'Nur auf Deutsch');
   assert.equal(WD.nf(1234.5, 1), new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(1234.5));
 });
@@ -187,12 +187,12 @@ test('card option language overrides the Home Assistant language, auto follows i
   WD.setLocale({ language: 'en-GB' }, { language: 'de' });
   assert.equal(WD.state.lang, 'de');
   assert.equal(WD.state.loc, 'de');
-  assert.equal(WD.T('flow.home'), 'Hausverbrauch');
+  assert.equal(WD.T('flow.home'), 'Verbrauch');
   assert.equal(WD.nf(1234.5, 1), '1.234,5');
 
   WD.setLocale({ language: 'de-DE' }, { language: 'nl' });
   assert.equal(WD.state.lang, 'nl');
-  assert.equal(WD.T('flow.home'), 'Huisverbruik');
+  assert.equal(WD.T('flow.home'), 'Verbruik');
 
   WD.setLocale({ language: 'nl-NL' }, { language: 'auto' });
   assert.equal(WD.state.lang, 'nl');

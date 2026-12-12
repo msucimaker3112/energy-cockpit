@@ -218,7 +218,7 @@ consumers:
   - { entity: sensor.wallbox, name: Wallbox, size: gross }
 label_size: 1.5     # nur Namen und Zusatzwerte größer
 home_size: 1.5      # nur die Zahl über dem Haus
-home_label_size: 1.5       # „Hausverbrauch“ unter der Zahl
+home_label_size: 1.5       # „Verbrauch“ unter der Zahl
 home_percentage_size: 1.4  # Prozente über der Zahl
 ```
 
@@ -494,6 +494,8 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 **A personal request:** I build Energy-Cockpit in my free time, it is free and has no ads. If you like it, a ⭐ at the top right of this page means a lot to me. It helps others find the card and tells me the work is worth it. Thank you!
 
 Card runtime text is available in **German, English, Dutch, French, Finnish and Spanish**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. Card editors and the setup wizard are still German-only. Issues and pull requests in English are welcome.
+
+Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/fi/ASENNUS.md).
 
 ## Lizenz
 

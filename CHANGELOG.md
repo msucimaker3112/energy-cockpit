@@ -1,5 +1,50 @@
 # Änderungsprotokoll
 
+## 0.51.1
+- **Statistik: lange Geldwerte laufen auf dem Handy nicht mehr aus der Kachel ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Im Jahr und in „Gesamt“ haben Solar-Ersparnis, Einspeiseerlös und Stromkosten mehr Stellen. Auf dem Handy mit zwei Kacheln nebeneinander ragten sie rechts aus der Karte. Jetzt werden die Kacheln nicht mehr breiter als der Platz, und eine Zahl, die nicht passt, wird so viel kleiner, dass sie passt (bis höchstens auf etwa die Hälfte). Passt sie, ändert sich nichts.
+- **Energiefluss: „jetzt“ in den Blasen entfällt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die Blasen heißen jetzt „Autarkie“ und „Eigenverbrauch“, alle Werte oben sind ohnehin Momentwerte. Gilt auch für Englisch, Niederländisch, Spanisch und Finnisch.
+- **Statistik: Donut mit abgerundeten Enden ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), PV-Joe):** Die Segmente haben runde Enden wie der Verbrauchs-Ring im Energiefluss. Sehr kleine Segmente bleiben eckig, damit sie nicht breiter wirken als ihr Anteil, ein einzelnes Segment bleibt ein voller Ring.
+
+## 0.51.0
+Fasst die Vorabversionen 0.51.0-beta.1 bis beta.4 zusammen (Einzelheiten darunter), dazu:
+- **Donut-Legende: „Ersparnis“ statt „gespart“** unter Solar und Batterie, passend zu „Kosten“ beim Netz ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).
+
+Neu in 0.51 im Überblick:
+- **Energiefluss: Live-Linie über dem Haus** mit `trend: 60` ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126)), nur in der flachen Ansicht.
+- **Energiefluss: `update_interval`** (1 bis 60 Sekunden) für ruhigere Zahlen und langsame Wandpanels ([#158](https://github.com/msucimaker3112/energy-cockpit/issues/158)).
+- **`daily_from_total` auch für Gas, Öl und Wasser**, mit Hinweis im Assistenten ([#154](https://github.com/msucimaker3112/energy-cockpit/issues/154)).
+- **Editor „Alle Felder“:** öffnet wieder auf allen Geräten ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153), [#155](https://github.com/msucimaker3112/energy-cockpit/issues/155)), deutlich schneller und mit Fehlermeldung statt leerer Fläche.
+- **Statistik:** Geldkacheln und CO₂ im Glas-Look, Legendenpunkte mittig ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+- **Finnische Installationsanleitung** ([#156](https://github.com/msucimaker3112/energy-cockpit/pull/156), omcberry).
+
+## 0.51.0-beta.4 (Vorabversion)
+- **Gas und Wasser mit `daily_from_total` ([#154](https://github.com/msucimaker3112/energy-cockpit/issues/154), CalvinSchwartz):** Bisher galt die Option nicht für die Gas-, Öl- und Wasser-Kachel, dort stand weiter der Zählerstand. Jetzt kommen auch `gas.daily`, `gas.heating`, `gas.hot_water` und `water.daily` aus der Langzeitstatistik, in der Einheit des Sensors (m³, L, kWh).
+- **Hinweis auf „Tageswerte aus Gesamtzählern“ im Assistenten:** Die Option steht jetzt auch im Assistenten (Schritt Solar), und die Felder für Tageswerte weisen auf sie hin.
+- **Energiefluss: `update_interval` ([#158](https://github.com/msucimaker3112/energy-cockpit/issues/158), therealprof):** Neue Option, 1 bis 60 Sekunden. Die Karte zeichnet höchstens so oft neu, für ruhigere Zahlen oder langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde.
+- **Statistik: Geldkacheln und CO₂ im Glas-Look ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Solar-Ersparnis, Einspeiseerlös, Stromkosten Netz, Autarkie und die CO₂-Kachel bekommen Rahmen und Schimmer in der Farbe ihres Punkts, wie Donut, Verlauf und Strompreis seit 0.50.2.
+- **Statistik: Punkte in der Donut-Legende mittig zur Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).**
+
+## 0.51.0-beta.3 (Vorabversion)
+- **Editor „Alle Felder“ blieb leer ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153), [#155](https://github.com/msucimaker3112/energy-cockpit/issues/155)):** Waren Gruppen oder Verbraucher so gespeichert, wie Home Assistant sie aus dem Formular schreibt (als `"0": …, "1": …` statt als Liste), brach das Formular beim Öffnen ab. Seit 0.50.0 (Fix für #150) war das auf allen Geräten so, mit beta.2 erschien dafür die Meldung „….map is not a function“. Beide Schreibweisen gehen jetzt.
+
+## 0.51.0-beta.2 (Vorabversion)
+- **Editor „Alle Felder“ zeigt Fehler an ([#153](https://github.com/msucimaker3112/energy-cockpit/issues/153)):** Kann das Formular nicht aufgebaut werden oder bleibt es leer (gemeldet aus der iPhone-App), steht dort jetzt ein Hinweis mit der Fehlermeldung statt einer leeren Fläche. Der Assistent und der Code-Editor funktionieren weiter.
+- **Editor „Alle Felder“ öffnet deutlich schneller:** Listen wie Verbraucher, Gruppen, Geräte in Gruppen, Strings, Zusatzwerte und weitere Speicher zeigen nur noch die belegten Plätze und einen freien, nicht mehr alle bis zum Maximum. Sobald der freie Platz belegt ist, erscheint der nächste. Bei einer typischen Konfiguration (9 Gruppen mit je 3 Geräten) baut das Formular so 858 statt 2002 Felder auf, bei einer leeren Karte 517.
+
+## 0.51.0-beta.1 (Vorabversion)
+- **Energiefluss: Live-Linie über dem Haus ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Wunsch von Moosbueffel):** Neue Option `trend: 60` (Minuten, 15 bis 240). Ein Band über dem Haus zeigt Erzeugung (gelb) und Verbrauch (türkis) der letzten Stunde, grün eingefärbt bei Überschuss, rot bei Bezug aus Netz oder Batterie. Beim Öffnen holt die Karte den Verlauf der vorhandenen Sensoren aus dem Recorder und rechnet ihn genauso wie die Live-Werte (auch mit `invert`, getrennten Netz- und Batteriesensoren, `grid2`), danach läuft die Linie live mit. Nicht in der 3D-Ansicht und der Kurzansicht. Im Editor unter „Alle Felder“. Ohne die Option ändert sich nichts und es werden keine zusätzlichen Daten geladen.
+
+## 0.50.2
+Design-Feinschliff aus der Sammelliste [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Wünsche von PV-Joe:
+- **„Verbrauch“ statt „Hausverbrauch“:** Die Beschriftung unter der Zahl im Haus-Ring ist kürzer und passt für alle, auch ohne eigenes Haus. Mit `home.name` lässt sich weiter ein eigener Name setzen.
+- **Batterie mit `soc_display: nutzbar`:** Die Zeile heißt jetzt „Nutzbar“ (statt „Ladestand … nutzbar“) und steht direkt über „Nutzbar … kWh“, die Temperatur folgt danach. Am Handy mit großer Schrift passt „Nutzbar 0 %“ so in eine Zeile.
+- **Statistik: Donut, Verlauf und Strompreis im Glas-Look:** Jeder Teil steht in einer eigenen Kachel mit farbigem Rahmen und Schimmer, wie „Kosten pro Verbraucher“ (Donut gelb, Verlauf türkis, Strompreis rot).
+
+## 0.50.1
+- **Donut auf dem Handy mit Rand ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Hinweis von PV-Joe):** Im Hochformat klebten die Euro-Beträge der Legende am rechten Kartenrand, weil die Spalten neben dem Donut mindestens 300 px breit waren, auch wenn weniger Platz da war. Jetzt sind sie nie breiter als der Platz, rechts bleibt derselbe Abstand wie links.
+- **Verlauf und Strompreis mit Farbverlauf ([#141](https://github.com/msucimaker3112/energy-cockpit/issues/141), Wunsch von gzander):** Die Balken werden nach unten dunkler, bei gestapelten Balken jeder Anteil für sich, passend zu den übrigen Balkendiagrammen.
+- **Strompreis: Beschriftung „morgen“ auf dem Handy:** „morgen“ und die 6 darunter liefen auf schmalen Bildschirmen zu „morgen6“ zusammen. „morgen“ beginnt jetzt am Tageswechsel, die 6 von morgen entfällt.
+
 ## 0.50.0
 - **Statistik: Donut der Energiequellen ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Wunsch von PV-Joe):** Neue Option `donut: true`. Unter den Geldkacheln zeigt ein Donut, woher der Verbrauch im gewählten Zeitraum kam: Netz, Solar (direkt genutzt) und Batterie. In der Mitte steht der Verbrauch in kWh, auf den Segmenten der Anteil in Prozent, in der Legende kWh, Anteil und Euro (Netz: Kosten, Solar und Batterie: Ersparnis). Gezeichnet ohne Fremdbibliothek. Im Editor unter „Alle Felder“. Ohne die Option ändert sich nichts.
 - **Statistik: Verlauf und Strompreis neben dem Donut ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), [#141](https://github.com/msucimaker3112/energy-cockpit/issues/141), [#110](https://github.com/msucimaker3112/energy-cockpit/issues/110)):** Zwei neue Optionen, die auf breiten Bildschirmen neben dem Donut stehen und auf schmalen darunter. `source_chart: true` zeigt Netz, Solar und Batterie als gestapelte Balken, passend zum Reiter je Stunde, Tag, Monat oder Jahr. `price_chart: true` zeigt den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Nord Pool, EPEX Spot, Tibber u. a., auch 15-Minuten-Preise), für morgen: günstig grün, teuer rot, die laufende Stunde umrandet. Beide gehen auch ohne Donut. Im Editor unter „Alle Felder“. Ohne die Optionen ändert sich nichts.
