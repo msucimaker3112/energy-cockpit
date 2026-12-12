@@ -4,7 +4,7 @@ WD.addTranslations('es', {
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
-  'pill.aut': 'Autonomía energética actual', 'pill.self': 'Autoconsumo actual', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
+  'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
   'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.bat': 'Batería ± hoy', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
   'tag.offline': 'Sin conexión', 'tag.producing': 'Produciendo', 'tag.idle': 'Inactivo', 'tag.balanced': 'Equilibrado',

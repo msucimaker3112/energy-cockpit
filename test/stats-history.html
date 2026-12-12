@@ -47,7 +47,7 @@ async function run(){
   const full=await all(e);
   ok('danach: nirgends mehr "lädt"',!/lädt|Wird geladen/.test(full));
   ok('Browser-Speicher gefüllt',Object.keys(localStorage).filter((k)=>k.startsWith('ecs:')).length>=2,Object.keys(localStorage).length);
-  ok('Schlüssel tragen die Kartenversion',Object.keys(localStorage).every((k)=>!k.startsWith('ecs:')||/^ecs:\d+\.\d+\.\d+:/.test(k)),Object.keys(localStorage)[0]);
+  ok('Schlüssel tragen die Kartenversion',Object.keys(localStorage).every((k)=>!k.startsWith('ecs:')||/^ecs:\d+\.\d+\.\d+(-[a-z0-9.]+)?:/.test(k)),Object.keys(localStorage)[0]);
 
   /* wie nach einem Neustart der App: neue Verbindung, Arbeitsspeicher leer */
   calls=[];e=mount(hass());await wait(1500);

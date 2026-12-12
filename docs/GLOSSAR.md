@@ -22,7 +22,7 @@ Diese Seite erklärt, was die Begriffe in den Karten genau bedeuten, und legt fe
 | **Selbst genutzt** | Menge (kWh) der Solarenergie, die im Haus verbraucht oder in der Batterie gespeichert wurde, also nicht eingespeist. |
 | **Eigenverbrauch** | **Quote in Prozent:** Anteil der Solarerzeugung, den du selbst nutzt. Selbst genutzt ÷ Erzeugung. |
 | **Autarkie** | **Quote in Prozent:** Anteil des Verbrauchs, den die eigene Anlage deckt. Wer 100 % hat, braucht gerade oder heute keinen Netzstrom. |
-| **Eigenverbrauch jetzt / Autarkie jetzt** | Dieselben Quoten, aber für die aktuelle Leistung, nicht für den ganzen Tag. |
+| **Eigenverbrauch / Autarkie (Blasen oben in der Energiefluss-Karte)** | Dieselben Quoten, aber für die aktuelle Leistung, nicht für den ganzen Tag. Die Blasen heißen bis 0.51.0 „Eigenverbrauch jetzt“ und „Autarkie jetzt“. |
 | **Solar-Eingang / Ausgang** | Bei Speichern vor dem Wechselrichter: Leistung der Solarmodule am Speicher (Eingang) und was der Speicher ins Haus abgibt (Ausgang). |
 | **Grundlast** | Der niedrigste Stundenmittelwert zwischen 0 und 5 Uhr (Median der letzten sieben Nächte): was das Haus nachts mindestens braucht. Farbe wie „Haus“. |
 | **Eigenbedarf** | Strom, den der Speicher selbst verbraucht (Elektronik, Wechselrichter). Nicht zu verwechseln mit Eigenverbrauch. |

@@ -16,15 +16,15 @@ const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?
 async function run(){
   let e=mount(base,mk('en-GB'));await wait(700);
   const hub=()=>q(e,'.hub-lbl').textContent.trim();
-  ok('HA englisch, auto: Texte englisch',/house consumption/i.test(hub()),hub());
+  ok('HA englisch, auto: Texte englisch',/^consumption$/i.test(hub()),hub());
   e=mount({...base,language:'de'},mk('en-GB'));await wait(700);
-  ok('HA englisch, language de: Texte deutsch',/hausverbrauch/i.test(hub()),hub());
+  ok('HA englisch, language de: Texte deutsch',/^verbrauch$/i.test(hub()),hub());
   e=mount({...base,language:'nl'},mk('de-DE'));await wait(700);
-  ok('HA deutsch, language nl: Texte niederländisch',/huisverbruik/i.test(hub()),hub());
+  ok('HA deutsch, language nl: Texte niederländisch',/^verbruik$/i.test(hub()),hub());
   e=mount({...base,language:'auto'},mk('nl-NL'));await wait(700);
-  ok('language auto: folgt Home Assistant (nl)',/huisverbruik/i.test(hub()),hub());
+  ok('language auto: folgt Home Assistant (nl)',/^verbruik$/i.test(hub()),hub());
   e=mount({...base,language:'xx'},mk('en-GB'));await wait(700);
-  ok('language unbekannt: Deutsch als Rückfall',/hausverbrauch/i.test(hub()),hub());
+  ok('language unbekannt: Deutsch als Rückfall',/^verbrauch$/i.test(hub()),hub());
   // Zahlenformat
   const pvNum=()=>q(e,'[data-k="pv"] .num').textContent.replace(/\s+/g,'');
   e=mount(base,mk('en-GB'));await wait(700);

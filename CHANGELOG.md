@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.51.1-beta.1 (Vorabversion)
+- **Statistik: lange Geldwerte laufen auf dem Handy nicht mehr aus der Kachel ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Im Jahr und in „Gesamt“ haben Solar-Ersparnis, Einspeiseerlös und Stromkosten mehr Stellen. Auf dem Handy mit zwei Kacheln nebeneinander ragten sie rechts aus der Karte. Jetzt werden die Kacheln nicht mehr breiter als der Platz, und eine Zahl, die nicht passt, wird so viel kleiner, dass sie passt (bis höchstens auf etwa die Hälfte). Passt sie, ändert sich nichts.
+- **Energiefluss: „jetzt“ in den Blasen entfällt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die Blasen heißen jetzt „Autarkie“ und „Eigenverbrauch“, alle Werte oben sind ohnehin Momentwerte. Gilt auch für Englisch, Niederländisch, Spanisch und Finnisch.
+- **Statistik: Donut mit abgerundeten Enden ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), PV-Joe):** Die Segmente haben runde Enden wie der Verbrauchs-Ring im Energiefluss. Sehr kleine Segmente bleiben eckig, damit sie nicht breiter wirken als ihr Anteil, ein einzelnes Segment bleibt ein voller Ring.
+
 ## 0.51.0
 Fasst die Vorabversionen 0.51.0-beta.1 bis beta.4 zusammen (Einzelheiten darunter), dazu:
 - **Donut-Legende: „Ersparnis“ statt „gespart“** unter Solar und Batterie, passend zu „Kosten“ beim Netz ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).
