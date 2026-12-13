@@ -1582,9 +1582,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
         // #128: Donut. Solar = Verbrauch ohne Netz und Batterie (direkt genutzt, mit pv_ac ebenso). Euro: Netz zu seinen Kosten ohne Grundgebühr, Solar und Batterie teilen die Solar-Ersparnis nach kWh
         if (c._dn) {
-          const dis = Math.max(0, p.dis || 0), sol = Math.max(0, cons - impT - dis), sb = sol + dis;
+          const sp = WD.sourceSplit(p, cons, c._ac, g2), dis = sp.dis, sol = sp.sol, sb = sol + dis;
           dnOk = this._renderDn([
-            { k: 'st.dn.grid', c: '--imp', v: Math.max(0, impT), eur: impEur + g2 * price2, cap: 'st.dn.cost' },
+            { k: 'st.dn.grid', c: '--imp', v: sp.grid, eur: impEur + g2 * price2, cap: 'st.dn.cost' },
             { k: 'st.dn.pv', c: '--pv', v: sol, eur: sb > 0 ? savEur * sol / sb : 0, cap: 'st.dn.saved' },
             { k: 'st.dn.bat', c: '--bat', v: dis, eur: sb > 0 ? savEur * dis / sb : 0, cap: 'st.dn.saved' },
           ].filter((s) => s.k !== 'st.dn.bat' || c._chg.length || c._dis.length), p.label, !!hr || price > 0);
@@ -1744,8 +1744,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     }
     // Netz, Solar (direkt genutzt), Batterie wie beim Donut
     _split(o) {
-      const cons = this._c._ac ? o.pv + o.imp - o.exp : o.pv + o.imp - o.exp - o.chg + o.dis, dis = Math.max(0, o.dis), imp = Math.max(0, o.imp);
-      return [imp, Math.max(0, cons - imp - dis), dis];
+      const cons = this._c._ac ? o.pv + o.imp - o.exp : o.pv + o.imp - o.exp - o.chg + o.dis, s = WD.sourceSplit(o, cons, this._c._ac, 0);
+      return [s.grid, s.sol, s.dis];
     }
     // Balken je Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage, Jahr 12 Monate, Gesamt die Jahre. null: Daten fehlen noch
     _srcBuckets() {

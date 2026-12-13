@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.51.2
+- **Statistik: Donut und Verlauf zählen die Netzladung der Batterie nicht mehr doppelt ([#163](https://github.com/msucimaker3112/energy-cockpit/issues/163)):** Lädt die Batterie aus dem Netz (zum Beispiel nachts zum günstigen Tarif), steckte diese Menge im Netzbezug und kam bei der Entladung noch einmal dazu. Die Segmente ergaben mehr als den Verbrauch, und Solar rutschte auf 0 kWh. Jetzt zählt die Netzladung (Ladung, die der Solarüberschuss nicht deckt) nur bei der Batterie, die Segmente ergeben wieder den Verbrauch. Ohne Netzladung und mit `pv_ac` ändert sich nichts. Der Euro-Wert beim Netz-Segment zeigt weiter die Kosten des ganzen Bezugs. Meldung und Analyse von fsteiger77.
+
 ## 0.51.1
 - **Statistik: lange Geldwerte laufen auf dem Handy nicht mehr aus der Kachel ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Im Jahr und in „Gesamt“ haben Solar-Ersparnis, Einspeiseerlös und Stromkosten mehr Stellen. Auf dem Handy mit zwei Kacheln nebeneinander ragten sie rechts aus der Karte. Jetzt werden die Kacheln nicht mehr breiter als der Platz, und eine Zahl, die nicht passt, wird so viel kleiner, dass sie passt (bis höchstens auf etwa die Hälfte). Passt sie, ändert sich nichts.
 - **Energiefluss: „jetzt“ in den Blasen entfällt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die Blasen heißen jetzt „Autarkie“ und „Eigenverbrauch“, alle Werte oben sind ohnehin Momentwerte. Gilt auch für Englisch, Niederländisch, Spanisch und Finnisch.

@@ -87,6 +87,14 @@ const WD = (() => {
   const rawUnits = (c) => !!c && String(c.energy_unit || '').toLowerCase() === 'kwh';
   // Zusatz für recorder/statistics_during_period: Home Assistant liefert Energie in kWh und Leistung in W
   const statUnits = (c) => (rawUnits(c) ? {} : { units: { energy: 'kWh', power: 'W' } });
+  // Herkunft des Verbrauchs (Donut, Verlauf, #163): Netz, Solar direkt, Batterie. Lädt die Batterie aus dem Netz, steckt diese Menge im Netzbezug und kommt später noch einmal als Entladung heraus.
+  // Sie zählt deshalb nur bei der Batterie: Netzladung = Ladung, die der Solarüberschuss (PV minus Einspeisung) nicht deckt. Mit pv_ac (ac=true) bleibt die Rechnung wie bisher.
+  // o: {pv, imp, exp, chg, dis} eines Zeitraums, cons: Verbrauch dazu, g2: Bezug des zweiten Zählers (zählt zum Netz)
+  const sourceSplit = (o, cons, ac, g2) => {
+    const imp = Math.max(0, o.imp || 0), dis = Math.max(0, o.dis || 0), gc = ac ? 0 : Math.max(0, (o.chg || 0) - Math.max(0, (o.pv || 0) - (o.exp || 0)));
+    const grid = Math.max(0, imp - gc) + (g2 || 0);
+    return { grid, sol: Math.max(0, cons - grid - dis), dis, gc };
+  };
   // Zahl oder Entität; sonst Standardwert
   const val = (h, v, def) => {
     if (typeof v === 'number') return v;
@@ -260,5 +268,5 @@ const WD = (() => {
     return ka;
   })();
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
 })();
