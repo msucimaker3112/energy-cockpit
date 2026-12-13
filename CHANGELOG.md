@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 
-## 0.51.3 (Vorabversion beta.2)
+## 0.51.3
+Fasst die Vorabversionen 0.51.3-beta.1 und beta.2 zusammen, dazu:
+- **Raum-Abrechnung: korrigierte Statistikwerte kommen an ([#159](https://github.com/msucimaker3112/energy-cockpit/issues/159), aufgefallen bei der Meldung von GitHup-peter):** Die Karte merkt sich abgeschlossene Tage im Browser. Tage, die älter als 57 Tage sind, wurden erst nach einem Update oder einer geänderten Zählerliste neu geholt. Jetzt holt sie sie einmal am Tag im Hintergrund neu.
+- **Spanische Übersetzung überarbeitet ([#162](https://github.com/msucimaker3112/energy-cockpit/pull/162), bananet):** Viele bisher englische Texte sind jetzt spanisch, mehrere Sätze korrigiert.
+
 - **Energiefluss: „Haus heute“ zählte die Ladung eines Speichers mit, durch den PV 2 läuft ([#164](https://github.com/msucimaker3112/energy-cockpit/issues/164), Meldung von hlpmisch-cmyk, seit beta.2):** Mit `pv2.to_battery` steckt der Strom der zweiten Anlage im Tagesertrag, die Tagesladung dieses Speichers wurde aber nicht abgezogen. „Haus heute“ war genau um diese Ladung zu hoch, die Autarkie entsprechend daneben. Jetzt zählen `daily_charge` und `daily_discharge` dieses Speichers mit. Die Live-Werte waren richtig.
 - **Statistik: Netzladung der Batterie Stunde für Stunde gerechnet ([#163](https://github.com/msucimaker3112/energy-cockpit/issues/163), Meldung und Vorschlag von fsteiger77):** In 0.51.2 kam die Netzladung aus den Summen des Zeitraums. Lädt die Batterie nachts aus dem Netz und geht tagsüber Solar direkt ins Haus, glich sich das in Tages- und Monatssummen aus, und Solar blieb im Donut und im Verlauf „Verbrauch“ bei 0. Jetzt wird die Netzladung je Stunde gerechnet (Ladung, die der Solarüberschuss der Stunde nicht deckt) und für Tag, Monat und Jahr aufsummiert. Das gilt mit `hourly_pricing`, denn nur dann lädt die Karte die Stundenwerte. Ohne Stundenwerte bleibt es bei der Rechnung aus den Summen wie in 0.51.2.
 

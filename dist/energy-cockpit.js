@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.51.3-beta.2 - MIT License */
+/*! energy-cockpit v0.51.3 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -5190,7 +5190,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.51.3-beta.2:', RMEM = new Map();
+  const RCACHE = 'ecr:0.51.3:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -5501,10 +5501,12 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           const ck = RCACHE + rHash(JSON.stringify([all, c.devices.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), c.items.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), he]));
           const kept = rGet(ck);
           const aFrom = new Date(td0.getFullYear(), td0.getMonth(), td0.getDate() - 57), aKey = key(aFrom);
+          // Ältere Tage werden einmal am Tag neu geholt, damit in Home Assistant korrigierte Statistikwerte ankommen. Bis dahin steht der gemerkte Stand da
+          const fresh = !!kept && kept.full === key(td0);
           // Etappe 1: Tageswerte für den Messbeginn (klein) und die Stundenwerte der letzten 57 Tage (Betriebszeiten brauchen 56), gleichzeitig
-          const [dr, hrA] = await Promise.all([kept && kept.first !== undefined ? Promise.resolve(null) : stat('day', ids.concat(iids), start), stat('hour', all, aFrom)]);
+          const [dr, hrA] = await Promise.all([fresh && kept.first !== undefined ? Promise.resolve(null) : stat('day', ids.concat(iids), start), stat('hour', all, aFrom)]);
           if (old()) return;
-          let firstTs = kept && kept.first !== undefined ? kept.first : null;
+          let firstTs = fresh && kept.first !== undefined ? kept.first : null;
           if (dr) ids.forEach((id) => (dr[id] || []).forEach((x) => { const t = ts(x); if (x.change !== null && x.change !== undefined && (firstTs === null || t < firstTs)) firstTs = t; }));
           const days = {};
           // Gemerkte Tage vor dem frischen Abschnitt übernehmen, der frische Abschnitt wird immer neu gerechnet
@@ -5514,17 +5516,17 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           // Was vor dem frischen Abschnitt noch fehlt: ab dem ersten Messtag bzw. ab dem Tag nach dem gemerkten Stand
           const fFrom = firstTs === null ? null : new Date(firstTs);
           if (fFrom) fFrom.setHours(0, 0, 0, 0);
-          const nextKept = kept && kept.upTo ? new Date(kept.upTo + 'T00:00:00') : null;
+          const nextKept = fresh && kept.upTo ? new Date(kept.upTo + 'T00:00:00') : null;
           if (nextKept) nextKept.setDate(nextKept.getDate() + 1);
           const bFrom = fFrom && nextKept && nextKept > fFrom ? nextKept : fFrom;
           const needB = !!bFrom && bFrom < aFrom;
           this._first = firstTs === null ? null : key(new Date(firstTs));
-          this._firstTs = firstTs; this._days = days; this._nd = nd + ni; this._hrs = hrs; this._mixH = mixH; this._partial = needB;
+          this._firstTs = firstTs; this._days = days; this._nd = nd + ni; this._hrs = hrs; this._mixH = mixH; this._partial = needB && !(kept && kept.days);
           this._loadedAt = Date.now();
           const save = () => {
             const store = {}, yk = key(new Date(td0.getFullYear(), td0.getMonth(), td0.getDate() - 1)), r5 = (v) => Math.round(v * 1e7) / 1e7;
             Object.keys(this._days).forEach((k) => { if (k <= yk) store[k] = this._days[k].map((q) => q.map(r5)); });
-            rSet(ck, { first: firstTs, upTo: yk, days: store, at: Date.now() });
+            rSet(ck, { first: firstTs, upTo: yk, days: store, full: key(td0), at: Date.now() });
           };
           if (needB) {
             // Erst zeigen, dann die älteren Tage im Hintergrund
@@ -5534,6 +5536,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
             if (old()) return;
             const bDays = {};
             proc(hrB, bDays);
+            // Ganz neu geholt: gemerkte Tage verwerfen, auch solche, deren Verbrauch nach einer Korrektur jetzt 0 ist
+            if (!fresh) Object.keys(this._days).forEach((k) => { if (k < aKey) delete this._days[k]; });
             Object.keys(bDays).forEach((k) => { if (k < aKey) this._days[k] = bDays[k]; });
             this._partial = false;
           }
@@ -6314,7 +6318,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.51.3-beta.2:';
+  const CACHE = 'ecs:0.51.3:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
