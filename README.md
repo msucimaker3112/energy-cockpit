@@ -20,11 +20,18 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 
 <sub>Alle Bilder zeigen Beispieldaten.</sub>
 
+## Im Video
+
+<a href="https://youtu.be/7N2tMd_jk_s"><img src="https://i.ytimg.com/vi/7N2tMd_jk_s/maxresdefault.jpg" alt="Video: Energy-Cockpit, SO wünsche ich mir das Home Assistant Energie-Dashboard" width="560"></a>
+
+<b>▶ <a href="https://youtu.be/7N2tMd_jk_s">Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!</a></b><br>
+Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="https://www.youtube.com/@smartlivenet">Smart-Live</a>.
+
 🇬🇧 <b><a href="#english">English version below</a></b> · The cards also speak English and Dutch, set automatically from your Home Assistant language.
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)**
+**[Video](#im-video)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)**
 
 </div>
 
@@ -475,6 +482,8 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 ## English
 
 **Energy flow, devices, statistics and room billing cards for Home Assistant.** Free, MIT licensed, with a setup wizard that suggests matching sensors, so no YAML is needed.
+
+**Video:** [Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!](https://youtu.be/7N2tMd_jk_s) by [Smart-Live](https://www.youtube.com/@smartlivenet) (in German).
 
 - **Energy flow:** animated solar, grid, one or more batteries (with discharge limit and forecast), home and consumers, surplus hint, second PV system (e.g. balcony solar). Optional 3D view with `style: 3d`.
 - **One card, two views:** with `compact: auto` the card shows a compact overview on phones and the full view on tablets and PCs. Tap a room on the phone to see all its devices.
