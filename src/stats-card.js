@@ -272,7 +272,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
   const PAST = new WeakMap();
   // Zuletzt berechnete Werte: Beim erneuten Oeffnen stehen sie sofort da, waehrend die Karte neu laedt (#95)
-  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_glAvg', '_glMode', '_co2', '_noYear', '_noHist', '_noPast', '_co2NoPast', '_histData'];
+  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_gcD', '_glAvg', '_glMode', '_co2', '_noYear', '_noHist', '_noPast', '_co2NoPast', '_histData'];
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
@@ -730,7 +730,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // hourly_pricing: Geldkacheln je Stunde. Bezug (ohne grid2) und selbst genutzter Solarstrom zum Preis der Stunde, Einspeisung zur Vergütung der Stunde.
       // n zählt die Stunden mit Preisstatistik, ohne sie bleibt die Karte bei der Rechnung je Monat. fn: Stunden mit Statistik der Vergütung
       const feedId = c._hp && typeof c.feed_in === 'string' && c.feed_in ? c.feed_in : null, feedNow = WD.price(h, c.feed_in, c.feed_in_ct, 0);
-      const hz = () => ({ imp: 0, cost: 0, self: 0, sav: 0, exp: 0, feed: 0, n: 0, fn: 0 });
+      const hz = () => ({ imp: 0, cost: 0, self: 0, sav: 0, exp: 0, feed: 0, n: 0, fn: 0, gc: 0 });
       const hMon = (o, t) => { const d = new Date(t), k = key(d.getFullYear(), d.getMonth()); return o[k] || (o[k] = hz()); };
       // Stunden mit Preiswechsel (z. B. Tarifwechsel um 23:30): Bezug und Einspeisung in 5-Minuten-Scheiben bewerten. Ergebnis je Stunde: pi, pf
       // (nach kWh gewichteter Preis), null ohne Bezug bzw. Einspeisung. Die Kurzzeitstatistik gibt es nur purge_keep_days lang (Standard 10 Tage),
@@ -774,6 +774,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const pr = rate(t, m), q = s5 && s5[t], pi = q && typeof q.pi === 'number' ? q.pi : pr, s = Math.max(0, x.pv - x.exp);
         if (!(q && typeof q.pf === 'number') && fm[t] === undefined) fb = true;
         const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : feedNow;
+        b.gc += c._ac ? 0 : Math.max(0, x.chg - s); // #163: Netzladung der Batterie je Stunde (Ladung, die der Solarüberschuss der Stunde nicht deckt)
         b.imp += x.imp0; b.cost += x.imp0 * pi; b.self += s; b.sav += s * pr; b.exp += x.exp; b.feed += x.exp * pf;
         if (m[t] !== undefined) b.n++;
         if (fm[t] !== undefined) b.fn++;
@@ -790,7 +791,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const havePast = () => !!this._ccY && this._ccY.k === mk && same(this._ccY) && (!needHp || (!!this._hpOld && this._hpOld.y === y0.getFullYear() && same(this._hpOld)));
         // Laufender Zeitraum zuerst
         const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
-        const hd = hz(), hw = hz(), hm = {};
+        const hd = hz(), hw = hz(), hm = {}, gcD = {};
         const sp = c._hp ? new Set() : null, m = await means(first, null, priceId, sp), fm = feedId ? await means(first, null, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
         const rows = await stat('hour', ['change'], ids, first);
         // baseload_avg_price: Grundlast läuft rund um die Uhr, dort gilt der einfache Mittelwert der Stundenpreise der letzten 7 Tage statt des Preises
@@ -818,11 +819,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         } else { this._glAvg = null; this._glMode = ''; }
         add(rows, m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
           if (t >= w0) Object.keys(wk).forEach((n) => { wk[n] += x[n]; });
+          if (!c._ac && x.chg > 0) { const dk = dayKey(t); gcD[dk] = (gcD[dk] || 0) + Math.max(0, x.chg - Math.max(0, x.pv - x.exp)); } else if (!c._ac) { const dk = dayKey(t); if (gcD[dk] === undefined) gcD[dk] = 0; }
           if (c._hp) { if (t >= m0) hAdd(hMon(hm, t), t, x, m, fm, s5); if (t >= w0) hAdd(hw, t, x, m, fm, s5); if (t >= d0) hAdd(hd, t, x, m, fm, s5); }
         });
         const finish = () => {
           const have = havePast();
-          this._ccW = wk;
+          this._ccW = wk; this._gcD = gcD;
           this._noPast = !have;
           this._hpV = c._hp ? { day: hd, week: hw, mon: Object.assign({}, have && this._hpOld ? this._hpOld.h : {}, have ? this._ccY.h : {}, hm) } : null;
           if (this._hpV) this._hpV.any = hd.n > 0 || hw.n > 0 || Object.keys(this._hpV.mon).some((k) => this._hpV.mon[k].n > 0);
@@ -1582,7 +1584,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
         // #128: Donut. Solar = Verbrauch ohne Netz und Batterie (direkt genutzt, mit pv_ac ebenso). Euro: Netz zu seinen Kosten ohne Grundgebühr, Solar und Batterie teilen die Solar-Ersparnis nach kWh
         if (c._dn) {
-          const sp = WD.sourceSplit(p, cons, c._ac, g2), dis = sp.dis, sol = sp.sol, sb = sol + dis;
+          const gcP = this._gcPeriod(p), sp = WD.sourceSplit(gcP === null ? p : Object.assign({}, p, { gc: gcP }), cons, c._ac, g2), dis = sp.dis, sol = sp.sol, sb = sol + dis;
           dnOk = this._renderDn([
             { k: 'st.dn.grid', c: '--imp', v: sp.grid, eur: impEur + g2 * price2, cap: 'st.dn.cost' },
             { k: 'st.dn.pv', c: '--pv', v: sol, eur: sb > 0 ? savEur * sol / sb : 0, cap: 'st.dn.saved' },
@@ -1742,6 +1744,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       }));
       return out;
     }
+    // Netzladung der Batterie eines Zeitraums, Stunde für Stunde gerechnet (#163). null: keine Stundenwerte, dann rechnet sourceSplit aus den Summen
+    _gcPeriod(p) {
+      const V = this._hpV;
+      if (!V || this._c._ac) return null;
+      if (!p.ks) { const b = this._period === 'day' ? V.day : this._period === 'week' ? V.week : null; return b && typeof b.gc === 'number' ? b.gc : null; }
+      let g = 0;
+      for (let i = 0; i < p.ks.length; i++) { const b = V.mon[p.ks[i]]; if (!b || typeof b.gc !== 'number') return null; g += b.gc; }
+      return g;
+    }
     // Netz, Solar (direkt genutzt), Batterie wie beim Donut
     _split(o) {
       const cons = this._c._ac ? o.pv + o.imp - o.exp : o.pv + o.imp - o.exp - o.chg + o.dis, s = WD.sourceSplit(o, cons, this._c._ac, 0);
@@ -1750,7 +1761,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     // Balken je Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage, Jahr 12 Monate, Gesamt die Jahre. null: Daten fehlen noch
     _srcBuckets() {
       const c = this._c, M = this._m, P = this._period, now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate();
-      const from = (rows, ks) => ks.map((x) => ({ l: x.l, t: x.t, cur: x.cur, o: rows[x.k] || null, v: rows[x.k] ? this._split(rows[x.k]) : null }));
+      // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
+      const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, cur: x.cur, o, v: o ? this._split(o) : null }; });
       if (P === 'day') {
         if (!this._srcH) return null;
         return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 6 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, cur: i === now.getHours() }; })) };
@@ -1758,17 +1770,18 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (P === 'week') {
         if (!this._srcD) return null;
         const w = dd - (now.getDay() + 6) % 7;
-        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), cur: i === (now.getDay() + 6) % 7 }; })) };
+        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), cur: i === (now.getDay() + 6) % 7 }; }), (k) => (this._gcD || {})[k]) };
       }
       if (P === 'month') {
         const s = this._msel, sy = s ? s.y : y, sm = s ? s.i : mo, isNow = sy === y && sm === mo, mk = key(sy, sm);
         let rows = isNow ? this._srcD : (this._srcMon || {})[mk];
         if (!rows) { if (!isNow) this._loadMon(sy, sm); return null; }
         const n = new Date(sy, sm + 1, 0).getDate();
-        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; })) };
+        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
       }
       if (!M) return null;
-      const mon = (k) => (M.pv[k] === undefined && M.imp[k] === undefined ? null : { pv: M.pv[k] || 0, imp: (M.imp[k] || 0) + ((M.g2 || {})[k] || 0), exp: M.exp[k] || 0, chg: M.chg[k] || 0, dis: M.dis[k] || 0 });
+      const hv = this._hpV && !c._ac ? this._hpV.mon : null;
+      const mon = (k) => (M.pv[k] === undefined && M.imp[k] === undefined ? null : Object.assign({ pv: M.pv[k] || 0, imp: (M.imp[k] || 0) + ((M.g2 || {})[k] || 0), exp: M.exp[k] || 0, chg: M.chg[k] || 0, dis: M.dis[k] || 0 }, hv && hv[k] && typeof hv[k].gc === 'number' ? { gc: hv[k].gc } : {}));
       if (P === 'year') {
         const cy = c._lt ? this._years().cur : y;
         return { u: 'm', b: Array.from({ length: 12 }, (_, i) => { const o = mon(key(cy, i)); return { l: MON[i], t: `${MONL[i]} ${cy}`, cur: cy === y && i === mo, o, v: o ? this._split(o) : null }; }) };
@@ -1776,7 +1789,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (P === 'all') {
         const yrs = {};
         Object.keys(M.imp).concat(Object.keys(M.pv)).forEach((k) => { const o = mon(k); if (!o || yrs[k.slice(0, 4)] && yrs[k.slice(0, 4)][k]) return; (yrs[k.slice(0, 4)] = yrs[k.slice(0, 4)] || {})[k] = o; });
-        return { u: 'y', b: Object.keys(yrs).sort().map((yy) => { const t = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 }; Object.values(yrs[yy]).forEach((o) => Object.keys(t).forEach((n) => { t[n] += o[n]; })); return { l: yy, t: yy, cur: +yy === y, o: t, v: this._split(t) }; }) };
+        return { u: 'y', b: Object.keys(yrs).sort().map((yy) => { const t = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 }, ms = Object.values(yrs[yy]); ms.forEach((o) => Object.keys(t).forEach((n) => { t[n] += o[n]; })); if (ms.every((o) => typeof o.gc === 'number')) t.gc = ms.reduce((a, o) => a + o.gc, 0); return { l: yy, t: yy, cur: +yy === y, o: t, v: this._split(t) }; }) };
       }
       return null;
     }

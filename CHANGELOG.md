@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.51.3 (Vorabversion beta.1)
+- **Statistik: Netzladung der Batterie Stunde für Stunde gerechnet ([#163](https://github.com/msucimaker3112/energy-cockpit/issues/163), Meldung und Vorschlag von fsteiger77):** In 0.51.2 kam die Netzladung aus den Summen des Zeitraums. Lädt die Batterie nachts aus dem Netz und geht tagsüber Solar direkt ins Haus, glich sich das in Tages- und Monatssummen aus, und Solar blieb im Donut und im Verlauf „Verbrauch“ bei 0. Jetzt wird die Netzladung je Stunde gerechnet (Ladung, die der Solarüberschuss der Stunde nicht deckt) und für Tag, Monat und Jahr aufsummiert. Das gilt mit `hourly_pricing`, denn nur dann lädt die Karte die Stundenwerte. Ohne Stundenwerte bleibt es bei der Rechnung aus den Summen wie in 0.51.2.
+
 ## 0.51.2
 - **Statistik: Donut und Verlauf zählen die Netzladung der Batterie nicht mehr doppelt ([#163](https://github.com/msucimaker3112/energy-cockpit/issues/163)):** Lädt die Batterie aus dem Netz (zum Beispiel nachts zum günstigen Tarif), steckte diese Menge im Netzbezug und kam bei der Entladung noch einmal dazu. Die Segmente ergaben mehr als den Verbrauch, und Solar rutschte auf 0 kWh. Jetzt zählt die Netzladung (Ladung, die der Solarüberschuss nicht deckt) nur bei der Batterie, die Segmente ergeben wieder den Verbrauch. Ohne Netzladung und mit `pv_ac` ändert sich nichts. Der Euro-Wert beim Netz-Segment zeigt weiter die Kosten des ganzen Bezugs. Meldung und Analyse von fsteiger77.
 

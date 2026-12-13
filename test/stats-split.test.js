@@ -42,3 +42,13 @@ test('Fehlende Werte rechnen nicht mit NaN', () => {
   const s = WD.sourceSplit({ pv: 10, imp: 5 }, 15, false, 0);
   assert.ok(isFinite(s.grid) && isFinite(s.sol) && isFinite(s.dis));
 });
+
+test('Stundenweise gerechnete Netzladung (gc) hat Vorrang vor der Rechnung aus den Summen', () => {
+  // Nachts 9 kWh aus dem Netz in die Batterie, tagsüber 4,2 kWh Solar direkt ins Haus: aus den Summen sähe Solar wie 0 aus
+  const o = { pv: 4.2, imp: 14.5, exp: 0, chg: 9, dis: 3.2 }, c = cons(o);
+  const sum = WD.sourceSplit(o, c, false, 0);
+  near(sum.sol, 0);
+  const hour = WD.sourceSplit(Object.assign({}, o, { gc: 9 }), c, false, 0);
+  near(hour.grid, 5.5); near(hour.sol, 4.2); near(hour.dis, 3.2); near(hour.grid + hour.sol + hour.dis, c);
+  near(WD.sourceSplit(Object.assign({}, o, { gc: 9 }), c, true, 0).gc, 0);
+});

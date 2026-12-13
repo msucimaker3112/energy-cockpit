@@ -985,7 +985,7 @@ type: custom:energy-cockpit-stats-card
 donut: true
 ```
 
-- **Segmente:** Netz (Bezug, mit `grid2_total` auch der zweite Zähler), Solar (direkt genutzt: Verbrauch ohne Netz und Batterie) und Batterie (Entladung). Ohne Batteriezähler gibt es nur Netz und Solar. Lädt die Batterie aus dem Netz, zählt diese Ladung nur bei der Batterie und nicht noch einmal beim Netz, damit die Segmente zusammen den Verbrauch ergeben.
+- **Segmente:** Netz (Bezug, mit `grid2_total` auch der zweite Zähler), Solar (direkt genutzt: Verbrauch ohne Netz und Batterie) und Batterie (Entladung). Ohne Batteriezähler gibt es nur Netz und Solar. Lädt die Batterie aus dem Netz, zählt diese Ladung nur bei der Batterie und nicht noch einmal beim Netz, damit die Segmente zusammen den Verbrauch ergeben. Genau ist das mit `hourly_pricing: true`: Dann rechnet die Karte die Netzladung Stunde für Stunde (nachts aus dem Netz laden und tagsüber Solar direkt nutzen gleicht sich in einer Tages- oder Monatssumme sonst aus). Ohne Stundenwerte rechnet sie aus den Summen des Zeitraums, Solar kann dann zu klein ausfallen.
 - **In der Mitte** steht der Verbrauch des Zeitraums in kWh, **auf den Segmenten** der Anteil in Prozent (ab 8 %).
 - **Legende:** je Quelle kWh, Anteil und Euro. Netz zeigt seine Kosten ohne Grundgebühr, Solar und Batterie teilen sich die Solar-Ersparnis der Kachel nach kWh. Ohne Preise fehlt die Euro-Spalte.
 - Im Editor unter „Alle Felder“: **Donut der Energiequellen**. Ohne die Option ändert sich nichts.
