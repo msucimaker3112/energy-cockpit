@@ -2620,7 +2620,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._set('[data-s="bat"] b', `+${this._fk(dChg)}<small>/</small> −${this._fk(dDis)}<small>kWh</small>`, true);
     let aut = null, dHome = c.home && c.home.daily ? en(c.home.daily) : null;
     if (dPv !== null && dImp !== null) {
-      const cons = dPv + dImp - (dExp || 0) - (sumBat('daily_charge', balB) || 0) + (sumBat('daily_discharge', balB) || 0);
+      // #164: Der Speicher aus pv2.to_battery gilt live als hinter dem Zähler. In der Tagesrechnung steckt PV 2 aber im Ertrag, also gehören seine Ladung und Entladung dazu
+      const dayB = c.batteries.filter((b, i) => b.behind_meter !== true || i === this._via2);
+      const cons = dPv + dImp - (dExp || 0) - (sumBat('daily_charge', dayB) || 0) + (sumBat('daily_discharge', dayB) || 0);
       if (cons > 0) aut = 1 - dImp / cons;
       if (dHome === null && !(c.home && c.home.daily)) dHome = Math.max(0, cons);
     }

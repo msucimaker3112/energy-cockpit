@@ -216,6 +216,7 @@ batteries:                                      # ab Speicher Nr. 2
 - `power_out` ist Pflicht. Ohne diesen Sensor, bei einer ungültigen Nummer oder bei einem Speicher, den es nicht gibt, bleibt die normale Darstellung.
 - Der Speicher gilt automatisch als **hinter dem Zähler** (`behind_meter: true`), du kannst es zur Klarheit eintragen.
 - Die Nummer 1 ist nur möglich, wenn `pv_to_battery` nicht schon `pv` durch denselben Speicher führt.
+- Für „Haus heute“: Trag bei diesem Speicher `daily_charge` und `daily_discharge` ein (oder mit `daily_from_total` die Gesamtzähler). Ohne sie zählt Strom, der von den Modulen in den Speicher geht, als Hausverbrauch.
 - Im grafischen Editor: bei der zweiten Solaranlage „Läuft durch Speicher Nr.“, beim Speicher „Ausgangsleistung ins Haus“ und „AC-Ladung aus dem Haus“. Der Assistent fragt beides ebenfalls ab.
 
 ### Verbraucher
