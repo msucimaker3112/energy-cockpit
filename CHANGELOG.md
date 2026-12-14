@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.52.0-beta.4
+- **Energiefluss: „Autarkie heute“ nur mit Daten ([#172](https://github.com/msucimaker3112/energy-cockpit/issues/172), amach4):** Ohne Solar heute und Bezug heute stand unten nur eine Kachel mit „—“. Sie erscheint jetzt nur, wenn sie sich berechnen lässt. Mit `autarky_today: false` lässt sie sich immer ausblenden. Bleibt unten keine Kachel übrig, fällt der ganze Bereich samt Trennlinie weg.
+- **Energiefluss: `battery_today: split` auch unter `battery:` ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die Option wird jetzt auch erkannt, wenn sie im Abschnitt `battery:` steht.
+- **Energiefluss: Klick auf den Speicher beim Entladen ([#168](https://github.com/msucimaker3112/energy-cockpit/issues/168), POB0815):** Mit getrennten Sensoren `power_charge` und `power_discharge` öffnete die Kachel immer die Ladeleistung. Jetzt öffnet sie den Sensor, der gerade arbeitet.
+
 ## 0.52.0-beta.3
 - **Energiefluss: „Batterie heute“ geteilt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Neue Option `battery_today: split`. Statt einer Kachel mit beiden Werten gibt es dann „Batterie geladen“ und „Batterie entladen“, jeweils in der Farbe `battery_charge` bzw. `battery_discharge`. Ohne die Option bleibt alles wie bisher.
 - **Statistik: Zahlen im Donut immer lesbar ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Die Prozente auf den Segmenten sind jetzt schwarz oder weiß, je nachdem wie hell das Segment ist, auch bei eigenen Farben.

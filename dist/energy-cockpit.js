@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.52.0-beta.3 - MIT License */
+/*! energy-cockpit v0.52.0-beta.4 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -1819,6 +1819,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .grp .val{margin-top:4px}
 .cmp .grp .num{font-size:calc(1.05rem*var(--vs,1))}
 .cmp footer{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-top:12px;padding-top:12px}
+footer:empty{display:none}
 .cmp .stat{padding:7px 8px;border-radius:12px}
 .cmp .stat span{font-size:calc(.52rem*var(--ts,1));letter-spacing:.05em;margin-bottom:3px}
 .cmp .stat b{font-size:calc(.9rem*var(--ts,1))}
@@ -2581,12 +2582,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
     // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
     if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) {
-      if (c.battery_today === 'split') { const p = this._pal || PAL; stats += d('batc', T('stat.batc'), p.chg) + d('batd', T('stat.batd'), p.dis); }
+      const bt = String(c.battery_today !== undefined ? c.battery_today : (c.battery && (c.battery.battery_today !== undefined ? c.battery.battery_today : c.battery.today)) || '').trim().toLowerCase();
+      if (bt === 'split' || bt === 'geteilt') { const p = this._pal || PAL; stats += d('batc', T('stat.batc'), p.chg) + d('batd', T('stat.batd'), p.dis); }
       else stats += d('bat', T('stat.bat'), PAL.bat);
     }
     // Hausverbrauch heute: eigener Sensor (home.daily) oder berechnet wie die Autarkie
     if ((c.home && c.home.daily) || (((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import)) stats += d('home', T('stat.home'), PAL.home);
-    stats += d('aut', T('stat.aut'), PAL.home);
+    // #172: Autarkie heute nur, wenn sie sich berechnen lässt (Solar heute und Bezug heute); autarky_today: false blendet sie immer aus
+    if (c.autarky_today !== false && ((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import) stats += d('aut', T('stat.aut'), PAL.home);
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
     <ha-card><div class="wrap${this._mode ? ' ' + this._mode : ''}${cmp ? ' cmp' : ''}${this._s3d ? ' s3d' : ''}${sam ? ' sam-on' : ''}${c.text_size === 'gross' ? ' ts-l' : c.text_size === 'sehr_gross' ? ' ts-xl' : ((this._lsn || this._tsn) > 1.2 ? ' ts-l' : '')}${c.animations === 'always' || c.animations === 'immer' ? ' anim-on' : this._animOff() ? ' anim-off' : ''}${this._vis === false ? ' ec-paused' : ''}"${(this._s3d && WD.D3.roof(c.roof_color)) || this._tsn || this._lsn || this._hsn || this._hls || this._hps || this._palSet ? ` style="${(this._s3d && WD.D3.roof(c.roof_color)) || ''}${this._lsn || this._tsn ? `--ts:${this._lsn || this._tsn};` : ''}${this._tsn ? `--vs:${this._tsn};` : ''}${this._hsn ? `--hs:${this._hsn};` : ''}${this._hls ? `--hls:${this._hls};` : ''}${this._hps ? `--hps:${this._hps};` : ''}${this._palSet ? `--pv:${PAL.pv};--imp:${PAL.imp};--exp:${PAL.exp};--bat:${PAL.bat};--home:${PAL.home};` : ''}"` : ''}>
@@ -3544,6 +3547,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (!b.power && (b.power_charge || b.power_discharge)) {
         const pc = b.power_charge ? watt(h, b.power_charge) : null, pd = b.power_discharge ? watt(h, b.power_discharge) : null;
         p = pc === null && pd === null ? null : (pc || 0) - (pd || 0);
+        // #168: Klick auf die Kachel öffnet den Sensor, der gerade arbeitet (beim Entladen power_discharge statt immer power_charge)
+        if (b.power_charge && b.power_discharge) { const el = this.shadowRoot && this.shadowRoot.querySelector(`.node[data-k="${this._bk(i)}"]`), want = (pd || 0) > (pc || 0) ? b.power_discharge : b.power_charge; if (el && el.dataset.e !== want) el.dataset.e = want; }
       }
       if (p !== null && b.invert) p = -p;
       // pv_to_battery: direkt: Ausgang des vorgeschalteten Speichers; ohne eigenen Leistungssensor ergibt sich Laden = PV-Eingang - Ausgang
@@ -5341,7 +5346,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.52.0-beta.3:', RMEM = new Map();
+  const RCACHE = 'ecr:0.52.0-beta.4:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6469,7 +6474,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.52.0-beta.3:';
+  const CACHE = 'ecs:0.52.0-beta.4:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);

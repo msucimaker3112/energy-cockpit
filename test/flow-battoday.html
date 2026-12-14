@@ -21,6 +21,20 @@ async function run(){
   ok('Werte 6,4 und 3,8 kWh',/6,4/.test(q(e,'[data-s="batc"] b').textContent)&&/3,8/.test(q(e,'[data-s="batd"] b').textContent),q(e,'[data-s="batc"] b').textContent+' | '+q(e,'[data-s="batd"] b').textContent);
   e=mount({...base,battery_today:'split',colors:joe},900);await wait(1200);
   ok('eigene Farben battery_charge / battery_discharge',q(e,'[data-s="batc"]').style.getPropertyValue('--c').replace(/ /g,'')==='106,208,158'&&q(e,'[data-s="batd"]').style.getPropertyValue('--c').replace(/ /g,'')==='202,81,64',q(e,'[data-s="batc"]').style.getPropertyValue('--c')+' | '+q(e,'[data-s="batd"]').style.getPropertyValue('--c'));
+  e=mount({...base,battery:{...base.battery,battery_today:'split'}},900);await wait(1000);
+  ok('auch unter battery: eingetragen geht split',!!q(e,'[data-s="batc"]'),'');
+  // #172: ohne Tageswerte keine Kachel Autarkie heute, und dann gar kein Fußbereich
+  e=mount({fit_screen:false,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'}},900);await wait(1000);
+  ok('#172 ohne Tageswerte: keine Autarkie-heute-Kachel, Fußbereich weg',!q(e,'[data-s="aut"]')&&getComputedStyle(q(e,'footer')).display==='none','');
+  e=mount({...base},900);await wait(1000);
+  ok('mit Solar und Bezug heute: Autarkie heute da',!!q(e,'[data-s="aut"]'),'');
+  e=mount({...base,autarky_today:false},900);await wait(1000);
+  ok('autarky_today: false blendet sie aus',!q(e,'[data-s="aut"]'),'');
+  // #168: power_charge und power_discharge getrennt: Klick öffnet den gerade aktiven Sensor
+  hass.states['sensor.pc']=S(0);hass.states['sensor.pd']=S(800);
+  e=mount({...base,battery:{soc:'sensor.soc',capacity_kwh:10,power_charge:'sensor.pc',power_discharge:'sensor.pd'}},900);await wait(1200);
+  const bn=e.shadowRoot.querySelector('.node[data-k^="bat"],.node[data-k^="b"]');
+  ok('#168 beim Entladen öffnet die Kachel power_discharge',!!bn&&bn.dataset.e==='sensor.pd',bn&&bn.dataset.e);
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
