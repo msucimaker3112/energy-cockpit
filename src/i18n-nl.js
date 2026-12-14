@@ -50,7 +50,7 @@ WD.addTranslations('nl', {
 
   'dev.title': 'Apparaten en verbruik', 'dev.room': 'Ruimte', 'dev.err': 'rooms ontbreekt: configureer ten minste één ruimte', 'dev.next': 'Volgende →',
   'dev.days': 'dagen', 'dev.p.day': 'Vandaag', 'dev.p.week': 'Week', 'dev.p.month': 'Maand', 'dev.p.year': 'Jaar',
-  'dev.l.day': 'Vandaag', 'dev.l.week': 'Deze week', 'dev.l.month': 'Deze maand', 'dev.l.year': 'Dit jaar', 'dev.measured': 'gemeten',
+  'dev.l.day': 'Vandaag', 'dev.l.week': 'Deze week', 'dev.l.month': 'Deze maand', 'dev.l.year': 'Dit jaar', 'dev.l.wk': 'Week {n}', 'dev.measured': 'gemeten',
   'dev.cost': 'Kosten', 'dev.home_total': 'Huis totaal', 'dev.none': 'Geen bereikbare apparaten', 'dev.locked': 'beveiligd – alleen weergave', 'dev.now': 'NU',
   'dev.ambilight': 'Ambilight', 'dev.music': 'Muziek', 'dev.mute': 'Geluid uit', 'dev.light': 'Licht',
   'dev.on': 'aan', 'dev.off': 'uit', 'dev.tv_on': 'Tv aan', 'dev.tv_off': 'Tv uit', 'dev.extra': 'Extra apparaat', 'dev.cooling': 'koelt', 'dev.pause': 'Gepauzeerd', 'dev.since': 'sinds',

@@ -49,7 +49,7 @@ WD.addTranslations('es', {
 
   'dev.title': 'Dispositivos y consumo', 'dev.room': 'Estancia', 'dev.err': 'Faltan habitaciones: configura al menos una estancia', 'dev.next': 'Siguiente →',
   'dev.days': 'días', 'dev.p.day': 'Hoy', 'dev.p.week': 'Semana', 'dev.p.month': 'Mes', 'dev.p.year': 'Año',
-  'dev.l.day': 'Hoy', 'dev.l.week': 'Esta semana', 'dev.l.month': 'Este mes', 'dev.l.year': 'Este año', 'dev.measured': 'medido',
+  'dev.l.day': 'Hoy', 'dev.l.week': 'Esta semana', 'dev.l.month': 'Este mes', 'dev.l.year': 'Este año', 'dev.l.wk': 'Semana {n}', 'trend.title': 'Últimos {m} min', 'trend.pv': 'Generación', 'trend.home': 'Consumo', 'trend.sur': 'Excedente', 'trend.def': 'Importación', 'trend.now': 'ahora', 'dev.measured': 'medido',
   'dev.cost': 'Coste', 'dev.home_total': 'Total de la vivienda', 'dev.none': 'No hay dispositivos accesibles', 'dev.locked': 'protegido: solo lectura', 'dev.now': 'AHORA',
   'dev.ambilight': 'Ambilight', 'dev.music': 'Música', 'dev.mute': 'Silenciado', 'dev.light': 'Luz',
   'dev.on': 'encendido', 'dev.off': 'apagado', 'dev.tv_on': 'TV encendida', 'dev.tv_off': 'TV apagada', 'dev.extra': 'Dispositivo adicional', 'dev.cooling': 'refrigeración', 'dev.pause': 'En pausa', 'dev.since': 'desde',

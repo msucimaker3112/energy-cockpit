@@ -13,7 +13,7 @@ WD.addTranslations('fr', {
   'dev.l.day': "Aujourd'hui",
   'dev.l.week': "Cette semaine",
   'dev.l.month': "Ce mois",
-  'dev.l.year': "Cette année",
+  'dev.l.year': "Cette année", 'dev.l.wk': "Semaine {n}",
   'dev.measured': "mesuré",
   'dev.cost': "Coûts",
   'dev.home_total': "Maison total",

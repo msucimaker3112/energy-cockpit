@@ -13,7 +13,7 @@ WD.addTranslations('fi', {
   'dev.l.day': "Tänään",
   'dev.l.week': "Tämä viikko",
   'dev.l.month': "Tämä kuukausi",
-  'dev.l.year': "Tämä vuosi",
+  'dev.l.year': "Tämä vuosi", 'dev.l.wk': "Viikko {n}",
   'dev.measured': "mitattu",
   'dev.cost': "Kustannus",
   'dev.home_total': "Talo yhteensä",

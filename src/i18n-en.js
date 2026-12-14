@@ -50,7 +50,7 @@ WD.addTranslations('en', {
 
   'dev.title': 'Devices & consumption', 'dev.room': 'Room', 'dev.err': 'rooms is missing: configure at least one room', 'dev.next': 'Next →',
   'dev.days': 'days', 'dev.p.day': 'Today', 'dev.p.week': 'Week', 'dev.p.month': 'Month', 'dev.p.year': 'Year',
-  'dev.l.day': 'Today', 'dev.l.week': 'This week', 'dev.l.month': 'This month', 'dev.l.year': 'This year', 'dev.measured': 'measured',
+  'dev.l.day': 'Today', 'dev.l.week': 'This week', 'dev.l.month': 'This month', 'dev.l.year': 'This year', 'dev.l.wk': 'Week {n}', 'dev.measured': 'measured',
   'dev.cost': 'Cost', 'dev.home_total': 'Home total', 'dev.none': 'No reachable devices', 'dev.locked': 'protected – display only', 'dev.now': 'NOW',
   'dev.ambilight': 'Ambilight', 'dev.music': 'Music', 'dev.mute': 'Muted', 'dev.light': 'Light',
   'dev.on': 'on', 'dev.off': 'off', 'dev.tv_on': 'TV on', 'dev.tv_off': 'TV off', 'dev.extra': 'Extra device', 'dev.cooling': 'cooling', 'dev.pause': 'Paused', 'dev.since': 'since',

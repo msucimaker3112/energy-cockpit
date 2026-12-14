@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.52.0-beta.2
+- **Geräte & Verbrauch: Zurückblättern ([#138](https://github.com/msucimaker3112/energy-cockpit/issues/138), turi66):** Neue Option `period_nav: true`. Über Heute, Woche, Monat und Jahr stehen dann Pfeile ‹ ›, mit denen man in den Vortag, die Vorwoche (mit KW und Datum), den Vormonat oder das Vorjahr blättert. Verbrauch, Kosten und Rangliste gelten dann für diesen Zeitraum, die Leistung jetzt bleibt live. Ohne die Option bleibt alles wie bisher.
+- **Farbige Kacheln unten ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die kleinen Kacheln unten in Energiefluss und Statistik haben jetzt den farbigen Verlauf und Rahmen ihrer Farbe, wie die Kacheln oben in der Statistik.
+- **Statistik: Prozente im Donut gedreht ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Die Zahlen laufen entlang des Rings und stoßen nicht mehr an den Rand.
+
 ## 0.52.0-beta.1
 - **Energiefluss: Strompreis je Stunde ([#110](https://github.com/msucimaker3112/energy-cockpit/issues/110), Idee von Wunni73):** Neue Option `price_chart`. Über dem Energiefluss steht dann der Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat, auch für morgen, wie in der Statistik-Karte. `true` nimmt den Sensor aus `grid_price`, sonst einen eigenen Sensor. Ohne die Option bleibt alles wie bisher.
 - **Statistik: Donut feiner ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), PV-Joe):** Die Segmente sind etwas schmaler, die Prozente stehen auf Rot und Blau/Grün weiß, auf Gelb dunkelgrün.

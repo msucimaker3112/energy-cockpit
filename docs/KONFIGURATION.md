@@ -680,6 +680,7 @@ grid_price: input_number.strompreis
 feed_in: input_number.einspeiseverguetung
 surplus: sensor.pv_ueberschuss
 standby_w: 15                      # Standby-Hinweis: Geräte zwischen 0,5 W und diesem Wert; 0 schaltet den Hinweis ab
+# period_nav: true                         # Pfeile ‹ › zum Zurückblättern: Vortag, Vorwoche, Vormonat, Vorjahr (#138)
 # text_size: sehr_gross                     # normal | gross | sehr_gross | eine Zahl, z. B. 2 (vergrößert auch die großen Werte)
 # label_size: 1.5                           # nur Raum- und Gerätenamen, Zeilen und Beschriftungen größer
 home_energy:                       # für Strommix je Zeitraum
