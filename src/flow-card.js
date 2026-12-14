@@ -1268,7 +1268,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid && c.grid.daily_export) stats += d('exp', T('stat.exp'), PAL.exp);
     // Tageswert je Verbraucher (optional, #106): eigene Kachel "<Name> heute" mit dem Sensor consumers[].daily (kWh)
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
-    if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) stats += d('bat', T('stat.bat'), PAL.bat);
+    // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
+    if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) {
+      if (c.battery_today === 'split') { const p = this._pal || PAL; stats += d('batc', T('stat.batc'), p.chg) + d('batd', T('stat.batd'), p.dis); }
+      else stats += d('bat', T('stat.bat'), PAL.bat);
+    }
     // Hausverbrauch heute: eigener Sensor (home.daily) oder berechnet wie die Autarkie
     if ((c.home && c.home.daily) || (((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import)) stats += d('home', T('stat.home'), PAL.home);
     stats += d('aut', T('stat.aut'), PAL.home);
@@ -2663,6 +2667,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._set('[data-s="imp"] b', `${this._fk(dImp)}<small>kWh</small>`, true);
     this._set('[data-s="exp"] b', `${this._fk(dExp)}<small>kWh</small>`, true);
     this._set('[data-s="bat"] b', `+${this._fk(dChg)}<small>/</small> −${this._fk(dDis)}<small>kWh</small>`, true);
+    this._set('[data-s="batc"] b', `${this._fk(dChg)}<small>kWh</small>`, true);
+    this._set('[data-s="batd"] b', `${this._fk(dDis)}<small>kWh</small>`, true);
     let aut = null, dHome = c.home && c.home.daily ? en(c.home.daily) : null;
     if (dPv !== null && dImp !== null) {
       // #164: Der Speicher aus pv2.to_battery gilt live als hinter dem Zähler. In der Tagesrechnung steckt PV 2 aber im Ertrag, also gehören seine Ladung und Entladung dazu

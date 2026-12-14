@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.52.0-beta.2 - MIT License */
+/*! energy-cockpit v0.52.0-beta.3 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -346,7 +346,7 @@ const WD = (() => {
       'flow.cons_total': 'Verbraucher', 'flow.rest': 'Nicht erfasst', 'flow.grest': 'Rest', 'flow.restpct': '{n} % gemessen', 'flow.soc': 'Ladestand', 'flow.temp': 'Temperatur',
       'flow.next': 'Weiter →', 'flow.error': 'Mindestens pv oder grid konfigurieren',
       'pill.aut': 'Autarkie', 'pill.self': 'Eigenverbrauch', 'pv.use.home': 'Haus', 'pv.use.bat': 'Batterie', 'pv.use.grid': 'Netz', 'pv.use.store': 'Speicher',
-      'stat.pv': 'Solar heute', 'stat.fc1': 'Solar morgen', 'stat.fc2': 'Solar übermorgen', 'stat.fc0': 'Prognose heute', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose übermorgen', 'stat.imp': 'Bezug heute', 'stat.exp': 'Einspeisung', 'stat.bat': 'Batterie ± heute', 'stat.aut': 'Autarkie heute',
+      'stat.pv': 'Solar heute', 'stat.fc1': 'Solar morgen', 'stat.fc2': 'Solar übermorgen', 'stat.fc0': 'Prognose heute', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose übermorgen', 'stat.imp': 'Bezug heute', 'stat.exp': 'Einspeisung', 'stat.bat': 'Batterie ± heute', 'stat.batc': 'Batterie geladen', 'stat.batd': 'Batterie entladen', 'stat.aut': 'Autarkie heute',
       'mix.pv': 'Solar', 'mix.bat': 'Batterie', 'mix.grid': 'Netz',
       'tag.offline': 'Offline', 'tag.producing': 'Erzeugung', 'tag.idle': 'Inaktiv', 'tag.balanced': 'Ausgeglichen',
       'tag.import': 'Bezug', 'tag.export': 'Einspeisung', 'tag.standby': 'Inaktiv', 'tag.charging': 'Ladung', 'tag.discharging': 'Entladung', 'tag.passthrough': 'Durchleitung',
@@ -2579,7 +2579,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid && c.grid.daily_export) stats += d('exp', T('stat.exp'), PAL.exp);
     // Tageswert je Verbraucher (optional, #106): eigene Kachel "<Name> heute" mit dem Sensor consumers[].daily (kWh)
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
-    if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) stats += d('bat', T('stat.bat'), PAL.bat);
+    // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
+    if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) {
+      if (c.battery_today === 'split') { const p = this._pal || PAL; stats += d('batc', T('stat.batc'), p.chg) + d('batd', T('stat.batd'), p.dis); }
+      else stats += d('bat', T('stat.bat'), PAL.bat);
+    }
     // Hausverbrauch heute: eigener Sensor (home.daily) oder berechnet wie die Autarkie
     if ((c.home && c.home.daily) || (((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import)) stats += d('home', T('stat.home'), PAL.home);
     stats += d('aut', T('stat.aut'), PAL.home);
@@ -3974,6 +3978,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._set('[data-s="imp"] b', `${this._fk(dImp)}<small>kWh</small>`, true);
     this._set('[data-s="exp"] b', `${this._fk(dExp)}<small>kWh</small>`, true);
     this._set('[data-s="bat"] b', `+${this._fk(dChg)}<small>/</small> −${this._fk(dDis)}<small>kWh</small>`, true);
+    this._set('[data-s="batc"] b', `${this._fk(dChg)}<small>kWh</small>`, true);
+    this._set('[data-s="batd"] b', `${this._fk(dDis)}<small>kWh</small>`, true);
     let aut = null, dHome = c.home && c.home.daily ? en(c.home.daily) : null;
     if (dPv !== null && dImp !== null) {
       // #164: Der Speicher aus pv2.to_battery gilt live als hinter dem Zähler. In der Tagesrechnung steckt PV 2 aber im Ertrag, also gehören seine Ladung und Entladung dazu
@@ -5335,7 +5341,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.52.0-beta.2:', RMEM = new Map();
+  const RCACHE = 'ecr:0.52.0-beta.3:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6463,7 +6469,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.52.0-beta.2:';
+  const CACHE = 'ecs:0.52.0-beta.3:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -8003,6 +8009,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (!el) return false;
       const tot = seg.reduce((a, s) => a + (s.v > 0 ? s.v : 0), 0);
       if (!(tot > 0)) return false;
+      // #95 (PV-Joe): Zahl auf dem Segment schwarz oder weiß, je nachdem wie hell die (auch eigene) Farbe ist
+      const cs = getComputedStyle(el), ink = (v) => {
+        const m = String(cs.getPropertyValue(v)).match(/(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/);
+        if (!m) return '#fff';
+        const l = (x) => { x = +x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * l(m[1]) + 0.7152 * l(m[2]) + 0.0722 * l(m[3]) > 0.33 ? '#0b1020' : '#fff';
+      };
       const R = 46, C = 2 * Math.PI * R, n = seg.filter((s) => s.v > 0).length, gap = n > 1 ? 1.2 : 0;
       let off = 0, arcs = '', pcs = '';
       seg.forEach((s) => {
@@ -8019,7 +8032,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         if (f >= 0.08) {
           const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2, x = 60 + R * Math.cos(a), y = 60 + R * Math.sin(a);
           let deg = a * 180 / Math.PI + 90; if (deg > 90 && deg < 270) deg -= 180;
-          pcs += `<text class="pc" fill="${s.c === '--pv' ? '#14532d' : '#fff'}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.round(f * 100)}%</text>`;
+          pcs += `<text class="pc" fill="${ink(s.c)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.round(f * 100)}%</text>`;
         }
         off += len;
       });
@@ -8266,7 +8279,7 @@ WD.addTranslations('en', {
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
   'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
   'pill.aut': 'Energy independence', 'pill.self': 'Self-consumption', 'pv.use.home': 'Home', 'pv.use.bat': 'Battery', 'pv.use.grid': 'Grid', 'pv.use.store': 'Storage',
-  'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.bat': 'Battery ± today', 'stat.aut': 'Energy independence today',
+  'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.bat': 'Battery ± today', 'stat.batc': 'Battery charged', 'stat.batd': 'Battery discharged', 'stat.aut': 'Energy independence today',
   'mix.pv': 'Solar', 'mix.bat': 'Battery', 'mix.grid': 'Grid',
   'tag.offline': 'Offline', 'tag.producing': 'Producing', 'tag.idle': 'Idle', 'tag.balanced': 'Balanced',
   'tag.import': 'Importing', 'tag.export': 'Exporting', 'tag.standby': 'Standby', 'tag.charging': 'Charging', 'tag.discharging': 'Discharging', 'tag.passthrough': 'Passing through',
@@ -8427,7 +8440,7 @@ WD.addTranslations('nl', {
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
   'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
   'pill.aut': 'Zelfvoorziening', 'pill.self': 'Zelfverbruik', 'pv.use.home': 'Huis', 'pv.use.bat': 'Batterij', 'pv.use.grid': 'Net', 'pv.use.store': 'Opslag',
-  'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.bat': 'Batterij ± vandaag', 'stat.aut': 'Zelfvoorziening vandaag',
+  'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.bat': 'Batterij ± vandaag', 'stat.batc': 'Batterij geladen', 'stat.batd': 'Batterij ontladen', 'stat.aut': 'Zelfvoorziening vandaag',
   'mix.pv': 'Zonne-energie', 'mix.bat': 'Batterij', 'mix.grid': 'Net',
   'tag.offline': 'Offline', 'tag.producing': 'Opwekking', 'tag.idle': 'Inactief', 'tag.balanced': 'In balans',
   'tag.import': 'Netafname', 'tag.export': 'Teruglevering', 'tag.standby': 'Stand-by', 'tag.charging': 'Laden', 'tag.discharging': 'Ontladen', 'tag.passthrough': 'Doorgifte',
@@ -8738,6 +8751,8 @@ WD.addTranslations('fr', {
   'stat.imp': "Soutirage aujourd'hui",
   'stat.exp': "Injection",
   'stat.bat': "Batterie ± aujourd'hui",
+  'stat.batc': "Batterie chargée",
+  'stat.batd': "Batterie déchargée",
   'stat.aut': "Autosuffisance aujourd'hui",
   'mix.pv': "Solaire",
   'mix.bat': "Batterie",
@@ -9215,6 +9230,8 @@ WD.addTranslations('fi', {
   'stat.imp': "Ostettu tänään",
   'stat.exp': "Myyty tänään",
   'stat.bat': "Akku ± tänään",
+  'stat.batc': "Akku ladattu",
+  'stat.batd': "Akku purettu",
   'stat.aut': "Omavaraisuus tänään",
   'mix.pv': "Aurinko",
   'mix.bat': "Akku",
@@ -9469,7 +9486,7 @@ WD.addTranslations('es', {
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
   'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
-  'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.bat': 'Batería ± hoy', 'stat.aut': 'Autonomía energética hoy',
+  'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.bat': 'Batería ± hoy', 'stat.batc': 'Batería cargada', 'stat.batd': 'Batería descargada', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
   'tag.offline': 'Sin conexión', 'tag.producing': 'Produciendo', 'tag.idle': 'Inactivo', 'tag.balanced': 'Equilibrado',
   'tag.import': 'Importando', 'tag.export': 'Exportando', 'tag.standby': 'En espera', 'tag.charging': 'Cargando', 'tag.discharging': 'Descargando', 'tag.passthrough': 'Solar paso directo',

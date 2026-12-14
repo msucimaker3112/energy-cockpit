@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.52.0-beta.3
+- **Energiefluss: „Batterie heute“ geteilt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Neue Option `battery_today: split`. Statt einer Kachel mit beiden Werten gibt es dann „Batterie geladen“ und „Batterie entladen“, jeweils in der Farbe `battery_charge` bzw. `battery_discharge`. Ohne die Option bleibt alles wie bisher.
+- **Statistik: Zahlen im Donut immer lesbar ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Die Prozente auf den Segmenten sind jetzt schwarz oder weiß, je nachdem wie hell das Segment ist, auch bei eigenen Farben.
+
 ## 0.52.0-beta.2
 - **Geräte & Verbrauch: Zurückblättern ([#138](https://github.com/msucimaker3112/energy-cockpit/issues/138), turi66):** Neue Option `period_nav: true`. Über Heute, Woche, Monat und Jahr stehen dann Pfeile ‹ ›, mit denen man in den Vortag, die Vorwoche (mit KW und Datum), den Vormonat oder das Vorjahr blättert. Verbrauch, Kosten und Rangliste gelten dann für diesen Zeitraum, die Leistung jetzt bleibt live. Ohne die Option bleibt alles wie bisher.
 - **Farbige Kacheln unten ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die kleinen Kacheln unten in Energiefluss und Statistik haben jetzt den farbigen Verlauf und Rahmen ihrer Farbe, wie die Kacheln oben in der Statistik.

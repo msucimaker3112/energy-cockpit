@@ -155,6 +155,8 @@ WD.addTranslations('fr', {
   'stat.imp': "Soutirage aujourd'hui",
   'stat.exp': "Injection",
   'stat.bat': "Batterie ± aujourd'hui",
+  'stat.batc': "Batterie chargée",
+  'stat.batd': "Batterie déchargée",
   'stat.aut': "Autosuffisance aujourd'hui",
   'mix.pv': "Solaire",
   'mix.bat': "Batterie",

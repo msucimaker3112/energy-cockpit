@@ -181,6 +181,8 @@ WD.addTranslations('fi', {
   'stat.imp': "Ostettu tänään",
   'stat.exp': "Myyty tänään",
   'stat.bat': "Akku ± tänään",
+  'stat.batc': "Akku ladattu",
+  'stat.batd': "Akku purettu",
   'stat.aut': "Omavaraisuus tänään",
   'mix.pv': "Aurinko",
   'mix.bat': "Akku",
