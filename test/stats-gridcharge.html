@@ -1,0 +1,48 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>energy-cockpit Statistik: Netzladung der Batterie (#163)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{padding:8px;font:14px monospace;white-space:pre-wrap}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* #163: Die Batterie lädt nachts aus dem Netz, tagsüber geht Solar direkt ins Haus. Donut und Verlauf müssen Solar direkt zeigen (Netzladung je Stunde gerechnet,
+   nicht aus den Summen). Aufruf: ?p=month (Standard), ?p=day */
+const q=new URLSearchParams(location.search),P=q.get('p')||'month';
+const S=(state,u)=>({state:String(state),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const H=36e5,now=new Date(),y=now.getFullYear();
+// Stunde: Nacht 1-3 Uhr Netzladung 3 kWh, tagsüber 9-15 Uhr Solar 0,6 = Haus, abends 18-21 Batterie 0,8 = Haus, sonst Netz 0,4
+function hv(t){const hr=new Date(t).getHours();
+  if(hr>=1&&hr<=3)return{pv:0,imp:3.5,exp:0,chg:3,dis:0,home:0.5};
+  if(hr>=9&&hr<=15)return{pv:0.6,imp:0,exp:0,chg:0,dis:0,home:0.6};
+  if(hr>=18&&hr<=21)return{pv:0,imp:0,exp:0,chg:0,dis:0.8,home:0.8};
+  return{pv:0,imp:0.4,exp:0,chg:0,dis:0,home:0.4};}
+const id2={'sensor.pv_total':'pv','sensor.imp_total':'imp','sensor.exp_total':'exp','sensor.chg_total':'chg','sensor.dis_total':'dis'};
+const states={'sensor.pv_total':S(1000),'sensor.imp_total':S(5000),'sensor.exp_total':S(10),'sensor.chg_total':S(2000),'sensor.dis_total':S(1800),'sensor.preis':S(0.3,'€/kWh'),'input_number.feed':S(0.08,'€/kWh')};
+const ws=async(m)=>{const r={},from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):Date.now();
+  (m.statistic_ids||[]).forEach(id=>{
+    if(id==='sensor.preis'){const o=[];for(let t=Math.ceil(from/H)*H;t+H<=Date.now();t+=H)o.push({start:t,mean:0.3});r[id]=o;return;}
+    const k=id2[id];if(!k)return;
+    if(m.period==='hour'){const o=[];for(let t=Math.ceil(from/H)*H;t+H<=Math.min(to,Date.now());t+=H)o.push({start:t,change:hv(t)[k]});r[id]=o;}
+    else if(m.period==='day'){const o=[];for(let d=new Date(from);d.getTime()<to;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){let s=0;for(let h=0;h<24;h++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h).getTime();if(t+H<=Date.now())s+=hv(t)[k];}o.push({start:d.getTime(),change:s});}r[id]=o;}
+    else if(m.period==='month'){const o=[];for(let mm=0;mm<=now.getMonth();mm++){let s=0;for(let t=new Date(y,mm,1).getTime();t<Math.min(new Date(y,mm+1,1).getTime(),Date.now());t+=H)s+=hv(t)[k];o.push({start:new Date(y,mm,1).getTime(),change:s});}r[id]=o;}
+  });return r;};
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:ws};
+const cfg={pv_total:'sensor.pv_total',grid_import_total:'sensor.imp_total',grid_export_total:'sensor.exp_total',battery_charge_total:'sensor.chg_total',battery_discharge_total:'sensor.dis_total',
+  grid_price:'sensor.preis',feed_in:'input_number.feed',hourly_pricing:true,long_term:true,start_period:P,donut:true,hide:['baseload','amortisation','footer']};
+if(q.get('nohp'))delete cfg.hourly_pricing;
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const h=document.getElementById('host'),card=document.createElement('energy-cockpit-stats-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;await wait(3500);
+  // Erwartung aus denselben Stundenwerten: Zeitraum Monat ab 1., Woche ab Montag, Tag ab 0 Uhr
+  const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),w0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-(d0.getDay()+6)%7),m0=new Date(y,now.getMonth(),1);
+  const from=(P==='day'?d0:P==='week'?w0:m0).getTime();let pv=0,imp=0,chg=0,dis=0,gcH=0;
+  for(let t=from;t+H<=Date.now();t+=H){const v=hv(t);pv+=v.pv;imp+=v.imp;chg+=v.chg;dis+=v.dis;gcH+=Math.max(0,v.chg-Math.max(0,v.pv-v.exp));}
+  const cons=pv+imp-chg+dis,exGrid=imp-gcH,exSol=Math.max(0,cons-exGrid-dis);
+  const txt=card.shadowRoot.querySelector('.dn')?card.shadowRoot.querySelector('.dn').innerText.replace(/\s+/g,' '):'(kein Donut)';
+  const num=(s)=>{const m=txt.match(new RegExp(s+String.raw`\s*([\d.]+(?:,\d+)?)\s*kWh`));return m?parseFloat(m[1].replace(/\./g,'').replace(',','.')):null;};
+  const gN=num('Netz'),sN=num('Solar'),bN=num('Batterie');
+  const ok=[];const chk=(n,c)=>ok.push((c?'OK   ':'FAIL ')+n);
+  const near=(a,b)=>a!==null&&Math.abs(a-b)<=Math.max(1,b*0.03);
+  if(!q.get('nohp')){chk(`Netz ${gN} ~ ${exGrid.toFixed(1)}`,near(gN,exGrid));chk(`Solar ${sN} ~ ${exSol.toFixed(1)} (nicht 0)`,sN>0&&near(sN,exSol));chk(`Batterie ${bN} ~ ${dis.toFixed(1)}`,near(bN,dis));}
+  else{chk('ohne Stundenwerte: Donut zeigt weiter Werte',gN!==null);}
+  document.getElementById('res').textContent=txt+'\n\n'+ok.join('\n')+'\n\n'+(ok.every(l=>l.startsWith('OK'))?'ALLE OK':'FEHLER');
+})();
+</script></body></html>

@@ -1,6 +1,6 @@
 /* energy-cockpit-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
 (() => {
-WD.addStrings({ 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen' });
+WD.addStrings({ 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen', 'trend.title': 'Letzte {m} Min', 'trend.pv': 'Erzeugung', 'trend.home': 'Verbrauch', 'trend.sur': 'Überschuss', 'trend.def': 'Bezug', 'trend.now': 'jetzt' });
 // Warum? für Solar und Batterie (#50)
 WD.addStrings({
   'why.aria.pv': 'Warum liefert Solar gerade so viel?', 'why.aria.bat': 'Was macht die Batterie gerade?',
@@ -20,7 +20,7 @@ WD.addStrings({
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
 WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute', 'flow.ev': 'Auto EV', 'ev.today': 'Verbraucht', 'tag.ev.charging': 'Lädt', 'tag.ev.waiting': 'Wartet' });
+WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
 const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
@@ -148,21 +148,12 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:1fr minmax(170px,1.15fr) 1fr;grid-template-areas:"pv hub bat" "grid hub bat";grid-gap:24px 34px;gap:24px 34px;align-items:center}
 .node{position:relative;padding:15px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);cursor:pointer;transition:border-color .5s,box-shadow .5s,transform .25s,opacity .5s;min-width:0}
 .node:active,.cons:active,.hub:active{transform:scale(.98)}
-.node.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.16),0 0 0 1px rgba(var(--c),.35)}
-.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(var(--c),.12);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
+.node.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
+.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 16px rgba(var(--c),.1);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:1}}
 .node:not(.on){border-color:rgba(var(--ov),.05)}
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
-.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
-.node.ev{overflow:hidden}
-.ev-photo{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none}
-.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:-2%;top:-6%;bottom:-8%;width:62%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0}
-.wrap:not(.s3d) .node.ev>.o3d .ev-photo{width:100%;height:100%;object-fit:contain;object-position:right center}
-.wrap:not(.s3d) .node.ev .n-top,.wrap:not(.s3d) .node.ev .val,.wrap:not(.s3d) .node.ev .tag,.wrap:not(.s3d) .node.ev .sub,.wrap:not(.s3d) .node.ev .xt{position:relative;z-index:1}
-.s3d .node.ev{grid-template-columns:minmax(0,calc(172px*min(var(--ts,1),1.4))) minmax(0,1fr)}
-.s3d.cmp .node.ev{grid-template-columns:calc(70px*min(var(--ts,1),1.4)) minmax(0,1fr)}
-.s3d .node.ev>.o3d .ev-photo{width:100%;height:auto}
-.s3d .node.d3tall>.o3d .ev-photo{height:calc(148px*min(var(--ts,1),1.9));width:100%;object-fit:contain;margin-bottom:6px}
+.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
 .side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
@@ -177,14 +168,6 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
-.layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
-.layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
-.layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
-.layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
-.layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
-.layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
-.layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
-.layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
 .n-top{display:flex;align-items:center;color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 .ico{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c),.16);color:rgb(var(--c));flex:none;margin-right:9px}
 .ico ha-icon{--mdc-icon-size:18px;display:flex}
@@ -232,7 +215,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .consumers{position:relative;z-index:1;display:grid;justify-content:center;grid-template-columns:repeat(auto-fit,minmax(max(140px,calc(140px*var(--ts,1))),max(240px,calc(240px*var(--ts,1)))));grid-gap:12px;gap:12px;margin-top:54px}
 .cons{display:flex;align-items:center;padding:11px 12px;border-radius:17px;background:var(--glass);border:1px solid var(--stroke);cursor:pointer;transition:all .5s,order 0s;min-width:0}
 .cons .ico{margin-right:10px}
-.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 0 1px rgba(var(--c),.35)}
+.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 18px -8px rgba(var(--c),.45)}
 .cons.on .ico,.grp.on .ico{position:relative}
 .cons.on .ico:after,.grp.on .ico:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:0 0 0 1px rgba(var(--c),.35);opacity:0;pointer-events:none;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{opacity:1}}
@@ -249,7 +232,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cons.on .num{color:rgb(var(--c))}
 .c-sec{margin-left:auto;padding-left:6px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut));white-space:nowrap;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc(118px*var(--ts,1)))),1fr));grid-gap:10px;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--stroke);position:relative}
-.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04)}
+.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2)}
 .stat span{font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));text-transform:uppercase;letter-spacing:.09em;font-weight:650;display:flex;align-items:center;margin-bottom:5px}
 .stat span i{flex:none;width:6px;height:6px;border-radius:50%;background:rgb(var(--c));margin-right:6px}
 .stat span{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
@@ -259,7 +242,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:.65em;margin-left:3px}
 .groups{position:relative;z-index:1;display:grid;grid-gap:10px;gap:10px;margin-top:54px}
 .grp{position:relative;padding:10px 10px 8px;border-radius:17px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke);transition:border-color .5s,box-shadow .5s,opacity .5s;min-width:0}
-.grp.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.12),0 0 0 1px rgba(var(--c),.35)}
+.grp.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
 .grp:not(.on){opacity:.6}
 .g-hd{display:flex;align-items:center;min-width:0}
 .grp .ico{width:26px;height:26px;border-radius:9px;margin-right:7px}
@@ -416,14 +399,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* pv_to_battery: direkt auf dem Handy: Solar und Netz nebeneinander, der Speicher darunter (Solar fließt senkrecht in ihn) */
 .narrow .layout.via-bat{grid-template-areas:"hub hub" "pv grid" "bat bat";row-gap:34px}
 .narrow .layout.via-bat.has-pv2{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid"}
-.narrow .layout.has-ev{grid-template-areas:"hub hub" "pv bat" "grid bat" "ev ev"}
-.narrow .layout.has-pv2.has-ev{grid-template-areas:"hub hub" "pv bat" "pv2 bat" "grid bat" "ev ev"}
-.narrow .layout.gr.has-ev{grid-template-areas:"hub hub" "pv grid" "ev ev"}
-.narrow .layout.gr.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 grid" "ev ev"}
-.narrow .layout.gr.gr-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "ev bat"}
-.narrow .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 bat" "ev bat"}
-.narrow .layout.via-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "bat bat" "ev ev"}
-.narrow .layout.via-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid" "ev ev"}
 .narrow .via-bat .mix{order:-1;margin:0 0 12px}
 .narrow .hub{max-width:210px}
 .narrow .num{font-size:calc(1.5rem*var(--vs,1))}
@@ -455,14 +430,35 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap.cmp .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .wrap.cmp .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .wrap.cmp .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
-.wrap.cmp .layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
-.wrap.cmp .layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
-.wrap.cmp .layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
-.wrap.cmp .layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
-.wrap.cmp .layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
-.wrap.cmp .layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
-.wrap.cmp .layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
-.wrap.cmp .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
+.trend{margin:0 0 14px;padding:12px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
+.trend[hidden]{display:none}
+.pchart{margin:0 0 14px;padding:11px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
+.pchart[hidden]{display:none}
+.pc-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
+.pc-h>span:first-child{color:var(--txt);font-weight:650}
+.pc-h b{color:var(--txt);font-weight:700}
+.pc-bars{display:flex;align-items:flex-end;gap:2px;height:56px}
+.pc-bars .pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
+.pc-bars .pb.past{opacity:.4}
+.pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
+.pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
+.pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
+.pc-lab span.sep{text-align:left}
+.tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
+.tr-h b{color:var(--txt);font-weight:650}
+.tr-leg{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tr-leg span{display:inline-flex;align-items:center;gap:5px}
+.tr-leg i{width:11px;height:3px;border-radius:2px;background:rgb(var(--c))}
+.tr-leg i.a{width:8px;height:8px;background:rgba(var(--c),.5)}
+.tr-c{position:relative;height:calc(96px*var(--ts,1));margin-top:10px}
+.tr-c svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.tr-g{stroke:rgba(var(--ov),.07);stroke-width:1;vector-effect:non-scaling-stroke}.tr-g.b{stroke:rgba(var(--ov),.14)}
+.tr-l{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.tr-y{position:absolute;left:2px;top:-2px;font-size:calc(.6rem*var(--ts,1));color:rgb(var(--mut))}
+.tr-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 2px rgba(var(--c),.25)}
+.tr-x{display:flex;justify-content:space-between;margin-top:5px;font-size:calc(.6rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.cmp .trend{display:none}
 .cmp .node{padding:10px 11px;border-radius:17px}
 .cmp .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.06em}
 .cmp .ico{width:24px;height:24px;border-radius:8px;margin-right:6px}
@@ -512,6 +508,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .grp .val{margin-top:4px}
 .cmp .grp .num{font-size:calc(1.05rem*var(--vs,1))}
 .cmp footer{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-top:12px;padding-top:12px}
+footer:empty{display:none}
 .cmp .stat{padding:7px 8px;border-radius:12px}
 .cmp .stat span{font-size:calc(.52rem*var(--ts,1));letter-spacing:.05em;margin-bottom:3px}
 .cmp .stat b{font-size:calc(.9rem*var(--ts,1))}
@@ -559,7 +556,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // consumer_groups_sort: leistung (#24): Geräte einer Gruppe nach aktueller Leistung, aktive oben. Reihenfolge je Gruppe merken
     this._gSort = this._c.consumer_groups_sort === 'leistung' || this._c.consumer_groups_sort === 'power';
     this._gOrd = {}; this._gSortT = 0;
-    this._dTot = null; this._dLoaded = 0; this._dErr = false;
+    this._dTot = null; this._dTotV = null; this._dLoaded = 0; this._dErr = false;
     // Listen können als Array oder als Objekt {0:…, 1:…} vorliegen (so speichert sie das Formular von Home Assistant)
     const arr = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []));
     const used = (x) => x && (x.entity || x.secondary);
@@ -597,6 +594,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const fac = (v) => { const n = parseFloat(String(v).replace(',', '.')); return !isNaN(n) && n > 0 ? Math.min(4, Math.max(0.5, n)) : 0; };
     this._hls = fac(this._c.home_label_size);
     this._hps = fac(this._c.home_percentage_size);
+    // trend (optional, #126): Live-Linie Erzeugung und Verbrauch der letzten Minuten über dem Haus. true = 60, sonst Minuten (15 bis 240). Ohne Option nichts
+    const trn = this._c.trend === true ? 60 : parseInt(this._c.trend, 10);
+    this._trM = !isNaN(trn) && trn > 0 ? Math.min(240, Math.max(15, trn)) : 0;
+    this._tr = []; this._trLoaded = false; this._trDrawn = 0;
+    // price_chart (optional, #110): Strompreis je Stunde für heute und morgen als Balken über dem Energiefluss, wie in der Statistik-Karte.
+    // true: grid_price (wenn das ein Sensor ist), sonst ein eigener Sensor. Ohne Option nichts
+    const pcv = this._c.price_chart, gp = this._c.grid_price;
+    this._pcId = pcv === true ? (typeof gp === 'string' && /^sensor\./.test(gp) ? gp : null) : typeof pcv === 'string' && /^sensor\./.test(pcv) ? pcv : null;
+    this._pcM = null; this._pcHr = null; this._pcAt = 0; this._pcSt = null;
+    // update_interval (optional, #158): höchstens alle N Sekunden neu zeichnen (1 bis 60), z. B. für langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde
+    const ui = parseFloat(String(this._c.update_interval === undefined ? '' : this._c.update_interval).replace(',', '.'));
+    this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
     this._tsn = !isNaN(tsn) && !/^(normal|gross|sehr_gross)$/.test(String(this._c.text_size)) ? Math.min(4, Math.max(0.5, tsn)) : 0;
     this._c.consumers = arr(this._c.consumers).filter(used);
     this._topCur = null; this._topPend = 0;
@@ -610,8 +619,6 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._c.grid2 = null;
     }
     if (this._c.grid2) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
-    const ev0 = this._c.ev;
-    this._c.ev = ev0 && typeof ev0 === 'object' && (ev0.entity || ev0.daily || ev0.state) ? ev0 : null;
     this._c.consumer_groups = arr(this._c.consumer_groups)
       .map((g) => Object.assign({}, g, { items: arr(g && g.items).filter(used) }))
       .filter((g) => g.name || g.items.length);
@@ -622,7 +629,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
   set hass(h) {
     this._hNext = h;
     if (this._hT) return;
-    const wait = (WD.flowUpdateMs === undefined ? 1000 : WD.flowUpdateMs) - (Date.now() - (this._hLast || 0));
+    const wait = (this._upMs || (WD.flowUpdateMs === undefined ? 1000 : WD.flowUpdateMs)) - (Date.now() - (this._hLast || 0));
     if (wait > 0) { this._hT = setTimeout(() => { this._hT = null; this._applyHass(this._hNext); }, wait); return; }
     this._applyHass(h);
   }
@@ -650,24 +657,39 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid) { add(c.grid.daily_import); add(c.grid.daily_export); }
     c.batteries.forEach((b) => { add(b.daily_charge); add(b.daily_discharge); });
     if (c.home) add(c.home.daily);
-    if (c.ev) add(c.ev.daily);
     c.consumers.forEach((x) => { if (x && x.daily) add(x.daily); });
     return ids;
+  }
+  // #154: Gas, Öl und Wasser ebenfalls aus Gesamtzählern. Eigene Abfrage ohne Umrechnung, damit der Wert in der Einheit des Sensors bleibt (m³, L, kWh)
+  _dailyVolIds() {
+    const c = this._c, ids = [], add = (id) => { if (id && typeof id === 'string' && ids.indexOf(id) < 0) ids.push(id); };
+    const g = c.gas && typeof c.gas === 'object' ? c.gas : null;
+    if (g) { add(g.daily); add(g.heating); add(g.hot_water); }
+    const L = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? (Object.keys(v).length && Object.keys(v).every((k) => /^\d+$/.test(k)) ? Object.keys(v).map((k) => v[k]) : [v]) : []));
+    L(c.water).concat(L(c.water2), L(c.water3)).forEach((w) => { if (w && typeof w === 'object') add(w.daily); });
+    return ids;
+  }
+  // Zustand eines Tageszählers: mit daily_from_total der Wert seit Mitternacht aus der Statistik (Einheit des Sensors bleibt), sonst der Sensor
+  _dState(h, id) {
+    const c = this._c, v = this._dTotV && id && id in this._dTotV ? this._dTotV[id] : undefined;
+    if (!c || !c.daily_from_total || this._dErr || !h.states[id]) return h;
+    if (v === undefined || v === null) return { states: {} };
+    return { states: { [id]: { state: String(v), attributes: h.states[id].attributes } } };
   }
   async _loadDaily() {
     const c = this._c, h = this._hass;
     if (!c || !c.daily_from_total || !h || !h.callWS || this._dLoading) return;
     const now = new Date(), day = now.toDateString();
     if (this._dDay === day && Date.now() - (this._dLoaded || 0) < 120000) return;
-    const ids = this._dailyIds();
-    if (!ids.length) return;
+    const ids = this._dailyIds(), vids = this._dailyVolIds();
+    if (!ids.length && !vids.length) return;
     this._dLoading = true;
     try {
       const s = new Date(now); s.setHours(0, 0, 0, 0);
-      const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: '5minute', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
-      const t = {};
-      ids.forEach((id) => { const rows = (r && r[id]) || []; t[id] = rows.length ? rows.reduce((a, x) => a + (x.change > 0 ? x.change : 0), 0) : null; });
-      this._dTot = t; this._dErr = false;
+      const sum = (r, list) => { const t = {}; list.forEach((id) => { const rows = (r && r[id]) || []; t[id] = rows.length ? rows.reduce((a, x) => a + (x.change > 0 ? x.change : 0), 0) : null; }); return t; };
+      const q = (list, extra) => (list.length ? h.callWS(Object.assign({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: '5minute', statistic_ids: list, types: ['change'] }, extra)) : Promise.resolve({}));
+      const [r, rv] = await Promise.all([q(ids, WD.statUnits(c)), q(vids, {})]);
+      this._dTot = sum(r, ids); this._dTotV = sum(rv, vids); this._dErr = false;
     } catch (e) { this._dErr = true; }
     this._dDay = day; this._dLoaded = Date.now(); this._dLoading = false;
     this._update();
@@ -962,7 +984,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const wxTxt = wx ? T('why.sun.wx', { cnd: this._skyLab(wx.state) }).trim() : '';
     const cloud = wx && wx.attributes && parseFloat(wx.attributes.cloud_coverage);
     const elev = sunSt && sunSt.attributes ? parseFloat(sunSt.attributes.elevation) : NaN;
-    const daily = c.pv && c.pv.daily ? kwh(h, c.pv.daily, rawUnits(c)) : null, fcDay = c.pv && c.pv.forecast ? kwh(h, c.pv.forecast, rawUnits(c)) : null;
+    // #171: derselbe Wert wie "Solar heute" unten (mit daily_from_total aus der Statistik, mit PV 2 und daily_ac), nicht der rohe Sensor
+    const daily = c.pv && c.pv.daily ? (typeof this._dPv === 'number' ? this._dPv : (c.daily_from_total ? null : kwh(h, c.pv.daily, rawUnits(c)))) : null, fcDay = c.pv && c.pv.forecast ? kwh(h, c.pv.forecast, rawUnits(c)) : null;
     const fcT = this._fcSum('forecast_tomorrow');
     if (night) {
       const nr = sunSt.attributes && sunSt.attributes.next_rising;
@@ -1116,11 +1139,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     clearTimeout(this._fitT);
     this._fitT = setTimeout(refit, 2500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
-    const node = (k, cls, icon, label, color, ent, extra = '', conf = null, top = '') => `
+    const node = (k, cls, icon, label, color, ent, extra = '', conf = null, top = '', post = '') => `
       <div class="node ${cls}" data-k="${k}" data-e="${esc(ent)}" style="--c:${color}">
         ${this._s3d ? `<div class="o3d" data-o="${k}"></div>` : ''}<div class="n-top"><span class="ico"><ha-icon icon="${esc(icon)}"></ha-icon></span><span class="lbl">${esc(label)}</span>${top}</div>
         <div class="val"><span class="num">—</span><span class="unit"></span></div>
-        <div class="tag"></div>${extra}<div class="sub"></div>${this._xtHtml(conf)}
+        <div class="tag"></div>${extra}<div class="sub"></div>${post}${this._xtHtml(conf)}
       </div>`;
     const links = [];
     let nodes = '';
@@ -1136,18 +1159,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const hw = (k) => (whySet.includes(k) ? ' has-why' : '');
     this._whyOn = whySet.length > 0;
     if (c.grid) { nodes += (gridH = node('grid', 'grid' + hw('grid'), c.grid.icon || 'mdi:transmission-tower', c.grid.name || T('flow.grid'), PAL.imp, c.grid.entity, '', c.grid, whyBtn('grid'))); links.push('grid'); }
-    if (c.ev) {
-      let evHtml = node('ev', 'ev', c.ev.icon || 'mdi:car-electric', c.ev.name || T('flow.ev'), PAL.ev, c.ev.entity || c.ev.daily || '', '', c.ev);
-      const evPic = `<div class="o3d" data-o="ev"><img class="ev-photo" alt="" src="__EV_PHOTO__"></div>`;
-      evHtml = this._s3d ? evHtml.replace('<div class="o3d" data-o="ev"></div>', evPic) : evHtml.replace('<div class="n-top">', evPic + '<div class="n-top">');
-      nodes += evHtml;
-      links.push('ev');
-    }
+    const tempBox = (b) => `<div class="socbox" data-e="${esc(b.temp)}"><div class="soc-row"><span>${T('flow.temp')}</span><b class="temp-txt">—</b></div></div>`;
     if (c.batteries.length) {
       const nB = c.batteries.length;
       const bHtml0 = c.batteries.map((b, i) => node(this._bk(i), 'bat' + hw('bat'), b.icon || 'mdi:home-battery-outline', b.name || (T('flow.battery') + (nB > 1 ? ' ' + (i + 1) : '')), PAL.bat, (b.tap === 'soc' && b.soc) || b.power || b.power_charge || b.power_discharge,
         // Klick auf Balken und Prozentzahl öffnet den Verlauf des Ladestands, der Rest der Kachel den der Leistung
-        `<div class="socbox"${b.soc ? ` data-e="${esc(b.soc)}"` : ''}><div class="soc"><div class="soc-fill"></div><div class="soc-low"></div><div class="soc-high"></div></div><div class="soc-row"><span>${T('flow.soc')}</span><b class="soc-txt">—</b></div></div>${b.temp ? `<div class="socbox" data-e="${esc(b.temp)}"><div class="soc-row"><span>${T('flow.temp')}</span><b class="temp-txt">—</b></div></div>` : ''}`, b, whyBtn('bat', i))).join('');
+        `<div class="socbox"${b.soc ? ` data-e="${esc(b.soc)}"` : ''}><div class="soc"><div class="soc-fill"></div><div class="soc-low"></div><div class="soc-high"></div></div><div class="soc-row"><span>${T(b.soc_display === 'nutzbar' ? 'bat.usable_lbl' : 'flow.soc')}</span><b class="soc-txt">—</b></div></div>${b.temp && b.soc_display !== 'nutzbar' ? tempBox(b) : ''}`, b, whyBtn('bat', i),
+        // #95 (PV-Joe): bei "nutzbar" stehen Prozent und kWh zusammen, die Temperatur folgt danach
+        b.temp && b.soc_display === 'nutzbar' ? tempBox(b) : '')).join('');
       // #75: pv_to_battery ohne power_out wird nicht angewendet, die erste Batterie-Kachel sagt, was fehlt
       const bHtml = this._viaMiss ? bHtml0.replace('<div class="sub"></div>', `<div class="cfgw">${T('flow.via.miss')}</div><div class="sub"></div>`) : bHtml0;
       nodes += (batH = nB > 1 ? `<div class="bats">${bHtml}</div>` : bHtml);
@@ -1219,7 +1238,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
           <div class="val"><span class="num">—</span><span class="unit"></span></div>
-          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(x.name || x.entity)}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
+          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
         </div>`;
       }).join('');
       const showRest = c.rest !== false && !c.hide_rest;
@@ -1250,10 +1269,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.grid && c.grid.daily_export) stats += d('exp', T('stat.exp'), PAL.exp);
     // Tageswert je Verbraucher (optional, #106): eigene Kachel "<Name> heute" mit dem Sensor consumers[].daily (kWh)
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
-    if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) stats += d('bat', T('stat.bat'), PAL.bat);
+    // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
+    if (c.batteries.some((b) => b.daily_charge || b.daily_discharge)) {
+      const bt = String(c.battery_today !== undefined ? c.battery_today : (c.battery && (c.battery.battery_today !== undefined ? c.battery.battery_today : c.battery.today)) || '').trim().toLowerCase();
+      if (bt === 'split' || bt === 'geteilt') { const p = this._pal || PAL; stats += d('batc', T('stat.batc'), p.chg) + d('batd', T('stat.batd'), p.dis); }
+      else stats += d('bat', T('stat.bat'), PAL.bat);
+    }
     // Hausverbrauch heute: eigener Sensor (home.daily) oder berechnet wie die Autarkie
     if ((c.home && c.home.daily) || (((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import)) stats += d('home', T('stat.home'), PAL.home);
-    stats += d('aut', T('stat.aut'), PAL.home);
+    // #172: Autarkie heute nur, wenn sie sich berechnen lässt (Solar heute und Bezug heute); autarky_today: false blendet sie immer aus
+    if (c.autarky_today !== false && ((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import) stats += d('aut', T('stat.aut'), PAL.home);
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
     <ha-card><div class="wrap${this._mode ? ' ' + this._mode : ''}${cmp ? ' cmp' : ''}${this._s3d ? ' s3d' : ''}${sam ? ' sam-on' : ''}${c.text_size === 'gross' ? ' ts-l' : c.text_size === 'sehr_gross' ? ' ts-xl' : ((this._lsn || this._tsn) > 1.2 ? ' ts-l' : '')}${c.animations === 'always' || c.animations === 'immer' ? ' anim-on' : this._animOff() ? ' anim-off' : ''}${this._vis === false ? ' ec-paused' : ''}"${(this._s3d && WD.D3.roof(c.roof_color)) || this._tsn || this._lsn || this._hsn || this._hls || this._hps || this._palSet ? ` style="${(this._s3d && WD.D3.roof(c.roof_color)) || ''}${this._lsn || this._tsn ? `--ts:${this._lsn || this._tsn};` : ''}${this._tsn ? `--vs:${this._tsn};` : ''}${this._hsn ? `--hs:${this._hsn};` : ''}${this._hls ? `--hls:${this._hls};` : ''}${this._hps ? `--hps:${this._hps};` : ''}${this._palSet ? `--pv:${PAL.pv};--imp:${PAL.imp};--exp:${PAL.exp};--bat:${PAL.bat};--home:${PAL.home};` : ''}"` : ''}>
@@ -1267,9 +1292,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
       </header>
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
+      ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
+      ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
-        <div class="layout${hasPv2 ? ' has-pv2' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}${c.ev ? ' has-ev' : ''}">
+        <div class="layout${hasPv2 ? ' has-pv2' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
           ${nodes}
           <div class="hub-wrap">
             <div class="hub" data-e="${esc(c.home && c.home.entity)}">
@@ -1490,7 +1517,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const R = this._s3d ? WD.D3.ring.rx * rs : hr.width * 0.465 / k0;
     const Ry = this._s3d ? WD.D3.ring.ry * rs : R;
     // 3D: Die Kacheln neben dem Haus reichen unter den Ring, Linien zu den Verbrauchern müssen unter ihnen durch
-    const walls = this._s3d ? [...this.shadowRoot.querySelectorAll('[data-k]')].filter((e) => /^(pv2?|grid|bat\d*|ev)$/.test(e.dataset.k) && e.offsetParent).map((e) => e.getBoundingClientRect()).map((b) => ({ l: (b.left - sr.left) / k0, r: (b.right - sr.left) / k0, b: (b.bottom - sr.top) / k0 })) : [];
+    const walls = this._s3d ? [...this.shadowRoot.querySelectorAll('[data-k]')].filter((e) => /^(pv2?|grid|bat\d*)$/.test(e.dataset.k) && e.offsetParent).map((e) => e.getBoundingClientRect()).map((b) => ({ l: (b.left - sr.left) / k0, r: (b.right - sr.left) / k0, b: (b.bottom - sr.top) / k0 })) : [];
     for (const L of this._links) {
       if (L.k === 'pvbat') {
         // Solar -> Speicher: gerade Verbindung zwischen den beiden Kacheln (untereinander oder nebeneinander)
@@ -1537,7 +1564,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'ev'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -1760,52 +1787,6 @@ class EnergyCockpitFlowCard extends HTMLElement {
     else if (expLeft > TH) this._link('grid', true, false, PAL.exp, expLeft);
     else this._link('grid', false, true, PAL.imp, 0);
   }
-  // Auto EV: eigene Kachel wie Solar und Netz. Leistung zählt als erfasster Verbraucher, Ring und Autarkie bleiben unverändert
-  _evKwh() {
-    const c = this._c, id = c.ev && c.ev.daily;
-    if (!id || !this._hass) return null;
-    if (c.daily_from_total && !this._dErr) return this._dTot && id in this._dTot ? this._dTot[id] : null;
-    return kwh(this._hass, id, rawUnits(c));
-  }
-  _evMode(power) {
-    const h = this._hass, ev = this._c.ev, st = ev.state && h.states[ev.state];
-    const raw = st ? String(st.state).trim() : '';
-    const s = raw.toLowerCase();
-    if (raw && !['unavailable', 'unknown'].includes(s)) {
-      if (/not[_ .-]?charg|nicht|no[_ .-]?charg|uncharg/.test(s)) return { mode: 'waiting' };
-      if (/charg|laden|lädt|laedt|^on$|^true$|^c$/.test(s)) return { mode: 'charging' };
-      if (/wait|idle|standby|pause|ready|connected|available|sleep|disconnected|^off$|^false$|^a$|^b$/.test(s)) return { mode: 'waiting' };
-      return { mode: 'other', text: raw };
-    }
-    if (power === null) return { mode: 'offline' };
-    return { mode: power > TH ? 'charging' : 'waiting' };
-  }
-  _evUpdate() {
-    const ev = this._c.ev, el = this._$('[data-k="ev"]');
-    if (!ev || !el) return 0;
-    const h = this._hass;
-    let p = ev.entity ? watt(h, ev.entity) : null;
-    if (p !== null && (ev.invert === true || String(ev.invert).toLowerCase() === 'true')) p = -p;
-    if (p !== null) p = Math.max(0, p);
-    const info = this._evMode(p);
-    const on = info.mode === 'charging' || (info.mode !== 'waiting' && p !== null && p > TH);
-    el.classList.toggle('on', on);
-    el.style.setProperty('--c', on ? PAL.ev : PAL.mut);
-    const ek = this._evKwh();
-    if (p !== null) this._anim('ev', p, el);
-    else if (ek !== null) {
-      const ne = el.querySelector('.num'), ue = el.querySelector('.unit'), t = this._fk(ek);
-      if (ne.textContent !== t) ne.textContent = t;
-      if (ue.textContent !== 'kWh') ue.textContent = 'kWh';
-      this._tw.ev = { target: null };
-    } else this._anim('ev', null, el);
-    const tag = info.mode === 'charging' ? T('tag.ev.charging') : info.mode === 'waiting' ? T('tag.ev.waiting') : info.mode === 'other' ? info.text : T('tag.offline');
-    this._set('.tag', tag, false, el);
-    const sub = p !== null && ek !== null ? `<div class="sr"><span>${T('ev.today')}</span> <b>${this._fk(ek)} kWh</b></div>` : '';
-    this._set('.sub', sub, true, el);
-    this._link('ev', on, false, PAL.ev, p || 0);
-    return p || 0;
-  }
   // #65: Gas und Wasser. Großer Wert: Leistung bzw. Durchfluss (entity), sonst der Verbrauch heute. Zählt nicht zum Strom
   _utilUpdate() {
     const h = this._hass, out = {};
@@ -1815,7 +1796,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (g) {
       const oil = this._oil, el = this._$('[data-k="gas"]'), f = parseFloat(String(oil ? (g.kwh_per_l === undefined ? 10 : g.kwh_per_l) : g.kwh_per_m3 || '').replace(',', '.')) || 0;
       const p = g.entity ? watt(h, g.entity) : null;
-      const hv = g.heating ? gasVal(h, g.heating, f, oil) : null, wv = g.hot_water ? gasVal(h, g.hot_water, f, oil) : null, dv = g.daily ? gasVal(h, g.daily, f, oil) : null;
+      const hv = g.heating ? gasVal(this._dState(h, g.heating), g.heating, f, oil) : null, wv = g.hot_water ? gasVal(this._dState(h, g.hot_water), g.hot_water, f, oil) : null, dv = g.daily ? gasVal(this._dState(h, g.daily), g.daily, f, oil) : null;
       const parts = [hv, wv].filter(Boolean), tot = dv || (parts.length ? { kwh: parts.some((x) => x.kwh === null) ? null : parts.reduce((a, x) => a + x.kwh, 0), m3: parts.every((x) => x.m3 !== null) ? parts.reduce((a, x) => a + x.m3, 0) : null } : null);
       // m³ ohne kwh_per_m3: Anzeige in m³
       const lit = (v) => nf(v, v < 10 ? 1 : 0);
@@ -1842,7 +1823,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     (this._wats || []).forEach((w) => {
       const k = w._k, el = this._$(`[data-k="${k}"]`);
       if (!el) return;
-      const fl = w.entity ? flowLmin(h, w.entity) : null, dl = w.daily ? waterL(h, w.daily) : null;
+      const fl = w.entity ? flowLmin(h, w.entity) : null, dl = w.daily ? waterL(this._dState(h, w.daily), w.daily) : null;
       const fmtL = (l) => (l === null ? '—' : l >= 1000 ? nf(l / 1000, 2) + ' m³' : nf(l, 0) + ' L');
       const on = fl !== null ? fl > 0.05 : (dl || 0) > 0;
       el.classList.toggle('on', on);
@@ -2004,7 +1985,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const st = x.entity ? h.states[x.entity] : null;
       if (x.entity && (!st || st.state === 'unavailable')) return '';
       const o = this._gSort && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
-      return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(x.name || x.entity)}</span><b></b></div>`;
+      return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`;
     }).join('');
     const ico = g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`;
     dl.style.setProperty('--c', rgb(g.color, '167,139,250'));
@@ -2051,6 +2032,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     return x.secondary_mode === undefined && /^(input_boolean|binary_sensor|switch|light|fan|lock|cover)\./.test(String(x.secondary));
   }
 
+  // Anzeigename eines Geraets: eigener Name, sonst Name der Entitaet in Home Assistant, zuletzt die Entitaets-ID (#151)
+  _nm(x) {
+    if (x.name) return x.name;
+    const id = x.entity || x.secondary, st = id && this._hass && this._hass.states && this._hass.states[id];
+    return (st && st.attributes && st.attributes.friendly_name) || id;
+  }
+
   // Leistung eines Verbrauchers. Mit minus (Differenz, z. B. Zählerkaskade): entity - minus (+ plus), nie negativ. Ohne minus unverändert.
   _cw(x) {
     if (!x || !x.entity) return null;
@@ -2081,6 +2069,149 @@ class EnergyCockpitFlowCard extends HTMLElement {
     else if (el.textContent !== txt) el.textContent = txt;
   }
 
+  // price_chart (#110): abgeschlossene Stunden von heute einmal je Stunde aus der Statistik, neu zeichnen bei neuem Preis, neuer Stunde oder nach einer Minute
+  _pcTick(h) {
+    const st = h && h.states && h.states[this._pcId], now = new Date(), hr = WD.hourKey(now.getTime());
+    if (hr !== this._pcHr) {
+      this._pcHr = hr;
+      const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      Promise.resolve(h.callWS({ type: 'recorder/statistics_during_period', start_time: d0.toISOString(), period: 'hour', statistic_ids: [this._pcId], types: ['mean'] }))
+        .then((r) => { const o = {}; ((r && r[this._pcId]) || []).forEach((x) => { if (typeof x.mean === 'number') o[WD.hourKey(typeof x.start === 'number' ? x.start : Date.parse(x.start))] = x.mean; }); this._pcM = o; this._pcAt = 0; this._pcDraw(); })
+        .catch(() => {});
+    }
+    const sig = st ? st.state + '|' + st.last_updated : '';
+    const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart .pc-h'), fresh = el && !el.innerHTML;
+    if (fresh || sig !== this._pcSt || Date.now() - this._pcAt > 60000) { this._pcSt = sig; this._pcDraw(); }
+  }
+  _pcDraw() {
+    const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart');
+    if (!el) return;
+    this._pcAt = Date.now();
+    const r = WD.priceStrip(this._hass, this._pcId, this._pcM);
+    el.hidden = !r;
+    if (!r) return;
+    el.querySelector('.pc-h').innerHTML = r.head;
+    el.querySelector('.pc-b').innerHTML = r.body;
+  }
+  // trend (#126): Proben im Speicher, höchstens eine je 15 Sekunden, älter als das Fenster fällt weg
+  _trPush(pv, home) {
+    const now = Date.now(), a = this._tr, last = a[a.length - 1];
+    const smp = { t: now, pv: Math.max(0, pv || 0), home: Math.max(0, home || 0) };
+    if (last && now - last.t < 15000 && a.length > 1 && last.live) a[a.length - 1] = Object.assign(smp, { live: true });
+    else a.push(Object.assign(smp, { live: true }));
+    const lim = now - this._trM * 60000;
+    while (a.length > 2 && a[1].t < lim) a.shift();
+    if (!this._trLoaded) this._trLoad();
+    if (now - this._trDrawn > 3000) this._trDraw();
+  }
+  _trIds() {
+    const c = this._c, s = new Set(), add = (x) => { if (x && typeof x === 'string') s.add(x); };
+    if (c.pv) add(c.pv.entity);
+    if (c.pv2) add(c.pv2.entity);
+    if (c.grid) { add(c.grid.entity); add(c.grid.power_import); add(c.grid.power_export); }
+    c.batteries.forEach((b) => { add(b.power); add(b.power_charge); add(b.power_discharge); add(b.power_out); add(b.power_in); });
+    if (c.home) add(c.home.entity);
+    if (c.grid2) add(c.grid2.entity);
+    return Array.from(s);
+  }
+  // Erzeugung und Verbrauch aus einem Satz von Zuständen, gleiche Rechnung wie in _update0 (für den Verlauf beim Öffnen)
+  _pvHome(h) {
+    const c = this._c, inv = (o) => !!o && (o.invert === true || String(o.invert).toLowerCase() === 'true');
+    let pv1 = c.pv ? watt(h, c.pv.entity) : null;
+    if (pv1 !== null && inv(c.pv)) pv1 = -pv1;
+    let pv2 = c.pv2 && c.pv2.entity ? watt(h, c.pv2.entity) : null;
+    if (pv2 !== null && inv(c.pv2)) pv2 = -pv2;
+    const pv = pv1 === null && pv2 === null ? null : (pv1 || 0) + (pv2 || 0);
+    let grid = c.grid ? watt(h, c.grid.entity) : null;
+    if (c.grid && c.grid._split) {
+      const gi = c.grid.power_import ? watt(h, c.grid.power_import) : null, ge = c.grid.power_export ? watt(h, c.grid.power_export) : null;
+      grid = gi === null && ge === null ? null : Math.max(0, gi || 0) - Math.max(0, ge || 0);
+    }
+    if (grid !== null && c.grid.invert) grid = -grid;
+    const seen = {};
+    let bat = null, bmDis = 0;
+    c.batteries.forEach((b, i) => {
+      let p = b.power ? watt(h, b.power) : null;
+      if (!b.power && (b.power_charge || b.power_discharge)) {
+        const pc = b.power_charge ? watt(h, b.power_charge) : null, pd = b.power_discharge ? watt(h, b.power_discharge) : null;
+        p = pc === null && pd === null ? null : (pc || 0) - (pd || 0);
+      }
+      if (p !== null && b.invert) p = -p;
+      let out = null, inAc = 0;
+      if ((this._via && i === 0) || i === this._via2) {
+        out = watt(h, b.power_out);
+        if (out !== null) out = Math.max(0, out);
+        if (i === this._via2) { const ai = b.power_in ? watt(h, b.power_in) : null; inAc = ai === null ? 0 : Math.max(0, ai); }
+        if (p === null && out !== null) p = i === this._via2 ? Math.max(0, pv2 || 0) + inAc - out : Math.max(0, pv1 || 0) - out;
+      }
+      const id = b.power || (b.power_charge || b.power_discharge ? `${b.power_charge}|${b.power_discharge}` : '');
+      if (id) { if (seen[id]) p = null; else seen[id] = true; }
+      if (b.behind_meter === true) { bmDis += i === this._via2 ? (out || 0) : Math.max(0, -(p || 0)); return; }
+      if (p !== null) bat = (bat || 0) + p;
+    });
+    const pv2Via = this._via2 >= 0 ? Math.max(0, pv2 || 0) : 0;
+    let home = c.home && c.home.entity ? watt(h, c.home.entity) : null;
+    if (home !== null && home < 0) home = null;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
+    home += c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
+    if (pv === null && grid === null && !(c.home && c.home.entity)) return null;
+    return { pv: Math.max(0, pv || 0), home: Math.max(0, home) };
+  }
+  // Verlauf beim Öffnen: Zustände der Sensoren aus dem Recorder, daraus je Schritt Erzeugung und Verbrauch
+  async _trLoad() {
+    const h = this._hass, c = this._c;
+    if (this._trLoaded || !h || !h.callWS) return;
+    this._trLoaded = true;
+    const ids = this._trIds();
+    if (!ids.length) return;
+    const end = Date.now(), start = end - this._trM * 60000;
+    let r;
+    try {
+      r = await h.callWS({ type: 'history/history_during_period', start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
+    } catch (e) { return; }
+    if (!r || typeof r !== 'object' || this._c !== c) return;
+    const ser = {}, ix = {}, st = {};
+    ids.forEach((id) => {
+      ser[id] = (Array.isArray(r[id]) ? r[id] : []).map((x) => ({ t: x.lu !== undefined ? x.lu * 1000 : Date.parse(x.last_updated || x.last_changed), s: x.s !== undefined ? x.s : x.state })).filter((x) => !isNaN(x.t)).sort((a, b) => a.t - b.t);
+      ix[id] = 0;
+    });
+    const step = Math.max(15000, this._trM * 250), pts = [], live = this._tr.length ? this._tr[0].t : Infinity;
+    for (let t = start; t < Math.min(end, live); t += step) {
+      ids.forEach((id) => {
+        const L = ser[id];
+        while (ix[id] < L.length && L[ix[id]].t <= t) ix[id]++;
+        const cur = h.states[id];
+        st[id] = { state: ix[id] ? String(L[ix[id] - 1].s) : 'unknown', attributes: (cur && cur.attributes) || {} };
+      });
+      const v = this._pvHome({ states: st });
+      if (v) pts.push({ t, pv: v.pv, home: v.home });
+    }
+    this._tr = pts.concat(this._tr);
+    this._trDraw();
+  }
+  _trDraw() {
+    const box = this._$('.trend');
+    if (!box) return;
+    this._trDrawn = Date.now();
+    const a = this._tr;
+    box.hidden = a.length < 2;
+    if (a.length < 2) return;
+    const W = 600, H = 100, span = this._trM * 60000, t1 = Date.now(), t0 = t1 - span;
+    const mx = Math.max(500, ...a.map((p) => Math.max(p.pv, p.home))) * 1.08;
+    const X = (t) => Math.max(0, Math.min(W, (t - t0) / span * W)).toFixed(1), Y = (v) => (H - v / mx * H).toFixed(1);
+    const line = (k) => a.map((p, i) => (i ? 'L' : 'M') + X(p.t) + ',' + Y(p[k])).join(' ');
+    const lp = line('pv'), lh = line('home'), x0 = X(a[0].t), xe = X(a[a.length - 1].t);
+    const id = this._trId || (this._trId = 'tr' + Math.random().toString(36).slice(2, 8));
+    const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="${id}a"><path d="${lh} L${xe},0 L${x0},0 Z"/></clipPath><clipPath id="${id}b"><path d="${lp} L${xe},0 L${x0},0 Z"/></clipPath></defs>`
+      + `<line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="tr-g"/><line x1="0" y1="${H}" x2="${W}" y2="${H}" class="tr-g b"/>`
+      + `<path d="${lp} L${xe},${H} L${x0},${H} Z" style="fill:rgba(${PAL.exp},.3)" clip-path="url(#${id}a)"/><path d="${lh} L${xe},${H} L${x0},${H} Z" style="fill:rgba(${PAL.imp},.32)" clip-path="url(#${id}b)"/>`
+      + `<path d="${lp}" class="tr-l" style="stroke:rgb(${PAL.pv})"/><path d="${lh}" class="tr-l" style="stroke:rgb(${PAL.home})"/></svg>`;
+    const lastP = a[a.length - 1], dot = (v, col) => `<span class="tr-dot" style="left:${(xe / W * 100).toFixed(2)}%;top:${(Y(v) / H * 100).toFixed(2)}%;--c:${col}"></span>`;
+    this._set('.tr-c', svg + `<span class="tr-y">${this._fW(mx / 1.08)}</span>` + dot(lastP.pv, PAL.pv) + dot(lastP.home, PAL.home), true);
+    const m = this._trM, nq = m % 4 === 0 ? 4 : m % 3 === 0 ? 3 : 2, q = Array.from({ length: nq }, (_, i) => '−' + Math.round(m * (nq - i) / nq));
+    this._set('.tr-x', q.map((x) => `<span>${x}</span>`).join('') + `<span>${T('trend.now')}</span>`, true);
+  }
   _update0() {
     const h = this._hass, c = this._c;
     if (!h || !c || !this._$('.stage')) return;
@@ -2105,6 +2236,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (!b.power && (b.power_charge || b.power_discharge)) {
         const pc = b.power_charge ? watt(h, b.power_charge) : null, pd = b.power_discharge ? watt(h, b.power_discharge) : null;
         p = pc === null && pd === null ? null : (pc || 0) - (pd || 0);
+        // #168: Klick auf die Kachel öffnet den Sensor, der gerade arbeitet (beim Entladen power_discharge statt immer power_charge)
+        if (b.power_charge && b.power_discharge) { const el = this.shadowRoot && this.shadowRoot.querySelector(`.node[data-k="${this._bk(i)}"]`), want = (pd || 0) > (pc || 0) ? b.power_discharge : b.power_charge; if (el && el.dataset.e !== want) el.dataset.e = want; }
       }
       if (p !== null && b.invert) p = -p;
       // pv_to_battery: direkt: Ausgang des vorgeschalteten Speichers; ohne eigenen Leistungssensor ergibt sich Laden = PV-Eingang - Ausgang
@@ -2145,6 +2278,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
+    if (this._trM && !this._s3d) this._trPush(pv, home);
+    if (this._pcId) this._pcTick(h);
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
     // Herkunft und Aufteilung je Speicher: lädt der eine, während der andere entlädt, zählt beides
     const bDis = inBal.reduce((acc, x) => acc + Math.max(0, -(x.p || 0)), bmDis), bChg = inBal.reduce((acc, x) => acc + Math.max(0, x.p || 0), 0);
@@ -2283,7 +2418,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       fill.style.setProperty('--sc', shown !== null && shown < 20 ? PAL.imp : shown !== null && shown < 40 ? PAL.pv : col);
       // show_soc: Gesamt-Ladestand (nicht "nutzbar") rechts neben der Leistung
       if (c.show_soc === true || String(c.show_soc).toLowerCase() === 'true') this._set('.soc-big .num', bs === null ? '—' : String(Math.round(Math.max(0, Math.min(100, bs)))), false, el);
-      this._set('.soc-txt', shown === null ? '—' : Math.round(shown) + ' %' + (usable ? ' ' + T('bat.usable_pct') : ''), false, el);
+      this._set('.soc-txt', shown === null ? '—' : Math.round(shown) + ' %', false, el);
       if (x.b.temp) this._set('.temp-txt', this._temp(x.b.temp), false, el);
       const lo = el.querySelector('.soc-low'), hi = el.querySelector('.soc-high');
       if (lo) { lo.style.width = (usable ? 0 : lm.reserve) + '%'; lo.style.display = !usable && lm.reserve > 0 ? '' : 'none'; }
@@ -2421,12 +2556,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._set(`[data-k="c${i}"] .unit`, parts.slice(1).join(' '));
       }
     });
-    const evW = this._evUpdate();
     this._topCons(pw);
     // Kachel "Nicht erfasst" bei einzelnen Verbrauchern (show_rest: true): Hausverbrauch minus Summe der Verbraucher
     const crel = this._$('[data-k="crest"]');
     if (crel) {
-      const restW = Math.max(0, home - sumAll - evW - bmChg), restMin = parseFloat(c.rest_min) || 0;
+      const restW = Math.max(0, home - sumAll - bmChg), restMin = parseFloat(c.rest_min) || 0;
       const show = restMin <= 0 || (home > TH && restW / home * 100 >= restMin), on = show && restW > TH;
       crel.style.display = show ? '' : 'none';
       crel.classList.toggle('on', on);
@@ -2437,7 +2571,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const G = c.consumer_groups || [];
     if (G.length) {
       // Einzelverbraucher neben den Gruppen zaehlen ebenfalls als erfasst (sumAll enthaelt hier erst die Einzelverbraucher)
-      let known = sumAll + evW, vis = 0;
+      let known = sumAll, vis = 0;
       G.forEach((g, i) => {
         const el = this._$(`[data-k="g${i}"]`);
         if (!el) return;
@@ -2460,6 +2594,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
           it.classList.toggle('on', (p || 0) > onW(x));
           const b = it.querySelector('b');
           if (b.textContent !== txt) b.textContent = txt;
+          // #151: Name der Entität erst setzen, wenn Home Assistant die Zustände geliefert hat (beim Aufbau der Karte fehlen sie noch)
+          if (!x.name) { const nn = it.querySelector('.in'), nv = this._nm(x); if (nn && nn.textContent !== nv) nn.textContent = nv; }
         });
         if (this._gSort) this._sortGroup(i, g);
         // #79: Gesamtsensor der Gruppe (entity, z. B. Zwischenzähler). Die Gruppe zeigt dann dessen Wert, die Zeile "Rest" die Differenz
@@ -2475,7 +2611,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         }
         known += gv;
         sumAll += gv;
-        const wi = (g.items || []).map((x) => ({ n: x.name || x.entity, w: x.entity ? (this._cw(x) || 0) : 0 })).filter((x) => x.w > TH).sort((a, b) => b.w - a.w);
+        const wi = (g.items || []).map((x) => ({ n: this._nm(x), w: x.entity ? (this._cw(x) || 0) : 0 })).filter((x) => x.w > TH).sort((a, b) => b.w - a.w);
         this._wyItems.push({ n: g.name, w: gv, c: g.color, top: wi.length > 1 && wi[0].w >= gv * 0.5 ? wi[0] : null });
         let shown = tot !== null || (g.items || []).some((x) => !x.entity || (h.states[x.entity] && h.states[x.entity].state !== 'unavailable'));
         if (this._hzOn() && shown && this._hz('g' + i, !(gv > onW(g)))) shown = false;
@@ -2487,7 +2623,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
-        const restW = Math.max(0, home - known - bmChg);
+      const restW = Math.max(0, home - known - bmChg);
       const restMin = parseFloat(c.rest_min) || 0;
       const restShow = !!rel && (restMin <= 0 || (home > TH && restW / home * 100 >= restMin));
       if (rel) { rel.style.display = restShow ? '' : 'none'; if (restShow) vis++; }
@@ -2536,9 +2672,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._set('[data-s="imp"] b', `${this._fk(dImp)}<small>kWh</small>`, true);
     this._set('[data-s="exp"] b', `${this._fk(dExp)}<small>kWh</small>`, true);
     this._set('[data-s="bat"] b', `+${this._fk(dChg)}<small>/</small> −${this._fk(dDis)}<small>kWh</small>`, true);
+    this._set('[data-s="batc"] b', `${this._fk(dChg)}<small>kWh</small>`, true);
+    this._set('[data-s="batd"] b', `${this._fk(dDis)}<small>kWh</small>`, true);
     let aut = null, dHome = c.home && c.home.daily ? en(c.home.daily) : null;
     if (dPv !== null && dImp !== null) {
-      const cons = dPv + dImp - (dExp || 0) - (sumBat('daily_charge', balB) || 0) + (sumBat('daily_discharge', balB) || 0);
+      // #164: Der Speicher aus pv2.to_battery gilt live als hinter dem Zähler. In der Tagesrechnung steckt PV 2 aber im Ertrag, also gehören seine Ladung und Entladung dazu
+      const dayB = c.batteries.filter((b, i) => b.behind_meter !== true || i === this._via2);
+      const cons = dPv + dImp - (dExp || 0) - (sumBat('daily_charge', dayB) || 0) + (sumBat('daily_discharge', dayB) || 0);
       if (cons > 0) aut = 1 - dImp / cons;
       if (dHome === null && !(c.home && c.home.daily)) dHome = Math.max(0, cons);
     }

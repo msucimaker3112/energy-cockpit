@@ -1,0 +1,32 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik: lange Geldwerte auf dem Handy (#95)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #95 (PV-Joe): Im Jahr und in "Gesamt" haben die Geldwerte mehr Stellen. Auf dem Handy (zwei Kacheln nebeneinander) darf keine Kachel
+   rechts aus der Karte laufen: lange Zahlen schrumpfen, kurze bleiben unverändert. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const hass={states:{'sensor.pv':S(19000),'sensor.imp':S(9000),'sensor.exp':S(2000),'sensor.price':S(0.375,'€/kWh')},language:'de'};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+function mount(w){const h=document.getElementById('host');h.style.width=w+'px';h.innerHTML='';const c=document.createElement('energy-cockpit-stats-card');
+  c.setConfig({pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price:'sensor.price'});h.appendChild(c);c.hass=hass;return c;}
+const over=(c)=>{const m=c.shadowRoot.querySelector('.money'),r=m.getBoundingClientRect();return [...m.querySelectorAll('.m')].filter(t=>t.getBoundingClientRect().right>r.right+1||t.scrollWidth>t.clientWidth+1).length;};
+(async()=>{
+  const c=mount(340);await wait(2500);
+  const nums=[...c.shadowRoot.querySelectorAll('.money .m .num')];
+  ok('vier Geldkacheln vorhanden',nums.length>=3,nums.length);
+  ok('Handy (340 px): Karte ist schmal',c.shadowRoot.querySelector('.wrap').classList.contains('narrow'));
+  nums.forEach((n)=>{n.textContent='123.456,78';});
+  const before=over(c);c._fitNums();
+  ok('ohne Einpassen laufen lange Werte über (Prüfung der Messung)',before>0,before+' Kacheln');
+  ok('mit Einpassen läuft keine Kachel über',over(c)===0,over(c)+' Kacheln');
+  ok('lange Zahl ist kleiner geworden',parseFloat(c.shadowRoot.querySelector('.money .m .v').style.getPropertyValue('--fit'))<1,c.shadowRoot.querySelector('.money .m .v').style.getPropertyValue('--fit'));
+  nums.forEach((n)=>{n.textContent='7,31';});c._fitNums();
+  ok('kurze Werte bleiben in voller Größe',[...c.shadowRoot.querySelectorAll('.money .m .v')].every(v=>parseFloat(v.style.getPropertyValue('--fit'))===1));
+  const w=mount(1000);await wait(2500);[...w.shadowRoot.querySelectorAll('.money .m .num')].forEach(n=>{n.textContent='1.234,56';});w._fitNums();
+  ok('Breite Ansicht: normale Werte unverändert',[...w.shadowRoot.querySelectorAll('.money .m .v')].every(v=>parseFloat(v.style.getPropertyValue('--fit'))===1)&&over(w)===0);
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+})();
+</script></body></html>

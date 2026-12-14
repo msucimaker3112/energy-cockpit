@@ -1,0 +1,59 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Geräte: Zurückblättern (period_nav, #138)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}#host{width:var(--w,900px)}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* period_nav (#138): Pfeile ‹ › blättern im Zeitraum. Statistik: Gerät A 1 kWh je Tag, im November 2 kWh je Tag.
+   Aufruf: ?test=1, ohne test zeigt die Seite die Karte (&w=Breite, &p=month) */
+const P=new URLSearchParams(location.search);
+if(P.get('w'))document.documentElement.style.setProperty('--w',P.get('w')+'px');
+const S=(state,u)=>({state:String(state),attributes:u?{unit_of_measurement:u}:{},last_changed:new Date(Date.now()-3600e3).toISOString(),last_updated:'x'});
+const states={'sensor.house':S(1400,'W'),'switch.a':S('on'),'sensor.a_p':S(480,'W'),'sensor.a_e':S(500,'kWh'),'switch.b':S('off'),'sensor.b_p':S(0,'W'),'sensor.b_e':S(80,'kWh')};
+const D=864e5,H=36e5;let reqs=[];
+const perDay=(t)=>{const d=new Date(t);return d.getMonth()===10?2:1;};
+const callWS=async(m)=>{reqs.push(m);const out={};const st=Date.parse(m.start_time),en=m.end_time?Date.parse(m.end_time):Date.now();
+  (m.statistic_ids||[]).forEach(id=>{const rows=[],f=id==='sensor.b_e'?0.5:1;
+    if(m.period==='hour'){for(let t=Math.ceil(st/H)*H;t+H<=Math.min(en,Date.now());t+=H)rows.push({start:t,change:perDay(t)*f/24});}
+    else{let d=new Date(st);d.setHours(0,0,0,0);for(;d.getTime()<Math.min(en,Date.now());d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))rows.push({start:d.getTime(),change:perDay(d.getTime())*f});}
+    out[id]=rows;});return out;};
+const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS,callService:async()=>{}};
+const cfg={home:'sensor.house',grid_price_ct:30,rooms:[{name:'Keller',devices:[{name:'WP Heizen',entity:'switch.a',power:'sensor.a_p',energy:'sensor.a_e',type:'heat'},{name:'WP Warmwasser',entity:'switch.b',power:'sensor.b_p',energy:'sensor.b_e',type:'heat'}]}]};
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-devices-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+async function run(){
+  try{localStorage.setItem('energy-cockpit-devices-period','month');}catch(e){}
+  let e=mount(cfg);await wait(1200);
+  ok('ohne period_nav: keine Pfeile',!q(e,'.pnav'),'');
+  e=mount({...cfg,period_nav:true});await wait(1200);
+  ok('period_nav: Pfeile da, › gesperrt im laufenden Monat',!!q(e,'.pnav')&&q(e,'.pn[data-d="1"]').disabled,'');
+  ok('Beschriftung „Dieser Monat“',q(e,'.pl').textContent==='Dieser Monat gemessen',q(e,'.pl').textContent);
+  const now=new Date(),dm=now.getDate();
+  ok('laufender Monat: 1 kWh je Tag (bis gestern plus heute anteilig)',Math.abs(e._energy['sensor.a_e']-dm)<=1.01,e._energy['sensor.a_e']);
+  reqs=[];q(e,'.pn[data-d="-1"]').click();await wait(1200);
+  const pm=new Date(now.getFullYear(),now.getMonth()-1,1),days=new Date(now.getFullYear(),now.getMonth(),0).getDate();
+  const exp=days*(pm.getMonth()===10?2:1);
+  const r=reqs[0];
+  ok('‹: Abfrage mit Ende am Monatsersten',!!r&&!!r.end_time&&Date.parse(r.end_time)===new Date(now.getFullYear(),now.getMonth(),1).getTime(),r&&r.end_time);
+  ok('Vormonat: ganzer Monat',Math.abs(e._energy['sensor.a_e']-exp)<0.01,e._energy['sensor.a_e']+' / '+exp);
+  const lbl=q(e,'.pl').textContent.replace(/ gemessen$/,'');
+  ok('Beschriftung Monat und Jahr',lbl===pm.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),lbl);
+    ok('› wieder frei',!q(e,'.pn[data-d="1"]').disabled,'');
+  q(e,'.pn[data-d="1"]').click();await wait(1000);
+  ok('› zurück zum laufenden Monat',q(e,'.pl').textContent==='Dieser Monat gemessen'&&q(e,'.pn[data-d="1"]').disabled,q(e,'.pl').textContent);
+  q(e,'.pn[data-d="-1"]').click();await wait(800);q(e,'.per span[data-p="week"]').click();await wait(1000);
+  ok('Wechsel des Zeitraums springt auf den laufenden',/Diese Woche/.test(q(e,'.pl').textContent),q(e,'.pl').textContent);
+  q(e,'.pn[data-d="-1"]').click();await wait(1000);
+  ok('Woche zurück: KW mit Datum, 7 Tage',/^KW \d+ \(/.test(q(e,'.pl').textContent)&&Math.abs(e._energy['sensor.a_e']-7*(1))<=7.01,q(e,'.pl').textContent+' '+e._energy['sensor.a_e']);
+  q(e,'.per span[data-p="year"]').click();await wait(800);q(e,'.pn[data-d="-1"]').click();await wait(1200);
+  ok('Jahr zurück: Vorjahr als Zahl, Abfrage in Tagen',q(e,'.pl').textContent===String(now.getFullYear()-1)+' gemessen'&&reqs[reqs.length-1].period==='day',q(e,'.pl').textContent);
+  e=mount({...cfg,period_nav:true});document.documentElement.style.setProperty('--w','380px');await wait(1200);
+  const pn=q(e,'.pnav').getBoundingClientRect(),hb=q(e,'.hb').getBoundingClientRect();
+  ok('Handy: Pfeile passen in die Breite',pn.right<=hb.right+1,Math.round(pn.right)+' / '+Math.round(hb.right));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{try{localStorage.setItem('energy-cockpit-devices-period',P.get('p')||'month');}catch(e){}mount({...cfg,period_nav:true});}
+</script></body></html>

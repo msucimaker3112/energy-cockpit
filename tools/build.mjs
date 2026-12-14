@@ -31,6 +31,7 @@ const ORDER = [
   'i18n-nl.js',
   'i18n-fr.js',
   'i18n-fi.js',
+  'i18n-es.js',
   'i18n-uk.js',
 ];
 

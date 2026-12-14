@@ -22,12 +22,26 @@
   };
   const PERIODS = [['day', 'dev.p.day'], ['week', 'dev.p.week'], ['month', 'dev.p.month'], ['year', 'dev.p.year']];
   const PLBL = { day: 'dev.l.day', week: 'dev.l.week', month: 'dev.l.month', year: 'dev.l.year' };
-  const perStart = (k) => {
+  // off (period_nav, #138): 0 = laufender Zeitraum, -1 = der davor usw.
+  const perStart = (k, off) => {
     const d = new Date(); d.setHours(0, 0, 0, 0);
-    if (k === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    if (k === 'month') d.setDate(1);
-    if (k === 'year') { d.setMonth(0); d.setDate(1); }
+    const o = off || 0;
+    if (k === 'day') d.setDate(d.getDate() + o);
+    if (k === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * o);
+    if (k === 'month') { d.setDate(1); d.setMonth(d.getMonth() + o); }
+    if (k === 'year') { d.setMonth(0); d.setDate(1); d.setFullYear(d.getFullYear() + o); }
     return d;
+  };
+  const perEnd = (k, off) => perStart(k, (off || 0) + 1);
+  // ISO-Kalenderwoche
+  const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
+  // Name eines vergangenen Zeitraums: 13.12.2026, KW 49 (30.11.–6.12.), November 2026, 2025
+  const perName = (k, off) => {
+    const s = perStart(k, off), loc = WD.state.loc;
+    if (k === 'day') return s.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+    if (k === 'week') { const e = new Date(perEnd(k, off).getTime() - 864e5), f = { day: 'numeric', month: 'numeric' }; return `${T('dev.l.wk', { n: isoWeek(s) })} (${s.toLocaleDateString(loc, f)}–${e.toLocaleDateString(loc, f)})`; }
+    if (k === 'month') return s.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+    return String(s.getFullYear());
   };
   const fK = (v) => nf(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const PAL = ['250,204,21', '56,189,248', '192,132,252', '34,211,238', '251,146,60', '129,140,248', '248,113,113', '52,211,153', '244,114,182', '217,151,84'];
@@ -68,6 +82,10 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .pill.sb{border-color:rgba(251,146,60,.45);background:rgba(251,146,60,.1);color:var(--o1);cursor:pointer}
 .pill.sun{border-color:rgba(var(--sun),.45);background:rgba(var(--sun),.1);color:var(--y1)}
 .per{display:flex;margin-bottom:10px}
+.pnav{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pnl{flex:1;text-align:center;font-size:calc(.74rem*var(--ts,1));font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--stroke);background:rgba(var(--ov),.05);color:var(--txt);font:700 1.05rem/1 inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.pn:disabled{opacity:.3;cursor:default}
 .per span{flex:1;text-align:center;font-size:calc(.72rem*var(--ts,1));font-weight:700;padding:7px 0;color:rgb(var(--mut));background:rgba(var(--ov),.04);border:1px solid var(--stroke);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}
 .per span:first-child{border-radius:999px 0 0 999px}.per span:last-child{border-radius:0 999px 999px 0}
 .per span+span{border-left:0}
@@ -142,6 +160,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .mid .rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
 .narrow{padding:16px}
 .narrow .rooms{grid-template-columns:1fr 1fr}
+.narrow .rooms .room:only-child{grid-column:1/-1}
 .narrow .hero{flex-direction:column;align-items:stretch}
 .narrow .kpi{margin:0 0 12px}
 .dv.tvon.t-media .ic{animation:flick 3.2s ease-in-out infinite}
@@ -300,7 +319,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         <div class="hero">
           <div class="kpi"><div class="big"><span class="tot">—</span><u>W</u></div><div class="l lt"></div>
             <div class="psum"><div><small class="pl"></small><b class="pk">—</b></div><div><small>${T('dev.cost')}</small><b class="pe">—</b></div><div><small>${T('dev.home_total')}</small><b class="ph">—</b></div></div></div>
-          <div class="hb"><div class="per">${PERIODS.map((x) => `<span data-p="${x[0]}">${T(x[1])}</span>`).join('')}</div><div class="bar"></div><div class="leg"></div><div class="rows"></div><div class="pills"></div></div>
+          <div class="hb">${this._nav ? '<div class="pnav"><button class="pn" data-d="-1" aria-label="‹">‹</button><span class="pnl"></span><button class="pn" data-d="1" aria-label="›">›</button></div>' : ''}<div class="per">${PERIODS.map((x) => `<span data-p="${x[0]}">${T(x[1])}</span>`).join('')}</div><div class="bar"></div><div class="leg"></div><div class="rows"></div><div class="pills"></div></div>
         </div>
         <div class="rooms">${rooms.length ? rooms.map((x, i) => {
           const col = TYPES[(x.d[0] && x.d[0].type) || 'plug'] || TYPES.plug;
@@ -313,6 +332,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       this.shadowRoot.querySelectorAll('.per span').forEach((el) => el.addEventListener('click', () => this._setPer(el.dataset.p)));
+      this.shadowRoot.querySelectorAll('.pn').forEach((el) => el.addEventListener('click', () => this._shift(+el.dataset.d)));
       this._perUi();
       this.shadowRoot.querySelectorAll('.dv').forEach((el) => el.addEventListener('click', (e) => {
         if (e.target.closest && e.target.closest('.ch')) return;
@@ -392,9 +412,21 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       if (!this.__per) { try { this.__per = localStorage.getItem('energy-cockpit-devices-period') || 'day'; } catch (e) { this.__per = 'day'; } }
       return this.__per;
     }
+    // period_nav (optional, #138): Pfeile ‹ › blättern im gewählten Zeitraum zurück und wieder vor
+    get _nav() { return this._c && this._c.period_nav === true; }
+    get _off() { return this._nav ? this.__off || 0 : 0; }
+    _shift(d) {
+      const n = Math.min(0, this._off + d);
+      if (n === this._off) return;
+      this.__off = n;
+      this._energy = {}; this._cost = {}; this._gridk = {}; this._home = null; this._homeGrid = null;
+      this._perUi();
+      this._render(true);
+      this._loadEnergy();
+    }
     _setPer(k) {
-      if (k === this._per) return;
-      this.__per = k;
+      if (k === this._per && !this._off) return;
+      this.__per = k; this.__off = 0;
       try { localStorage.setItem('energy-cockpit-devices-period', k); } catch (e) { /* ignore */ }
       this._energy = {}; this._cost = {}; this._gridk = {}; this._home = null; this._homeGrid = null;
       this._perUi();
@@ -403,7 +435,10 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     }
     _perUi() {
       this.shadowRoot.querySelectorAll('.per span').forEach((el) => el.classList.toggle('sel', el.dataset.p === this._per));
-      const pl = this._$('.pl'); if (pl) pl.textContent = T(PLBL[this._per]) + ' ' + T('dev.measured');
+      const off = this._off, past = off < 0 ? perName(this._per, off) : '';
+      const pl = this._$('.pl'); if (pl) pl.textContent = (past || T(PLBL[this._per])) + ' ' + T('dev.measured');
+      const pnl = this._$('.pnl'); if (pnl) pnl.textContent = past || T(PLBL[this._per]);
+      const nx = this._$('.pn[data-d="1"]'); if (nx) nx.disabled = off >= 0;
     }
     async _loadEnergy() {
       const h = this._hass, c = this._c;
@@ -418,12 +453,16 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       c.rooms.forEach((r) => (r.devices || []).forEach((d) => { if (d.energy && d.since) since[d.energy] = new Date(d.since).getTime(); }));
       (c.extra_consumers || []).forEach((x) => { if (x.energy && x.since) since[x.energy] = new Date(x.since).getTime(); });
       this._eLoading = true;
-      const per = this._per;
+      const per = this._per, off = this._off;
       try {
-        const s = perStart(per);
-        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
-        if (per !== this._per) { this._eLoading = false; return; }
+        const s = perStart(per, off), end = off < 0 ? perEnd(per, off) : null;
+        // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
+        // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
+        const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
+        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        if (per !== this._per || off !== this._off) { this._eLoading = false; return; }
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
+        Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime() && (!end || ts(x) < end.getTime())); });
         const pos = (v) => (v > 0 ? v : 0);
         // Hausverbrauch und Netzanteil je Intervall: Haus = PV + Bezug - Einspeisung - Batterie laden + Batterie entladen
         const slot = {};

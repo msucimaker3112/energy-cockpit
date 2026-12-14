@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>energy-cockpit Energiefluss: PV 2 lädt DC-Speicher direkt (#164)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{padding:8px;font:14px monospace;white-space:pre-wrap}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* #164: Balkonkraftwerk (pv2, to_battery: 1) lädt einen DC-Speicher direkt. Die Ladeleistung zählt nicht zum Hausverbrauch.
+   Haus = Dach-PV + Netz + Abgabe des Speichers ins Haus (alles, was im Haus ankommt). Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hassFor=(v)=>({states:{'sensor.pv1':S(v.pv1),'sensor.pv2':S(v.pv2),'sensor.grid':S(v.grid),'sensor.chg':S(v.chg),'sensor.dis':S(v.dis),'sensor.out':S(v.out),'sensor.soc':S(65,'%'),
+  'sensor.b2':S(v.b2||0),'sensor.soc2':S(60,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
+const cfg=()=>({pv:{entity:'sensor.pv1',name:'Dach'},pv2:{entity:'sensor.pv2',name:'BKW',to_battery:1},grid:{entity:'sensor.grid'},
+  battery:{name:'SF 800 Pro',power_charge:'sensor.chg',power_discharge:'sensor.dis',power_out:'sensor.out',soc:'sensor.soc',behind_meter:false},
+  batteries:[{name:'AC 1',power:'sensor.b2',soc:'sensor.soc2'}],style:'classic'});
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const t=(e,s)=>{const x=e.shadowRoot.querySelector(s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function home(v){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(cfg());h.appendChild(e);e.hass=hassFor(v);await wait(900);return t(e,'.core .num');}
+(async()=>{
+  // A) BKW 33 W lädt den DC-Speicher, Dach 313 W, Netz 270 W: im Haus kommen 313 + 270 = 583 W an
+  let n=await home({pv1:313,pv2:33,grid:270,chg:33,dis:0,out:0});ok('A) BKW lädt DC-Speicher: Haus = 583 W',/^583$/.test(n),n);
+  // B) Speicher gibt zusätzlich 100 W ins Haus ab (Entladung): Haus = 313 + 270 + 100
+  n=await home({pv1:313,pv2:33,grid:270,chg:33,dis:100,out:100});ok('B) Speicher gibt 100 W ab: Haus = 683 W',/^683$/.test(n),n);
+  // C) kein BKW-Strom, Speicher lädt nicht: Haus = 313 + 270
+  n=await home({pv1:313,pv2:0,grid:270,chg:0,dis:0,out:0});ok('C) nichts am Speicher: Haus = 583 W',/^583$/.test(n),n);
+  // D) AC-Speicher 2 lädt 200 W aus dem Haus: das zählt als Verbrauch, Haus = 313 + 270 - 0 = 583 (Ladung in der Bilanz abgezogen)
+  n=await home({pv1:313,pv2:33,grid:270,chg:33,dis:0,out:0,b2:200});ok('D) AC-Speicher lädt 200 W: Haus = 383 W',/^383$/.test(n),n);
+  // E) Haus heute: Dach 2 + BKW 1,5 + Netz 3 kWh, BKW hat 1,2 kWh in den Speicher geladen, Speicher gab 0,4 kWh ab: Haus = 2 + 1,5 + 3 - 1,2 + 0,4 = 5,7
+  {const h=document.getElementById('host');h.innerHTML='';const c=cfg();c.pv.daily='sensor.d1';c.pv2.daily='sensor.d2';c.grid.daily_import='sensor.di';c.battery.daily_charge='sensor.dc';c.battery.daily_discharge='sensor.dd';
+  const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);h.appendChild(e);const hs=hassFor({pv1:313,pv2:33,grid:270,chg:33,dis:0,out:0});
+  const K=(v)=>({state:String(v),attributes:{unit_of_measurement:'kWh'},last_updated:'x'});Object.assign(hs.states,{'sensor.d1':K(2),'sensor.d2':K(1.5),'sensor.di':K(3),'sensor.dc':K(1.2),'sensor.dd':K(0.4)});
+  e.hass=hs;await wait(900);const d=t(e,'[data-s="home"] b');ok('E) Haus heute: BKW-Ladung zählt nicht mit = 5,7 kWh',/^5,70?kWh$/.test(String(d).replace(/\s/g,'')),d);}
+  document.getElementById('res').textContent=lines.join('\n')+'\n\n'+(fail?'FEHLER':'ALLE OK');
+})();
+</script></body></html>

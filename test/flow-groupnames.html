@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Gruppen-Geraete ohne Namen (#151)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #79 (consumer_groups[].entity mit Zeile "Rest"), #83 (secondary_name), #80 (forecast_swap) und #81 (Statistik: Batteriefarbe aus battery_charge).
+   Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&case=gruppe|swap) */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
+const V={'sensor.pv':S(800),'sensor.grid':S(100),'sensor.home':S(900),'sensor.keller':S(500),'sensor.wm':S(250),'sensor.gf':S(70),'sensor.wb':S(0),'sensor.soc':S(80,'%'),
+  'sensor.dpv':S(12.3,'kWh'),'sensor.fc':S(25.4,'kWh'),'sensor.fc1':S(30,'kWh'),'sensor.fc2':S(18,'kWh'),'sensor.fcw':S(1800,'W')};
+let lang='de';
+const hassOf=(x)=>({states:Object.assign({},V,x||{}),language:lang});
+const base={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'}};
+const grp=(g)=>Object.assign({},base,{consumer_groups:[Object.assign({name:'Keller',entity:'sensor.keller',items:[{name:'Waschmaschine',entity:'sensor.wm'},{name:'Gefrierschrank',entity:'sensor.gf'}]},g||{})]});
+const swap=(x)=>Object.assign({},base,{pv:Object.assign({entity:'sensor.pv',daily:'sensor.dpv',forecast:'sensor.fc',forecast_tomorrow:'sensor.fc1',forecast_day_after:'sensor.fc2'},x||{}),forecast_swap:true});
+function mount(tag,c,hx,w){const host=document.getElementById('host');host.style.width=(w||1000)+'px';host.innerHTML='';const e=document.createElement(tag);e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassOf(hx);return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const tx=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const F='energy-cockpit-flow-card';
+async function run(){
+  // #151: Gerät in einer Gruppe ohne eigenen Namen zeigt den Namen der Entität, nicht die ID
+  const hx={'sensor.wm':{state:'250',attributes:{unit_of_measurement:'W',friendly_name:'Waschmaschine Keller'},last_updated:'x'}};
+  let e=mount(F,Object.assign({},base,{consumer_groups:[{name:'Keller',items:[{entity:'sensor.wm'},{name:'Eigen',entity:'sensor.gf'},{entity:'sensor.gf'}]}]}),hx);await wait(800);
+  ok('ohne name: friendly_name',tx(e,'[data-i="0-0"] .in')==='Waschmaschine Keller',tx(e,'[data-i="0-0"] .in'));
+  ok('eigener name hat Vorrang',tx(e,'[data-i="0-1"] .in')==='Eigen',tx(e,'[data-i="0-1"] .in'));
+  ok('ohne friendly_name: ID',tx(e,'[data-i="0-2"] .in')==='sensor.gf',tx(e,'[data-i="0-2"] .in'));
+  document.getElementById('res').textContent=(fail?fail+' FEHLER':'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+run();
+</script></body></html>

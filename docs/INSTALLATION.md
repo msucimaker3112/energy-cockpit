@@ -35,6 +35,28 @@ Findet die Suche die Karte nicht, ist die Liste deines HACS noch nicht aktuell. 
 
 HACS legt die Ressource automatisch an. Du kannst sie prüfen unter *Einstellungen → Dashboards → ⋮ → Ressourcen*. Dort steht `/hacsfiles/energy-cockpit/energy-cockpit.js` als **JavaScript-Modul**.
 
+### Beta oder eine bestimmte Version installieren
+
+Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0-beta.1`). Sie wird nicht automatisch angeboten, du wählst sie selbst aus. Genauso kommst du zu einer älteren Version zurück.
+
+**Marketplace (ab Home Assistant 2026.11):**
+
+1. **Einstellungen → Marketplace** → Eintrag **energy-cockpit** öffnen.
+2. Oben rechts auf die drei Punkte (⋮) → **Andere Version installieren**.
+3. Die gewünschte Version wählen (Betas stehen mit in der Liste) und bestätigen.
+4. Browser neu laden (Strg + F5), in der App die App ganz neu starten.
+
+**HACS (bis Home Assistant 2026.10):**
+
+1. **HACS** → Eintrag **energy-cockpit** öffnen.
+2. Oben rechts auf die drei Punkte (⋮) → **Erneut herunterladen**.
+3. Im Fenster **Beta-Versionen anzeigen** einschalten (nur für Betas nötig) und die Version auswählen.
+4. **Herunterladen**, danach Browser neu laden (Strg + F5).
+
+**Zurück zur normalen Version:** genauso, dann die neueste Version ohne „beta“ wählen. Sobald eine Beta als normale Version erscheint, bietet dir der Marketplace bzw. HACS das Update wie gewohnt an. Direkt nach einer Veröffentlichung kann die Anzeige noch eine Weile die alte Version nennen: Dann wähle die neue Version einfach selbst wie oben beschrieben.
+
+**Ohne Marketplace und HACS:** Die Datei `energy-cockpit.js` jeder Version, auch der Betas, liegt auf der Release-Seite: https://github.com/msucimaker3112/energy-cockpit/releases (Installation wie unten unter „Manuelle Installation“).
+
 ## 3. Manuelle Installation (ohne HACS)
 
 1. Datei `energy-cockpit.js` aus dem neuesten Release herunterladen: https://github.com/msucimaker3112/energy-cockpit/releases
@@ -77,9 +99,9 @@ Beim ersten Hinzufügen einer Karte (oder über **Bearbeiten** an einer noch lee
 
 | Schritt | Aufgabe |
 |---|---|
-| 1. Solar | PV-Leistung wählen (W oder kW). Tagesertrag und Prognose sind optional. Zählt der Tagesertrag ohne Batterie-Ladung, gibt es dafür einen eigenen Schalter. Mit einer zweiten Anlage (zum Beispiel Balkonkraftwerk) bekommt sie eine eigene Kachel; die Bilanz rechnet mit der Summe. |
-| 2. Netz | Netzleistung wählen. Wird Bezug als Einspeisung angezeigt: **Vorzeichen umkehren**. Unten gibt es optional einen **zweiten Netzzähler** (zum Beispiel eine Wärmepumpe mit eigenem Zähler und Tarif) mit Name und Preis. |
-| 3. Batterie | Leistung und Ladestand wählen. Ohne Batterie überspringen. |
+| 1. Solar | PV-Leistung wählen (W oder kW). Tagesertrag und Prognose sind optional, aber der Tagesertrag ist zusammen mit „Netzbezug heute“ nötig für die Kachel „Autarkie heute“ (ohne beide steht dort ein Strich). Zählt der Tagesertrag ohne Batterie-Ladung, gibt es dafür einen eigenen Schalter. Mit einer zweiten Anlage (zum Beispiel Balkonkraftwerk) bekommt sie eine eigene Kachel; die Bilanz rechnet mit der Summe. |
+| 2. Netz | Netzleistung wählen. „Netzbezug heute (kWh)“ ist optional, braucht aber „Autarkie heute“. Wird Bezug als Einspeisung angezeigt: **Vorzeichen umkehren**. Unten gibt es optional einen **zweiten Netzzähler** (zum Beispiel eine Wärmepumpe mit eigenem Zähler und Tarif) mit Name und Preis. |
+| 3. Batterie | Leistung und Ladestand aus der Liste wählen (hier gibt es keinen automatischen Vorschlag). Ohne Batterie überspringen. Wer den Schritt überspringt, sieht keine Batterie. |
 | 4. Weitere Speicher | Optional. Hast du mehr als einen Speicher, trägst du hier den zweiten und dritten ein, jeder bekommt eine eigene Kachel. |
 | 5. Haus | Optional. Ohne Angabe wird der Hausverbrauch berechnet. |
 | 6. Verbraucher | Einzelverbraucher mit eigenem Leistungssensor hinzufügen (Wärmepumpe, Wallbox, ...). Hier wählst du auch, ob jede Gruppe eine eigene Linie bekommt oder eine Sammel-Linie den ganzen Bereich speist. |
@@ -181,6 +203,8 @@ Der **Strompreis** (`grid_price` oder `grid_price_ct`) schaltet Kostenangaben fr
 Marketplace: Eintrag unter *Einstellungen → Marketplace* öffnen → ⋮ → **Deinstallieren**. HACS: Eintrag öffnen → ⋮ → **Entfernen**. Manuell: Ressource löschen und Datei aus `www` entfernen. Danach die Karten aus den Dashboards entfernen.
 
 ## Fehlerbehebung
+
+Kurze Antworten auf die häufigsten Fragen stehen auch in den [häufigen Fragen](FAQ.md).
 
 | Problem | Ursache und Lösung |
 |---|---|

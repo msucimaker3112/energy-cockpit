@@ -1,0 +1,26 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<title>energy-cockpit update_interval (#158)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:900px;margin:0 auto}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script>
+/* #158: update_interval drosselt das Neuzeichnen. Sensoren ändern sich 5x je Sekunde, gezählt wird, wie oft die Karte neu rechnet. Aufruf: ?test=1 */
+const P=new URLSearchParams(location.search);
+const S=(v)=>({state:String(v),attributes:{unit_of_measurement:'W'},last_updated:'x'});
+const mk=(i)=>({states:{'sensor.pv':S(1000+i),'sensor.grid':S(200+i)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})});
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function count(cfg){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(cfg);host.appendChild(e);
+  let n=0;const orig=e._applyHass.bind(e);e._applyHass=(h)=>{n++;orig(h);};
+  for(let i=0;i<30;i++){e.hass=mk(i);await new Promise(r=>setTimeout(r,200));}
+  await new Promise(r=>setTimeout(r,300));return n;}
+async function run(){
+  const base={fit_screen:false,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'}};
+  const a=await count(base), b=await count({...base,update_interval:3});
+  ok('ohne Option: etwa einmal je Sekunde (6 s → 5–8)',a>=5&&a<=8,a+'');
+  ok('update_interval: 3 → höchstens alle 3 s (6 s → 2–3)',b>=2&&b<=3,b+'');
+  const host=document.getElementById('host');const e=host.firstChild;
+  ok('letzter Wert kommt trotzdem an',e._hass&&e._hass.states['sensor.pv'].state==='1029',e._hass&&e._hass.states['sensor.pv'].state);
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test'))run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x;});
+</script></body></html>

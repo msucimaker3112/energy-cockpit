@@ -33,7 +33,7 @@ Mindestens `pv` **oder** `grid` ist nötig.
 | `grid.power_import`, `grid.power_export` | Sensoren | Statt `grid.entity`: zwei getrennte Sensoren für Bezug und Einspeisung (beide positiv, in W oder kW), zum Beispiel Growatt über Solax Modbus. Die Karte rechnet Bezug minus Einspeisung. Ist `grid.entity` gesetzt, gilt `grid.entity`. Tippen auf die Netz-Kachel öffnet den Bezugssensor |
 | `grid.daily_import`, `grid.daily_export` | Sensor | Bezug / Einspeisung heute (kWh) |
 | `grid.co2_intensity`, `grid.co2_fossil` | Sensor | CO₂-Intensität (g/kWh) und fossiler Anteil (%), zum Beispiel aus der Integration „Electricity Maps“. Beim Netzbezug zeigt die Netz-Kachel, wie viel CO₂ pro Stunde entsteht, dazu den fossilen Anteil. Wunsch aus [#115](https://github.com/msucimaker3112/energy-cockpit/issues/115) |
-| `daily_from_total` | `true` / `false` (Standard) | Alle Tageswerte (`pv.daily`, `pv2.daily`, `grid.daily_import`, `grid.daily_export`, `daily_charge`, `daily_discharge`, `home.daily`) kommen aus **Gesamtzählern**, auch in Wh. Die Karte berechnet den Wert von heute aus der Langzeitstatistik, wie das Energie-Dashboard. Die Sensoren brauchen `state_class: total_increasing` (oder `total`). Ohne Statistik zeigt die Kachel "—". Fällt die Abfrage ganz aus, gilt der Sensorwert wie bisher |
+| `daily_from_total` | `true` / `false` (Standard) | Alle Tageswerte (`pv.daily`, `pv2.daily`, `grid.daily_import`, `grid.daily_export`, `daily_charge`, `daily_discharge`, `home.daily`, Verbraucher `daily`, seit 0.51 auch `gas.daily`, `gas.heating`, `gas.hot_water` und `water.daily`) kommen aus **Gesamtzählern**, auch in Wh. Gas, Öl und Wasser bleiben dabei in der Einheit des Sensors (m³, L oder kWh). Die Karte berechnet den Wert von heute aus der Langzeitstatistik, wie das Energie-Dashboard. Die Sensoren brauchen `state_class: total_increasing` (oder `total`). Ohne Statistik zeigt die Kachel "—". Fällt die Abfrage ganz aus, gilt der Sensorwert wie bisher |
 | `batteries` | Liste von Speichern | Weitere Speicher: `battery` ist der erste Speicher, `batteries` enthält die weiteren (zweiter, dritter …). Wer alle Speicher in `batteries` führen will, lässt `battery` weg. Jeder Eintrag hat dieselben Felder wie `battery` (`name`, `power` oder `power_charge`/`power_discharge`, `soc`, `capacity_kwh`, `reserve_pct`/`max_pct`, `daily_charge`, `daily_discharge`, `invert`, `tap`, `soc_display`). Es erscheint **eine Kachel je Speicher** mit eigenem Status, Ladebalken und eigener Prognose. Ring, Autarkie, Banner und Tageswerte rechnen mit der Summe (Ladestand als nach Kapazität gewichteter Mittelwert). Ohne `batteries` gilt der einzelne Eintrag `battery` wie bisher. Im Assistenten (Schritt "Weitere Speicher") und im Formular (Alle Felder) einstellbar. Auf dem Handy: `compact: auto` zeigt die Speicher in der Kurzansicht übersichtlich |
 | `battery.tap` | `power` (Standard) / `soc` | Was ein Klick auf die Kachel öffnet: Verlauf der Leistung oder des Ladestands. Ein Klick auf Balken und Prozentzahl öffnet immer den Ladestand |
 | `battery.power` | Sensor | Laden positiv, Entladen negativ |
@@ -65,7 +65,7 @@ Mindestens `pv` **oder** `grid` ist nötig.
 | `consumers_top_delay` | Sekunden, Standard `30` | Wie lange eine neue Reihenfolge bestehen muss, bevor `consumers_top` umsortiert. `0` sortiert sofort |
 | `groups_columns` | Zahl | Gruppen pro Reihe. Standard: alle Gruppen nebeneinander in einer Reihe (auf dem Handy drei). `1` stellt jede Gruppe in eine eigene Reihe über die volle Breite, die Einträge verteilen sich dann auf mehrere Spalten und die Namen bleiben lesbar. Stehen Gruppen untereinander und ist `groups_lines` nicht gesetzt, zeichnet die Karte die Sammel-Linie, damit keine Linie durch andere Gruppen läuft |
 | `groups_lines` | `direkt` (Standard) oder `sammel` | Linien zu Einzelverbrauchern und Gruppen. `sammel` zeichnet nur **eine** Linie vom Ring zu einer Plakette "Verbraucher" mit der Summe und fasst den Bereich in einem Rahmen zusammen. Die Kacheln zeigen ihre Aktivität weiter mit Farbrand und Wert, bekommen aber keine eigene Linie. Gut bei vielen Geräten, auch auf dem Handy |
-| `battery.soc_display` | `brutto` (Standard) oder `nutzbar` | `nutzbar` zeigt den Ladestand relativ zum nutzbaren Bereich (0 % = Entladegrenze, 100 % = Maximalladung). Mit `brutto` bleibt die Anzeige wie die Batterie, die Grenzen erscheinen als schraffierte Bereiche auf dem Balken |
+| `battery.soc_display` | `brutto` (Standard) oder `nutzbar` | `nutzbar` zeigt den Ladestand relativ zum nutzbaren Bereich (0 % = Entladegrenze, 100 % = Maximalladung). Die Zeile heißt dann „Nutzbar“ und steht direkt über „Nutzbar … kWh“, die Temperatur folgt danach. Mit `brutto` bleibt die Anzeige wie die Batterie, die Grenzen erscheinen als schraffierte Bereiche auf dem Balken |
 | Gemeinsamer Sensor (gestapelte Batterien) | gleicher Sensor bei mehreren Speichern | Trage bei allen Speichern denselben Sensor ein, jeder mit eigenem `soc` und `capacity_kwh`. Die Leistung zählt nur einmal und steht beim ersten Speicher, die übrigen zeigen `—` und denselben Status. Die Prognose teilt die Leistung nach Kapazität auf, das ist eine Schätzung |
 | `battery.daily_charge`, `battery.daily_discharge` | Sensor | geladen / entladen heute (kWh). Ohne diese Werte zählt der Batterie bei "Autarkie heute" nicht als eigener Strom |
 | `temp` (in `battery` oder je Eintrag in `batteries`) | Sensor | Temperatur des Speichers, frei wählbar. Steht in der Kachel unter dem Ladestand, ein Tipp öffnet den Verlauf. Ohne Eintrag erscheint keine Zeile |
@@ -216,6 +216,7 @@ batteries:                                      # ab Speicher Nr. 2
 - `power_out` ist Pflicht. Ohne diesen Sensor, bei einer ungültigen Nummer oder bei einem Speicher, den es nicht gibt, bleibt die normale Darstellung.
 - Der Speicher gilt automatisch als **hinter dem Zähler** (`behind_meter: true`), du kannst es zur Klarheit eintragen.
 - Die Nummer 1 ist nur möglich, wenn `pv_to_battery` nicht schon `pv` durch denselben Speicher führt.
+- Für „Haus heute“: Trag bei diesem Speicher `daily_charge` und `daily_discharge` ein (oder mit `daily_from_total` die Gesamtzähler). Ohne sie zählt Strom, der von den Modulen in den Speicher geht, als Hausverbrauch.
 - Im grafischen Editor: bei der zweiten Solaranlage „Läuft durch Speicher Nr.“, beim Speicher „Ausgangsleistung ins Haus“ und „AC-Ladung aus dem Haus“. Der Assistent fragt beides ebenfalls ab.
 
 ### Verbraucher
@@ -520,12 +521,13 @@ colors:
 
 Werte sind `#hex` (zum Beispiel `#22c55e`) oder `r,g,b` (zum Beispiel `34,197,94`). Ungültige Werte werden ignoriert. Die Farben gelten nur für die Karte, in der sie stehen, andere Karten bleiben unberührt.
 
-**Auch in Statistik und Geräte & Verbrauch:** Denselben Schlüssel `colors` verstehen auch die Statistik-Karte und die Geräte-Karte, zum Beispiel für dunklere Töne im hellen Farbschema. Trag ihn dort ebenfalls ein, die Karten übernehmen ihn nicht voneinander. In der Statistik-Karte gibt es dafür im Editor (Reiter „Alle Felder“) den Abschnitt **Farben**. Bei der Geräte-Karte geht es bisher nur im YAML-Editor.
+**Auch in Statistik, Geräte & Verbrauch und Raum-Abrechnung:** Denselben Schlüssel `colors` verstehen auch die Statistik-Karte, die Geräte-Karte und die Raum-Abrechnung, zum Beispiel für dunklere Töne im hellen Farbschema. Trag ihn dort ebenfalls ein, die Karten übernehmen ihn nicht voneinander. In der Statistik-Karte gibt es dafür im Editor (Reiter „Alle Felder“) den Abschnitt **Farben**, in der Raum-Abrechnung den Abschnitt **Farben der Herkunft**. Bei der Geräte-Karte geht es bisher nur im YAML-Editor.
 
 | Karte | Schlüssel, die wirken |
 |---|---|
 | Statistik | `pv` (Solar), `grid_import` (Stromkosten Netz, Bezug), `grid_export` (Einspeisung), `battery` (ohne Angabe gilt `battery_charge`, so passt derselbe `colors`-Block aus dem Energiefluss), `home` (Autarkie) |
 | Geräte & Verbrauch | `pv` (Solaranteil, „Jetzt mit Sonne“), `grid_import` (Netzanteil) |
+| Raum-Abrechnung | Herkunft der Energie in Balken, Ring und Legende: `grid_import` (Netz), `battery` (ohne Angabe gilt `battery_charge`), `pv` |
 
 `text_muted` und `text` wirken in allen Karten (Energiefluss, Statistik, Geräte & Verbrauch, Raum-Abrechnung) und in jedem Farbschema.
 
@@ -655,7 +657,12 @@ waste:
 | `forecast_swap` | `false` | `true`: unten „Prognose heute / morgen / übermorgen“ nebeneinander, „Solar heute“ in der Solar-Kachel. Nur mit einer Tagesprognose in kWh als `pv.forecast`, siehe [PV-Prognose](#pv-prognose-für-morgen-und-übermorgen) |
 | `label_size` | | Zahl (0,5 bis 4, zum Beispiel `1.5`): vergrößert **nur die kleinen Texte** (Namen, Zusatzwerte, Beschriftungen), die Zahlen in den Kacheln bleiben. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Bei den kleinen Texten gilt `label_size` vor `text_size` |
 | `home_size` | | Zahl (0,5 bis 4, zum Beispiel `1.5`): vergrößert **nur die Zahl über dem Haus** (und ihre Einheit), alles andere bleibt. Gut für Wandtablets, auch in der 3D-Ansicht. Ohne Angabe: Standardgröße. |
-| `home_label_size` | | Zahl (0,5 bis 4): vergrößert nur die Beschriftung **„Hausverbrauch“ unter der Zahl** am Haus, auch in der 3D-Ansicht. Ohne Angabe: Standardgröße. |
+| `home_label_size` | | Zahl (0,5 bis 4): vergrößert nur die Beschriftung **„Verbrauch“ unter der Zahl** am Haus, auch in der 3D-Ansicht. Ohne Angabe: Standardgröße. |
+| `trend` | | Zahl (15 bis 240) oder `true` (= 60): zeigt über dem Haus eine **Live-Linie** für Erzeugung (gelb) und Verbrauch (türkis) der letzten Minuten. Grün eingefärbt, wenn die Erzeugung über dem Verbrauch liegt (Überschuss), rot, wenn Netz oder Batterie einspringen. Beim Öffnen lädt die Karte den Verlauf der eingetragenen Sensoren aus dem Recorder, danach läuft die Linie live mit. Neue Sensoren sind nicht nötig. Nicht in der 3D-Ansicht und der Kurzansicht. Ohne Angabe: keine Linie, die Karte bleibt wie bisher. Im Editor unter „Alle Felder“. ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126)) |
+| `price_chart` | | `true` oder ein Sensor: zeigt über dem Energiefluss den **Strompreis je Stunde** für heute und, wenn der Sensor eine Vorschau hat (Tibber, Nord Pool, EPEX Spot u. a.), auch für morgen, wie in der Statistik-Karte. Grün ist günstig, rot teuer, die laufende Stunde ist umrandet. `true` nimmt den Sensor aus `grid_price`, `price_chart: sensor.mein_preis` einen anderen. Ein fester Preis ohne Vorschau zeigt nichts. ([#110](https://github.com/msucimaker3112/energy-cockpit/issues/110)) |
+| `battery_today` | | `split`: teilt die Kachel „Batterie ± heute“ unten in zwei Kacheln, „Batterie geladen“ und „Batterie entladen“, in den Farben `battery_charge` und `battery_discharge`. Gehört oben in die Karte, wird aber auch unter `battery:` erkannt. Hilft auf dem Handy, wenn die zwei Werte umbrechen. ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)) |
+| `autarky_today` | | `false` blendet die Kachel „Autarkie heute“ unten aus. Ohne Solar heute (`pv.daily`) und Bezug heute (`grid.daily_import`) erscheint sie ohnehin nicht, weil sie sich dann nicht berechnen lässt. ([#172](https://github.com/msucimaker3112/energy-cockpit/issues/172)) |
+| `update_interval` | | Zahl (1 bis 60): Die Karte zeichnet höchstens alle so viele **Sekunden** neu, zum Beispiel `5` für ruhigere Zahlen oder für Wandpanels (z. B. Sonoff NSPanel), die schnelle Wechsel nicht schaffen. Ohne Angabe einmal je Sekunde wie bisher. Im Editor unter „Alle Felder“. ([#158](https://github.com/msucimaker3112/energy-cockpit/issues/158)) |
 | `home_percentage_size` | | Zahl (0,5 bis 4): vergrößert nur die **Prozente über der Zahl** am Haus (Anteile Solar, Batterie, Netz). Ohne Angabe: Standardgröße. |
 | `watt_only` | `false` | `true`: Leistung immer in Watt (zum Beispiel 2.350 W) statt ab 1000 W in kW |
 | `decimals` | automatisch | Feste Nachkommastellen. Eine Zahl gilt für Energie (kWh): `decimals: 2` zeigt `10,80 kWh` und `0,00 kWh`. Einzeln: `decimals: { energy: 2, power: 1, percentage: 1 }`. `power` gilt für Werte in kW, Watt bleiben ganzzahlig. `percentage` gilt für Autarkie und Eigenverbrauch. Gibt es auch in der Statistik-Karte |
@@ -674,7 +681,8 @@ home: sensor.hausverbrauch
 grid_price: input_number.strompreis
 feed_in: input_number.einspeiseverguetung
 surplus: sensor.pv_ueberschuss
-standby_w: 15
+standby_w: 15                      # Standby-Hinweis: Geräte zwischen 0,5 W und diesem Wert; 0 schaltet den Hinweis ab
+# period_nav: true                         # Pfeile ‹ › zum Zurückblättern: Vortag, Vorwoche, Vormonat, Vorjahr (#138)
 # text_size: sehr_gross                     # normal | gross | sehr_gross | eine Zahl, z. B. 2 (vergrößert auch die großen Werte)
 # label_size: 1.5                           # nur Raum- und Gerätenamen, Zeilen und Beschriftungen größer
 home_energy:                       # für Strommix je Zeitraum
@@ -973,6 +981,33 @@ battery_losses: true
 battery_efficiency: 90          # optional: Zahl in Prozent oder ein Sensor/Helfer (sensor.batterie_wirkungsgrad), sonst aus den Zählern
 ```
 
+### Donut der Energiequellen (optional): `donut`
+
+Mit `donut: true` zeigt die Statistik unter den Geldkacheln einen Donut: **woher der Verbrauch im gewählten Zeitraum kam** (Heute, Woche, Monat, Jahr, Gesamt, wie die Reiter oben).
+
+```yaml
+type: custom:energy-cockpit-stats-card
+donut: true
+```
+
+- **Segmente:** Netz (Bezug, mit `grid2_total` auch der zweite Zähler), Solar (direkt genutzt: Verbrauch ohne Netz und Batterie) und Batterie (Entladung). Ohne Batteriezähler gibt es nur Netz und Solar. Lädt die Batterie aus dem Netz, zählt diese Ladung nur bei der Batterie und nicht noch einmal beim Netz, damit die Segmente zusammen den Verbrauch ergeben. Genau ist das mit `hourly_pricing: true`: Dann rechnet die Karte die Netzladung Stunde für Stunde (nachts aus dem Netz laden und tagsüber Solar direkt nutzen gleicht sich in einer Tages- oder Monatssumme sonst aus). Ohne Stundenwerte rechnet sie aus den Summen des Zeitraums, Solar kann dann zu klein ausfallen.
+- **In der Mitte** steht der Verbrauch des Zeitraums in kWh, **auf den Segmenten** der Anteil in Prozent (ab 8 %).
+- **Legende:** je Quelle kWh, Anteil und Euro. Netz zeigt seine Kosten ohne Grundgebühr, Solar und Batterie teilen sich die Solar-Ersparnis der Kachel nach kWh. Ohne Preise fehlt die Euro-Spalte.
+- Im Editor unter „Alle Felder“: **Donut der Energiequellen**. Ohne die Option ändert sich nichts.
+
+**Verlauf und Strompreis daneben (optional):** Auf breiten Bildschirmen stehen bis zu drei Teile nebeneinander, auf schmalen untereinander. Jeder Teil lässt sich einzeln einschalten, auch ohne Donut:
+
+```yaml
+donut: true
+source_chart: true      # Verlauf: Netz, Solar und Batterie als gestapelte Balken
+price_chart: true       # Strompreis je Stunde aus grid_price (oder: price_chart: sensor.nordpool)
+```
+
+- **Verlauf (`source_chart`):** gestapelte Balken in denselben Farben wie der Donut. Oben schaltest du zwischen **Verbrauch** (Netz, Solar direkt, Batterie = Gesamtverbrauch, zeigt die Autarkie) und **Erzeugung** (Eigenverbrauch und Einspeisung = PV-Erzeugung, zeigt den Eigenverbrauchsanteil) um. Womit er startet, legt `source_chart_mode: consumption` (Standard) oder `production` fest. Ohne Batteriezähler fehlt die Batterie in Donut, Verlauf und Tooltip. Der Verlauf folgt dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage (auch ein angetippter früherer Monat), Jahr 12 Monate, Gesamt die Jahre. Ein Balken antippen oder mit der Maus darüber zeigt die Werte. Die Stunden enden mit der letzten vollen Stunde. Dafür lädt die Karte zwei kleine Abfragen (Stunden von heute, Tage seit Wochen- bzw. Monatsbeginn), Jahr und Gesamt kommen aus den schon geladenen Monatswerten. Anlass: [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), [#141](https://github.com/msucimaker3112/energy-cockpit/issues/141).
+- **Strompreis (`price_chart`):** Preis je Stunde für heute, mit Vorschau auch für morgen. Abgeschlossene Stunden kommen aus der Statistik des Sensors (blasser), die laufende ist umrandet, kommende Stunden stammen aus der Vorschau im Sensor. Gelesen werden die üblichen Attribute: `raw_today`/`raw_tomorrow` (Nord Pool), `data` (EPEX Spot), `today`/`tomorrow`, `prices` und `forecast`, auch mit 15-Minuten-Preisen (gemittelt je Stunde). Farben: günstig grün, mittel gelb, teuer rot, gemessen am Tag. `price_chart: true` nimmt `grid_price`, wenn das ein Sensor ist; mit `price_chart: sensor.…` ein eigener Sensor. Ein fester Preis ohne Vorschau zeigt nichts. Sensoren in Cent (Einheit „ct“) werden umgerechnet. Anlass: [#110](https://github.com/msucimaker3112/energy-cockpit/issues/110).
+
+Anlass: [#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Wunsch von PV-Joe. Ein Segment für die Verluste des Wechselrichters braucht einen eigenen Zähler und kommt später zusammen mit der Hybrid-Ansicht ([#145](https://github.com/msucimaker3112/energy-cockpit/issues/145)).
+
 ### Langzeit-Ansicht (optional)
 
 **Wofür:** Die Karte zeigt sonst nur das aktuelle Jahr und das Vorjahr. Mit `long_term: true` liest sie alle Jahre, die in der Langzeitstatistik von Home Assistant liegen. Einschalten im Assistenten (Schritt *Langzeit*) oder im YAML. Ohne die Option bleibt die Karte genau wie bisher.
@@ -1066,6 +1101,9 @@ Unterhalb der Tabelle zeigt die Karte zum Vergleich immer auch den Betrag für "
 | `standby_w` | Schwelle für die nächtliche Grundlast (0 bis 5 Uhr) in Watt (Zahl oder `input_number`, Standard 80). |
 | `active_w` | Ab dieser Leistung gilt eine Stunde als aktiv (Standard 100 W). |
 | `archive` | Optional: Sensor mit dem Attribut `monate` (Monatsarchiv). Siehe unten. |
+| `colors` | Optional: eigene Farben für die Herkunft (Netz, Batterie, PV) mit `grid_import`, `battery` (ohne Angabe gilt `battery_charge`) und `pv`, als `#hex` oder `r,g,b`. Dieselben Werte wie in der Statistik-Karte, damit beide Karten gleich aussehen. Siehe „Eigene Farben: `colors`“. |
+
+**Laden:** Die Karte merkt sich die abgeschlossenen Tage im Browser und lädt danach beim Öffnen nur noch die letzten 57 Tage neu. Die älteren Tage holt sie einmal am Tag im Hintergrund neu, so kommen auch in Home Assistant korrigierte Statistikwerte an. Beim allerersten Öffnen (oder nach einer geänderten Zählerliste) lädt sie die älteren Monate einmal im Hintergrund nach, unten steht dann „ältere Monate werden geladen …“. Preise stecken nicht im Speicher, ein geänderter Preis wirkt sofort ([#148](https://github.com/msucimaker3112/energy-cockpit/issues/148)).
 
 **Hinweise:** Die Kosten werden mit den **aktuellen** Preisen berechnet. Ändert sich ein Preis, ändern sich auch die Werte vergangener Zeiträume. Für eine rechtssichere Abrechnung die Monatswerte (Tabelle oder CSV) am Monatsende festhalten und die Bewertungsregel mit dem Mieter schriftlich vereinbaren.
 
@@ -1209,16 +1247,16 @@ Die Summe in der Plakette ist die Summe der Messwerte der Einzelverbraucher und 
 
 ## Sprache, Zahlen und Uhrzeit
 
-Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Ukrainisch**. Englisch, Niederländisch und Ukrainisch sind vollständig. Bei **Französisch und Finnisch** fehlt noch etwa die Hälfte der Texte, sie erscheinen vorerst auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Assistent und Formular folgen Deutsch, Englisch und Ukrainisch. Niederländisch, Französisch und Finnisch bleiben in den Editoren deutsch.
+Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Spanisch und Ukrainisch**. Fehlt in einer Sprache ein Text, erscheint er auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
 
 Läuft dein Home Assistant auf Englisch, du möchtest die Karte aber auf Deutsch lesen, legst du die Sprache in der Karte fest. Steht im Profil Ukrainisch, folgt die Karte dem automatisch (`uk`):
 
 ```yaml
-language: de        # auto (Standard), de, en, nl, fr, fi oder uk
+language: de        # auto (Standard), de, en, nl, fr, fi, es oder uk
 ```
 
 Im Assistenten steht das Feld im Schritt „Aussehen“ als **Sprache der Karte / Мова**. Jede Karte hat ihre eigene Einstellung. Mischst du Karten mit verschiedenen Sprachen auf einer Ansicht, sind Texte, die erst beim Antippen entstehen (zum Beispiel das „?“-Fenster), unter Umständen in der Sprache der zuletzt aktualisierten Karte.
 
 **Zahlen und Uhrzeit** richten sich nach deinem Profil in Home Assistant: **Zahlenformat** („1.234,5“, „1,234.5“ oder „1 234,5“) und **Uhrzeitformat** (12 oder 24 Stunden). Steht dort „Sprache“, gilt das Format der Kartensprache. Ohne Eintrag ändert sich für dich nichts, wenn Home Assistant auf Deutsch läuft.
 
-Die Übersetzungen sind ein erster Durchgang. Dank an [@aavdberg](https://github.com/aavdberg) (Umschaltung, Englisch, Niederländisch), [@bartjackbakker](https://github.com/bartjackbakker) (Prüfung Niederländisch), Shadowspocket (Französisch, [#39](https://github.com/msucimaker3112/energy-cockpit/pull/39)) und [@omcberry](https://github.com/omcberry) (Finnisch, [#30](https://github.com/msucimaker3112/energy-cockpit/issues/30)). Verbesserungen sind willkommen, am liebsten als kleiner Pull Request für die Dateien `src/i18n-en.js`, `src/i18n-nl.js`, `src/i18n-fr.js`, `src/i18n-fi.js` und `src/i18n-uk.js`. Welche Texte in einer Sprache noch fehlen, zeigt `npm run missing -- fr` (oder `fi`, `uk`).
+Die Übersetzungen sind ein erster Durchgang. Dank an [@aavdberg](https://github.com/aavdberg) (Umschaltung, Englisch, Niederländisch), [@bartjackbakker](https://github.com/bartjackbakker) (Prüfung Niederländisch), Shadowspocket (Französisch, [#39](https://github.com/msucimaker3112/energy-cockpit/pull/39)), [@omcberry](https://github.com/omcberry) (Finnisch, [#30](https://github.com/msucimaker3112/energy-cockpit/issues/30)) und [@bananet](https://github.com/bananet) (Spanisch, [#149](https://github.com/msucimaker3112/energy-cockpit/pull/149)). Verbesserungen sind willkommen, am liebsten als kleiner Pull Request für die Dateien `src/i18n-en.js`, `src/i18n-nl.js`, `src/i18n-fr.js`, `src/i18n-fi.js` und `src/i18n-es.js`. Welche Texte in einer Sprache noch fehlen, zeigt `npm run missing -- fr` (oder `fi`, `es`).
