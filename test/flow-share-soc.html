@@ -35,7 +35,7 @@ async function run(){
   ok('Ladestand steht rechts neben der Leistung',bs.getBoundingClientRect().left>bw.getBoundingClientRect().right&&q(e,'.node.bat .soc-big').getBoundingClientRect().right>bv.getBoundingClientRect().right-4,Math.round(q(e,'.node.bat .soc-big').getBoundingClientRect().right)+' / '+Math.round(bv.getBoundingClientRect().right));
   ok('Ladestand: gleiche Größe wie die Leistung',getComputedStyle(bs).fontSize===getComputedStyle(bw).fontSize,getComputedStyle(bs).fontSize+' / '+getComputedStyle(bw).fontSize);
   ok('Ladestand: gleiche Farbe wie die Leistung',getComputedStyle(bs).color===getComputedStyle(bw).color,getComputedStyle(bs).color+' / '+getComputedStyle(bw).color);
-  ok('Zeile "Ladestand … nutzbar" unten bleibt',/nutzbar/.test(t(e,'.node.bat .soc-txt')||''),t(e,'.node.bat .soc-txt'));
+  ok('Zeile "Nutzbar … %" unten bleibt (#95: Name "Nutzbar" statt Zusatz am Wert)',(t(e,'.node.bat .soc-row span')||'')==='Nutzbar'&&/%/.test(t(e,'.node.bat .soc-txt')||''),t(e,'.node.bat .soc-row span')+' '+t(e,'.node.bat .soc-txt'));
   // Text "true"
   const c2=base();c2.show_share='true';c2.show_soc='true';
   e=mount(c2);await wait(1500);

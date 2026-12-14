@@ -1,5 +1,18 @@
 /* Gemeinsamer Editor-Baukasten: Reiter "Assistent" (Schritt für Schritt) und "Alle Felder" (Formular von Home Assistant). */
 (() => {
+  // #150: Felder, die mehrere Sensoren aufnehmen (Differenz abziehen/dazurechnen), als Liste anzeigen. Ein einzelner Text im YAML
+  // (z. B. aus dem Assistenten älterer Versionen) blieb sonst im Formular leer. Ohne solche Felder bleibt die Konfiguration unverändert.
+  const MULTI = ['minus', 'plus', 'energy_minus', 'energy_plus', 'power_minus', 'power_plus'];
+  // #153/#155: Listen können als Liste oder, wie Home Assistant sie aus dem Formular speichert, als Objekt {"0": …, "1": …} vorliegen
+  const vals = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).map((k) => v[k]) : []);
+  const rowsOf = (c) => [].concat(vals(c.consumers), vals(c.devices), ...vals(c.consumer_groups).map((g) => vals(g && g.items)));
+  const hasStr = (r) => r && typeof r === 'object' && MULTI.some((k) => typeof r[k] === 'string' && r[k]);
+  const listsAsArrays = (c) => {
+    if (!c || typeof c !== 'object' || !rowsOf(c).some(hasStr)) return c;
+    const d = JSON.parse(JSON.stringify(c));
+    rowsOf(d).forEach((r) => { if (r && typeof r === 'object') MULTI.forEach((k) => { if (typeof r[k] === 'string' && r[k]) r[k] = [r[k]]; }); });
+    return d;
+  };
   // ha-form ist in Home Assistant nicht immer geladen: über die Karten-Helfer nachladen
   WD.ensureForm = async () => {
     if (customElements.get('ha-form')) return true;
@@ -103,16 +116,20 @@
         const holder = document.createElement('div');
         root.appendChild(holder);
         holder.textContent = WD.ed('Formular wird geladen …');
+        const fail0 = (e) => { holder.textContent = 'Das Formular konnte nicht angezeigt werden (' + ((e && e.message) || e) + '). Bitte den Assistenten oder den Code-Editor verwenden.'; };
         WD.ensureForm().then((ok) => {
           holder.textContent = '';
           if (!ok) { holder.textContent = WD.ed('Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'); return; }
-          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
+          // #153: Fehler beim Aufbau sichtbar machen statt einer leeren Fläche (z. B. in der iPhone-App)
+          const fail = (e) => { holder.textContent = 'Das Formular konnte nicht angezeigt werden (' + ((e && e.message) || e) + '). Bitte den Assistenten oder den Code-Editor verwenden und diese Meldung gern im Issue melden.'; };
+          try {
+          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name + (x.schema ? '(' + names(x.schema) + ')' : '')).join();
           const form = document.createElement('ha-form');
           form.schema = WD.trSchema(f.schema);
           form.computeLabel = (s) => WD.ed(f.computeLabel(s));
           if (f.computeHelper) form.computeHelper = (s) => { const h = f.computeHelper(s); return typeof h === 'string' ? WD.ed(h) : h; };
           // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
-          form.data = f.toData ? f.toData(this._c) : this._c;
+          form.data = f.toData ? f.toData(this._c) : listsAsArrays(this._c);
           if (this._hass) form.hass = this._hass;
           form.addEventListener('value-changed', (ev) => {
             ev.stopPropagation();
@@ -122,7 +139,10 @@
           });
           this._form = form;
           holder.appendChild(form);
-        });
+          // Bleibt das Formular nach einigen Sekunden ohne Höhe, ist es leer geblieben: Hinweis statt leerer Fläche
+          setTimeout(() => { if (this._form === form && form.isConnected && form.offsetHeight === 0) { const n = document.createElement('div'); n.textContent = 'Das Formular ist leer geblieben. Bitte den Assistenten oder den Code-Editor verwenden und das gern im Issue melden (Gerät und App).'; n.style.cssText = 'padding:8px 0;color:var(--secondary-text-color,#999)'; holder.appendChild(n); } }, 5000);
+          } catch (e) { fail(e); }
+        }).catch(fail0);
       }
     }
     if (!customElements.get(tag)) customElements.define(tag, Editor);

@@ -3,9 +3,9 @@ const WD = (() => {
   const state = { loc: 'de-DE', lang: 'de', currency: 'EUR', nloc: 'de-DE', group: true, h12: undefined };
 
   // Sprache, Zahlen- und Zeitformat und Währung. Standard: wie in Home Assistant eingestellt (Profil, Allgemein).
-  // cfg.language ('de', 'en', 'nl', 'fr', 'fi', 'uk' oder 'auto') legt die Sprache der Karte fest, unabhängig von Home Assistant
-  const CARD_LANGS = ['de', 'en', 'nl', 'fr', 'fi', 'uk'];
-  const LANG_OPTIONS = [{ value: 'auto', label: 'Automatisch / Автоматично (Standard)' }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }, { value: 'nl', label: 'Nederlands' }, { value: 'fr', label: 'Français' }, { value: 'fi', label: 'Suomi' }, { value: 'uk', label: 'Українська' }];
+  // cfg.language ('de', 'en', 'nl' oder 'auto') legt die Sprache der Karte fest, unabhängig von Home Assistant
+  const CARD_LANGS = ['de', 'en', 'nl', 'fr', 'fi', 'es', 'uk'];
+  const LANG_OPTIONS = [{ value: 'auto', label: 'Automatisch, wie Home Assistant (Standard)' }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }, { value: 'nl', label: 'Nederlands' }, { value: 'fr', label: 'Français' }, { value: 'fi', label: 'Suomi' }, { value: 'es', label: 'Español' }, { value: 'uk', label: 'Українська' }];
   const NUMBER_LOCALES = { comma_decimal: 'en-US', decimal_comma: 'de-DE', space_comma: 'fr-FR', none: 'en-US' };
   const setLocale = (hass, cfg) => {
     if (!hass) return;
@@ -19,6 +19,10 @@ const WD = (() => {
     const hl = hass.locale || {}, nav = (typeof navigator !== 'undefined' && navigator.language) || state.loc;
     state.nloc = hl.number_format === 'system' ? nav : NUMBER_LOCALES[hl.number_format] || state.loc;
     state.group = hl.number_format !== 'none';
+    // #132: Monats- und Tagesgrenzen der Statistik gelten in der Zeitzone von Home Assistant, nicht des Geräts. Gleiche Zone: Gerätezeit wie bisher
+    const tz = hass.config && hass.config.time_zone;
+    state.tz = undefined;
+    if (typeof tz === 'string' && tz) { try { if (new Intl.DateTimeFormat('en-US', { timeZone: tz }).resolvedOptions().timeZone !== new Intl.DateTimeFormat().resolvedOptions().timeZone) state.tz = tz; } catch (e) { /* unbekannte Zone: Gerätezeit */ } }
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
@@ -85,6 +89,14 @@ const WD = (() => {
   const rawUnits = (c) => !!c && String(c.energy_unit || '').toLowerCase() === 'kwh';
   // Zusatz für recorder/statistics_during_period: Home Assistant liefert Energie in kWh und Leistung in W
   const statUnits = (c) => (rawUnits(c) ? {} : { units: { energy: 'kWh', power: 'W' } });
+  // Herkunft des Verbrauchs (Donut, Verlauf, #163): Netz, Solar direkt, Batterie. Lädt die Batterie aus dem Netz, steckt diese Menge im Netzbezug und kommt später noch einmal als Entladung heraus.
+  // Sie zählt deshalb nur bei der Batterie: Netzladung = Ladung, die der Solarüberschuss (PV minus Einspeisung) nicht deckt. Mit pv_ac (ac=true) bleibt die Rechnung wie bisher.
+  // o: {pv, imp, exp, chg, dis} eines Zeitraums, optional gc: schon Stunde für Stunde gerechnete Netzladung (genauer als aus den Summen, denn nachts Netzladung und tags direkte Solarnutzung gleichen sich in Tages- und Monatssummen aus); cons: Verbrauch dazu, g2: Bezug des zweiten Zählers (zählt zum Netz)
+  const sourceSplit = (o, cons, ac, g2) => {
+    const imp = Math.max(0, o.imp || 0), dis = Math.max(0, o.dis || 0), gc = ac ? 0 : typeof o.gc === 'number' ? Math.max(0, o.gc) : Math.max(0, (o.chg || 0) - Math.max(0, (o.pv || 0) - (o.exp || 0)));
+    const grid = Math.max(0, imp - gc) + (g2 || 0);
+    return { grid, sol: Math.max(0, cons - grid - dis), dis, gc };
+  };
   // Zahl oder Entität; sonst Standardwert
   const val = (h, v, def) => {
     if (typeof v === 'number') return v;
@@ -108,6 +120,44 @@ const WD = (() => {
     const t = priceTimes(c && c.grid_price_times), x = d || new Date(), hit = t.length ? timesPrice(t, x.getHours() + x.getMinutes() / 60) : null;
     return hit !== null ? hit : price(h, c && c.grid_price, c && c.grid_price_ct, def);
   };
+
+  // #132: Date, das Kalenderfelder (Jahr, Monat, Tag, Stunde) und new Date(y, m, d ...) in der Zeitzone von Home Assistant rechnet.
+  // Die Statistik von Home Assistant teilt Monate und Tage nach ihrer eigenen Zeitzone ein; liegt das Gerät in einer anderen,
+  // landeten die Zeilen sonst im Vormonat oder am Vortag. Ohne abweichende Zone (state.tz leer) verhält sich ZDate wie Date.
+  const ZF = {};
+  const zparts = (ms, tz) => {
+    const f = ZF[tz] || (ZF[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+    const o = {};
+    f.formatToParts(new Date(ms)).forEach((p) => { if (p.type !== 'literal') o[p.type] = +p.value; });
+    return o;
+  };
+  const zoff = (ms, tz) => { const p = zparts(ms, tz); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; };
+  // Wandzeit (als UTC-Millisekunden) in der Zone tz -> echter Zeitpunkt; bei der Zeitumstellung gilt der spätere Zeitpunkt
+  const zfrom = (wall, tz) => { let t = wall - zoff(wall, tz); const t2 = wall - zoff(t, tz); return t2; };
+  let zc = { ms: NaN, tz: '', p: null };
+  class ZDate extends Date {
+    // Aktuelle Zeit über das globale Date holen, damit eine ersetzte Uhr (Tests) auch hier gilt
+    static now() { return Date.now(); }
+    constructor(...a) {
+      if (!a.length) super(Date.now());
+      else if (a.length > 1 && state.tz) super(zfrom(Date.UTC(a[0], a[1], a[2] === undefined ? 1 : a[2], a[3] || 0, a[4] || 0, a[5] || 0, a[6] || 0), state.tz));
+      else super(...a);
+    }
+    _z() {
+      const ms = this.getTime();
+      if (zc.ms !== ms || zc.tz !== state.tz) zc = { ms, tz: state.tz, p: zparts(ms, state.tz) };
+      return zc.p;
+    }
+    getFullYear() { return state.tz ? this._z().year : super.getFullYear(); }
+    getMonth() { return state.tz ? this._z().month - 1 : super.getMonth(); }
+    getDate() { return state.tz ? this._z().day : super.getDate(); }
+    getHours() { return state.tz ? this._z().hour : super.getHours(); }
+    getMinutes() { return state.tz ? this._z().minute : super.getMinutes(); }
+    getDay() { if (!state.tz) return super.getDay(); const p = this._z(); return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(); }
+    // Als Schlüssel für „derselbe Tag“ (Grundlast je Nacht): Datum in der Zone, nicht im Format von Date
+    toDateString() { if (!state.tz) return super.toDateString(); const p = this._z(); return p.year + '-' + p.month + '-' + p.day; }
+    toLocaleDateString(l, o) { return super.toLocaleDateString(l, state.tz && !(o && o.timeZone) ? Object.assign({}, o, { timeZone: state.tz }) : o); }
+  }
 
   // Farbschemen: alle Karten färben sich über CSS-Variablen. Standard ist "dunkel" (bisheriges Design).
   const THEMES = {
@@ -220,6 +270,69 @@ const WD = (() => {
     return ka;
   })();
 
+
+  // #110: Preisvorschau aus den Attributen gängiger Sensoren, gemittelt je Stunde (auch 15-Minuten-Preise). Nord Pool: raw_today/raw_tomorrow,
+  // EPEX Spot: data, Tibber und andere: today/tomorrow, prices, forecast. Einträge mit Startzeit und Preis; reine Zahlenlisten zählen als Stunden ab 0 Uhr.
+  // Schlüssel je Stunde "JJJJ-MM-TT HH" (Ortszeit)
+  const p2 = (n) => String(n).padStart(2, '0');
+  const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}`; };
+  const priceForecast = (a) => {
+    const sum = {}, cnt = {};
+    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
+    const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
+    const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
+    const list = (l, day) => {
+      if (!Array.isArray(l)) return;
+      l.forEach((o, i) => {
+        if (typeof o === 'number' && day !== undefined) { const n = new Date(); put(new Date(n.getFullYear(), n.getMonth(), n.getDate() + day, Math.floor(i * 24 / l.length), (i * 24 / l.length % 1) * 60).getTime(), o); }
+        else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
+      });
+    };
+    if (!a) return {};
+    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
+    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    const out = {};
+    Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
+    return out;
+  };
+  // Strompreis je Stunde als Balken (Statistik-Karte und Energiefluss, #110): abgeschlossene Stunden aus der Statistik (means: Schlüssel -> Mittelwert),
+  // die laufende aus dem Sensor, kommende aus der Vorschau. Gibt { head, body } zurück oder null, wenn es nichts zu zeigen gibt
+  const priceStrip = (h, id, means) => {
+    const T = WD.T, st = h && h.states && id && h.states[id];
+    if (!st) return null;
+    const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
+    const fc = priceForecast(st.attributes), vals = {};
+    Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
+    Object.keys(means || {}).forEach((k) => { vals[k] = { v: means[k] * f }; });
+    const live = parseFloat(String(st.state).replace(',', '.'));
+    if (isFinite(live)) vals[cur] = { v: live * f };
+    const hours = [];
+    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
+    // Morgen nur, wenn die Vorschau ihn hat
+    const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
+    const have = list.filter((x) => x.x);
+    if (have.length < 3) return null;
+    const vs = have.map((x) => x.x.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo;
+    // Fester Preis ohne Vorschau: nichts zu zeigen
+    if (span < 0.0005 && !Object.keys(fc).length) return null;
+    const ct = (v) => nf(v * 100, 1);
+    const bars = list.map((x) => {
+      if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
+      const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
+      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
+      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
+    }).join('');
+    // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
+    const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+    const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
+    return {
+      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
+      body: `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`,
+      cur,
+    };
+  };
+
   // Texte des Einrichtungsassistenten. Deutsch bleibt in den Editoren stehen, andere Sprachen kommen über edAdd.
   const ED = {};
   const ed = (s) => {
@@ -237,5 +350,6 @@ const WD = (() => {
   };
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
-  return { state, setLocale, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, ed, edAdd };
+
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
 })();

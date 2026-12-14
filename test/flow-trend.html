@@ -1,0 +1,63 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Live-Linie (trend, #126)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* trend (#126): Live-Linie Erzeugung/Verbrauch über dem Haus. Verlauf kommt aus history/history_during_period, danach live.
+   Aufruf: ?test=1, ohne test zeigt die Seite die Karte (&w=Breite, &m=Minuten, &style=3d, &kurz=1) */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
+const now=Date.now(), M=+(P.get('m')||60);
+// Verlauf: PV mit Wolkenloch, Haus mit Wasserkocher-Spitzen, Netz = Haus - PV (+ Batterie 0). PV in kW wie bei manchen Wechselrichtern
+const pvAt=(t)=>{const m=(now-t)/60000;return 3400+600*Math.sin(m/9)-(m>38&&m<46?1700:0);};
+const homeAt=(t)=>{const m=(now-t)/60000;return 1100+(m>44&&m<50?2900:0)+(m>20&&m<26?1500:0);};
+let calls=0, lastReq=null;
+function hist(req){calls++;lastReq=req;const s=Date.parse(req.start_time),out={};
+  const pts=[];for(let t=s;t<=now;t+=60000)pts.push(t);
+  out['sensor.pv']=pts.map(t=>({s:(pvAt(t)/1000).toFixed(3),lu:t/1000}));
+  out['sensor.grid']=pts.map(t=>({s:String(Math.round(homeAt(t)-pvAt(t))),lu:t/1000}));
+  out['sensor.bat']=[{s:'0',lu:s/1000}];
+  return out;}
+const hass={states:{'sensor.pv':S((pvAt(now)/1000).toFixed(3),'kW'),'sensor.grid':S(Math.round(homeAt(now)-pvAt(now))),'sensor.bat':S(0),'sensor.soc':S(80,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},
+  callWS:async(r)=>{if(r.type==='history/history_during_period')return hist(r);return {};}};
+const base={fit_screen:false,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10}};
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(base,900);await wait(1200);
+  ok('ohne trend: kein Band, kein Verlauf geladen',!q(e,'.trend')&&calls===0,String(calls));
+  e=mount({...base,trend:60},900);await wait(1500);
+  const tr=q(e,'.trend');
+  ok('trend: 60 zeigt das Band',!!tr&&!tr.hidden,tr?String(tr.hidden):'fehlt');
+  ok('Verlauf einmal geladen, 60 Minuten, nur die nötigen Sensoren',calls===1&&Math.abs((Date.now()-Date.parse(lastReq.start_time))/60000-60)<1&&lastReq.entity_ids.join()==='sensor.pv,sensor.grid,sensor.bat',calls+' '+(lastReq&&lastReq.entity_ids.join()));
+  const ls=e.shadowRoot.querySelectorAll('.trend .tr-l');
+  ok('zwei Linien (Erzeugung, Verbrauch)',ls.length===2,ls.length+'');
+  const pts=(ls[0].getAttribute('d')||'').split(/[ML]/).filter(Boolean).length;
+  ok('Linie aus dem Verlauf mit vielen Punkten',pts>=100,pts+' Punkte');
+  const ar=e.shadowRoot.querySelectorAll('.trend svg path[clip-path]');
+  ok('Flächen für Überschuss und Bezug',ar.length===2,ar.length+'');
+  const bb=q(e,'.trend').getBoundingClientRect(), hub=q(e,'.hub').getBoundingClientRect();
+  ok('Band steht über dem Haus',bb.bottom<=hub.top+1,Math.round(bb.bottom)+' / '+Math.round(hub.top));
+  const xs=Array.from(e.shadowRoot.querySelectorAll('.tr-x span')).map(s=>s.textContent);
+  ok('Zeitachse −60 … jetzt',xs.join('|')==='−60|−45|−30|−15|jetzt',xs.join('|'));
+  ok('Legende mit vier Einträgen',e.shadowRoot.querySelectorAll('.tr-leg span').length===4,'');
+  ok('PV in kW umgerechnet (Skala in kW, nicht 3 W)',/kW/.test(q(e,'.tr-y').textContent),q(e,'.tr-y').textContent);
+  // live: neuer Wert kommt als Punkt dazu
+  const before=e._tr.length; await wait(16000);
+  hass.states['sensor.pv']=S('4.200','kW'); e.hass={...hass,states:{...hass.states}};await wait(3500);
+  ok('Live-Wert kommt dazu (ältester fällt raus)',e._tr.length>=before-1&&Math.round(e._tr[e._tr.length-1].pv)===4200,before+' -> '+e._tr.length+' pv '+Math.round(e._tr[e._tr.length-1].pv));
+  e=mount({...base,trend:60,compact:'immer'},900);await wait(1200);
+  ok('Kurzansicht: Band ausgeblendet',!q(e,'.trend')||getComputedStyle(q(e,'.trend')).display==='none','');
+  e=mount({...base,trend:60,style:'3d'},900);await wait(1200);
+  ok('3D: kein Band',!q(e,'.trend'),'');
+  e=mount({...base,trend:30},380);await wait(1500);
+  const xs2=Array.from(e.shadowRoot.querySelectorAll('.tr-x span')).map(s=>s.textContent);
+  ok('trend: 30 am Handy: Zeitachse −30 … jetzt, Band nicht breiter als die Karte',xs2.join('|')==='−30|−20|−10|jetzt'&&q(e,'.trend').getBoundingClientRect().right<=q(e,'.wrap').getBoundingClientRect().right+1,xs2.join('|'));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{const c={...base,trend:M};if(P.get('style'))c.style=P.get('style');if(P.get('kurz'))c.compact='immer';mount(c,+(P.get('w')||900));}
+</script></body></html>

@@ -11,8 +11,9 @@ const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate())
 const MON={'sensor.pv':20,'sensor.imp':73.2,'sensor.exp':3.1};
 // Stunden: 23 Uhr gestern (Zählerstand zum Tagesbeginn) und zwei Stunden heute
 const HR={'sensor.pv':[[d0-H,0,1000],[d0,1,1001],[d0+H,1.5,1002.5]],'sensor.imp':[[d0-H,.3,5000],[d0,.5,5000.5],[d0+H,.5,5001]],'sensor.exp':[[d0-H,0,800],[d0,.2,800.2],[d0+H,.3,800.5]]};
+// #109: Zählerstand PV gleich dem der letzten Statistikstunde (1002,5), damit die laufende Stunde die Monatswerte hier nicht verschiebt
 let DAY={};
-function hassFor(st,opt){opt=opt||{};return {states:Object.assign({'sensor.pv':S(1003),'sensor.imp':S(5001.4),'sensor.exp':S(800.5)},st||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
+function hassFor(st,opt){opt=opt||{};return {states:Object.assign({'sensor.pv':S(1002.5),'sensor.imp':S(5001.4),'sensor.exp':S(800.5)},st||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
   callWS:async(m)=>{const r={};(m.statistic_ids||[]).forEach(id=>{
     if(m.period==='month')r[id]=MON[id]!==undefined?[{start:new Date(now.getFullYear(),now.getMonth(),1).getTime(),change:MON[id]}]:[];
     else if(m.period==='day')r[id]=DAY[id]||[];

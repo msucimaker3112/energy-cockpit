@@ -1,0 +1,42 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Energiefluss: Batterie heute geteilt (battery_today: split, #95)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* battery_today: split (#95): "Batterie ± heute" als zwei Kacheln. Aufruf: ?test=1, sonst Karte (&w=Breite, &split=1, &joe=1 für Joes Farben) */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
+const hass={states:{'sensor.pv':S(1800),'sensor.grid':S(-300),'sensor.bat':S(600),'sensor.soc':S(64,'%'),'sensor.dpv':S(14.2,'kWh'),'sensor.dchg':S(6.4,'kWh'),'sensor.ddis':S(3.8,'kWh'),'sensor.dimp':S(2.1,'kWh'),'sensor.dexp':S(4.3,'kWh')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})};
+const base={fit_screen:false,pv:{entity:'sensor.pv',daily:'sensor.dpv'},grid:{entity:'sensor.grid',daily_import:'sensor.dimp',daily_export:'sensor.dexp'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10,daily_charge:'sensor.dchg',daily_discharge:'sensor.ddis'}};
+const joe={battery_charge:'#6AD09E',battery_discharge:'#CA5140'};
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));const q=(e,s)=>e.shadowRoot.querySelector(s);
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(base,900);await wait(1200);
+  ok('ohne Option: eine Kachel „Batterie ± heute“',!!q(e,'[data-s="bat"]')&&!q(e,'[data-s="batc"]'),'');
+  e=mount({...base,battery_today:'split'},900);await wait(1200);
+  ok('split: zwei Kacheln, keine ± Kachel',!q(e,'[data-s="bat"]')&&!!q(e,'[data-s="batc"]')&&!!q(e,'[data-s="batd"]'),'');
+  ok('Werte 6,4 und 3,8 kWh',/6,4/.test(q(e,'[data-s="batc"] b').textContent)&&/3,8/.test(q(e,'[data-s="batd"] b').textContent),q(e,'[data-s="batc"] b').textContent+' | '+q(e,'[data-s="batd"] b').textContent);
+  e=mount({...base,battery_today:'split',colors:joe},900);await wait(1200);
+  ok('eigene Farben battery_charge / battery_discharge',q(e,'[data-s="batc"]').style.getPropertyValue('--c').replace(/ /g,'')==='106,208,158'&&q(e,'[data-s="batd"]').style.getPropertyValue('--c').replace(/ /g,'')==='202,81,64',q(e,'[data-s="batc"]').style.getPropertyValue('--c')+' | '+q(e,'[data-s="batd"]').style.getPropertyValue('--c'));
+  e=mount({...base,battery:{...base.battery,battery_today:'split'}},900);await wait(1000);
+  ok('auch unter battery: eingetragen geht split',!!q(e,'[data-s="batc"]'),'');
+  // #172: ohne Tageswerte keine Kachel Autarkie heute, und dann gar kein Fußbereich
+  e=mount({fit_screen:false,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'}},900);await wait(1000);
+  ok('#172 ohne Tageswerte: keine Autarkie-heute-Kachel, Fußbereich weg',!q(e,'[data-s="aut"]')&&getComputedStyle(q(e,'footer')).display==='none','');
+  e=mount({...base},900);await wait(1000);
+  ok('mit Solar und Bezug heute: Autarkie heute da',!!q(e,'[data-s="aut"]'),'');
+  e=mount({...base,autarky_today:false},900);await wait(1000);
+  ok('autarky_today: false blendet sie aus',!q(e,'[data-s="aut"]'),'');
+  // #168: power_charge und power_discharge getrennt: Klick öffnet den gerade aktiven Sensor
+  hass.states['sensor.pc']=S(0);hass.states['sensor.pd']=S(800);
+  e=mount({...base,battery:{soc:'sensor.soc',capacity_kwh:10,power_charge:'sensor.pc',power_discharge:'sensor.pd'}},900);await wait(1200);
+  const bn=e.shadowRoot.querySelector('.node[data-k^="bat"],.node[data-k^="b"]');
+  ok('#168 beim Entladen öffnet die Kachel power_discharge',!!bn&&bn.dataset.e==='sensor.pd',bn&&bn.dataset.e);
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{const c={...base};if(P.get('split'))c.battery_today='split';if(P.get('joe'))c.colors=joe;mount(c,+(P.get('w')||390));}
+</script></body></html>

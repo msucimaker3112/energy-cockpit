@@ -83,6 +83,11 @@ async function run(){
   e=mount(mix,hassFor());await wait(600);await tab(e,'day');
   ok('Netzladung: Laden aus Solar, kein Feld',!q(e,'.cc-gc'));
   hrs.splice(0,hrs.length,...merk);
+  // #95: früherer Monat gewählt: der Hinweis nennt frühere Monate statt "Monat"
+  e=mount(mix,hassFor());await wait(600);await tab(e,'month');
+  ok('Hinweis im laufenden Monat: Werte da, kein Hinweis',!/frühere Monate/.test(t(e,'[data-f="ccSum"]')),t(e,'[data-f="ccSum"]'));
+  e._msel={k:'2000-01',y:2000,i:0};e._render();
+  ok('Früherer Monat: Hinweis nennt frühere Monate und Jahre',/Nur für Heute, Woche, den laufenden Monat und das laufende Jahr\. Für frühere Monate und Jahre/.test(t(e,'[data-f="ccSum"]')),t(e,'[data-f="ccSum"]'));
 
   meanOn=true;
   e=mount({...base,grid_price_ct:undefined,grid_price:'sensor.dyn',pv_ac:true},hassFor({'sensor.dyn':S(.4,'EUR/kWh')}));await wait(600);await tab(e,'day');
