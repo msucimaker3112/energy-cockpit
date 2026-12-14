@@ -102,7 +102,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-lab span,.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
 .pc-lab span.sep{margin-left:6px;text-align:left}
 .dn svg{width:156px;height:156px;flex:none}
-.dn svg .pc{font-size:8px;font-weight:800;fill:#0b1020;text-anchor:middle;dominant-baseline:central}
+.dn svg .pc{font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
 .dn svg .tu{font-size:7px;font-weight:600;fill:rgb(var(--mut));text-anchor:middle;letter-spacing:.04em}
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
@@ -193,7 +193,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .detail{margin-top:10px;font-size:calc(.78rem*var(--ts,1));color:rgb(var(--mut));text-align:center;min-height:18px}
 .detail b{color:var(--txt);font-weight:600}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
-.stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04);min-width:0}
+.stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);min-width:0}
 .sv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:10px;margin-top:auto;padding-top:6px;min-width:0}
 .sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500}
 .stat b{margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -299,27 +299,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
   const hourKey = (t) => { const d = new Date(t); return `${dayKey(t)} ${p2(d.getHours())}`; };
   const msOf = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
-  // #110: Preisvorschau aus den Attributen gängiger Sensoren, gemittelt je Stunde (auch 15-Minuten-Preise). Nord Pool: raw_today/raw_tomorrow,
-  // EPEX Spot: data, Tibber und andere: today/tomorrow, prices, forecast. Einträge mit Startzeit und Preis; reine Zahlenlisten zählen als Stunden ab 0 Uhr
-  const priceForecast = (a) => {
-    const sum = {}, cnt = {};
-    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
-    const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
-    const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
-    const list = (l, day) => {
-      if (!Array.isArray(l)) return;
-      l.forEach((o, i) => {
-        if (typeof o === 'number' && day !== undefined) { const n = new Date(); put(new Date(n.getFullYear(), n.getMonth(), n.getDate() + day, Math.floor(i * 24 / l.length), (i * 24 / l.length % 1) * 60).getTime(), o); }
-        else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
-      });
-    };
-    if (!a) return {};
-    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
-    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
-    const out = {};
-    Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
-    return out;
-  };
 
   class EnergyCockpitStatsCard extends HTMLElement {
     constructor() {
@@ -1576,10 +1555,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // #66: Zeilen wie die Fußzeile, Text links, Wert rechts
         const kv = (l, v) => `<div class="kv"><span>${l}</span><b>${v}</b></div>`;
         // Mit Stundenwerten die selbst genutzten kWh, auf denen die Ersparnis beruht: Einspeisung aus der Batterie außerhalb der Solarstunden zieht dann nichts ab
-        this._f('pvsavSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(hr ? hr.self : self) + ' kWh')); // #72: auch die Erzeugung
+        this._f('pvsavSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(hr ? hr.self : self) + ' kWh')); // #72: auch die Erzeugung
         this._f('feedSub', kv(T('st.r.fed'), this._fk(p.exp) + ' kWh'));
         this._count('selfc', p.pv > 0 ? Math.max(0, Math.min(1, 1 - p.exp / p.pv)) * 100 : null, this._dec.q || 0);
-        this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(self) + ' kWh'));
+        this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(self) + ' kWh'));
         this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2 * price2) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
         // #128: Donut. Solar = Verbrauch ohne Netz und Batterie (direkt genutzt, mit pv_ac ebenso). Euro: Netz zu seinen Kosten ohne Grundgebühr, Solar und Batterie teilen die Solar-Ersparnis nach kWh
@@ -1824,36 +1803,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     }
     // Preis je Stunde: abgeschlossene Stunden aus der Statistik, die laufende aus dem Sensor, kommende aus der Vorschau des Sensors (Nord Pool, EPEX Spot, Tibber u. a.)
     _renderPC() {
-      const c = this._c, h = this._hass, st = h && h.states && h.states[c._pc];
-      if (!st) return false;
-      const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
-      const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
-      const fc = priceForecast(st.attributes), vals = {};
-      Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
-      Object.keys(this._pcM || {}).forEach((k) => { vals[k] = { v: this._pcM[k] * f }; });
-      const live = parseFloat(String(st.state).replace(',', '.'));
-      if (isFinite(live)) vals[cur] = { v: live * f };
-      const hours = [];
-      for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
-      // Morgen nur, wenn die Vorschau ihn hat
-      const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
-      const have = list.filter((x) => x.x);
-      if (have.length < 3) return false;
-      const vs = have.map((x) => x.x.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo;
-      // Fester Preis ohne Vorschau: nichts zu zeigen
-      if (span < 0.0005 && !Object.keys(fc).length) return false;
-      const ct = (v) => nf(v * 100, 1);
-      const bars = list.map((x) => {
-        if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
-        const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
-        const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
-        return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
-      }).join('');
-      // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
-      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
-      const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
-      this._f('pcH', `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`);
-      this._f('pcB', `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`);
+      const r = WD.priceStrip(this._hass, this._c._pc, this._pcM);
+      if (!r) return false;
+      this._f('pcH', r.head);
+      this._f('pcB', r.body);
       return true;
     }
 
@@ -1871,14 +1824,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // #128 (PV-Joe): abgerundete Enden wie beim Verbrauchs-Ring im Energiefluss. Die Rundung ragt je Seite einen halben Strich über
         // das Ende der Linie hinaus, darum die Linie um die Strichbreite kürzen. Ein einziges Segment bleibt ein voller Ring. Ein Segment,
         // das für zwei runde Enden zu kurz ist, bleibt eckig, sonst wäre es breiter als sein Anteil
-        const W = 18, GV = 3, round = n > 1 && len >= W + GV + 3;
+        const W = 14, GV = 3, round = n > 1 && len >= W + GV + 3;
         const d = round ? len - GV - W : Math.max(0, len - gap), st = round ? off + GV / 2 + W / 2 : off;
         arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
         // Anteil auf dem Segment, nur wenn es breit genug ist
-        if (f >= 0.08) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; pcs += `<text class="pc" x="${(60 + R * Math.cos(a)).toFixed(1)}" y="${(60 + R * Math.sin(a)).toFixed(1)}">${Math.round(f * 100)}%</text>`; }
+        if (f >= 0.08) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; pcs += `<text class="pc" fill="${s.c === '--pv' ? '#14532d' : '#fff'}" x="${(60 + R * Math.cos(a)).toFixed(1)}" y="${(60 + R * Math.sin(a)).toFixed(1)}">${Math.round(f * 100)}%</text>`; }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="18"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="14"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);

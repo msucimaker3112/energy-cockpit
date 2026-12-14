@@ -268,5 +268,68 @@ const WD = (() => {
     return ka;
   })();
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
+
+  // #110: Preisvorschau aus den Attributen gängiger Sensoren, gemittelt je Stunde (auch 15-Minuten-Preise). Nord Pool: raw_today/raw_tomorrow,
+  // EPEX Spot: data, Tibber und andere: today/tomorrow, prices, forecast. Einträge mit Startzeit und Preis; reine Zahlenlisten zählen als Stunden ab 0 Uhr.
+  // Schlüssel je Stunde "JJJJ-MM-TT HH" (Ortszeit)
+  const p2 = (n) => String(n).padStart(2, '0');
+  const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}`; };
+  const priceForecast = (a) => {
+    const sum = {}, cnt = {};
+    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
+    const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
+    const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
+    const list = (l, day) => {
+      if (!Array.isArray(l)) return;
+      l.forEach((o, i) => {
+        if (typeof o === 'number' && day !== undefined) { const n = new Date(); put(new Date(n.getFullYear(), n.getMonth(), n.getDate() + day, Math.floor(i * 24 / l.length), (i * 24 / l.length % 1) * 60).getTime(), o); }
+        else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
+      });
+    };
+    if (!a) return {};
+    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
+    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    const out = {};
+    Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
+    return out;
+  };
+  // Strompreis je Stunde als Balken (Statistik-Karte und Energiefluss, #110): abgeschlossene Stunden aus der Statistik (means: Schlüssel -> Mittelwert),
+  // die laufende aus dem Sensor, kommende aus der Vorschau. Gibt { head, body } zurück oder null, wenn es nichts zu zeigen gibt
+  const priceStrip = (h, id, means) => {
+    const T = WD.T, st = h && h.states && id && h.states[id];
+    if (!st) return null;
+    const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
+    const fc = priceForecast(st.attributes), vals = {};
+    Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
+    Object.keys(means || {}).forEach((k) => { vals[k] = { v: means[k] * f }; });
+    const live = parseFloat(String(st.state).replace(',', '.'));
+    if (isFinite(live)) vals[cur] = { v: live * f };
+    const hours = [];
+    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
+    // Morgen nur, wenn die Vorschau ihn hat
+    const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
+    const have = list.filter((x) => x.x);
+    if (have.length < 3) return null;
+    const vs = have.map((x) => x.x.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo;
+    // Fester Preis ohne Vorschau: nichts zu zeigen
+    if (span < 0.0005 && !Object.keys(fc).length) return null;
+    const ct = (v) => nf(v * 100, 1);
+    const bars = list.map((x) => {
+      if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
+      const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
+      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
+      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
+    }).join('');
+    // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
+    const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+    const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
+    return {
+      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
+      body: `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`,
+      cur,
+    };
+  };
+
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip };
 })();

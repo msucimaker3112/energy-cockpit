@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.51.4 - MIT License */
+/*! energy-cockpit v0.52.0-beta.1 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -270,7 +270,70 @@ const WD = (() => {
     return ka;
   })();
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
+
+  // #110: Preisvorschau aus den Attributen gängiger Sensoren, gemittelt je Stunde (auch 15-Minuten-Preise). Nord Pool: raw_today/raw_tomorrow,
+  // EPEX Spot: data, Tibber und andere: today/tomorrow, prices, forecast. Einträge mit Startzeit und Preis; reine Zahlenlisten zählen als Stunden ab 0 Uhr.
+  // Schlüssel je Stunde "JJJJ-MM-TT HH" (Ortszeit)
+  const p2 = (n) => String(n).padStart(2, '0');
+  const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}`; };
+  const priceForecast = (a) => {
+    const sum = {}, cnt = {};
+    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
+    const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
+    const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
+    const list = (l, day) => {
+      if (!Array.isArray(l)) return;
+      l.forEach((o, i) => {
+        if (typeof o === 'number' && day !== undefined) { const n = new Date(); put(new Date(n.getFullYear(), n.getMonth(), n.getDate() + day, Math.floor(i * 24 / l.length), (i * 24 / l.length % 1) * 60).getTime(), o); }
+        else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
+      });
+    };
+    if (!a) return {};
+    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
+    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    const out = {};
+    Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
+    return out;
+  };
+  // Strompreis je Stunde als Balken (Statistik-Karte und Energiefluss, #110): abgeschlossene Stunden aus der Statistik (means: Schlüssel -> Mittelwert),
+  // die laufende aus dem Sensor, kommende aus der Vorschau. Gibt { head, body } zurück oder null, wenn es nichts zu zeigen gibt
+  const priceStrip = (h, id, means) => {
+    const T = WD.T, st = h && h.states && id && h.states[id];
+    if (!st) return null;
+    const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
+    const fc = priceForecast(st.attributes), vals = {};
+    Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
+    Object.keys(means || {}).forEach((k) => { vals[k] = { v: means[k] * f }; });
+    const live = parseFloat(String(st.state).replace(',', '.'));
+    if (isFinite(live)) vals[cur] = { v: live * f };
+    const hours = [];
+    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
+    // Morgen nur, wenn die Vorschau ihn hat
+    const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
+    const have = list.filter((x) => x.x);
+    if (have.length < 3) return null;
+    const vs = have.map((x) => x.x.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo;
+    // Fester Preis ohne Vorschau: nichts zu zeigen
+    if (span < 0.0005 && !Object.keys(fc).length) return null;
+    const ct = (v) => nf(v * 100, 1);
+    const bars = list.map((x) => {
+      if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
+      const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
+      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
+      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
+    }).join('');
+    // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
+    const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+    const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
+    return {
+      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
+      body: `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`,
+      cur,
+    };
+  };
+
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip };
 })();
 
 
@@ -1396,8 +1459,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:1fr minmax(170px,1.15fr) 1fr;grid-template-areas:"pv hub bat" "grid hub bat";grid-gap:24px 34px;gap:24px 34px;align-items:center}
 .node{position:relative;padding:15px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);cursor:pointer;transition:border-color .5s,box-shadow .5s,transform .25s,opacity .5s;min-width:0}
 .node:active,.cons:active,.hub:active{transform:scale(.98)}
-.node.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.16),0 0 0 1px rgba(var(--c),.35)}
-.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(var(--c),.12);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
+.node.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
+.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 16px rgba(var(--c),.1);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:1}}
 .node:not(.on){border-color:rgba(var(--ov),.05)}
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
@@ -1463,7 +1526,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .consumers{position:relative;z-index:1;display:grid;justify-content:center;grid-template-columns:repeat(auto-fit,minmax(max(140px,calc(140px*var(--ts,1))),max(240px,calc(240px*var(--ts,1)))));grid-gap:12px;gap:12px;margin-top:54px}
 .cons{display:flex;align-items:center;padding:11px 12px;border-radius:17px;background:var(--glass);border:1px solid var(--stroke);cursor:pointer;transition:all .5s,order 0s;min-width:0}
 .cons .ico{margin-right:10px}
-.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 0 1px rgba(var(--c),.35)}
+.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 18px -8px rgba(var(--c),.45)}
 .cons.on .ico,.grp.on .ico{position:relative}
 .cons.on .ico:after,.grp.on .ico:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:0 0 0 1px rgba(var(--c),.35);opacity:0;pointer-events:none;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{opacity:1}}
@@ -1480,7 +1543,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cons.on .num{color:rgb(var(--c))}
 .c-sec{margin-left:auto;padding-left:6px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut));white-space:nowrap;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc(118px*var(--ts,1)))),1fr));grid-gap:10px;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--stroke);position:relative}
-.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04)}
+.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke)}
 .stat span{font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));text-transform:uppercase;letter-spacing:.09em;font-weight:650;display:flex;align-items:center;margin-bottom:5px}
 .stat span i{flex:none;width:6px;height:6px;border-radius:50%;background:rgb(var(--c));margin-right:6px}
 .stat span{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
@@ -1490,7 +1553,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:.65em;margin-left:3px}
 .groups{position:relative;z-index:1;display:grid;grid-gap:10px;gap:10px;margin-top:54px}
 .grp{position:relative;padding:10px 10px 8px;border-radius:17px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke);transition:border-color .5s,box-shadow .5s,opacity .5s;min-width:0}
-.grp.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.12),0 0 0 1px rgba(var(--c),.35)}
+.grp.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
 .grp:not(.on){opacity:.6}
 .g-hd{display:flex;align-items:center;min-width:0}
 .grp .ico{width:26px;height:26px;border-radius:9px;margin-right:7px}
@@ -1680,6 +1743,19 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap.cmp .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
 .trend{margin:0 0 14px;padding:12px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
 .trend[hidden]{display:none}
+.pchart{margin:0 0 14px;padding:11px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
+.pchart[hidden]{display:none}
+.pc-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
+.pc-h>span:first-child{color:var(--txt);font-weight:650}
+.pc-h b{color:var(--txt);font-weight:700}
+.pc-bars{display:flex;align-items:flex-end;gap:2px;height:56px}
+.pc-bars .pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
+.pc-bars .pb.past{opacity:.4}
+.pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
+.pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
+.pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
+.pc-lab span.sep{text-align:left}
 .tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
 .tr-h b{color:var(--txt);font-weight:650}
 .tr-leg{display:flex;flex-wrap:wrap;gap:4px 12px}
@@ -1832,6 +1908,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const trn = this._c.trend === true ? 60 : parseInt(this._c.trend, 10);
     this._trM = !isNaN(trn) && trn > 0 ? Math.min(240, Math.max(15, trn)) : 0;
     this._tr = []; this._trLoaded = false; this._trDrawn = 0;
+    // price_chart (optional, #110): Strompreis je Stunde für heute und morgen als Balken über dem Energiefluss, wie in der Statistik-Karte.
+    // true: grid_price (wenn das ein Sensor ist), sonst ein eigener Sensor. Ohne Option nichts
+    const pcv = this._c.price_chart, gp = this._c.grid_price;
+    this._pcId = pcv === true ? (typeof gp === 'string' && /^sensor\./.test(gp) ? gp : null) : typeof pcv === 'string' && /^sensor\./.test(pcv) ? pcv : null;
+    this._pcM = null; this._pcHr = null; this._pcAt = 0; this._pcSt = null;
     // update_interval (optional, #158): höchstens alle N Sekunden neu zeichnen (1 bis 60), z. B. für langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde
     const ui = parseFloat(String(this._c.update_interval === undefined ? '' : this._c.update_interval).replace(',', '.'));
     this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
@@ -2515,6 +2596,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       </header>
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
+      ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
@@ -3291,6 +3373,30 @@ class EnergyCockpitFlowCard extends HTMLElement {
     else if (el.textContent !== txt) el.textContent = txt;
   }
 
+  // price_chart (#110): abgeschlossene Stunden von heute einmal je Stunde aus der Statistik, neu zeichnen bei neuem Preis, neuer Stunde oder nach einer Minute
+  _pcTick(h) {
+    const st = h && h.states && h.states[this._pcId], now = new Date(), hr = WD.hourKey(now.getTime());
+    if (hr !== this._pcHr) {
+      this._pcHr = hr;
+      const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      Promise.resolve(h.callWS({ type: 'recorder/statistics_during_period', start_time: d0.toISOString(), period: 'hour', statistic_ids: [this._pcId], types: ['mean'] }))
+        .then((r) => { const o = {}; ((r && r[this._pcId]) || []).forEach((x) => { if (typeof x.mean === 'number') o[WD.hourKey(typeof x.start === 'number' ? x.start : Date.parse(x.start))] = x.mean; }); this._pcM = o; this._pcAt = 0; this._pcDraw(); })
+        .catch(() => {});
+    }
+    const sig = st ? st.state + '|' + st.last_updated : '';
+    const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart .pc-h'), fresh = el && !el.innerHTML;
+    if (fresh || sig !== this._pcSt || Date.now() - this._pcAt > 60000) { this._pcSt = sig; this._pcDraw(); }
+  }
+  _pcDraw() {
+    const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart');
+    if (!el) return;
+    this._pcAt = Date.now();
+    const r = WD.priceStrip(this._hass, this._pcId, this._pcM);
+    el.hidden = !r;
+    if (!r) return;
+    el.querySelector('.pc-h').innerHTML = r.head;
+    el.querySelector('.pc-b').innerHTML = r.body;
+  }
   // trend (#126): Proben im Speicher, höchstens eine je 15 Sekunden, älter als das Fenster fällt weg
   _trPush(pv, home) {
     const now = Date.now(), a = this._tr, last = a[a.length - 1];
@@ -3475,6 +3581,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
     if (this._trM && !this._s3d) this._trPush(pv, home);
+    if (this._pcId) this._pcTick(h);
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
     // Herkunft und Aufteilung je Speicher: lädt der eine, während der andere entlädt, zählt beides
     const bDis = inBal.reduce((acc, x) => acc + Math.max(0, -(x.p || 0)), bmDis), bChg = inBal.reduce((acc, x) => acc + Math.max(0, x.p || 0), 0);
@@ -3924,7 +4031,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     power_out: 'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)', pv_to_battery: 'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)',
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
     grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
-    daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
+    daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
     roof_color: 'Dachfarbe in der 3D-Ansicht', consumer_groups_sort: 'Reihenfolge der Geräte in Gruppen', decimals: 'Nachkommastellen bei kWh (leer = automatisch)',
     nav_path: 'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)', nav_label: 'Weiter-Schaltfläche: Text',
     secondary: 'Zusatzwert (Sensor, z. B. Temperatur)', secondary_name: 'Name vor dem Zusatzwert (z. B. SoC eAuto)', rest_name: 'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)', color: 'Farbe (z. B. #a78bfa)', image: 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -4006,6 +4113,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       numb('home_label_size', 0.5, 4, 0.1),
       numb('home_percentage_size', 0.5, 4, 0.1),
       numb('trend', 15, 240, 5),
+      bool('price_chart', false),
       numb('update_interval', 1, 60, 1),
       bool('why', false),
       bool('show_clock', true),
@@ -4213,6 +4321,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'home_label_size', label: 'Größe von „Hausverbrauch“ unter der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 nur für die Beschriftung unter der Zahl am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'home_percentage_size', label: 'Größe der Prozente über der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 für die Anteile Solar, Batterie und Netz am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'update_interval', label: 'Aktualisierung höchstens alle … Sekunden', kind: 'number', optional: true, step: '1', help: 'Optional, 1 bis 60. Die Karte zeichnet dann höchstens so oft neu, zum Beispiel 5 für ruhigere Zahlen oder für Wandpanels, die schnelle Wechsel nicht schaffen. Leer: einmal je Sekunde wie bisher.' },
+      { path: 'price_chart', label: 'Strompreis je Stunde als Balken', kind: 'bool', help: 'Optional. Zeigt über dem Energiefluss den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Tibber, Nord Pool, EPEX Spot u. a.), auch für morgen. Grün ist günstig, rot teuer, die laufende Stunde ist umrandet. Nimmt den Sensor aus „Strompreis Bezug“. Ein anderer Sensor geht in YAML: price_chart: sensor.mein_preis' },
       { path: 'trend', label: 'Live-Linie über dem Haus (Minuten)', kind: 'number', optional: true, step: '5', help: 'Optional. Zeigt über dem Haus eine Linie für Erzeugung (gelb) und Verbrauch (türkis) der letzten Minuten, zum Beispiel 60. Grün ist Überschuss, rot Bezug aus Netz oder Batterie. Leer: keine Linie. Nicht in der 3D-Ansicht und der Kurzansicht.' },
       { path: 'compact', label: 'Kurzansicht', kind: 'choice', options: COMPACT, help: 'Kompakte Übersicht auf einen Blick: Solar, Netz und Batterie neben dem Ring, Gruppen ohne Geräteliste, ohne Zusatztexte. Ein Tipp auf eine Gruppe zeigt alle ihre Geräte. "Nur auf dem Handy" zeigt auf dem Tablet weiter die ausführliche Ansicht. "Immer, mit Zusatzinfos" ist für Tablets gedacht: alle Zeilen in den Kacheln (Ladestand, Strings, Voll um), aber flacher, so passt auch große Schrift ohne Scrollen auf den Bildschirm. Am Handy wirkt es wie "Immer".' },
       { path: 'weather', label: 'Wetter (Himmelsband)', kind: 'weather', optional: true, hints: H(/forecast|home|haus|zuhause|dwd|met|wetter/i), help: 'Optional. Zeigt unter der Kopfzeile ein Band mit dem Wetter der nächsten Stunden, dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage (zum Beispiel Met.no oder Deutscher Wetterdienst). Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' },
@@ -5191,7 +5300,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.51.4:', RMEM = new Map();
+  const RCACHE = 'ecr:0.52.0-beta.1:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6145,7 +6254,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-lab span,.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
 .pc-lab span.sep{margin-left:6px;text-align:left}
 .dn svg{width:156px;height:156px;flex:none}
-.dn svg .pc{font-size:8px;font-weight:800;fill:#0b1020;text-anchor:middle;dominant-baseline:central}
+.dn svg .pc{font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
 .dn svg .tu{font-size:7px;font-weight:600;fill:rgb(var(--mut));text-anchor:middle;letter-spacing:.04em}
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
@@ -6236,7 +6345,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .detail{margin-top:10px;font-size:calc(.78rem*var(--ts,1));color:rgb(var(--mut));text-align:center;min-height:18px}
 .detail b{color:var(--txt);font-weight:600}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
-.stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04);min-width:0}
+.stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);min-width:0}
 .sv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:10px;margin-top:auto;padding-top:6px;min-width:0}
 .sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500}
 .stat b{margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -6319,7 +6428,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.51.4:';
+  const CACHE = 'ecs:0.52.0-beta.1:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -6342,27 +6451,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
   const hourKey = (t) => { const d = new Date(t); return `${dayKey(t)} ${p2(d.getHours())}`; };
   const msOf = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
-  // #110: Preisvorschau aus den Attributen gängiger Sensoren, gemittelt je Stunde (auch 15-Minuten-Preise). Nord Pool: raw_today/raw_tomorrow,
-  // EPEX Spot: data, Tibber und andere: today/tomorrow, prices, forecast. Einträge mit Startzeit und Preis; reine Zahlenlisten zählen als Stunden ab 0 Uhr
-  const priceForecast = (a) => {
-    const sum = {}, cnt = {};
-    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
-    const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
-    const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
-    const list = (l, day) => {
-      if (!Array.isArray(l)) return;
-      l.forEach((o, i) => {
-        if (typeof o === 'number' && day !== undefined) { const n = new Date(); put(new Date(n.getFullYear(), n.getMonth(), n.getDate() + day, Math.floor(i * 24 / l.length), (i * 24 / l.length % 1) * 60).getTime(), o); }
-        else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
-      });
-    };
-    if (!a) return {};
-    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
-    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
-    const out = {};
-    Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
-    return out;
-  };
 
   class EnergyCockpitStatsCard extends HTMLElement {
     constructor() {
@@ -7619,10 +7707,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // #66: Zeilen wie die Fußzeile, Text links, Wert rechts
         const kv = (l, v) => `<div class="kv"><span>${l}</span><b>${v}</b></div>`;
         // Mit Stundenwerten die selbst genutzten kWh, auf denen die Ersparnis beruht: Einspeisung aus der Batterie außerhalb der Solarstunden zieht dann nichts ab
-        this._f('pvsavSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(hr ? hr.self : self) + ' kWh')); // #72: auch die Erzeugung
+        this._f('pvsavSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(hr ? hr.self : self) + ' kWh')); // #72: auch die Erzeugung
         this._f('feedSub', kv(T('st.r.fed'), this._fk(p.exp) + ' kWh'));
         this._count('selfc', p.pv > 0 ? Math.max(0, Math.min(1, 1 - p.exp / p.pv)) * 100 : null, this._dec.q || 0);
-        this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(self) + ' kWh'));
+        this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(self) + ' kWh'));
         this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2 * price2) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
         // #128: Donut. Solar = Verbrauch ohne Netz und Batterie (direkt genutzt, mit pv_ac ebenso). Euro: Netz zu seinen Kosten ohne Grundgebühr, Solar und Batterie teilen die Solar-Ersparnis nach kWh
@@ -7867,36 +7955,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     }
     // Preis je Stunde: abgeschlossene Stunden aus der Statistik, die laufende aus dem Sensor, kommende aus der Vorschau des Sensors (Nord Pool, EPEX Spot, Tibber u. a.)
     _renderPC() {
-      const c = this._c, h = this._hass, st = h && h.states && h.states[c._pc];
-      if (!st) return false;
-      const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
-      const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
-      const fc = priceForecast(st.attributes), vals = {};
-      Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
-      Object.keys(this._pcM || {}).forEach((k) => { vals[k] = { v: this._pcM[k] * f }; });
-      const live = parseFloat(String(st.state).replace(',', '.'));
-      if (isFinite(live)) vals[cur] = { v: live * f };
-      const hours = [];
-      for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
-      // Morgen nur, wenn die Vorschau ihn hat
-      const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
-      const have = list.filter((x) => x.x);
-      if (have.length < 3) return false;
-      const vs = have.map((x) => x.x.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo;
-      // Fester Preis ohne Vorschau: nichts zu zeigen
-      if (span < 0.0005 && !Object.keys(fc).length) return false;
-      const ct = (v) => nf(v * 100, 1);
-      const bars = list.map((x) => {
-        if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
-        const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
-        const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
-        return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
-      }).join('');
-      // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
-      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
-      const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
-      this._f('pcH', `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`);
-      this._f('pcB', `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`);
+      const r = WD.priceStrip(this._hass, this._c._pc, this._pcM);
+      if (!r) return false;
+      this._f('pcH', r.head);
+      this._f('pcB', r.body);
       return true;
     }
 
@@ -7914,14 +7976,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // #128 (PV-Joe): abgerundete Enden wie beim Verbrauchs-Ring im Energiefluss. Die Rundung ragt je Seite einen halben Strich über
         // das Ende der Linie hinaus, darum die Linie um die Strichbreite kürzen. Ein einziges Segment bleibt ein voller Ring. Ein Segment,
         // das für zwei runde Enden zu kurz ist, bleibt eckig, sonst wäre es breiter als sein Anteil
-        const W = 18, GV = 3, round = n > 1 && len >= W + GV + 3;
+        const W = 14, GV = 3, round = n > 1 && len >= W + GV + 3;
         const d = round ? len - GV - W : Math.max(0, len - gap), st = round ? off + GV / 2 + W / 2 : off;
         arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
         // Anteil auf dem Segment, nur wenn es breit genug ist
-        if (f >= 0.08) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; pcs += `<text class="pc" x="${(60 + R * Math.cos(a)).toFixed(1)}" y="${(60 + R * Math.sin(a)).toFixed(1)}">${Math.round(f * 100)}%</text>`; }
+        if (f >= 0.08) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; pcs += `<text class="pc" fill="${s.c === '--pv' ? '#14532d' : '#fff'}" x="${(60 + R * Math.cos(a)).toFixed(1)}" y="${(60 + R * Math.sin(a)).toFixed(1)}">${Math.round(f * 100)}%</text>`; }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="18"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="14"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);

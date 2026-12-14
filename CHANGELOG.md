@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.52.0-beta.1
+- **Energiefluss: Strompreis je Stunde ([#110](https://github.com/msucimaker3112/energy-cockpit/issues/110), Idee von Wunni73):** Neue Option `price_chart`. Über dem Energiefluss steht dann der Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat, auch für morgen, wie in der Statistik-Karte. `true` nimmt den Sensor aus `grid_price`, sonst einen eigenen Sensor. Ohne die Option bleibt alles wie bisher.
+- **Statistik: Donut feiner ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), PV-Joe):** Die Segmente sind etwas schmaler, die Prozente stehen auf Rot und Blau/Grün weiß, auf Gelb dunkelgrün.
+- **Einheitliche Begriffe und Rahmen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** In der Kachel „Solar-Ersparnis“ heißt es jetzt „Eigenverbrauch“ wie bei der Autarkie. Aktive Kacheln im Energiefluss haben nur noch eine dünne Linie mit weichem Schein statt des doppelten Rahmens. Die kleinen Kacheln unten in Energiefluss und Statistik haben Glas-Look und einen feinen Rahmen.
+
 ## 0.51.4
 - **Energiefluss: Fenster der Solar-Kachel zeigt den Tageswert ([#171](https://github.com/msucimaker3112/energy-cockpit/issues/171), walle1979):** Mit `daily_from_total` stand unter „Heute bisher“ der rohe Wert des Gesamtzählers statt der Energie von heute. Jetzt zeigt das Fenster denselben Wert wie „Solar heute“ unten in der Karte, gerundet und mit PV 2 und `daily_ac`.
 
