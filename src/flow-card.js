@@ -965,7 +965,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const wxTxt = wx ? T('why.sun.wx', { cnd: this._skyLab(wx.state) }).trim() : '';
     const cloud = wx && wx.attributes && parseFloat(wx.attributes.cloud_coverage);
     const elev = sunSt && sunSt.attributes ? parseFloat(sunSt.attributes.elevation) : NaN;
-    const daily = c.pv && c.pv.daily ? kwh(h, c.pv.daily, rawUnits(c)) : null, fcDay = c.pv && c.pv.forecast ? kwh(h, c.pv.forecast, rawUnits(c)) : null;
+    // #171: derselbe Wert wie "Solar heute" unten (mit daily_from_total aus der Statistik, mit PV 2 und daily_ac), nicht der rohe Sensor
+    const daily = c.pv && c.pv.daily ? (typeof this._dPv === 'number' ? this._dPv : (c.daily_from_total ? null : kwh(h, c.pv.daily, rawUnits(c)))) : null, fcDay = c.pv && c.pv.forecast ? kwh(h, c.pv.forecast, rawUnits(c)) : null;
     const fcT = this._fcSum('forecast_tomorrow');
     if (night) {
       const nr = sunSt.attributes && sunSt.attributes.next_rising;

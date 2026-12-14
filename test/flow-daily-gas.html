@@ -24,6 +24,10 @@ async function run(){
   ok('Wasser zeigt heute 180 L, nicht 456.789 L',/180/.test(w)&&!/456/.test(w),w.slice(0,120));
   const vq=calls.find(c=>c.type==='recorder/statistics_during_period'&&(c.statistic_ids||[]).includes('sensor.gas_total'));
   ok('Gas/Wasser-Abfrage ohne Einheiten-Umrechnung',!!vq&&!vq.units,vq?JSON.stringify(vq.units||null):'keine');
+  // #171: Fenster "Heute bisher" der Solar-Kachel zeigt denselben Wert wie "Solar heute" (3,5 kWh aus der Statistik), nicht den Zählerstand 9999
+  const wp=e._whyPv?String(e._whyPv()):'';
+  const m=wp.replace(/<[^>]+>/g,' ').match(/Heute bisher ([\d.,]+) kWh/);
+  ok('Solar-Fenster: Heute bisher 3,5 kWh',!!m&&m[1]==='3,5',m?m[1]:wp.replace(/<[^>]+>/g,' ').slice(0,160));
   e=mount(base);await wait(1500);
   const g2=txt(e,'[data-k="gas"]');
   ok('ohne daily_from_total: Sensorwert wie bisher',/123/.test(g2.replace(/\./g,'')),g2.slice(0,120));

@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.51.4
+- **Energiefluss: Fenster der Solar-Kachel zeigt den Tageswert ([#171](https://github.com/msucimaker3112/energy-cockpit/issues/171), walle1979):** Mit `daily_from_total` stand unter „Heute bisher“ der rohe Wert des Gesamtzählers statt der Energie von heute. Jetzt zeigt das Fenster denselben Wert wie „Solar heute“ unten in der Karte, gerundet und mit PV 2 und `daily_ac`.
+
 ## 0.51.3
 Fasst die Vorabversionen 0.51.3-beta.1 und beta.2 zusammen, dazu:
 - **Raum-Abrechnung: korrigierte Statistikwerte kommen an ([#159](https://github.com/msucimaker3112/energy-cockpit/issues/159), aufgefallen bei der Meldung von GitHup-peter):** Die Karte merkt sich abgeschlossene Tage im Browser. Tage, die älter als 57 Tage sind, wurden erst nach einem Update oder einer geänderten Zählerliste neu geholt. Jetzt holt sie sie einmal am Tag im Hintergrund neu.
