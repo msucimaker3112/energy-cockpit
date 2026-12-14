@@ -351,7 +351,7 @@ test('translates every editor field into Ukrainian and English', () => {
       i = j;
     }
   }
-  const skip = /^(de|en|nl|fr|fi|uk|auto|dunkel|any|box|sensor|switch|light|power|energy|true|false|import|avg|kWh|Deutsch|English|Français|Nederlands|Suomi|Українська|Home Assistant|narrowSymbol)$/;
+  const skip = /^(de|en|nl|fr|fi|es|uk|auto|dunkel|any|box|sensor|switch|light|power|energy|true|false|import|avg|kWh|Deutsch|English|Français|Nederlands|Suomi|Español|Українська|Home Assistant|narrowSymbol)$/;
   const sameInEnglish = /^(Solar|Solar:|Name|Warm)$/;
   const code = (s) => /Math\.|style\.|^\s|[;{}]|=>|function |const |return |document\.|Object\.|this\.|===/.test(s);
   const ui = [...strings].filter((s) => s.length >= 2 && s.length < 900 && !skip.test(s) && !code(s) && (/[äöüÄÖÜß]/.test(s) || /[A-ZÄÖÜ][a-zäöüß]/.test(s)));

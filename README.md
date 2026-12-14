@@ -27,11 +27,11 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 <b>▶ <a href="https://youtu.be/7N2tMd_jk_s">Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!</a></b><br>
 Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="https://www.youtube.com/@smartlivenet">Smart-Live</a>.
 
-🇬🇧 <b><a href="#english">English version below</a></b> · The cards also speak English and Dutch, set automatically from your Home Assistant language.
+🇬🇧 <b><a href="#english">English version below</a></b> · 🇺🇦 <b><a href="#українською">Українською нижче</a></b> · The cards also speak English, Dutch and Ukrainian, set automatically from your Home Assistant language.
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Video](#im-video)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)**
+**[Video](#im-video)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
 
 </div>
 
@@ -502,9 +502,34 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 
 **A personal request:** I build Energy-Cockpit in my free time, it is free and has no ads. If you like it, a ⭐ at the top right of this page means a lot to me. It helps others find the card and tells me the work is worth it. Thank you!
 
-Card runtime text is available in **German, English, Dutch, French, Finnish and Spanish**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. Card editors and the setup wizard are still German-only. Issues and pull requests in English are welcome.
+Card runtime text is available in **German, English, Dutch, French, Finnish, Spanish and Ukrainian**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es`, `uk` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. A language switch at the top of the wizard sets the same language: wizard and card forms follow German, English or Ukrainian; other editor languages stay German. Issues and pull requests in English are welcome.
 
 Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/fi/ASENNUS.md).
+
+## Українською
+
+**Картки потоку енергії, пристроїв, статистики та розрахунку кімнати для Home Assistant.** Безкоштовно, ліцензія MIT, із майстром налаштування, який пропонує відповідні датчики — YAML не потрібен.
+
+**Відео:** [Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!](https://youtu.be/7N2tMd_jk_s) від [Smart-Live](https://www.youtube.com/@smartlivenet) (німецькою).
+
+- **Потік енергії:** анімовані сонце, мережа, один або кілька накопичувачів (з лімітом розряду і прогнозом), будинок і споживачі, підказка надлишку, друга СЕС (наприклад балконна). За бажанням 3D з `style: 3d`.
+- **Одна картка, два вигляди:** з `compact: auto` на телефоні короткий огляд, на планшеті й ПК — повний. Торкніться кімнати, щоб побачити її пристрої.
+- **Повний екран на настінному планшеті чи ТВ:** самі картки не ховають бічну панель і заголовок, але це вміє розширення **Kiosk Mode**. Додайте `?kiosk` до адреси панелі (`?hide_sidebar` або `?hide_header` — лише одне з них). Див. [docs/INSTALLATION.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
+- **Нове: газ і вода.** Окремі плитки для газової термо (опалення й гаряча вода, кВт·год або м³) і води (потік і денне споживання), кожна з лінією до будинку. До електрики не входять. У 3D: термо з полум’ям і лічильник води (`gas`, `water`).
+- **Нове: картка пояснює себе.** «?» на плитці мережі, сонця й акумулятора простою мовою каже, чому струм іде з мережі чи в мережу, чому сонце дає мало і що робить акумулятор. За правилами, без ШІ і без хмари. Увімкнення: `why: true`.
+- **Додатково:** смуга погоди під заголовком (`weather`), додаткові значення й тривога на плитках сонця, мережі й акумулятора (`extra`, `alarm`), власні кольори (`colors`), великі плитки споживачів (`size: gross`), окремий розмір підписів (`label_size`) і накопичувач із власними модулями, наприклад Anker SOLIX Solarbank (`pv2.to_battery`). Див. [конфігурацію](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (німецькою).
+- **Пристрої та споживання, статистика** (економія, автономність, окупність, вартість за споживачем) і **розрахунок кімнати** (вартість кімнати, джерело мережа/акумулятор/СЕС, базове навантаження, архів місяців).
+- **Нове: donut джерел у статистиці.** З `donut: true` показує, звідки бралась енергія за період (мережа, сонце, акумулятор). Поруч: гістограма (`source_chart: true`) і погодинна ціна на сьогодні й завтра (`price_chart: true`).
+- **Нове: погодинні й динамічні тарифи в статистиці.** З `hourly_pricing: true` і датчиком `grid_price` з довгою статистикою вартість рахується по годинах. За замовчуванням вимкнено.
+- **Старі настінні планшети:** `animations: off` зупиняє рух і приблизно вдвічі знижує навантаження на CPU.
+
+**Встановлення:** Energy-Cockpit є в офіційному каталозі. На Home Assistant 2026.11 або новішому: **Налаштування → Marketplace**, пошук *energy-cockpit*, встановити. До 2026.10 — через HACS. Потім оновіть браузер і додайте картку *Energy-Cockpit*. Деталі: [інструкція з встановлення](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md) (німецькою).
+
+**ioBroker:** окремий порт від Andreas ([Landixus](https://github.com/Landixus)): [ioBroker Energy-Cockpit](https://github.com/Landixus/ioBroker.energy-cockpit). Питання щодо ioBroker залишайте там.
+
+**Прохання автора:** Energy-Cockpit зібрано у вільний час, без реклами. Зірка ⭐ угорі праворуч допомагає іншим знайти картку.
+
+Тексти карток є **німецькою, англійською, нідерландською, французькою, фінською, іспанською й українською** — за мовою профілю Home Assistant. Відсутні рядки й непідтримувані мови показують німецьку. Мову картки можна зафіксувати: `language: de`, `en`, `nl`, `fr`, `fi`, `es`, `uk` або `auto` (стандарт). Угорі майстра є перемикач мови: майстер і форми йдуть німецькою, англійською або українською; інші мови редактора лишаються німецькими.
 
 ## Lizenz
 
