@@ -20,7 +20,7 @@ WD.addStrings({
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
 WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
+WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute', 'flow.ev': 'Auto EV', 'ev.today': 'Verbraucht', 'tag.ev.charging': 'Lädt', 'tag.ev.waiting': 'Wartet' });
 const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
@@ -148,12 +148,21 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:1fr minmax(170px,1.15fr) 1fr;grid-template-areas:"pv hub bat" "grid hub bat";grid-gap:24px 34px;gap:24px 34px;align-items:center}
 .node{position:relative;padding:15px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);cursor:pointer;transition:border-color .5s,box-shadow .5s,transform .25s,opacity .5s;min-width:0}
 .node:active,.cons:active,.hub:active{transform:scale(.98)}
-.node.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
-.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 16px rgba(var(--c),.1);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
+.node.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.16),0 0 0 1px rgba(var(--c),.35)}
+.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(var(--c),.12);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:1}}
 .node:not(.on){border-color:rgba(var(--ov),.05)}
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
-.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}
+.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
+.node.ev{overflow:hidden}
+.ev-photo{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none}
+.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:0%;top:-6%;bottom:-8%;width:70%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0}
+.wrap:not(.s3d) .node.ev>.o3d .ev-photo{width:100%;height:100%;object-fit:contain;object-position:right center}
+.wrap:not(.s3d) .node.ev .n-top,.wrap:not(.s3d) .node.ev .val,.wrap:not(.s3d) .node.ev .tag,.wrap:not(.s3d) .node.ev .sub,.wrap:not(.s3d) .node.ev .xt{position:relative;z-index:1}
+.s3d .node.ev{grid-template-columns:minmax(0,calc(172px*min(var(--ts,1),1.4))) minmax(0,1fr)}
+.s3d.cmp .node.ev{grid-template-columns:calc(70px*min(var(--ts,1),1.4)) minmax(0,1fr)}
+.s3d .node.ev>.o3d .ev-photo{width:100%;height:auto}
+.s3d .node.d3tall>.o3d .ev-photo{height:calc(148px*min(var(--ts,1),1.9));width:100%;object-fit:contain;margin-bottom:6px}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
 .side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
@@ -168,6 +177,14 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
+.layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
+.layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
+.layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
+.layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
+.layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
+.layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
+.layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
+.layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
 .n-top{display:flex;align-items:center;color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 .ico{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c),.16);color:rgb(var(--c));flex:none;margin-right:9px}
 .ico ha-icon{--mdc-icon-size:18px;display:flex}
@@ -215,7 +232,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .consumers{position:relative;z-index:1;display:grid;justify-content:center;grid-template-columns:repeat(auto-fit,minmax(max(140px,calc(140px*var(--ts,1))),max(240px,calc(240px*var(--ts,1)))));grid-gap:12px;gap:12px;margin-top:54px}
 .cons{display:flex;align-items:center;padding:11px 12px;border-radius:17px;background:var(--glass);border:1px solid var(--stroke);cursor:pointer;transition:all .5s,order 0s;min-width:0}
 .cons .ico{margin-right:10px}
-.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 18px -8px rgba(var(--c),.45)}
+.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 0 1px rgba(var(--c),.35)}
 .cons.on .ico,.grp.on .ico{position:relative}
 .cons.on .ico:after,.grp.on .ico:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:0 0 0 1px rgba(var(--c),.35);opacity:0;pointer-events:none;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{opacity:1}}
@@ -232,7 +249,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cons.on .num{color:rgb(var(--c))}
 .c-sec{margin-left:auto;padding-left:6px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut));white-space:nowrap;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc(118px*var(--ts,1)))),1fr));grid-gap:10px;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--stroke);position:relative}
-.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2)}
+.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04)}
 .stat span{font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));text-transform:uppercase;letter-spacing:.09em;font-weight:650;display:flex;align-items:center;margin-bottom:5px}
 .stat span i{flex:none;width:6px;height:6px;border-radius:50%;background:rgb(var(--c));margin-right:6px}
 .stat span{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
@@ -242,7 +259,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:.65em;margin-left:3px}
 .groups{position:relative;z-index:1;display:grid;grid-gap:10px;gap:10px;margin-top:54px}
 .grp{position:relative;padding:10px 10px 8px;border-radius:17px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke);transition:border-color .5s,box-shadow .5s,opacity .5s;min-width:0}
-.grp.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
+.grp.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.12),0 0 0 1px rgba(var(--c),.35)}
 .grp:not(.on){opacity:.6}
 .g-hd{display:flex;align-items:center;min-width:0}
 .grp .ico{width:26px;height:26px;border-radius:9px;margin-right:7px}
@@ -399,6 +416,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* pv_to_battery: direkt auf dem Handy: Solar und Netz nebeneinander, der Speicher darunter (Solar fließt senkrecht in ihn) */
 .narrow .layout.via-bat{grid-template-areas:"hub hub" "pv grid" "bat bat";row-gap:34px}
 .narrow .layout.via-bat.has-pv2{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid"}
+.narrow .layout.has-ev{grid-template-areas:"hub hub" "pv bat" "grid bat" "ev ev"}
+.narrow .layout.has-pv2.has-ev{grid-template-areas:"hub hub" "pv bat" "pv2 bat" "grid bat" "ev ev"}
+.narrow .layout.gr.has-ev{grid-template-areas:"hub hub" "pv grid" "ev ev"}
+.narrow .layout.gr.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 grid" "ev ev"}
+.narrow .layout.gr.gr-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "ev bat"}
+.narrow .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 bat" "ev bat"}
+.narrow .layout.via-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "bat bat" "ev ev"}
+.narrow .layout.via-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid" "ev ev"}
 .narrow .via-bat .mix{order:-1;margin:0 0 12px}
 .narrow .hub{max-width:210px}
 .narrow .num{font-size:calc(1.5rem*var(--vs,1))}
@@ -430,35 +455,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap.cmp .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .wrap.cmp .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .wrap.cmp .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
-.trend{margin:0 0 14px;padding:12px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
-.trend[hidden]{display:none}
-.pchart{margin:0 0 14px;padding:11px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
-.pchart[hidden]{display:none}
-.pc-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
-.pc-h>span:first-child{color:var(--txt);font-weight:650}
-.pc-h b{color:var(--txt);font-weight:700}
-.pc-bars{display:flex;align-items:flex-end;gap:2px;height:56px}
-.pc-bars .pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
-.pc-bars .pb.past{opacity:.4}
-.pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
-.pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
-.pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
-.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
-.pc-lab span.sep{text-align:left}
-.tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
-.tr-h b{color:var(--txt);font-weight:650}
-.tr-leg{display:flex;flex-wrap:wrap;gap:4px 12px}
-.tr-leg span{display:inline-flex;align-items:center;gap:5px}
-.tr-leg i{width:11px;height:3px;border-radius:2px;background:rgb(var(--c))}
-.tr-leg i.a{width:8px;height:8px;background:rgba(var(--c),.5)}
-.tr-c{position:relative;height:calc(96px*var(--ts,1));margin-top:10px}
-.tr-c svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
-.tr-g{stroke:rgba(var(--ov),.07);stroke-width:1;vector-effect:non-scaling-stroke}.tr-g.b{stroke:rgba(var(--ov),.14)}
-.tr-l{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.tr-y{position:absolute;left:2px;top:-2px;font-size:calc(.6rem*var(--ts,1));color:rgb(var(--mut))}
-.tr-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 2px rgba(var(--c),.25)}
-.tr-x{display:flex;justify-content:space-between;margin-top:5px;font-size:calc(.6rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
-.cmp .trend{display:none}
+.wrap.cmp .layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
+.wrap.cmp .layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
+.wrap.cmp .layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
+.wrap.cmp .layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
+.wrap.cmp .layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
+.wrap.cmp .layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
+.wrap.cmp .layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
+.wrap.cmp .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
 .cmp .node{padding:10px 11px;border-radius:17px}
 .cmp .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.06em}
 .cmp .ico{width:24px;height:24px;border-radius:8px;margin-right:6px}
@@ -508,7 +512,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .grp .val{margin-top:4px}
 .cmp .grp .num{font-size:calc(1.05rem*var(--vs,1))}
 .cmp footer{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-top:12px;padding-top:12px}
-footer:empty{display:none}
 .cmp .stat{padding:7px 8px;border-radius:12px}
 .cmp .stat span{font-size:calc(.52rem*var(--ts,1));letter-spacing:.05em;margin-bottom:3px}
 .cmp .stat b{font-size:calc(.9rem*var(--ts,1))}
@@ -556,7 +559,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // consumer_groups_sort: leistung (#24): Geräte einer Gruppe nach aktueller Leistung, aktive oben. Reihenfolge je Gruppe merken
     this._gSort = this._c.consumer_groups_sort === 'leistung' || this._c.consumer_groups_sort === 'power';
     this._gOrd = {}; this._gSortT = 0;
-    this._dTot = null; this._dTotV = null; this._dLoaded = 0; this._dErr = false;
+    this._dTot = null; this._dLoaded = 0; this._dErr = false;
     // Listen können als Array oder als Objekt {0:…, 1:…} vorliegen (so speichert sie das Formular von Home Assistant)
     const arr = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []));
     const used = (x) => x && (x.entity || x.secondary);

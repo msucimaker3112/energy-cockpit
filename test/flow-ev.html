@@ -1,0 +1,65 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Auto EV</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}.bar{padding:8px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}button{padding:6px 12px;border-radius:8px;border:1px solid #333;background:#16203a;color:#e8eefc;cursor:pointer}#host{max-width:1100px;margin:0 auto;padding:8px}</style></head>
+<body>
+<div class="bar">
+  <button onclick="setMode('charge')">Заряджається</button>
+  <button onclick="setMode('wait')">Очікування</button>
+  <button onclick="setStyle('flat')">Звичайний</button>
+  <button onclick="setStyle('3d')">3D</button>
+  <button onclick="setLang('uk')">UA</button>
+  <button onclick="setLang('de')">DE</button>
+  <span id="info"></span>
+</div>
+<div id="host"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+const S = (state, unit) => ({ state: String(state), attributes: { unit_of_measurement: unit || 'W' }, last_updated: 'x' });
+const baseStates = {
+  'sensor.pv': S(2400),
+  'sensor.grid': S(800),
+  'sensor.home': S(3200),
+  'sensor.pv_day': S(12.4, 'kWh'),
+  'sensor.imp_day': S(3.1, 'kWh'),
+  'sensor.exp_day': S(1.2, 'kWh')
+};
+let mode = 'charge', style = 'flat', lang = 'uk';
+let hass, card;
+const cfg = () => ({
+  pv: { entity: 'sensor.pv', daily: 'sensor.pv_day', name: 'Сонце' },
+  grid: { entity: 'sensor.grid', daily_import: 'sensor.imp_day', daily_export: 'sensor.exp_day', name: 'Мережа' },
+  home: { entity: 'sensor.home', name: 'Будинок' },
+  ev: {
+    name: 'Tesla',
+    icon: 'mdi:car-electric',
+    entity: 'sensor.ev_power',
+    state: 'sensor.ev_state',
+    daily: 'sensor.ev_day'
+  },
+  style: style === '3d' ? '3d' : undefined,
+  show_clock: false,
+  keep_awake: false
+});
+function states() {
+  return Object.assign({}, baseStates, mode === 'charge'
+    ? { 'sensor.ev_power': S(7200), 'sensor.ev_state': S('charging', ''), 'sensor.ev_day': S(12.5, 'kWh') }
+    : { 'sensor.ev_power': S(0), 'sensor.ev_state': S('waiting', ''), 'sensor.ev_day': S(12.5, 'kWh') });
+}
+function mount() {
+  hass = { states: states(), language: lang, locale: { language: lang }, config: { currency: 'EUR' }, callApi: async () => [] };
+  const host = document.getElementById('host');
+  host.innerHTML = '';
+  card = document.createElement('energy-cockpit-flow-card');
+  const c = cfg();
+  if (!c.style) delete c.style;
+  card.setConfig(c);
+  host.appendChild(card);
+  card.hass = hass;
+  const img = card.shadowRoot && card.shadowRoot.querySelector('.ev-photo');
+  document.getElementById('info').textContent = img && img.getAttribute('src').indexOf('data:image/png') === 0 ? 'фото з assets/img/EV-charging.png' : 'фото не підключене';
+}
+function setMode(v) { mode = v; mount(); }
+function setStyle(v) { style = v; mount(); }
+function setLang(v) { lang = v; mount(); }
+mount();
+</script></body></html>
