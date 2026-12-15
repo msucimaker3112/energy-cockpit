@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.52.0-beta.5 - MIT License */
+/*! energy-cockpit v0.53.0-beta.1 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fi.js ---- */
@@ -88,7 +88,7 @@ WD.addTranslations('fi', {
   'st.vsprev': "vrt. edellinen vuosi",
   'st.import': "Osto",
   'st.export': "Myynti",
-  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiilinen", 'st.cc.loading': "Ladataan …", 'st.load.now': "Ladataan:", 'st.load.update': "Edellinen käynti, päivitetään:", 'st.load.month': "kuukausiarvot", 'st.load.day': "päiväarvot", 'st.load.base': "pohjakuorma", 'st.load.today': "tämä päivä", 'st.load.cc': "kustannukset kohteittain", 'st.load.prices': "tuntihinnat", 'st.load.co2': "CO₂", 'st.load.hy': "tämä vuosi", 'st.load.hv': "aiemmat vuodet", 'st.load.hc': "vuoden tuntiarvot", 'st.past.loading': "Historiaa ladataan …", 'st.load.done': "Ladattu {s} sekunnissa, hitain: {n} ({t} s)", 'st.cc.gridchg': 'josta akun verkkolataus', 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.src': "CO₂-arvot tulevat integraatiosta", 'st.co2.since': "CO₂-arvot alkaen {d}",
+  'pv.wkwp': "Per kWp", 'cost.rate.cost': "Kustannus nyt", 'cost.rate.earn': "Tuotto nyt", 'grid.fossil': "Fossiilinen", 'st.cc.loading': "Ladataan …", 'st.load.now': "Ladataan:", 'st.load.update': "Edellinen käynti, päivitetään:", 'st.load.month': "kuukausiarvot", 'st.load.day': "päiväarvot", 'st.load.base': "pohjakuorma", 'st.load.today': "tämä päivä", 'st.load.cc': "kustannukset kohteittain", 'st.load.prices': "tuntihinnat", 'st.load.co2': "CO₂", 'st.load.hy': "tämä vuosi", 'st.load.hv': "aiemmat vuodet", 'st.load.hc': "vuoden tuntiarvot", 'st.past.loading': "Historiaa ladataan …", 'st.load.done': "Ladattu {s} sekunnissa, hitain: {n} ({t} s)", 'st.cc.gridchg': 'josta akun verkkolataus', 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.src': "CO₂-arvot tulevat integraatiosta", 'st.co2.since': "CO₂-arvot alkaen {d}",
   'st.week': "Viikko",
   'st.g2name': "Toinen mittari",
   'st.bud.title': "Ostosähkön vuosibudjetti",
@@ -160,6 +160,16 @@ WD.addTranslations('fi', {
   'flow.title': "Energiavirta",
   'flow.pv': "Aurinko",
   'flow.pv2': "Aurinko 2",
+  'ctl.on': "päällä",
+  'ctl.off': "pois",
+  'sth.title': "Aurinkolämpö",
+  'sth.collector': "Keräin",
+  'sth.tank': "Varaaja",
+  'sth.pump.on': "Pumppu käy",
+  'sth.pump.off': "Pumppu pois",
+  'sth.on': "Lämmittää",
+  'sth.today': "Lämpö tänään",
+  'sth.saved': "Säästetty sähkö",
   'flow.grid2': "Toinen mittari",
   'flow.grid': "Verkko",
   'flow.battery': "Akku",

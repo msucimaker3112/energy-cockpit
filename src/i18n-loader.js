@@ -70,6 +70,13 @@
     throw lastErr || new Error('energy-cockpit: i18n-Basis-URL unbekannt');
   };
 
+  // Fat-Bundle (Release-.js für ältere HA): Sprachen/Editor schon eingebettet – kein Netzaufruf
+  WD.markLangLoaded = (lang) => {
+    const l = typeof lang === 'string' ? lang.toLowerCase() : '';
+    if (l) loadedLang[l] = true;
+  };
+  WD.markEditorI18nReady = () => { editorReady = true; };
+
   WD.ensureLang = (lang) => {
     const l = typeof lang === 'string' ? lang.toLowerCase() : '';
     if (!l || l === 'de' || !CARD_LANGS.includes(l)) return Promise.resolve(false);

@@ -2,8 +2,7 @@
 
 ## Unreleased
 - **Übersetzungen nachladen:** Sprachdateien und Editor-Texte liegen in `dist/i18n/` und werden erst bei Bedarf geladen (Karten-Sprache bzw. Öffnen des Editors). Die Hauptdatei ist kleiner.
-- **Release-ZIP für Marketplace/HACS:** `energy-cockpit.zip` (Hauptdatei + `i18n/`) wird mitgebaut und am GitHub-Release angehängt. Ab Home Assistant 2026.12 installiert der Marketplace das ZIP, damit Übersetzungen ohne manuelles Kopieren ankommen.
-- **Lazy-i18n unter HACS/Marketplace:** Sprachdateien per `import()`/`<script>` (kein eval – CSP von Home Assistant). Basis-URL inkl. `/hacsfiles/` und `/local/community/`; nach Erfolg kein erneutes Nachladen im Sekundentakt.
+- **Dual-Build für Übersetzungen:** `energy-cockpit.js` ist wieder ein **Fat-Bundle** (alle Sprachen + Editor-Texte eingebettet) für ältere Home-Assistant-Versionen und die manuelle Einzeldatei. Am Release hängt zusätzlich `energy-cockpit.zip` (**slim** + `i18n/`): Marketplace/HACS ab HA 2026.12 nimmt das ZIP und lädt Sprachen per `import()`/`<script>` nach.
 
 ## 0.53.0-beta.1 (Vorabversion)
 Alles Neue ist eine Option. Ohne sie bleibt die Karte genau wie in 0.52.0.

@@ -19,7 +19,7 @@ Du brauchst nur [Node.js](https://nodejs.org/) (ab Version 18) und einen Browser
 2. Im Ordner `src/` ändern.
 3. Bauen:
    ```bash
-   node tools/build.mjs     # erzeugt dist/energy-cockpit.js, dist/i18n/ und dist/energy-cockpit.zip
+   node tools/build.mjs     # FAT dist/energy-cockpit.js + dist/i18n/ + ZIP (slim+i18n)
    npm run check            # Syntaxprüfung der gebauten Hauptdatei
    ```
 4. Testen: eine Seite aus `test/` direkt im Browser öffnen (Doppelklick genügt). Sie lädt `dist/energy-cockpit.js` mit Beispieldaten; Sprachdateien kommen aus `dist/i18n/`.
@@ -30,9 +30,9 @@ Du brauchst nur [Node.js](https://nodejs.org/) (ab Version 18) und einen Browser
 | Ordner / Datei | Inhalt |
 |---|---|
 | `src/` | Quellcode, eine Datei je Karte und Editor plus gemeinsame Teile (`common.js`, `i18n.js`, `i18n-loader.js`, `wizard.js`, `editor-kit.js`) |
-| `dist/energy-cockpit.js` | **Wird gebaut, nicht von Hand ändern.** Kern ohne Sprachpakete. HACS sucht `energy-cockpit.js` in `dist/` bzw. in den Release-Assets (`hacs.json` → `filename: energy-cockpit.js`). |
-| `dist/i18n/` | **Wird gebaut.** Karten-Übersetzungen (`en.js`, `uk.js`, …) und Editor-Pakete (`editor-en.js`, `editor-uk.js`), nachgeladen je nach Sprache bzw. beim Öffnen des Editors. |
-| `dist/energy-cockpit.zip` | **Wird gebaut, nicht committen.** Inhalt: `energy-cockpit.js` + `i18n/`. Am GitHub-Release anhängen (Workflow `release-assets`); Marketplace ab HA 2026.12 installiert das ZIP. |
+| `dist/energy-cockpit.js` | **Wird gebaut, nicht von Hand ändern.** **Fat-Bundle:** Kern + alle Sprach- und Editor-Pakete. Für HA &lt; 2026.12 und manuelle Einzeldatei (`hacs.json` → `filename: energy-cockpit.js`). |
+| `dist/i18n/` | **Wird gebaut.** Chunks fürs ZIP / Lazy-Load (`en.js`, `uk.js`, …, `editor-en.js`, `editor-uk.js`). |
+| `dist/energy-cockpit.zip` | **Wird gebaut, nicht committen.** Inhalt: **slim** `energy-cockpit.js` + `i18n/`. Am GitHub-Release; Marketplace ab HA 2026.12 nimmt das ZIP. |
 | `test/` | Testseiten mit Beispieldaten, siehe unten |
 | `docs/` | Anleitungen (`INSTALLATION.md`, `KONFIGURATION.md`, `ABRECHNUNG.md`), Handout und Bilder in `docs/img/` |
 | `tools/` | Build-Skript und Hilfsskripte für die Screenshots der Doku |
@@ -67,7 +67,7 @@ Für die Handy-Ansicht das Browserfenster schmaler als 600 px machen oder die Ge
   3. in `docs/KONFIGURATION.md` und, wenn sie für viele wichtig ist, in der `README.md`
   4. als Eintrag im `CHANGELOG.md`
 - **Texte der Oberfläche** stehen in `src/i18n.js`, `src/devices-i18n.js`, `src/stats-i18n.js` und den Sprachdateien `src/i18n-*.js` und werden mit `T('schlüssel')` abgerufen. Editor-Texte: `src/editor-i18n.js` und `src/editor-i18n-forms*.js` (werden erst beim Öffnen des Editors geladen).
-- **`dist/energy-cockpit.js` und `dist/i18n/` mit committen**, nachdem du gebaut hast. Das ZIP nicht committen; der Release-Workflow hängt `energy-cockpit.js` und `energy-cockpit.zip` an das GitHub-Release.
+- **`dist/energy-cockpit.js` (fat) und `dist/i18n/` mit committen**, nachdem du gebaut hast. Das ZIP nicht committen; der Release-Workflow hängt fat `.js` und slim+i18n `.zip` an das GitHub-Release.
 
 ## Versionen und Releases
 

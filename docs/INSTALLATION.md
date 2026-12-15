@@ -55,11 +55,11 @@ Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0
 
 **Zurück zur normalen Version:** genauso, dann die neueste Version ohne „beta“ wählen. Sobald eine Beta als normale Version erscheint, bietet dir der Marketplace bzw. HACS das Update wie gewohnt an. Direkt nach einer Veröffentlichung kann die Anzeige noch eine Weile die alte Version nennen: Dann wähle die neue Version einfach selbst wie oben beschrieben.
 
-**Ohne Marketplace und HACS:** Auf der Release-Seite liegen `energy-cockpit.js` und `energy-cockpit.zip` (ZIP = Hauptdatei plus Ordner `i18n/`): https://github.com/msucimaker3112/energy-cockpit/releases. Ab Home Assistant **2026.12** installiert der Marketplace bei Updates das ZIP automatisch, damit die Übersetzungen mitkommen. Ältere Versionen nehmen nur die eine JS-Datei (dann gilt Deutsch als Fallback).
+**Ohne Marketplace und HACS:** Auf der Release-Seite liegen `energy-cockpit.js` (vollständig, alle Sprachen eingebettet) und `energy-cockpit.zip` (schlanke Hauptdatei plus Ordner `i18n/`): https://github.com/msucimaker3112/energy-cockpit/releases. Ab Home Assistant **2026.12** installiert der Marketplace das ZIP (Lazy-Übersetzungen). Ältere Versionen und die manuelle Einzeldatei nutzen die große `energy-cockpit.js` – Übersetzungen bleiben wie bisher enthalten.
 
 ## 3. Manuelle Installation (ohne HACS)
 
-1. Vom neuesten Release die Datei **`energy-cockpit.zip`** holen und entpacken (enthält `energy-cockpit.js` und `i18n/` mit Sprachdateien). Alternativ den Ordner `dist/` aus dem Repository kopieren. Nur die eine JS-Datei reicht nicht: Übersetzungen werden bei Bedarf aus `i18n/` nachgeladen.
+1. Vom neuesten Release die Datei **`energy-cockpit.js`** holen (enthält die Übersetzungen). Alternativ **`energy-cockpit.zip`** entpacken und den Inhalt nach `www` kopieren (dann liegen `energy-cockpit.js` und `i18n/` nebeneinander). Oder den Ordner `dist/` aus dem Repository nehmen.
 2. Nach `config/www/energy-cockpit/` kopieren (über Samba, SSH oder das *File editor*-Add-on), sodass z. B. `config/www/energy-cockpit/energy-cockpit.js` und `config/www/energy-cockpit/i18n/en.js` liegen. Der Ordner `www` wird unter `/local/` bereitgestellt.
 3. *Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen*:
    - **URL:** `/local/energy-cockpit/energy-cockpit.js`

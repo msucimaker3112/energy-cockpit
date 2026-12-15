@@ -1,5 +1,6 @@
-// Baut dist/energy-cockpit.js, dist/i18n/*.js und dist/energy-cockpit.zip aus den Dateien in src/ (Reihenfolge siehe ORDER).
-// Das ZIP (Hauptdatei + i18n/) hängt am GitHub-Release; Marketplace/HACS ab HA 2026.12 installiert es statt nur der einen JS-Datei.
+// Dual-Build:
+// - dist/energy-cockpit.js = FAT (Kern + alle Sprachen + Editor-i18n) für ältere HA / manuelle Einzeldatei
+// - dist/i18n/*.js + slim im ZIP für Marketplace/HACS ab HA 2026.12 (Lazy-Load)
 // Aufruf: node tools/build.mjs
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,7 +12,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const src = (f) => join(root, 'src', f);
 const read = (f) => readFileSync(src(f), 'utf8');
 
-// Reihenfolge: gemeinsame Teile zuerst, dann die Karten. Übersetzungen liegen in dist/i18n/.
+// Kern ohne Sprachpakete (slim = ZIP; fat hängt die Pakete zusätzlich an)
 const ORDER = [
   'common.js',
   'i18n.js',
@@ -33,38 +34,41 @@ const ORDER = [
 
 const LANGS = ['en', 'nl', 'fr', 'fi', 'es', 'uk'];
 
-const parts = ORDER.filter((f) => existsSync(src(f))).map((f) => `/* ---- ${f} ---- */\n` + read(f));
-if (!parts.length) {
+const coreParts = ORDER.filter((f) => existsSync(src(f))).map((f) => `/* ---- ${f} ---- */\n` + read(f));
+if (!coreParts.length) {
   console.error('Keine Quelldateien in src/ gefunden.');
   process.exit(1);
 }
 const banner = `/*! energy-cockpit v${pkg.version} - MIT License */\n`;
-// __ECV__: Version im Code, z. B. für Zwischenspeicher, die nach einem Update neu aufgebaut werden
-// __EV_PHOTO__: assets/img/EV-charging.png, unverändert als Bild in der Auto-EV-Kachel
 const photoPath = join(root, 'assets', 'img', 'EV-charging.png');
 const photo = existsSync(photoPath) ? 'data:image/png;base64,' + readFileSync(photoPath).toString('base64') : '';
+const stamp = (s) => s.replaceAll('__ECV__', pkg.version).replaceAll('__EV_PHOTO__', photo);
+
 const outDir = join(root, 'dist');
 const i18nDir = join(outDir, 'i18n');
 mkdirSync(i18nDir, { recursive: true });
 
-writeFileSync(join(outDir, 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version).replaceAll('__EV_PHOTO__', photo));
+const slimBody = stamp(banner + coreParts.join('\n\n') + '\n');
 
-// Chunks als Modul/Script: WD kommt von globalThis (HACS = ES-Modul, CSP verbietet eval)
+// Chunks für Lazy-Load (Modul/Script): WD von globalThis
 const chunkPreamble = 'const WD = globalThis.WD;\nif (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");\n';
 
+const langSources = [];
 for (const lang of LANGS) {
   const f = `i18n-${lang}.js`;
   if (!existsSync(src(f))) continue;
-  writeFileSync(join(i18nDir, `${lang}.js`), banner + chunkPreamble + `/* ---- ${f} ---- */\n` + read(f) + '\n');
+  const body = read(f);
+  langSources.push({ lang, f, body });
+  writeFileSync(join(i18nDir, `${lang}.js`), stamp(banner + chunkPreamble + `/* ---- ${f} ---- */\n` + body + '\n'));
 }
 
-// editor-i18n.js enthält en/uk und en2/uk2; Build legt getrennte Chunks an
+// editor-i18n.js → getrennte Chunks + Inhalt fürs Fat-Bundle
 const editorSrc = read('editor-i18n.js');
 const extractConst = (name) => {
   const re = new RegExp(`const ${name} = \\{`);
   const m = re.exec(editorSrc);
   if (!m) throw new Error(`editor-i18n.js: ${name} nicht gefunden`);
-  let i = m.index + m[0].length - 1; // at '{'
+  let i = m.index + m[0].length - 1;
   let depth = 0;
   for (; i < editorSrc.length; i++) {
     const ch = editorSrc[i];
@@ -72,7 +76,6 @@ const extractConst = (name) => {
     else if (ch === '}') {
       depth--;
       if (depth === 0) {
-        // include trailing semicolon if present
         let end = i + 1;
         if (editorSrc[end] === ';') end++;
         return editorSrc.slice(m.index, end);
@@ -87,15 +90,28 @@ const ukBlock = extractConst('uk') + '\n  ' + extractConst('uk2');
 const formsEn = existsSync(src('editor-i18n-forms.js')) ? read('editor-i18n-forms.js') : '';
 const formsUk = existsSync(src('editor-i18n-forms-uk.js')) ? read('editor-i18n-forms-uk.js') : '';
 
-writeFileSync(join(i18nDir, 'editor-en.js'), banner + chunkPreamble
-  + `/* ---- editor-i18n en + forms ---- */\n(() => {\n  ${enBlock}\n  WD.edAdd('en', en);\n  WD.edAdd('en', en2);\n})();\n\n`
-  + formsEn + '\n');
+const editorEnChunk = `/* ---- editor-i18n en + forms ---- */\n(() => {\n  ${enBlock}\n  WD.edAdd('en', en);\n  WD.edAdd('en', en2);\n})();\n\n` + formsEn + '\n';
+const editorUkChunk = `/* ---- editor-i18n uk + forms-uk ---- */\n(() => {\n  ${ukBlock}\n  WD.edAdd('uk', uk);\n  WD.edAdd('uk', uk2);\n})();\n\n` + formsUk + '\n';
 
-writeFileSync(join(i18nDir, 'editor-uk.js'), banner + chunkPreamble
-  + `/* ---- editor-i18n uk + forms-uk ---- */\n(() => {\n  ${ukBlock}\n  WD.edAdd('uk', uk);\n  WD.edAdd('uk', uk2);\n})();\n\n`
-  + formsUk + '\n');
+writeFileSync(join(i18nDir, 'editor-en.js'), stamp(banner + chunkPreamble + editorEnChunk));
+writeFileSync(join(i18nDir, 'editor-uk.js'), stamp(banner + chunkPreamble + editorUkChunk));
 
-// ZIP für Release-Assets: energy-cockpit.js + i18n/* (Dateiname = filename in hacs.json, .js → .zip)
+// Fat: slim + Sprachen + Editor, danach als geladen markieren (kein fetch nötig)
+const fatExtra = [];
+for (const { f, body } of langSources) {
+  fatExtra.push(`/* ---- ${f} ---- */\n` + body);
+}
+fatExtra.push(editorEnChunk);
+fatExtra.push(editorUkChunk);
+fatExtra.push(
+  `/* ---- fat-bundle: i18n bereits eingebettet ---- */\n`
+  + `(${JSON.stringify(LANGS)}).forEach((l) => WD.markLangLoaded && WD.markLangLoaded(l));\n`
+  + `if (WD.markEditorI18nReady) WD.markEditorI18nReady();\n`,
+);
+const fatBody = stamp(banner + coreParts.join('\n\n') + '\n\n' + fatExtra.join('\n\n') + '\n');
+writeFileSync(join(outDir, 'energy-cockpit.js'), fatBody);
+
+// ZIP: slim energy-cockpit.js + i18n/ (Marketplace ab 2026.12)
 const crcTable = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -144,11 +160,14 @@ const zipEntries = (entries) => {
   return Buffer.concat([localBuf, centralBuf, end]);
 };
 
-const zipFiles = [{ name: 'energy-cockpit.js', data: readFileSync(join(outDir, 'energy-cockpit.js')) }];
+const zipFiles = [{ name: 'energy-cockpit.js', data: Buffer.from(slimBody, 'utf8') }];
 for (const name of readdirSync(i18nDir).filter((f) => f.endsWith('.js')).sort()) {
   zipFiles.push({ name: `i18n/${name}`, data: readFileSync(join(i18nDir, name)) });
 }
-const zipPath = join(outDir, 'energy-cockpit.zip');
-writeFileSync(zipPath, zipEntries(zipFiles));
+writeFileSync(join(outDir, 'energy-cockpit.zip'), zipEntries(zipFiles));
 
-console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version}) + dist/i18n/ (${LANGS.length} Sprachen, editor-en/uk) + dist/energy-cockpit.zip (${zipFiles.length} Dateien)`);
+const kb = (n) => (n / 1024).toFixed(0) + ' KB';
+console.log(
+  `dist/energy-cockpit.js FAT ${kb(fatBody.length)} (v${pkg.version}, ${coreParts.length} Kernteile + ${langSources.length} Sprachen + Editor) · `
+  + `ZIP slim ${kb(slimBody.length)} + i18n/ (${zipFiles.length - 1} Dateien)`,
+);
