@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik: Sprungfilter jump_limit_kw (#175, #70)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft jump_limit_kw: ein Sprung im Gesamtzähler (Tageswert 5800 kWh) zählt nicht, ohne die Option bleibt alles wie bisher. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1).getTime(),D=864e5;
+// Erste drei Tage des Monats: PV 10, 5800 (Sprung), 8 kWh. Bezug 3, 2, 4 kWh
+const DAYS={'sensor.pv':[10,5800,8],'sensor.imp':[3,2,4],'sensor.exp':[1,1,1]};
+const rows=(id)=>DAYS[id]?DAYS[id].map((c,i)=>({start:m0+i*D,change:c})):[];
+const calls=[];
+function hassFor(){return {states:{'sensor.pv':S(9000),'sensor.imp':S(5001.4),'sensor.exp':S(800.5)},language:'de',locale:{language:'de'},config:{currency:'EUR'},
+  callWS:async(m)=>{calls.push(m.period);const r={};(m.statistic_ids||[]).forEach(id=>{
+    if(m.period==='month')r[id]=DAYS[id]?[{start:m0,change:DAYS[id].reduce((a,b)=>a+b,0)}]:[];
+    else if(m.period==='day')r[id]=rows(id);
+    else r[id]=[];});return r;}};}
+const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8};
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor();return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(base);await wait(1800);
+  ok('ohne Option: Erzeugung mit Sprung 5.818 kWh',/Erzeugung\s*5\.818 kWh/.test(t(e,'[data-f="pvsavSub"]')),t(e,'[data-f="pvsavSub"]'));
+  e=mount({...base,jump_limit_kw:30});await wait(1800);
+  ok('mit jump_limit_kw 30: Erzeugung ohne Sprung 18 kWh',/Erzeugung\s*18(,0)? kWh/.test(t(e,'[data-f="pvsavSub"]')),t(e,'[data-f="pvsavSub"]'));
+  ok('mit jump_limit_kw 30: Bezug unverändert 9 kWh',/Bezug\s*9(,0)? kWh/.test(t(e,'[data-f="costSub"]')),t(e,'[data-f="costSub"]'));
+  ok('mit jump_limit_kw: Monatswerte aus Tageswerten angefragt',calls.filter((p)=>p==='day').length>0);
+  const res=document.getElementById('res');res.textContent=lines.join('\n')+'\n'+(fail?'FAIL='+fail:'ALL OK')+' ('+lines.filter((l)=>l.startsWith('OK')).length+')';
+}
+if(location.search.indexOf('test')>=0)run();else{mount({...base,jump_limit_kw:30});}
+</script></body></html>

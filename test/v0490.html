@@ -96,6 +96,25 @@ async function run(){
   // Preis-Sensor je Verbraucher (#120)
   e=mount(fc,{pv:{entity:'sensor.fpv'},grid:{entity:'sensor.grid'},consumers:[{name:'WP',entity:'sensor.grid',price:'sensor.tarif'}]},Object.assign({},hassFlow,{states:Object.assign({'sensor.tarif':S(0.25,'EUR/kWh')},flowStates)}));await wait(900);
   ok('consumers[].price als Sensor: 1 kW × 0,25 = 0,25 €/h',/0,25\s*€\/h/.test(tx(e,'[data-k="c0"]')),tx(e,'[data-k="c0"]'));
+  // 0.52.0-beta.6: cost_rest_name, money_columns (#95), show_cost_rate (#173)
+  e=mount(sc,{...cc,cost_rest:true,cost_rest_name:'Haus'},hassStats);await wait(2500);
+  ok('cost_rest_name: Restkachel heißt "Haus"',Array.from(e.shadowRoot.querySelectorAll('.ccard .cc-name b')).map(x=>x.textContent)[1]==='Haus');
+  const cols=(x)=>getComputedStyle(q(x,'.money')).gridTemplateColumns.split(' ').length;
+  e=mount(sc,{...sbase,money_columns:1},hassStats);await wait(2500);
+  ok('money_columns 1: eine Spalte',cols(e)===1,cols(e));
+  e=mount(sc,{...sbase,money_columns:2},hassStats);await wait(2500);
+  ok('money_columns 2: zwei Spalten',cols(e)===2,cols(e));
+  e=mount(sc,sbase,hassStats);await wait(2500);
+  ok('ohne money_columns: wie bisher vier Spalten',cols(e)===4,cols(e));
+  const hf=(g)=>Object.assign({},hassFlow,{states:Object.assign({},flowStates,{'sensor.grid':S(g,'W')})});
+  const fcfg={pv:{entity:'sensor.fpv'},grid:{entity:'sensor.grid'},grid_price_ct:30,feed_in_ct:8,show_cost_rate:true};
+  e=mount(fc,fcfg,hf(1000));await wait(900);
+  ok('show_cost_rate Bezug 1 kW x 0,30: Netz-Kachel Kosten 0,30 €/h',/Kosten jetzt\s*0,30\s*€\/h/.test(tx(e,'[data-k="grid"]')),tx(e,'[data-k="grid"]'));
+  ok('show_cost_rate: Haus-Kachel 0,30 €/h',/0,30\s*€\/h/.test(tx(e,'.core .hub-cost')||''),tx(e,'.core .hub-cost'));
+  e=mount(fc,fcfg,hf(-2000));await wait(900);
+  ok('show_cost_rate Einspeisung 2 kW x 0,08: Erlös +0,16 €/h',/Erlös jetzt\s*\+0,16\s*€\/h/.test(tx(e,'[data-k="grid"]')),tx(e,'[data-k="grid"]'));
+  e=mount(fc,{...fcfg,show_cost_rate:false},hf(1000));await wait(900);
+  ok('ohne show_cost_rate: nichts davon',!/Kosten jetzt/.test(tx(e,'[data-k="grid"]'))&&!q(e,'.hub-cost'));
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 const P=new URLSearchParams(location.search);
