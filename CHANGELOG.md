@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+- **Statistik: Werte der Geldkacheln laufen nicht mehr über den Rand ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Seit 0.52.0 konnten in schmalen Geldkacheln (z. B. Tablet mit vier Spalten) die Zahlen rechts über den Kachelrand hinausragen, weil sich die Kachel nach dem längsten Titel richtete. Jetzt bleibt alles in der Kachel: lange Titel brechen um, zu lange Beschriftungen wie „Eigenverbrauch“ werden mit „…“ gekürzt, die Werte bleiben vollständig.
+
 ## 0.53.0-beta.1 (Vorabversion)
 Alles Neue ist eine Option. Ohne sie bleibt die Karte genau wie in 0.52.0.
 - **Energiefluss: Solarthermie-Kachel ([#84](https://github.com/msucimaker3112/energy-cockpit/issues/84), matrix070):** Neue Option `solar_thermal`. Eine eigene Kachel in Orange links unter Solar zeigt die aktuelle Leistung, ob die Solarkreispumpe läuft, Wärme heute, gesparten Strom sowie Kollektor- und Speichertemperaturen. Eine Wärmelinie führt zum Haus, sie zählt nicht zum Strom. `type: tube` oder `flat` wählt das Symbol für Röhren- oder Flachkollektor. Im Editor unter „Solarthermie“.
