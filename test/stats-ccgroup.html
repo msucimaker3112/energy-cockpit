@@ -7,8 +7,8 @@
 /* Prüft #42: cost_consumers[].energy als Liste (mehrere Zähler, mit Namen darunter). Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?w=Breite) */
 const S=(v,u,n)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh',...(n?{friendly_name:n}:{})},last_updated:'x'});
 const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),H=36e5;
-// 00 Uhr nur Netz (Bezug 2), 01 Uhr nur Solar (PV 3, davon 1 eingespeist). Klima A: 1 und 0,5 kWh, Klima B: 0,5 und 1 kWh
-const hrs=[{t:d0,pv:0,imp:2,exp:0,a:1,b:0.5,w:3},{t:d0+H,pv:3,imp:0,exp:1,a:0.5,b:1,w:1}];
+// 00 Uhr nur Netz (Bezug 2), 01 Uhr nur Solar (PV 3, davon 1 eingespeist, Haus 2). Klima A: 1 und 0,5 kWh, Klima B: 0,5 und 1 kWh, WP 3 und 0,5 (01 Uhr zusammen genau 2, #183)
+const hrs=[{t:d0,pv:0,imp:2,exp:0,a:1,b:0.5,w:3},{t:d0+H,pv:3,imp:0,exp:1,a:0.5,b:1,w:0.5}];
 const map={'sensor.pv':'pv','sensor.imp':'imp','sensor.exp':'exp','sensor.klima_a':'a','sensor.klima_b':'b','sensor.wp':'w'};
 const hass={states:{'sensor.klima_a':S(10,'kWh','Klima Büro'),'sensor.klima_b':S(10,'kWh','Klima Schlafzimmer'),'sensor.wp':S(10)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{
   if(m.period!=='hour'||(m.types&&!m.types.includes('change')))return {};

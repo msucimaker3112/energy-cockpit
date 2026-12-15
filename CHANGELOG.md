@@ -3,6 +3,7 @@
 ## 0.52.0
 Fasst die Vorabversionen 0.52.0-beta.1 bis beta.6 zusammen (Einzelheiten darunter), dazu:
 - **Statistik: Werte der Geldkacheln auf gleicher Höhe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Bricht ein Titel wie „Stromkosten Netz“ auf schmalen Bildschirmen um, stehen die Zahlen der Kacheln in einer Reihe trotzdem auf einer Linie.
+- **Statistik: Kosten pro Verbraucher ohne erfundenen Batterie- und Solarstrom ([#183](https://github.com/msucimaker3112/energy-cockpit/issues/183), ftepegit):** „Nach Haus-Mix“ teilte jedes Gerät stündlich nach den Anteilen des Hauses auf, auch wenn sein Zähler mehr maß als das ganze Haus (eigener Wärmepumpenzähler, Sprung beim Einrichten). Dann bekam es mehr Batterie- oder Solarstrom, als es gab. Jetzt erhalten die Geräte je Stunde zusammen höchstens den Batterie- und Solarstrom des Hauses, der Rest zählt als Netz.
 - **Energiefluss: Banner-Schwelle 0 ([#182](https://github.com/msucimaker3112/energy-cockpit/issues/182), KRetter):** `grid_alert: { threshold: 0 }` zeigt das Netzbezugs-Banner, sobald Strom aus dem Netz kommt (vorher wurde 0 zu 1000 W). Dasselbe gilt für `surplus.threshold` und `delay: 0`. Schwelle und Verzögerung dürfen auch als Text stehen.
 
 Neu in 0.52 im Überblick (alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher):

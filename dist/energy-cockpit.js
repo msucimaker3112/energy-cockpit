@@ -6919,9 +6919,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           const gc = GC && !c._ac && !chgListed && chg > 0 ? Math.min(chg, Math.max(0, imp - Math.max(0, home))) : 0;
           if (gc > 0) slots(t).forEach((s) => { s[GC][0] += gc; s[GC][3] += gc * pr; });
           let used = 0;
+          // #183: Je Stunde bekommen die Verbraucher zusammen höchstens so viel Batterie- und Solarstrom, wie das Haus hatte. Misst ein Zähler mehr als das Haus
+          // (eigener Wärmepumpenzähler, Sprung beim Einrichten), zählt der Überschuss als Netz statt als erfundener Batterie- oder Solarstrom
+          let batL = home > 0 ? home * b : 0, pvL = home > 0 ? Math.max(0, home * (1 - g - b)) : 0;
           c._cc.forEach((x, i) => {
             const en = x._rest ? Math.max(0, home - used) : x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
-            const part = x.grid ? [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0] : [en * g, en * b, en * (1 - g - b)];
+            let part;
+            if (x.grid) part = [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0];
+            else { const wb = Math.min(en * b, batL), wp = Math.min(en * Math.max(0, 1 - g - b), pvL); part = [Math.max(0, en - wb - wp), wb, wp]; }
+            batL = Math.max(0, batL - part[1]); pvL = Math.max(0, pvL - part[2]);
             used += part[0] + part[1] + part[2];
             const line = [part[0], part[1], part[2], part[0] * pr, (part[1] + part[2]) * pr];
             if (x._parts) x._parts.forEach((q) => { const e1 = v[q.entity] || 0; line.push(e1, e1 * g * pr, e1 * (1 - g) * pr); });

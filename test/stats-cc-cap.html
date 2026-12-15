@@ -1,0 +1,37 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Kosten je Verbraucher Gruppe Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #42: #183: Verbraucher bekommen je Stunde nicht mehr Batterie- und Solarstrom, als das Haus hatte. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?w=Breite) */
+const S=(v,u,n)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh',...(n?{friendly_name:n}:{})},last_updated:'x'});
+const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),H=36e5;
+// 00 Uhr nur Netz (Bezug 2), 01 Uhr nur Solar (PV 3, davon 1 eingespeist, Haus 2). Klima A: 1 und 0,5 kWh, Klima B: 0,5 und 1 kWh, WP 3 und 0,5 (01 Uhr zusammen genau 2, #183)
+// 00 Uhr: Netz 1, Batterie 1 => Haus 2. Wärmepumpe misst 10 kWh (eigener Zähler). Spülmaschine 1 kWh
+const hrs=[{t:d0,pv:0,imp:1,exp:0,chg:0,dis:1,a:1,b:0,w:10}];
+const map={'sensor.pv':'pv','sensor.imp':'imp','sensor.exp':'exp','sensor.chg':'chg','sensor.dis':'dis','sensor.klima_a':'a','sensor.klima_b':'b','sensor.wp':'w'};
+const hass={states:{'sensor.klima_a':S(10,'kWh','Klima Büro'),'sensor.klima_b':S(10,'kWh','Klima Schlafzimmer'),'sensor.wp':S(10)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{
+  if(m.period!=='hour'||(m.types&&!m.types.includes('change')))return {};
+  const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):1e15,rows=hrs.filter(x=>x.t>=from&&x.t<to),r={};
+  (m.statistic_ids||[]).forEach(id=>{if(map[id])r[id]=rows.map(x=>({start:x.t,change:x[map[id]]}));});return r;}};
+const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',grid_price_ct:40,
+  cost_consumers:[{name:'Spülmaschine',energy:'sensor.klima_a'},{name:'Wärmepumpe',energy:'sensor.wp'}]};
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(base);await wait(600);q(e,'.tab[data-p="day"]').click();await wait(1500);
+  // Haus: 1 Netz + 1 Batterie. Spülmaschine (zuerst) 1 kWh: halb Netz, halb Batterie => 0,5 Batterie. Wärmepumpe 10 kWh: nur noch 0,5 Batterie übrig, Rest 9,5 Netz
+  ok('Spülmaschine wie bisher: 0,5 kWh Netz × 0,40 = 0,20',t(e,'[data-t="ccC0"]')==='0,20',t(e,'[data-t="ccC0"]'));
+  ok('Wärmepumpe: höchstens die übrige Batterie (0,5), Rest Netz: 9,5 × 0,40 = 3,80',t(e,'[data-t="ccC1"]')==='3,80',t(e,'[data-t="ccC1"]'));
+  ok('Wärmepumpe gespart nur 0,5 × 0,40 = 0,20 (vorher 5 × 0,40 = 2,00)',t(e,'[data-t="ccS1"]')==='0,20',t(e,'[data-t="ccS1"]'));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else mount(base);
+</script></body></html>
