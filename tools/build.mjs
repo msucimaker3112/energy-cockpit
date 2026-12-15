@@ -1,8 +1,10 @@
-// Baut dist/energy-cockpit.js und dist/i18n/*.js aus den Dateien in src/ (Reihenfolge siehe ORDER).
+// Baut dist/energy-cockpit.js, dist/i18n/*.js und dist/energy-cockpit.zip aus den Dateien in src/ (Reihenfolge siehe ORDER).
+// Das ZIP (Hauptdatei + i18n/) hängt am GitHub-Release; Marketplace/HACS ab HA 2026.12 installiert es statt nur der einen JS-Datei.
 // Aufruf: node tools/build.mjs
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -90,4 +92,60 @@ writeFileSync(join(i18nDir, 'editor-uk.js'), banner
   + `/* ---- editor-i18n uk + forms-uk ---- */\n(() => {\n  ${ukBlock}\n  WD.edAdd('uk', uk);\n  WD.edAdd('uk', uk2);\n})();\n\n`
   + formsUk + '\n');
 
-console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version}) + dist/i18n/ (${LANGS.length} Sprachen, editor-en/uk)`);
+// ZIP für Release-Assets: energy-cockpit.js + i18n/* (Dateiname = filename in hacs.json, .js → .zip)
+const crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+const crc32 = (buf) => {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+const u16 = (n) => { const b = Buffer.alloc(2); b.writeUInt16LE(n, 0); return b; };
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n, 0); return b; };
+const zipEntries = (entries) => {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const { name, data } of entries) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const compressed = deflateRawSync(data);
+    const crc = crc32(data);
+    const local = Buffer.concat([
+      u32(0x04034b50), u16(20), u16(0), u16(8), u16(0), u16(0),
+      u32(crc), u32(compressed.length), u32(data.length),
+      u16(nameBuf.length), u16(0), nameBuf, compressed,
+    ]);
+    const central = Buffer.concat([
+      u32(0x02014b50), u16(20), u16(20), u16(0), u16(8), u16(0), u16(0),
+      u32(crc), u32(compressed.length), u32(data.length),
+      u16(nameBuf.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset), nameBuf,
+    ]);
+    locals.push(local);
+    centrals.push(central);
+    offset += local.length;
+  }
+  const localBuf = Buffer.concat(locals);
+  const centralBuf = Buffer.concat(centrals);
+  const end = Buffer.concat([
+    u32(0x06054b50), u16(0), u16(0),
+    u16(entries.length), u16(entries.length),
+    u32(centralBuf.length), u32(localBuf.length), u16(0),
+  ]);
+  return Buffer.concat([localBuf, centralBuf, end]);
+};
+
+const zipFiles = [{ name: 'energy-cockpit.js', data: readFileSync(join(outDir, 'energy-cockpit.js')) }];
+for (const name of readdirSync(i18nDir).filter((f) => f.endsWith('.js')).sort()) {
+  zipFiles.push({ name: `i18n/${name}`, data: readFileSync(join(i18nDir, name)) });
+}
+const zipPath = join(outDir, 'energy-cockpit.zip');
+writeFileSync(zipPath, zipEntries(zipFiles));
+
+console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version}) + dist/i18n/ (${LANGS.length} Sprachen, editor-en/uk) + dist/energy-cockpit.zip (${zipFiles.length} Dateien)`);
