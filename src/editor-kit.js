@@ -67,8 +67,20 @@
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: JSON.parse(this._last) }, bubbles: true, composed: true }));
       }
       _render() {
-        if (this._hass) WD.setLocale(this._hass, this._c);
         if (!this._root) { this._root = document.createElement('div'); this.appendChild(this._root); }
+        const gen = (this._renderGen = (this._renderGen || 0) + 1);
+        this._root.textContent = WD.ed('Formular wird geladen …');
+        const ready = Promise.all([
+          this._hass ? (WD.setLocale(this._hass, this._c), WD.ensureLang ? WD.ensureLang(WD.state.lang) : null) : null,
+          WD.ensureEditorI18n ? WD.ensureEditorI18n() : null,
+        ]);
+        ready.then(() => {
+          if (gen !== this._renderGen) return;
+          this._renderBody();
+        });
+      }
+      _renderBody() {
+        if (this._hass) WD.setLocale(this._hass, this._c);
         const root = this._root;
         root.innerHTML = '';
         const bar = document.createElement('div');

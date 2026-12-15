@@ -1,5 +1,5 @@
 {
   "name": "energy-cockpit",
   "render_readme": true,
-  "filename": "energy-cockpit.js"
+  "filename": "dist/energy-cockpit.js"
 }

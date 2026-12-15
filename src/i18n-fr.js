@@ -202,7 +202,6 @@ WD.addTranslations('fr', {
 
   // --- Gaz & Eau ---
   'flow.gas': 'Gaz',
-  'flow.ev': 'VE', 'ev.today': 'Consommée', 'tag.ev.charging': 'En charge', 'tag.ev.waiting': 'En attente',
   'flow.oil': 'Fioul',
   'flow.water': 'Eau',
   'gas.heat': 'Chauffage',
