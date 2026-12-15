@@ -87,6 +87,28 @@ const WD = (() => {
   const rawUnits = (c) => !!c && String(c.energy_unit || '').toLowerCase() === 'kwh';
   // Zusatz für recorder/statistics_during_period: Home Assistant liefert Energie in kWh und Leistung in W
   const statUnits = (c) => (rawUnits(c) ? {} : { units: { energy: 'kWh', power: 'W' } });
+  // Ausreißerfilter für Gesamtzähler (#175, #70). Mit jump_limit_kw (größte denkbare Leistung in kW) zählt ein Zeitraum, dessen Zuwachs größer ist als Limit mal Stunden, als Sprung in der
+  // Statistik (zum Beispiel springt ein Zähler kurz auf 0 und zählt danach den ganzen Lebenswert neu) und wird als 0 gewertet. Monatszeilen kommen dazu aus Tageswerten, sonst blieben Sprünge im Monat versteckt.
+  const statCall = async (h, c, p) => {
+    const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0;
+    if (!lim || !Array.isArray(p.types) || p.types.indexOf('change') < 0) return h.callWS(p);
+    const asMonth = p.period === 'month';
+    const res = await h.callWS(asMonth ? Object.assign({}, p, { period: 'day' }) : p);
+    const hours = { '5minute': 1 / 12, hour: 1, day: 24 }[asMonth ? 'day' : p.period];
+    const ms = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
+    Object.keys(res || {}).forEach((id) => {
+      const rows = (res[id] || []).map((r) => (typeof r.change === 'number' && hours && r.change > lim * hours ? Object.assign({}, r, { change: 0 }) : r));
+      if (!asMonth) { res[id] = rows; return; }
+      const by = {};
+      rows.forEach((r) => {
+        const d = new Date(ms(r)), k = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+        const o = by[k] || (by[k] = { start: k, end: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), change: 0 });
+        if (typeof r.change === 'number') o.change += r.change;
+      });
+      res[id] = Object.keys(by).map(Number).sort((a, b) => a - b).map((k) => by[k]);
+    });
+    return res;
+  };
   // Herkunft des Verbrauchs (Donut, Verlauf, #163): Netz, Solar direkt, Batterie. Lädt die Batterie aus dem Netz, steckt diese Menge im Netzbezug und kommt später noch einmal als Entladung heraus.
   // Sie zählt deshalb nur bei der Batterie: Netzladung = Ladung, die der Solarüberschuss (PV minus Einspeisung) nicht deckt. Mit pv_ac (ac=true) bleibt die Rechnung wie bisher.
   // o: {pv, imp, exp, chg, dis} eines Zeitraums, optional gc: schon Stunde für Stunde gerechnete Netzladung (genauer als aus den Summen, denn nachts Netzladung und tags direkte Solarnutzung gleichen sich in Tages- und Monatssummen aus); cons: Verbrauch dazu, g2: Bezug des zweiten Zählers (zählt zum Netz)
@@ -331,5 +353,5 @@ const WD = (() => {
     };
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip };
 })();

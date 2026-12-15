@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.52.0-beta.6
+- **Statistik: Sprungfilter `jump_limit_kw` ([#175](https://github.com/msucimaker3112/energy-cockpit/issues/175), [#70](https://github.com/msucimaker3112/energy-cockpit/issues/70)):** Fällt ein Gesamtzähler kurz aus und zählt danach neu, stand plötzlich der ganze Lebenswert als Monats- oder Tagesertrag in der Statistik. Mit `jump_limit_kw: 30` zählt ein Zeitraum nicht mit, dessen Zuwachs größer ist als diese Leistung in der Zeit schaffen kann. Monatswerte kommen dann aus Tageswerten. Ohne die Option bleibt alles wie bisher.
+- **Flow-Karte: `show_cost_rate` ([#173](https://github.com/msucimaker3112/energy-cockpit/issues/173)):** Kosten und Erlös pro Stunde dauerhaft sichtbar. Die Haus-Kachel zeigt den Netzanteil in Euro pro Stunde, die Netz-Kachel beim Bezug die Kosten und bei Einspeisung den Erlös (Leistung mal Preis aus `grid_price` und `feed_in`). Aus, solange der Schalter fehlt.
+- **Statistik: `money_columns` und `cost_rest_name` ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** `money_columns` legt die Spalten der vier Geldkacheln fest (1 bis 4, zum Beispiel 1 für eine schmale Karte neben der Flow-Karte), `cost_rest_name` benennt die Restkachel bei „Kosten pro Verbraucher“ (Standard „Nicht erfasst“).
+
 ## 0.52.0-beta.5
 - **Energiefluss 3D: Laden aus dem Netz läuft zum Speicher ([#176](https://github.com/msucimaker3112/energy-cockpit/pull/176), chilisha):** Mit `pv_to_battery: direkt` lief die Linie vom Haus zum Speicher beim AC-Laden nur in der flachen Ansicht. Die 3D-Ansicht zeigt sie jetzt auch.
 
