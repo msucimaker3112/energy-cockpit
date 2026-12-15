@@ -1,6 +1,8 @@
 node_modules/
 *.log
 .DS_Store
+# Release-ZIP wird gebaut, nicht versioniert (hängt am GitHub-Release)
+dist/*.zip
 # interne Arbeitsdateien (nicht veröffentlichen)
 src/*.original.js
 tools/derive-*.py
@@ -8,3 +10,4 @@ tools/strip-english.py
 FORTSCHRITT.md
 FACEBOOK-TEASER.md
 github-stats.csv
+.idea/

@@ -414,14 +414,18 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (!this._c) { this._hass = h; return; }
       const first = !this._hass;
       setLocale(h, this._c);
-      // Sprache erst jetzt bekannt: Monatsnamen und statische Texte neu aufbauen
-      const languageChanged = this._bl !== WD.state.lang;
-      if (languageChanged) { this._bl = WD.state.lang; fillMon(); this._build(); }
-      this._hass = h;
-      // Neuer Tag: Stunden seit Mitternacht neu laden, sonst fehlt "Heute" aus den Gesamtzählern bis zum nächsten Laden
-      const dn = new Date(), today = new Date(dn.getFullYear(), dn.getMonth(), dn.getDate()).getTime();
-      if (!this._loading && (Date.now() - (this._loaded || 0) > 30 * 60 * 1000 || (this._loaded && this._tdDay !== today))) { this._tdDay = today; this._load(); return; }
-      if (first || languageChanged || Date.now() - (this._lastR || 0) > 30000) { this._lastR = Date.now(); this._render(); }
+      const run = () => {
+        // Sprache erst jetzt bekannt: Monatsnamen und statische Texte neu aufbauen
+        const languageChanged = this._bl !== WD.state.lang;
+        if (languageChanged) { this._bl = WD.state.lang; fillMon(); this._build(); }
+        this._hass = h;
+        // Neuer Tag: Stunden seit Mitternacht neu laden, sonst fehlt "Heute" aus den Gesamtzählern bis zum nächsten Laden
+        const dn = new Date(), today = new Date(dn.getFullYear(), dn.getMonth(), dn.getDate()).getTime();
+        if (!this._loading && (Date.now() - (this._loaded || 0) > 30 * 60 * 1000 || (this._loaded && this._tdDay !== today))) { this._tdDay = today; this._load(); return; }
+        if (first || languageChanged || Date.now() - (this._lastR || 0) > 30000) { this._lastR = Date.now(); this._render(); }
+      };
+      const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
+      if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._bl = null; run(); }); else run();
     }
     getCardSize() { return 10; }
     getGridOptions() { return { columns: 'full', min_columns: 6 }; }

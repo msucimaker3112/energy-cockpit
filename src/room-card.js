@@ -188,14 +188,18 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     set hass(h) {
       WD.applyTheme(this, null, h);
       setLocale(h, this._c);
-      const localeSignature = [WD.state.loc, WD.state.nloc, WD.state.lang, WD.state.currency, WD.state.h12].join('|');
-      const localeChanged = this._localeSignature !== localeSignature;
-      this._localeSignature = localeSignature;
-      this._hass = h;
-      if (localeChanged && this._c) this._render();
-      if (!this._c) return;
-      if (!this._loading && Date.now() - this._loadedAt > 15 * 60 * 1000) this._load();
-      this._liveUpd();
+      const run = () => {
+        const localeSignature = [WD.state.loc, WD.state.nloc, WD.state.lang, WD.state.currency, WD.state.h12].join('|');
+        const localeChanged = this._localeSignature !== localeSignature;
+        this._localeSignature = localeSignature;
+        this._hass = h;
+        if (localeChanged && this._c) this._render();
+        if (!this._c) return;
+        if (!this._loading && Date.now() - this._loadedAt > 15 * 60 * 1000) this._load();
+        this._liveUpd();
+      };
+      const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
+      if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._localeSignature = ''; run(); }); else run();
     }
     // Aktuelle Leistung je Bereich (Sensor "power"), sonst null
     _watt(d) {

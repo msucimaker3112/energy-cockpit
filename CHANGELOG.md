@@ -1,6 +1,11 @@
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.53.0-beta.2 (Vorabversion)
+Enthält auch den Fix aus 0.52.1.
+- **Ukrainisch und übersetzter Editor ([#179](https://github.com/msucimaker3112/energy-cockpit/pull/179), vstymkovskyi):** Neue Kartensprache Ukrainisch (`language: uk`). Die Editoren aller vier Karten und der Einrichtungsassistent erscheinen jetzt in der Sprache von Home Assistant, übersetzt sind Englisch und Ukrainisch, alle anderen Sprachen sehen den Editor weiter auf Deutsch. `energy-cockpit.js` enthält wie bisher alle Sprachen, wer nur diese Datei installiert, verliert nichts. Zusätzlich baut `node tools/build.mjs` eine `dist/energy-cockpit.zip` (schlanke Hauptdatei plus `i18n/`), aus der neuere Installationen die Übersetzungen bei Bedarf nachladen.
+- **Energiefluss 3D: Linie von PV 2 zum Haus bei Netzladung ([#185](https://github.com/msucimaker3112/energy-cockpit/pull/185), chilisha):** Lädt der Speicher über `power_in` aus dem Netz, während eine unabhängige zweite PV-Anlage (`pv2` ohne `to_battery`) erzeugt, ging in 3D die Linie von PV 2 zum Haus aus, obwohl ihr Strom über das Haus in den Speicher fließt. Sie leuchtet jetzt auch dann. Die Einspeisung von PV 2 bleibt auf ihrer eigenen Linie zum Netz.
+
+## 0.52.1
 - **Statistik: Werte der Geldkacheln laufen nicht mehr über den Rand ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Seit 0.52.0 konnten in schmalen Geldkacheln (z. B. Tablet mit vier Spalten) die Zahlen rechts über den Kachelrand hinausragen, weil sich die Kachel nach dem längsten Titel richtete. Jetzt bleibt alles in der Kachel: lange Titel brechen um, zu lange Beschriftungen wie „Eigenverbrauch“ werden mit „…“ gekürzt, die Werte bleiben vollständig.
 
 ## 0.53.0-beta.1 (Vorabversion)

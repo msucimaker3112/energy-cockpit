@@ -57,14 +57,14 @@ Uudet ominaisuudet tulevat usein ensin **esiversiona** (beta, esim. `v0.50.0-bet
 
 **Takaisin tavalliseen versioon:** tee samoin ja valitse uusin versio, jossa ei ole sanaa "beta". Kun beta julkaistaan tavallisena versiona, Marketplace tai HACS tarjoaa päivitystä tavalliseen tapaan. Heti julkaisun jälkeen näkymässä voi vielä hetken lukea vanha versio: valitse silloin uusi versio itse yllä kuvatulla tavalla.
 
-**Ilman Marketplacea ja HACSia:** jokaisen version, myös betojen, `energy-cockpit.js`-tiedosto on julkaisusivulla: https://github.com/msucimaker3112/energy-cockpit/releases (asennus kuten alla kohdassa "Manuaalinen asennus").
+**Ilman Marketplacea ja HACSia:** julkaisusivulla ovat `energy-cockpit.js` (täysi tiedosto, kielet mukana) ja `energy-cockpit.zip` (keveä pääfile + `i18n/`): https://github.com/msucimaker3112/energy-cockpit/releases. Home Assistant **2026.12**:stä alkaen Marketplace asentaa ZIP:n. Vanhemmat versiot ja manuaalinen yhden tiedoston asennus käyttävät suurta `energy-cockpit.js`-tiedostoa.
 
 ## 3. Manuaalinen asennus (ilman HACSia)
 
-1. Lataa tiedosto `energy-cockpit.js` uusimmasta julkaisusta: https://github.com/msucimaker3112/energy-cockpit/releases
-2. Kopioi se Home Assistant -asennuksesi kansioon `config/www/` (Samban, SSH:n tai *File editor* -lisäosan kautta). Kansio `www` näkyy osoitteessa `/local/`.
+1. Hae uusimmasta julkaisusta **`energy-cockpit.js`** (käännökset sisällä). Vaihtoehtoisesti pura **`energy-cockpit.zip`** tai kopioi koko `dist/`-kansio repositoriosta.
+2. Kopioi se Home Assistant -asennuksesi kansioon `config/www/energy-cockpit/` (Samban, SSH:n tai *File editor* -lisäosan kautta), niin että esim. `config/www/energy-cockpit/energy-cockpit.js` ja `config/www/energy-cockpit/i18n/en.js` ovat paikallaan. Kansio `www` näkyy osoitteessa `/local/`.
 3. *Asetukset → Kojelaudat → ⋮ → Resurssit → Lisää resurssi*:
-   - **URL:** `/local/energy-cockpit.js`
+   - **URL:** `/local/energy-cockpit/energy-cockpit.js`
    - **Tyyppi:** `JavaScript-moduuli`
 4. Tyhjennä selaimen välimuisti (Ctrl + F5).
 

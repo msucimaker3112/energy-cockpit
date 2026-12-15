@@ -650,18 +650,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
   _applyHass(h) {
     this._hLast = Date.now();
-      WD.applyTheme(this, null, h);
+    WD.applyTheme(this, null, h);
     setLocale(h, this._c);
-    // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
-    if (this._c && this._bl !== WD.state.lang) this._build();
-    this._hass = h;
-    // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
-    if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
-    this._clock();
-    this._update();
-    this._loadDaily();
-    if (this._c && this._c.weather) { if (!this._skyLoading && Date.now() - (this._skyLoaded || 0) > 30 * 60 * 1000) this._loadSky(); this._sky(true); }
-    if (this._c && this._c.waste && !this._wLoading && Date.now() - (this._wLoaded || 0) > 30 * 60 * 1000) this._loadWaste();
+    const run = () => {
+      // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
+      if (this._c && this._bl !== WD.state.lang) this._build();
+      this._hass = h;
+      // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
+      if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
+      this._clock();
+      this._update();
+      this._loadDaily();
+      if (this._c && this._c.weather) { if (!this._skyLoading && Date.now() - (this._skyLoaded || 0) > 30 * 60 * 1000) this._loadSky(); this._sky(true); }
+      if (this._c && this._c.waste && !this._wLoading && Date.now() - (this._wLoaded || 0) > 30 * 60 * 1000) this._loadWaste();
+    };
+    const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
+    if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._bl = null; run(); }); else run();
   }
   // daily_from_total (optional): Tageswerte aus Gesamtzählern wie im Energie-Dashboard, Änderung seit Mitternacht aus der Langzeitstatistik
   _dailyIds() {

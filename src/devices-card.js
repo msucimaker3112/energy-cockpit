@@ -202,11 +202,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       WD.applyTheme(this, null, h);
       setLocale(h, this._c);
       if (!this._c) { this._hass = h; return; }
-      // Sprache erst jetzt bekannt: statische Texte neu aufbauen
-      if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
-      this._hass = h;
-      this._update();
-      if (!this._eLoading && Date.now() - (this._eLoaded || 0) > 5 * 60e3) this._loadEnergy();
+      const run = () => {
+        // Sprache erst jetzt bekannt: statische Texte neu aufbauen
+        if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
+        this._hass = h;
+        this._update();
+        if (!this._eLoading && Date.now() - (this._eLoaded || 0) > 5 * 60e3) this._loadEnergy();
+      };
+      const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
+      if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._bl = null; run(); }); else run();
     }
     // text_size (gross, sehr_gross oder eine Zahl) und label_size (nur die Texte): wie in Energiefluss und Statistik.
     // gross/sehr_gross vergrößern die Texte, eine Zahl auch die großen Werte. label_size gilt vor text_size, aber nur für die Texte
