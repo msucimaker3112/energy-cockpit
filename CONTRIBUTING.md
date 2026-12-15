@@ -30,7 +30,7 @@ Du brauchst nur [Node.js](https://nodejs.org/) (ab Version 18) und einen Browser
 | Ordner / Datei | Inhalt |
 |---|---|
 | `src/` | Quellcode, eine Datei je Karte und Editor plus gemeinsame Teile (`common.js`, `i18n.js`, `i18n-loader.js`, `wizard.js`, `editor-kit.js`) |
-| `dist/energy-cockpit.js` | **Wird gebaut, nicht von Hand ändern.** Kern ohne Sprachpakete. HACS lädt diese Datei (`hacs.json` → `dist/energy-cockpit.js`). |
+| `dist/energy-cockpit.js` | **Wird gebaut, nicht von Hand ändern.** Kern ohne Sprachpakete. HACS sucht `energy-cockpit.js` in `dist/` bzw. in den Release-Assets (`hacs.json` → `filename: energy-cockpit.js`). |
 | `dist/i18n/` | **Wird gebaut.** Karten-Übersetzungen (`en.js`, `uk.js`, …) und Editor-Pakete (`editor-en.js`, `editor-uk.js`), nachgeladen je nach Sprache bzw. beim Öffnen des Editors. |
 | `test/` | Testseiten mit Beispieldaten, siehe unten |
 | `docs/` | Anleitungen (`INSTALLATION.md`, `KONFIGURATION.md`, `ABRECHNUNG.md`), Handout und Bilder in `docs/img/` |
