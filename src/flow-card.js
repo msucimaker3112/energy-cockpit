@@ -1910,10 +1910,12 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sc = c.surplus || {}, gc = c.grid_alert || {};
     const now = Date.now();
     const price = WD.priceNow(h, c, null), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0);
-    const thrS = sc.threshold || 1500, thrG = gc.threshold || 1000;
-    const delayS = (sc.delay === undefined ? 60 : sc.delay) * 1000, delayG = (gc.delay === undefined ? 120 : gc.delay) * 1000;
-    const surOn = sc.enabled !== false && x.gExp > (this._modeB === 'sur' ? thrS * 0.7 : thrS);
-    const impOn = gc.enabled !== false && x.gImp > (this._modeB === 'imp' ? thrG * 0.7 : thrG);
+    // #182: threshold 0 heißt „immer, sobald etwas fließt“ (vorher wurde 0 zu 1000 bzw. 1500)
+    const thr = (v, d) => { const n = parseFloat(String(v === undefined || v === null ? '' : v).replace(',', '.')); return isNaN(n) || n < 0 ? d : n; };
+    const thrS = thr(sc.threshold, 1500), thrG = thr(gc.threshold, 1000);
+    const delayS = thr(sc.delay, 60) * 1000, delayG = thr(gc.delay, 120) * 1000;
+    const surOn = sc.enabled !== false && x.gExp > Math.max(thrS ? 0 : 1, this._modeB === 'sur' ? thrS * 0.7 : thrS);
+    const impOn = gc.enabled !== false && x.gImp > Math.max(thrG ? 0 : 1, this._modeB === 'imp' ? thrG * 0.7 : thrG);
     this._surT = surOn ? (this._surT || now) : 0;
     this._impT = impOn ? (this._impT || now) : 0;
     let mode = null;
