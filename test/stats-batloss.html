@@ -39,7 +39,7 @@ async function run(){
   const am0=t(e,'[data-f="amoEarned"]');
   e=mount({...B,battery_losses:true},hassFor(BS));await wait(1800);
   ok('battery_losses: Verlust 6 × 10 % = 0,6 kWh abgezogen ((16,9 − 0,6) × 0,30 = 4,89)',sav(e)==='4,89',sav(e));
-  ok('Zeile "Selbst genutzt" bleibt 16,9 kWh (Batterie zählt als selbst genutzt)',/Selbst genutzt\s*16,9 kWh/.test(t(e,'[data-f="pvsavSub"]')),t(e,'[data-f="pvsavSub"]'));
+  ok('Zeile "Eigenverbrauch" bleibt 16,9 kWh (Batterie zählt als selbst genutzt)',/Eigenverbrauch\s*16,9 kWh/.test(t(e,'[data-f="pvsavSub"]')),t(e,'[data-f="pvsavSub"]'));
   const am1=t(e,'[data-f="amoEarned"]');
   ok('Amortisation: weniger verdient als ohne Option (Verlust 600 × 10 % = 60 kWh)',am0!==am1&&/(\d+)/.test(am0),am0+' -> '+am1);
   // eigener Wirkungsgrad
