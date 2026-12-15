@@ -106,7 +106,6 @@
     if (/daily_discharge$|^discharge_today$|^battery_discharge_total$|^home_energy\.discharge$/.test(p)) return is('bat') && is('dis') && no('phone');
     if (/^gas\./.test(p)) return /gas|therme|heiz|boiler|brenner/.test(t);
     if (/^water2?\./.test(p)) return /wasser|water|zisterne|regen/.test(t);
-    if (/^ev\./.test(p)) return is('car') && no('phone');
     return true;
   };
 

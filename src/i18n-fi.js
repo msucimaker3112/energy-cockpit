@@ -309,7 +309,6 @@ WD.addTranslations('fi', {
   'sky.wind': "Tuuli",
   'sky.nofc': "Sääentiteetti ei anna ennustetta",
   'flow.gas': "Kaasu",
-  'flow.ev': "Sähköauto", 'ev.today': "Kulutettu", 'tag.ev.charging': "Latautuu", 'tag.ev.waiting': "Odottaa",
   'flow.oil': "Öljy",
   'flow.water': "Vesi",
   'gas.heat': "Lämmitys",

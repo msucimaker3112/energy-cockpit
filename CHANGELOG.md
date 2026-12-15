@@ -1,9 +1,10 @@
 # Änderungsprotokoll
 
 ## Unreleased
-- **Ukrainisch.** Steht im Home-Assistant-Profil Ukrainisch (`uk` oder `uk-UA`), zeigen die Karten Ukrainisch statt Deutsch. In der Einstellung **Sprache der Karte / Мова** (Assistent, Schritt „Aussehen“, und im Formular aller vier Karten) gibt es zusätzlich `Українська`. `auto` bleibt der Standard und folgt dem Profil. `language: uk` legt Ukrainisch fest, auch wenn Home Assistant eine andere Sprache nutzt.
-- **README:** Oben gibt es **Українською** und **English** zum Aufklappen. Im Marketplace ändern Links mit `#` nur die Adresse und scrollen nicht, deshalb öffnet sich der Text an Ort und Stelle.
-- **Einrichtungsassistent.** Oben rechts gibt es einen Sprachschalter (Automatisch, Deutsch, Englisch, Ukrainisch und die übrigen Kartensprachen). Er stellt dieselbe Sprache ein wie **Sprache der Karte**. Assistent und Formular aller vier Karten (Schritte, Felder, Auswahllisten und Hilfetexte) erscheinen auf Deutsch, Englisch oder Ukrainisch. Niederländisch, Französisch und Finnisch bleiben in den Editoren deutsch. Die Karten selbst ändern sich dadurch nicht.
+- **Übersetzungen nachladen:** Sprachdateien und Editor-Texte liegen in `dist/i18n/` und werden erst bei Bedarf geladen (Karten-Sprache bzw. Öffnen des Editors). Die Hauptdatei ist kleiner; bei manueller Installation den ganzen Ordner `dist/` mitkopieren.
+
+## 0.52.0-beta.5
+- **Energiefluss 3D: Laden aus dem Netz läuft zum Speicher ([#176](https://github.com/msucimaker3112/energy-cockpit/pull/176), chilisha):** Mit `pv_to_battery: direkt` lief die Linie vom Haus zum Speicher beim AC-Laden nur in der flachen Ansicht. Die 3D-Ansicht zeigt sie jetzt auch.
 
 ## 0.52.0-beta.4
 - **Energiefluss: „Autarkie heute“ nur mit Daten ([#172](https://github.com/msucimaker3112/energy-cockpit/issues/172), amach4):** Ohne Solar heute und Bezug heute stand unten nur eine Kachel mit „—“. Sie erscheint jetzt nur, wenn sie sich berechnen lässt. Mit `autarky_today: false` lässt sie sich immer ausblenden. Bleibt unten keine Kachel übrig, fällt der ganze Bereich samt Trennlinie weg.

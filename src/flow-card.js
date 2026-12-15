@@ -1,6 +1,6 @@
 /* energy-cockpit-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
 (() => {
-WD.addStrings({ 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen', 'trend.title': 'Letzte {m} Min', 'trend.pv': 'Erzeugung', 'trend.home': 'Verbrauch', 'trend.sur': 'Überschuss', 'trend.def': 'Bezug', 'trend.now': 'jetzt' });
+WD.addStrings({ 'cost.rate.cost': 'Kosten jetzt', 'cost.rate.earn': 'Erlös jetzt', 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen', 'trend.title': 'Letzte {m} Min', 'trend.pv': 'Erzeugung', 'trend.home': 'Verbrauch', 'trend.sur': 'Überschuss', 'trend.def': 'Bezug', 'trend.now': 'jetzt' });
 // Warum? für Solar und Batterie (#50)
 WD.addStrings({
   'why.aria.pv': 'Warum liefert Solar gerade so viel?', 'why.aria.bat': 'Was macht die Batterie gerade?',
@@ -20,7 +20,7 @@ WD.addStrings({
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
 WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute', 'flow.ev': 'Auto EV', 'ev.today': 'Verbraucht', 'tag.ev.charging': 'Lädt', 'tag.ev.waiting': 'Wartet' });
+WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
 const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
@@ -148,21 +148,12 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout{position:relative;z-index:1;display:grid;grid-template-columns:1fr minmax(170px,1.15fr) 1fr;grid-template-areas:"pv hub bat" "grid hub bat";grid-gap:24px 34px;gap:24px 34px;align-items:center}
 .node{position:relative;padding:15px 16px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);cursor:pointer;transition:border-color .5s,box-shadow .5s,transform .25s,opacity .5s;min-width:0}
 .node:active,.cons:active,.hub:active{transform:scale(.98)}
-.node.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.16),0 0 0 1px rgba(var(--c),.35)}
-.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(var(--c),.12);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
+.node.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
+.node.on:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:inset 0 0 16px rgba(var(--c),.1);opacity:0;pointer-events:none;animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:1}}
 .node:not(.on){border-color:rgba(var(--ov),.05)}
 .node:not(.on) .val,.node:not(.on) .n-top>:not(.why){opacity:.7}
-.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}.ev{grid-area:ev}
-.node.ev{overflow:hidden}
-.ev-photo{display:block;width:100%;height:auto;object-fit:contain;pointer-events:none}
-.wrap:not(.s3d) .node.ev>.o3d{position:absolute;right:0%;top:-6%;bottom:-8%;width:70%;display:flex;align-items:center;justify-content:flex-end;pointer-events:none;z-index:0}
-.wrap:not(.s3d) .node.ev>.o3d .ev-photo{width:100%;height:100%;object-fit:contain;object-position:right center}
-.wrap:not(.s3d) .node.ev .n-top,.wrap:not(.s3d) .node.ev .val,.wrap:not(.s3d) .node.ev .tag,.wrap:not(.s3d) .node.ev .sub,.wrap:not(.s3d) .node.ev .xt{position:relative;z-index:1}
-.s3d .node.ev{grid-template-columns:minmax(0,calc(172px*min(var(--ts,1),1.4))) minmax(0,1fr)}
-.s3d.cmp .node.ev{grid-template-columns:calc(70px*min(var(--ts,1),1.4)) minmax(0,1fr)}
-.s3d .node.ev>.o3d .ev-photo{width:100%;height:auto}
-.s3d .node.d3tall>.o3d .ev-photo{height:calc(148px*min(var(--ts,1),1.9));width:100%;object-fit:contain;margin-bottom:6px}
+.pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
 .side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
@@ -177,14 +168,6 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
-.layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
-.layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
-.layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
-.layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
-.layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
-.layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
-.layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
-.layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
 .n-top{display:flex;align-items:center;color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 .ico{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c),.16);color:rgb(var(--c));flex:none;margin-right:9px}
 .ico ha-icon{--mdc-icon-size:18px;display:flex}
@@ -232,7 +215,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .consumers{position:relative;z-index:1;display:grid;justify-content:center;grid-template-columns:repeat(auto-fit,minmax(max(140px,calc(140px*var(--ts,1))),max(240px,calc(240px*var(--ts,1)))));grid-gap:12px;gap:12px;margin-top:54px}
 .cons{display:flex;align-items:center;padding:11px 12px;border-radius:17px;background:var(--glass);border:1px solid var(--stroke);cursor:pointer;transition:all .5s,order 0s;min-width:0}
 .cons .ico{margin-right:10px}
-.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 0 1px rgba(var(--c),.35)}
+.cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 18px -8px rgba(var(--c),.45)}
 .cons.on .ico,.grp.on .ico{position:relative}
 .cons.on .ico:after,.grp.on .ico:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:inherit;box-shadow:0 0 0 1px rgba(var(--c),.35);opacity:0;pointer-events:none;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{opacity:1}}
@@ -249,7 +232,7 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cons.on .num{color:rgb(var(--c))}
 .c-sec{margin-left:auto;padding-left:6px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut));white-space:nowrap;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc(118px*var(--ts,1)))),1fr));grid-gap:10px;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--stroke);position:relative}
-.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04)}
+.stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2)}
 .stat span{font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));text-transform:uppercase;letter-spacing:.09em;font-weight:650;display:flex;align-items:center;margin-bottom:5px}
 .stat span i{flex:none;width:6px;height:6px;border-radius:50%;background:rgb(var(--c));margin-right:6px}
 .stat span{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
@@ -259,7 +242,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:.65em;margin-left:3px}
 .groups{position:relative;z-index:1;display:grid;grid-gap:10px;gap:10px;margin-top:54px}
 .grp{position:relative;padding:10px 10px 8px;border-radius:17px;background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke);transition:border-color .5s,box-shadow .5s,opacity .5s;min-width:0}
-.grp.on{border-color:rgba(var(--c),.6);box-shadow:inset 0 0 0 1px rgba(var(--c),.12),0 0 0 1px rgba(var(--c),.35)}
+.grp.on{border-color:rgba(var(--c),.6);box-shadow:0 0 22px -8px rgba(var(--c),.45)}
 .grp:not(.on){opacity:.6}
 .g-hd{display:flex;align-items:center;min-width:0}
 .grp .ico{width:26px;height:26px;border-radius:9px;margin-right:7px}
@@ -297,6 +280,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wide .core .num{font-size:calc(2.8rem*var(--vs,1)*var(--hs,1))}
 .wide .core .hico{width:62px;height:62px;border-radius:19px}
 .wide .core .hico ha-icon{--mdc-icon-size:40px}
+.hub-cost{margin-top:4px;font-size:calc(.74rem*var(--ts,1));font-weight:650;color:rgb(var(--mut));font-variant-numeric:tabular-nums}.hub-cost:empty{display:none}
+.cmp .hub-cost{display:none}
 .wide .hub-lbl{font-size:calc(.72rem*var(--ts,1)*var(--hls,1))}
 .wide .mix{font-size:calc(.82rem*var(--ts,1)*var(--hps,1))}
 .wide .consumers{grid-template-columns:repeat(auto-fit,minmax(max(200px,calc(200px*var(--ts,1))),max(260px,calc(260px*var(--ts,1)))));gap:14px;margin-top:60px}
@@ -416,14 +401,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* pv_to_battery: direkt auf dem Handy: Solar und Netz nebeneinander, der Speicher darunter (Solar fließt senkrecht in ihn) */
 .narrow .layout.via-bat{grid-template-areas:"hub hub" "pv grid" "bat bat";row-gap:34px}
 .narrow .layout.via-bat.has-pv2{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid"}
-.narrow .layout.has-ev{grid-template-areas:"hub hub" "pv bat" "grid bat" "ev ev"}
-.narrow .layout.has-pv2.has-ev{grid-template-areas:"hub hub" "pv bat" "pv2 bat" "grid bat" "ev ev"}
-.narrow .layout.gr.has-ev{grid-template-areas:"hub hub" "pv grid" "ev ev"}
-.narrow .layout.gr.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 grid" "ev ev"}
-.narrow .layout.gr.gr-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "ev bat"}
-.narrow .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv grid" "pv2 bat" "ev bat"}
-.narrow .layout.via-bat.has-ev{grid-template-areas:"hub hub" "pv grid" "bat bat" "ev ev"}
-.narrow .layout.via-bat.has-pv2.has-ev{grid-template-areas:"hub hub" "pv pv2" "bat bat" "grid grid" "ev ev"}
 .narrow .via-bat .mix{order:-1;margin:0 0 12px}
 .narrow .hub{max-width:210px}
 .narrow .num{font-size:calc(1.5rem*var(--vs,1))}
@@ -455,14 +432,35 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap.cmp .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .wrap.cmp .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .wrap.cmp .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
-.wrap.cmp .layout.has-ev{grid-template-areas:"pv hub bat" "grid hub bat" "ev hub bat"}
-.wrap.cmp .layout.has-pv2.has-ev{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat" "ev hub bat"}
-.wrap.cmp .layout.via-bat.has-ev{grid-template-areas:"pv hub grid" "bat hub grid" "ev hub grid"}
-.wrap.cmp .layout.via-bat.has-pv2.has-ev{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid" "ev hub grid"}
-.wrap.cmp .layout.gr.has-ev{grid-template-areas:"pv hub grid" "ev hub grid"}
-.wrap.cmp .layout.gr.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub grid" "ev hub grid"}
-.wrap.cmp .layout.gr.gr-bat.has-ev{grid-template-areas:"pv hub grid" "ev hub bat"}
-.wrap.cmp .layout.gr.gr-bat.has-pv2.has-ev{grid-template-areas:"pv hub grid" "pv2 hub bat" "ev hub bat"}
+.trend{margin:0 0 14px;padding:12px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
+.trend[hidden]{display:none}
+.pchart{margin:0 0 14px;padding:11px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
+.pchart[hidden]{display:none}
+.pc-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
+.pc-h>span:first-child{color:var(--txt);font-weight:650}
+.pc-h b{color:var(--txt);font-weight:700}
+.pc-bars{display:flex;align-items:flex-end;gap:2px;height:56px}
+.pc-bars .pb{flex:1 1 0;min-width:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
+.pc-bars .pb.past{opacity:.4}
+.pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
+.pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
+.pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
+.pc-lab span.sep{text-align:left}
+.tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
+.tr-h b{color:var(--txt);font-weight:650}
+.tr-leg{display:flex;flex-wrap:wrap;gap:4px 12px}
+.tr-leg span{display:inline-flex;align-items:center;gap:5px}
+.tr-leg i{width:11px;height:3px;border-radius:2px;background:rgb(var(--c))}
+.tr-leg i.a{width:8px;height:8px;background:rgba(var(--c),.5)}
+.tr-c{position:relative;height:calc(96px*var(--ts,1));margin-top:10px}
+.tr-c svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.tr-g{stroke:rgba(var(--ov),.07);stroke-width:1;vector-effect:non-scaling-stroke}.tr-g.b{stroke:rgba(var(--ov),.14)}
+.tr-l{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.tr-y{position:absolute;left:2px;top:-2px;font-size:calc(.6rem*var(--ts,1));color:rgb(var(--mut))}
+.tr-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 2px rgba(var(--c),.25)}
+.tr-x{display:flex;justify-content:space-between;margin-top:5px;font-size:calc(.6rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.cmp .trend{display:none}
 .cmp .node{padding:10px 11px;border-radius:17px}
 .cmp .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.06em}
 .cmp .ico{width:24px;height:24px;border-radius:8px;margin-right:6px}
@@ -512,6 +510,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .grp .val{margin-top:4px}
 .cmp .grp .num{font-size:calc(1.05rem*var(--vs,1))}
 .cmp footer{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-top:12px;padding-top:12px}
+footer:empty{display:none}
 .cmp .stat{padding:7px 8px;border-radius:12px}
 .cmp .stat span{font-size:calc(.52rem*var(--ts,1));letter-spacing:.05em;margin-bottom:3px}
 .cmp .stat b{font-size:calc(.9rem*var(--ts,1))}
@@ -559,7 +558,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // consumer_groups_sort: leistung (#24): Geräte einer Gruppe nach aktueller Leistung, aktive oben. Reihenfolge je Gruppe merken
     this._gSort = this._c.consumer_groups_sort === 'leistung' || this._c.consumer_groups_sort === 'power';
     this._gOrd = {}; this._gSortT = 0;
-    this._dTot = null; this._dLoaded = 0; this._dErr = false;
+    this._dTot = null; this._dTotV = null; this._dLoaded = 0; this._dErr = false;
     // Listen können als Array oder als Objekt {0:…, 1:…} vorliegen (so speichert sie das Formular von Home Assistant)
     const arr = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []));
     const used = (x) => x && (x.entity || x.secondary);
@@ -638,18 +637,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
   _applyHass(h) {
     this._hLast = Date.now();
-      WD.applyTheme(this, null, h);
+    WD.applyTheme(this, null, h);
     setLocale(h, this._c);
-    // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
-    if (this._c && this._bl !== WD.state.lang) this._build();
-    this._hass = h;
-    // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
-    if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
-    this._clock();
-    this._update();
-    this._loadDaily();
-    if (this._c && this._c.weather) { if (!this._skyLoading && Date.now() - (this._skyLoaded || 0) > 30 * 60 * 1000) this._loadSky(); this._sky(true); }
-    if (this._c && this._c.waste && !this._wLoading && Date.now() - (this._wLoaded || 0) > 30 * 60 * 1000) this._loadWaste();
+    const run = () => {
+      // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
+      if (this._c && this._bl !== WD.state.lang) this._build();
+      this._hass = h;
+      // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
+      if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
+      this._clock();
+      this._update();
+      this._loadDaily();
+      if (this._c && this._c.weather) { if (!this._skyLoading && Date.now() - (this._skyLoaded || 0) > 30 * 60 * 1000) this._loadSky(); this._sky(true); }
+      if (this._c && this._c.waste && !this._wLoading && Date.now() - (this._wLoaded || 0) > 30 * 60 * 1000) this._loadWaste();
+    };
+    const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
+    if (p && typeof p.then === 'function') p.then(run); else run();
   }
   // daily_from_total (optional): Tageswerte aus Gesamtzählern wie im Energie-Dashboard, Änderung seit Mitternacht aus der Langzeitstatistik
   _dailyIds() {
@@ -1313,7 +1316,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
               <div class="core">
                 <span class="hico"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon></span>
                 <div class="val"><span class="num">—</span><span class="unit"></span></div>
-                <div class="hub-lbl">${esc((c.home && c.home.name) || T('flow.home'))}</div>
+                <div class="hub-lbl">${esc((c.home && c.home.name) || T('flow.home'))}</div>${c.show_cost_rate === true ? '<div class="hub-cost"></div>' : ''}
               </div>
             </div>
             <div class="mix">
@@ -1774,7 +1777,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const d = Math.min(x.out, expLeft);
         expLeft -= d;
         this._link(`r:${k}:grid`, d > TH, true, PAL.pv, d);
-        this._link(k, x.out - d > TH, true, x.p !== null && x.p < -TH ? PAL.dis : PAL.pv, x.out - d);
+        // #176 (chilisha): beim Laden aus dem Netz läuft die Linie wie in 2D vom Haus zum Speicher
+        const acNet = x.out - d - (x.acG || 0);
+        if (x.acG > TH) this._link(k, Math.abs(acNet) > TH, acNet >= 0, acNet >= 0 ? (x.p !== null && x.p < -TH ? PAL.dis : PAL.pv) : PAL.imp, Math.abs(acNet));
+        else this._link(k, x.out - d > TH, true, x.p !== null && x.p < -TH ? PAL.dis : PAL.pv, x.out - d);
         return;
       }
       const chg = Math.max(0, x.p || 0), dis = Math.max(0, -(x.p || 0));
@@ -2378,13 +2384,21 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._set('.grid .tag', grid === null ? T('tag.offline') : Math.abs(grid) < 0.5 ? T('tag.balanced') : imp ? T('tag.import') : T('tag.export'));
       this._link('grid', on, imp, col, grid);
       // co2_intensity (g/kWh, z. B. Electricity Maps) und co2_fossil (%): CO2 des laufenden Netzbezugs (#115)
+      // show_cost_rate (optional, #173): Kosten des Netzbezugs und Erlös der Einspeisung in Euro pro Stunde, aus Leistung mal Preis
+      const costOn = c.show_cost_rate === true, g = [];
+      if (costOn) {
+        const gp = WD.priceNow(h, c, null), fp = WD.price(h, c.feed_in, c.feed_in_ct, 0);
+        if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
+        else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
+        this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
+      }
       if (c.grid.co2_intensity || c.grid.co2_fossil) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
-        const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil), g = [];
+        const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
-      }
+      } else if (costOn) this._set('.grid .sub', g.join(''), true);
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -2451,6 +2465,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if ((x.b.power || x.b.power_charge) && bp !== null && bp > TH) acG = Math.max(0, bp - Math.max(0, pin - out));
         if (acG <= TH) acG = 0;
       }
+      x.acG = acG;
       // #95 (Wunni73): "Entladung" nur, wenn sie vom Ausgang abweicht, sonst doppelt sie die große Zahl
       const rowsX = (acG ? sr(T('bat.gridchg'), this._fW(acG)) : '') + (bigOut && net && !chg && Math.abs(Math.abs(bp) - out) > TH ? sr(T('tag.discharging'), this._fW(Math.abs(bp))) : '') + (selfW !== null && selfW >= 1 ? sr(T('bat.selfuse'), this._fW(selfW)) : '');
       const subF = rowsX ? (subT ? subT + rowsX : rowsX) : subT;

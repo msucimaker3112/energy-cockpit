@@ -111,14 +111,24 @@
       if (this._last === s) return; // eigene Änderung, nicht neu aufbauen (Eingabefokus bleibt erhalten)
       this._c = clone(c || {});
       this._c.rooms = this._c.rooms || [];
-      ensureForm().then(() => this._render());
+      Promise.all([
+        ensureForm(),
+        WD.ensureEditorI18n ? WD.ensureEditorI18n() : null,
+        this._hass ? (setLocale(this._hass, this._c), WD.ensureLang ? WD.ensureLang(WD.state.lang) : null) : null,
+      ]).then(() => this._render());
     }
     set hass(h) {
       this._hass = h;
       const prev = WD.state.lang;
       setLocale(h, this._c);
-      if (WD.state.lang !== prev && this._wrap) { this._render(); return; }
-      (this._forms || []).forEach((f) => { f.hass = h; });
+      const after = () => {
+        if (WD.state.lang !== prev && this._wrap) { this._render(); return; }
+        (this._forms || []).forEach((f) => { f.hass = h; });
+      };
+      Promise.all([
+        WD.ensureEditorI18n ? WD.ensureEditorI18n() : null,
+        WD.ensureLang ? WD.ensureLang(WD.state.lang) : null,
+      ]).then(after);
     }
     _emit() {
       this._last = JSON.stringify(this._c);
@@ -176,6 +186,17 @@
         this.appendChild(this._wrap);
       }
       if (this._hass) setLocale(this._hass, this._c);
+      const gen = (this._renderGen = (this._renderGen || 0) + 1);
+      const paint = () => {
+        if (gen !== this._renderGen) return;
+        this._paint();
+      };
+      Promise.all([
+        WD.ensureEditorI18n ? WD.ensureEditorI18n() : null,
+        WD.ensureLang ? WD.ensureLang(WD.state.lang) : null,
+      ]).then(paint);
+    }
+    _paint() {
       this._forms = [];
       const w = this._wrap;
       w.innerHTML = '';

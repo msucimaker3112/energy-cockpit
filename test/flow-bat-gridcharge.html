@@ -45,6 +45,20 @@ async function run(){
   e=mount(cfg(),hassFor({pv:0,out:300,bat:-300,grid:0}));await wait(900);
   const l2=lk(e,'bat');
   ok('Entladung: Linie aktiv und vorwärts (ins Haus)',!!l2&&l2.on&&!l2.rev,JSON.stringify(l2));
+  // 3D (#176, chilisha): beim AC-Laden läuft die Linie Haus-Speicher auch dort zum Speicher
+  const c3=(b)=>Object.assign(cfg(b),{style:'3d'});
+  e=mount(c3(),hassFor({pv:0,out:0,bat:800,grid:800}));await wait(1200);
+  const d1=lk(e,'bat');
+  ok('3D Netzladung: Linie aktiv und rückwärts (zum Speicher)',!!d1&&d1.on&&d1.rev,JSON.stringify(d1));
+  e=mount(c3({power_in:'sensor.acin'}),hassFor({pv:0,out:0,bat:800,grid:800,acin:750}));await wait(1200);
+  const d2=lk(e,'bat');
+  ok('3D Netzladung mit power_in: Linie aktiv und rückwärts',!!d2&&d2.on&&d2.rev,JSON.stringify(d2));
+  e=mount(c3(),hassFor({pv:0,out:300,bat:-300,grid:0}));await wait(1200);
+  const d3=lk(e,'bat');
+  ok('3D Entladung: Linie aktiv und vorwärts (ins Haus)',!!d3&&d3.on&&!d3.rev,JSON.stringify(d3));
+  e=mount(c3(),hassFor({pv:600,out:100,bat:500,grid:0}));await wait(1200);
+  const d4=lk(e,'bat');
+  ok('3D nur Solar-Überschuss: Linie vorwärts wie bisher',!!d4&&d4.on&&!d4.rev,JSON.stringify(d4));
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 if(P.get('test')){document.getElementById('host').style.height='0';run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}

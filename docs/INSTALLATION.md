@@ -55,14 +55,14 @@ Neue Funktionen erscheinen oft zuerst als **Vorabversion** (Beta, z. B. `v0.50.0
 
 **Zurück zur normalen Version:** genauso, dann die neueste Version ohne „beta“ wählen. Sobald eine Beta als normale Version erscheint, bietet dir der Marketplace bzw. HACS das Update wie gewohnt an. Direkt nach einer Veröffentlichung kann die Anzeige noch eine Weile die alte Version nennen: Dann wähle die neue Version einfach selbst wie oben beschrieben.
 
-**Ohne Marketplace und HACS:** Die Datei `energy-cockpit.js` jeder Version, auch der Betas, liegt auf der Release-Seite: https://github.com/msucimaker3112/energy-cockpit/releases (Installation wie unten unter „Manuelle Installation“).
+**Ohne Marketplace und HACS:** Den Ordner `dist/` jeder Version (Datei `energy-cockpit.js` plus Unterordner `i18n/`), auch der Betas, findest du im Repository bzw. auf der Release-Seite: https://github.com/msucimaker3112/energy-cockpit/releases (Installation wie unten unter „Manuelle Installation“).
 
 ## 3. Manuelle Installation (ohne HACS)
 
-1. Datei `energy-cockpit.js` aus dem neuesten Release herunterladen: https://github.com/msucimaker3112/energy-cockpit/releases
-2. In den Ordner `config/www/` deiner Home-Assistant-Installation kopieren (über Samba, SSH oder das *File editor*-Add-on). Der Ordner `www` wird unter `/local/` bereitgestellt.
+1. Den kompletten Ordner `dist/` aus dem neuesten Release oder Repository holen (enthält `energy-cockpit.js` und `i18n/` mit Sprachdateien). Nur die eine JS-Datei reicht nicht: Übersetzungen werden bei Bedarf aus `i18n/` nachgeladen.
+2. Nach `config/www/energy-cockpit/` kopieren (über Samba, SSH oder das *File editor*-Add-on), sodass z. B. `config/www/energy-cockpit/energy-cockpit.js` und `config/www/energy-cockpit/i18n/en.js` liegen. Der Ordner `www` wird unter `/local/` bereitgestellt.
 3. *Einstellungen → Dashboards → ⋮ → Ressourcen → Ressource hinzufügen*:
-   - **URL:** `/local/energy-cockpit.js`
+   - **URL:** `/local/energy-cockpit/energy-cockpit.js`
    - **Typ:** `JavaScript-Modul`
 4. Browser-Cache leeren (Strg + F5).
 
