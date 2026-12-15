@@ -1799,7 +1799,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pvGrid = via ? 0 : v.p1Exp, pv2Grid = via ? 0 : v.p2Exp;
     let expLeft = Math.max(0, v.gExp - pvGrid - pv2Grid);
     this._link('pv', v.p1Home > TH, true, PAL.pv, v.p1Home);
-    this._link('pv2', v.p2Home > TH, true, PAL.pv, v.p2Home);
+    const pv2Tot = (v.p2Home || 0) + (v.p2Exp || 0) + (v.pv2Bat || 0);
+    this._link('pv2', pv2Tot > TH, true, PAL.pv, pv2Tot);
     this._link('r:pv:grid', pvGrid > TH, true, PAL.pv, pvGrid);
     this._link('r:pv2:grid', pv2Grid > TH, true, PAL.pv, pv2Grid);
     v.bats.filter((x) => !x.lead && x.b.behind_meter !== true).forEach((x) => {
@@ -2446,7 +2447,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else { const w2 = watt(h, c.pv2.forecast); if (w2 !== null) parts2.push(row(T('forecast'), this._fW(w2))); }
       }
       this._set('.pv2 .sub', parts2.join(''), true);
-      if (this._via2 < 0) this._link('pv2', on, true, PAL.pv, pv2);
+      if (this._via2 < 0) this._link('pv2', (pv2 || 0) > TH, true, PAL.pv, pv2);
     }
     if (c.pv) {
       const el = this._$('[data-k="pv"]'), on = p1 > TH;
