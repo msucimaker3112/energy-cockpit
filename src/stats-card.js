@@ -58,6 +58,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 /* #95 (PV-Joe): Geldkacheln und CO\u2082 im Glas-Look wie "Kosten pro Verbraucher": Rahmen und Schimmer in der Farbe des Punkts */
 .panel.m,.panel.co2{background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.22)}
 .panel.m{min-width:0}
+/* #95 (PV-Joe): Werte der Geldkacheln einer Reihe auf gleicher Höhe, auch wenn ein Titel umbricht */
+@supports (grid-template-rows:subgrid){.money .panel.m{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;align-content:start}.money .panel.m>.lbl{align-self:start}}
 /* #95: lange Werte (Jahr, Gesamt) auf dem Handy: die Zahl schrumpft mit --fit (siehe _fitNums), statt rechts aus der Kachel zu laufen */
 .m .v{display:flex;align-items:baseline;margin-top:10px;min-width:0;white-space:nowrap}
 .m .num{font-size:calc(2rem*var(--vs,1)*var(--fit,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
@@ -683,9 +685,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           const gc = GC && !c._ac && !chgListed && chg > 0 ? Math.min(chg, Math.max(0, imp - Math.max(0, home))) : 0;
           if (gc > 0) slots(t).forEach((s) => { s[GC][0] += gc; s[GC][3] += gc * pr; });
           let used = 0;
+          // #183: Je Stunde bekommen die Verbraucher zusammen höchstens so viel Batterie- und Solarstrom, wie das Haus hatte. Misst ein Zähler mehr als das Haus
+          // (eigener Wärmepumpenzähler, Sprung beim Einrichten), zählt der Überschuss als Netz statt als erfundener Batterie- oder Solarstrom
+          let batL = home > 0 ? home * b : 0, pvL = home > 0 ? Math.max(0, home * (1 - g - b)) : 0;
           c._cc.forEach((x, i) => {
             const en = x._rest ? Math.max(0, home - used) : x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
-            const part = x.grid ? [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0] : [en * g, en * b, en * (1 - g - b)];
+            let part;
+            if (x.grid) part = [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0];
+            else { const wb = Math.min(en * b, batL), wp = Math.min(en * Math.max(0, 1 - g - b), pvL); part = [Math.max(0, en - wb - wp), wb, wp]; }
+            batL = Math.max(0, batL - part[1]); pvL = Math.max(0, pvL - part[2]);
             used += part[0] + part[1] + part[2];
             const line = [part[0], part[1], part[2], part[0] * pr, (part[1] + part[2]) * pr];
             if (x._parts) x._parts.forEach((q) => { const e1 = v[q.entity] || 0; line.push(e1, e1 * g * pr, e1 * (1 - g) * pr); });

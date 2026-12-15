@@ -1,0 +1,35 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Energiefluss: Banner-Schwelle (grid_alert.threshold, #182)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* #182: grid_alert.threshold frei, 0 = sobald Bezug. Aufruf: ?test=1 */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
+const hass={states:{'sensor.pv':S(1800),'sensor.grid':S(-300),'sensor.bat':S(600),'sensor.soc':S(64,'%'),'sensor.dpv':S(14.2,'kWh'),'sensor.dchg':S(6.4,'kWh'),'sensor.ddis':S(3.8,'kWh'),'sensor.dimp':S(2.1,'kWh'),'sensor.dexp':S(4.3,'kWh')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})};
+const base={fit_screen:false,pv:{entity:'sensor.pv',daily:'sensor.dpv'},grid:{entity:'sensor.grid',daily_import:'sensor.dimp',daily_export:'sensor.dexp'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10,daily_charge:'sensor.dchg',daily_discharge:'sensor.ddis'}};
+const joe={battery_charge:'#6AD09E',battery_discharge:'#CA5140'};
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));const q=(e,s)=>e.shadowRoot.querySelector(s);
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const setGrid=(w)=>{hass.states['sensor.grid']=S(w);hass.states['sensor.pv']=S(0);hass.states['sensor.bat']=S(0);};
+const shown=(e)=>q(e,'.banner').classList.contains('show')&&q(e,'.banner').classList.contains('imp');
+async function run(){
+  setGrid(400);
+  let e=mount({...base,grid_alert:{delay:0}},900);await wait(1500);
+  ok('Standard (1000 W): bei 400 W kein Banner',!shown(e),'');
+  e=mount({...base,grid_alert:{threshold:300,delay:0}},900);await wait(1500);
+  ok('threshold 300: bei 400 W Banner',shown(e),'');
+  e=mount({...base,grid_alert:{threshold:'300',delay:'0'}},900);await wait(1500);
+  ok('auch als Text „300“',shown(e),'');
+  setGrid(50);
+  e=mount({...base,grid_alert:{threshold:0,delay:0}},900);await wait(1500);
+  ok('threshold 0: schon bei 50 W Banner',shown(e),'');
+  setGrid(0);
+  e=mount({...base,grid_alert:{threshold:0,delay:0}},900);await wait(1500);
+  ok('threshold 0: ohne Bezug kein Banner',!shown(e),'');
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+</script></body></html>

@@ -5,30 +5,46 @@
 - **Release-ZIP für Marketplace/HACS:** `energy-cockpit.zip` (Hauptdatei + `i18n/`) wird mitgebaut und am GitHub-Release angehängt. Ab Home Assistant 2026.12 installiert der Marketplace das ZIP, damit Übersetzungen ohne manuelles Kopieren ankommen.
 - **Lazy-i18n unter HACS/Marketplace:** Sprachdateien per `import()`/`<script>` (kein eval – CSP von Home Assistant). Basis-URL inkl. `/hacsfiles/` und `/local/community/`; nach Erfolg kein erneutes Nachladen im Sekundentakt.
 
+## 0.52.0
+Fasst die Vorabversionen 0.52.0-beta.1 bis beta.6 zusammen (Einzelheiten darunter), dazu:
+- **Statistik: Werte der Geldkacheln auf gleicher Höhe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Bricht ein Titel wie „Stromkosten Netz“ auf schmalen Bildschirmen um, stehen die Zahlen der Kacheln in einer Reihe trotzdem auf einer Linie.
+- **Statistik: Kosten pro Verbraucher ohne erfundenen Batterie- und Solarstrom ([#183](https://github.com/msucimaker3112/energy-cockpit/issues/183), ftepegit):** „Nach Haus-Mix“ teilte jedes Gerät stündlich nach den Anteilen des Hauses auf, auch wenn sein Zähler mehr maß als das ganze Haus (eigener Wärmepumpenzähler, Sprung beim Einrichten). Dann bekam es mehr Batterie- oder Solarstrom, als es gab. Jetzt erhalten die Geräte je Stunde zusammen höchstens den Batterie- und Solarstrom des Hauses, der Rest zählt als Netz.
+- **Energiefluss: Banner-Schwelle 0 ([#182](https://github.com/msucimaker3112/energy-cockpit/issues/182), KRetter):** `grid_alert: { threshold: 0 }` zeigt das Netzbezugs-Banner, sobald Strom aus dem Netz kommt (vorher wurde 0 zu 1000 W). Dasselbe gilt für `surplus.threshold` und `delay: 0`. Schwelle und Verzögerung dürfen auch als Text stehen.
 
-## 0.52.0-beta.6
+Neu in 0.52 im Überblick (alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher):
+- **Energiefluss: Strompreis je Stunde** über dem Fluss mit `price_chart: true` ([#110](https://github.com/msucimaker3112/energy-cockpit/issues/110), Wunni73).
+- **Energiefluss: Kosten und Erlös pro Stunde** dauerhaft in Haus- und Netzkachel mit `show_cost_rate: true` ([#173](https://github.com/msucimaker3112/energy-cockpit/issues/173)).
+- **Energiefluss: `battery_today: split`** teilt „Batterie ± heute“ in geladen und entladen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)); `autarky_today: false` blendet „Autarkie heute“ aus, ohne Tageswerte fehlt sie ohnehin ([#172](https://github.com/msucimaker3112/energy-cockpit/issues/172)).
+- **Energiefluss 3D: Netzladung zum Speicher** ([#176](https://github.com/msucimaker3112/energy-cockpit/pull/176), chilisha).
+- **Geräte & Verbrauch: Zurückblättern** in Vortag, Vorwoche, Vormonat, Vorjahr mit `period_nav: true` ([#138](https://github.com/msucimaker3112/energy-cockpit/issues/138), turi66).
+- **Statistik: Sprungfilter `jump_limit_kw`** gegen Ausreißer, wenn ein Gesamtzähler neu zählt ([#175](https://github.com/msucimaker3112/energy-cockpit/issues/175), [#70](https://github.com/msucimaker3112/energy-cockpit/issues/70)).
+- **Statistik: `money_columns` und `cost_rest_name`** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), maximilian-marsch).
+- **Aussehen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), [#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), PV-Joe):** feinerer Donut mit Prozenten entlang des Rings, schwarz oder weiß je nach Segmentfarbe; dünne Rahmen mit weichem Schein bei aktiven Kacheln; farbige Glas-Kacheln unten; „Eigenverbrauch“ einheitlich.
+- **Fehlerbehebungen:** Solar-Fenster „Heute bisher“ mit `daily_from_total` ([#171](https://github.com/msucimaker3112/energy-cockpit/issues/171)), Klick auf den Speicher öffnet beim Entladen die Entladeleistung ([#168](https://github.com/msucimaker3112/energy-cockpit/issues/168)).
+
+## 0.52.0-beta.6 (Vorabversion)
 - **Statistik: Sprungfilter `jump_limit_kw` ([#175](https://github.com/msucimaker3112/energy-cockpit/issues/175), [#70](https://github.com/msucimaker3112/energy-cockpit/issues/70)):** Fällt ein Gesamtzähler kurz aus und zählt danach neu, stand plötzlich der ganze Lebenswert als Monats- oder Tagesertrag in der Statistik. Mit `jump_limit_kw: 30` zählt ein Zeitraum nicht mit, dessen Zuwachs größer ist als diese Leistung in der Zeit schaffen kann. Monatswerte kommen dann aus Tageswerten. Ohne die Option bleibt alles wie bisher.
 - **Flow-Karte: `show_cost_rate` ([#173](https://github.com/msucimaker3112/energy-cockpit/issues/173)):** Kosten und Erlös pro Stunde dauerhaft sichtbar. Die Haus-Kachel zeigt den Netzanteil in Euro pro Stunde, die Netz-Kachel beim Bezug die Kosten und bei Einspeisung den Erlös (Leistung mal Preis aus `grid_price` und `feed_in`). Aus, solange der Schalter fehlt.
 - **Statistik: `money_columns` und `cost_rest_name` ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** `money_columns` legt die Spalten der vier Geldkacheln fest (1 bis 4, zum Beispiel 1 für eine schmale Karte neben der Flow-Karte), `cost_rest_name` benennt die Restkachel bei „Kosten pro Verbraucher“ (Standard „Nicht erfasst“).
 
-## 0.52.0-beta.5
+## 0.52.0-beta.5 (Vorabversion)
 - **Energiefluss 3D: Laden aus dem Netz läuft zum Speicher ([#176](https://github.com/msucimaker3112/energy-cockpit/pull/176), chilisha):** Mit `pv_to_battery: direkt` lief die Linie vom Haus zum Speicher beim AC-Laden nur in der flachen Ansicht. Die 3D-Ansicht zeigt sie jetzt auch.
 
-## 0.52.0-beta.4
+## 0.52.0-beta.4 (Vorabversion)
 - **Energiefluss: „Autarkie heute“ nur mit Daten ([#172](https://github.com/msucimaker3112/energy-cockpit/issues/172), amach4):** Ohne Solar heute und Bezug heute stand unten nur eine Kachel mit „—“. Sie erscheint jetzt nur, wenn sie sich berechnen lässt. Mit `autarky_today: false` lässt sie sich immer ausblenden. Bleibt unten keine Kachel übrig, fällt der ganze Bereich samt Trennlinie weg.
 - **Energiefluss: `battery_today: split` auch unter `battery:` ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die Option wird jetzt auch erkannt, wenn sie im Abschnitt `battery:` steht.
 - **Energiefluss: Klick auf den Speicher beim Entladen ([#168](https://github.com/msucimaker3112/energy-cockpit/issues/168), POB0815):** Mit getrennten Sensoren `power_charge` und `power_discharge` öffnete die Kachel immer die Ladeleistung. Jetzt öffnet sie den Sensor, der gerade arbeitet.
 
-## 0.52.0-beta.3
+## 0.52.0-beta.3 (Vorabversion)
 - **Energiefluss: „Batterie heute“ geteilt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Neue Option `battery_today: split`. Statt einer Kachel mit beiden Werten gibt es dann „Batterie geladen“ und „Batterie entladen“, jeweils in der Farbe `battery_charge` bzw. `battery_discharge`. Ohne die Option bleibt alles wie bisher.
 - **Statistik: Zahlen im Donut immer lesbar ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Die Prozente auf den Segmenten sind jetzt schwarz oder weiß, je nachdem wie hell das Segment ist, auch bei eigenen Farben.
 
-## 0.52.0-beta.2
+## 0.52.0-beta.2 (Vorabversion)
 - **Geräte & Verbrauch: Zurückblättern ([#138](https://github.com/msucimaker3112/energy-cockpit/issues/138), turi66):** Neue Option `period_nav: true`. Über Heute, Woche, Monat und Jahr stehen dann Pfeile ‹ ›, mit denen man in den Vortag, die Vorwoche (mit KW und Datum), den Vormonat oder das Vorjahr blättert. Verbrauch, Kosten und Rangliste gelten dann für diesen Zeitraum, die Leistung jetzt bleibt live. Ohne die Option bleibt alles wie bisher.
 - **Farbige Kacheln unten ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Die kleinen Kacheln unten in Energiefluss und Statistik haben jetzt den farbigen Verlauf und Rahmen ihrer Farbe, wie die Kacheln oben in der Statistik.
 - **Statistik: Prozente im Donut gedreht ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Die Zahlen laufen entlang des Rings und stoßen nicht mehr an den Rand.
 
-## 0.52.0-beta.1
+## 0.52.0-beta.1 (Vorabversion)
 - **Energiefluss: Strompreis je Stunde ([#110](https://github.com/msucimaker3112/energy-cockpit/issues/110), Idee von Wunni73):** Neue Option `price_chart`. Über dem Energiefluss steht dann der Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat, auch für morgen, wie in der Statistik-Karte. `true` nimmt den Sensor aus `grid_price`, sonst einen eigenen Sensor. Ohne die Option bleibt alles wie bisher.
 - **Statistik: Donut feiner ([#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), PV-Joe):** Die Segmente sind etwas schmaler, die Prozente stehen auf Rot und Blau/Grün weiß, auf Gelb dunkelgrün.
 - **Einheitliche Begriffe und Rahmen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** In der Kachel „Solar-Ersparnis“ heißt es jetzt „Eigenverbrauch“ wie bei der Autarkie. Aktive Kacheln im Energiefluss haben nur noch eine dünne Linie mit weichem Schein statt des doppelten Rahmens. Die kleinen Kacheln unten in Energiefluss und Statistik haben Glas-Look und einen feinen Rahmen.

@@ -375,7 +375,7 @@ Die Netz-Kachel zeigt "Bezug" oder "Einspeisung" ab 0,5 W Leistung und "Ausgegli
 ```yaml
 surplus:
   enabled: true
-  threshold: 1500      # W Überschuss, ab dem das Banner erscheint
+  threshold: 1500      # W Überschuss, ab dem das Banner erscheint; 0 = sobald eingespeist wird
   delay: 60            # Sekunden stabil, bevor es erscheint
   suggestions:
     - name: Waschmaschine
@@ -387,9 +387,11 @@ surplus:
       running: Auto lädt
 grid_alert:
   enabled: true
-  threshold: 1000
-  delay: 120
+  threshold: 1000      # W Netzbezug, ab dem das Banner erscheint; 0 = sobald Strom aus dem Netz kommt
+  delay: 120           # Sekunden stabil, bevor es erscheint; 0 = sofort
 ```
+
+Beide Schwellen lassen sich frei setzen, zum Beispiel `grid_alert: { threshold: 300, delay: 30 }` für einen Haushalt ohne Solaranlage. Wer die Kosten pro Stunde ohne Banner sehen will, nimmt `show_cost_rate: true`.
 
 ### Warum?-Erklärung: `why`
 
