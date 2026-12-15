@@ -5,6 +5,12 @@
 - **Release-ZIP für Marketplace/HACS:** `energy-cockpit.zip` (Hauptdatei + `i18n/`) wird mitgebaut und am GitHub-Release angehängt. Ab Home Assistant 2026.12 installiert der Marketplace das ZIP, damit Übersetzungen ohne manuelles Kopieren ankommen.
 - **Lazy-i18n unter HACS/Marketplace:** Sprachdateien per `import()`/`<script>` (kein eval – CSP von Home Assistant). Basis-URL inkl. `/hacsfiles/` und `/local/community/`; nach Erfolg kein erneutes Nachladen im Sekundentakt.
 
+## 0.53.0-beta.1 (Vorabversion)
+Alles Neue ist eine Option. Ohne sie bleibt die Karte genau wie in 0.52.0.
+- **Energiefluss: Solarthermie-Kachel ([#84](https://github.com/msucimaker3112/energy-cockpit/issues/84), matrix070):** Neue Option `solar_thermal`. Eine eigene Kachel in Orange links unter Solar zeigt die aktuelle Leistung, ob die Solarkreispumpe läuft, Wärme heute, gesparten Strom sowie Kollektor- und Speichertemperaturen. Eine Wärmelinie führt zum Haus, sie zählt nicht zum Strom. `type: tube` oder `flat` wählt das Symbol für Röhren- oder Flachkollektor. Im Editor unter „Solarthermie“.
+- **Energiefluss: Bedienelemente in der Verbraucher-Kachel ([#178](https://github.com/msucimaker3112/energy-cockpit/issues/178), plieschneggerm-lang):** Neue Option `controls` am Verbraucher. Ein `select` (z. B. Lademodus der Wallbox) wird zu Tasten, ein `number` (Ladestrom) zu einem Regler, `switch` und `button` zu Tasten. Tippen ändert die Entität direkt in Home Assistant. Mit `tap_entity` öffnet ein Klick auf die Kachel eine andere Entität. Im Editor bei jedem Verbraucher.
+- **Energiefluss: Netz-Ladeeingang im Editor ([#174](https://github.com/msucimaker3112/energy-cockpit/issues/174), Hosenknopfloch):** Für Speicher wie den Zendure SolarVault gab es `battery.power_in` schon, im Editor und im Assistenten fehlte das Feld für den ersten Speicher. Es heißt jetzt „Laden aus dem Netz“.
+
 ## 0.52.0
 Fasst die Vorabversionen 0.52.0-beta.1 bis beta.6 zusammen (Einzelheiten darunter), dazu:
 - **Statistik: Werte der Geldkacheln auf gleicher Höhe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Bricht ein Titel wie „Stromkosten Netz“ auf schmalen Bildschirmen um, stehen die Zahlen der Kacheln in einer Reihe trotzdem auf einer Linie.

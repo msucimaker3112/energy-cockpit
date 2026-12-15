@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.52.0 - MIT License */
+/*! energy-cockpit v0.53.0-beta.1 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -28,11 +28,11 @@ const WD = (() => {
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
-  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246' };
+  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', sth: '251,146,60' };
   const TH = 10;
   // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water.
   // Ohne battery_discharge entlaedt die Batterie in der Farbe der Batterie. Ungueltige Werte werden ignoriert
-  const COLOR_KEYS = { pv: 'pv', grid_import: 'imp', grid_export: 'exp', battery: 'bat', battery_charge: 'chg', battery_discharge: 'dis', home: 'home', gas: 'gas', water: 'wat' };
+  const COLOR_KEYS = { pv: 'pv', grid_import: 'imp', grid_export: 'exp', battery: 'bat', battery_charge: 'chg', battery_discharge: 'dis', home: 'home', gas: 'gas', water: 'wat', solar_thermal: 'sth' };
   const palFor = (colors) => {
     const p = Object.assign({}, PAL), o = {};
     if (colors && typeof colors === 'object') {
@@ -386,7 +386,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
 (() => {
   const L = {
     de: {
-      'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
+      'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'an', 'ctl.off': 'aus', 'sth.title': 'Solarthermie', 'sth.collector': 'Kollektor', 'sth.tank': 'Speicher', 'sth.pump.on': 'Pumpe läuft', 'sth.pump.off': 'Pumpe aus', 'sth.on': 'Erwärmt', 'sth.today': 'Wärme heute', 'sth.saved': 'Strom gespart', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
       'flow.cons_total': 'Verbraucher', 'flow.rest': 'Nicht erfasst', 'flow.grest': 'Rest', 'flow.restpct': '{n} % gemessen', 'flow.soc': 'Ladestand', 'flow.temp': 'Temperatur',
       'flow.next': 'Weiter →', 'flow.error': 'Mindestens pv oder grid konfigurieren',
       'pill.aut': 'Autarkie', 'pill.self': 'Eigenverbrauch', 'pv.use.home': 'Haus', 'pv.use.bat': 'Batterie', 'pv.use.grid': 'Netz', 'pv.use.store': 'Speicher',
@@ -1677,7 +1677,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .pv{grid-area:pv}.pv2{grid-area:pv2}.grid{grid-area:grid}.bat{grid-area:bat}
 .bats{grid-area:bat;display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.bats .bat{grid-area:auto}
 .narrow .bats{gap:16px 0}
-.side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side>.node,.side>.bats{grid-area:auto}
+.side{display:flex;flex-direction:column;justify-content:center;gap:24px 0;min-width:0}.side-bat{grid-area:bat}.side-grid{grid-area:grid}.side-pv{grid-area:pv}
+.sth .sub .st-t{cursor:pointer}.sth .sub .st-first{margin-top:5px;padding-top:5px;border-top:1px solid var(--stroke)}.sth.on .sub .st-t.hot b{color:rgb(var(--c))}.side>.node,.side>.bats{grid-area:auto}
 .narrow .side{gap:16px 0}.wrap.cmp .side{gap:10px 0}
 .util .sub .sr{flex-wrap:nowrap;column-gap:8px}.util .sub .sr>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.util .sub .sr b{white-space:nowrap;flex:none}
 .layout.has-pv2{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat"}
@@ -1735,6 +1736,18 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .mix b{color:var(--txt);font-variant-numeric:tabular-nums;font-weight:600;margin-left:4px}
 .consumers{position:relative;z-index:1;display:grid;justify-content:center;grid-template-columns:repeat(auto-fit,minmax(max(140px,calc(140px*var(--ts,1))),max(240px,calc(240px*var(--ts,1)))));grid-gap:12px;gap:12px;margin-top:54px}
 .cons{display:flex;align-items:center;padding:11px 12px;border-radius:17px;background:var(--glass);border:1px solid var(--stroke);cursor:pointer;transition:all .5s,order 0s;min-width:0}
+.cons.has-ctl{flex-wrap:wrap}
+.c-ctl{flex:1 0 100%;display:flex;flex-direction:column;gap:9px;margin-top:10px;cursor:default}
+.c-ctl .chips{display:flex;flex-wrap:wrap;gap:5px}
+.c-ctl .cbtn{flex:1 1 0;min-width:44px;font-family:inherit;font-size:calc(.68rem*var(--ts,1));font-weight:700;line-height:1;text-align:center;white-space:nowrap;padding:8px 6px;border-radius:9px;background:rgba(var(--ov),.05);border:1px solid var(--stroke);color:rgb(var(--mut));cursor:pointer;-webkit-tap-highlight-color:transparent}
+.c-ctl .cbtn.a{background:rgba(var(--c),.22);border-color:rgba(var(--c),.6);color:var(--txt)}
+.c-ctl .cbtn:disabled{opacity:.4;cursor:default}
+.c-ctl .ctl-n{display:block;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));margin-bottom:4px}
+.c-ctl .ctl-h,.c-ctl .ctl-r{display:flex;justify-content:space-between;font-size:calc(.7rem*var(--ts,1));color:rgb(var(--mut))}
+.c-ctl .ctl-h b{color:var(--txt)}.c-ctl .ctl-r{font-size:calc(.58rem*var(--ts,1));margin-top:2px}
+.c-ctl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;margin:9px 0 2px;border-radius:999px;background:linear-gradient(90deg,rgb(var(--c)) var(--p,0%),rgba(var(--ov),.1) var(--p,0%));outline:none;cursor:pointer}
+.c-ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--c),.35);cursor:pointer}
+.c-ctl input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--c),.35);cursor:pointer}
 .cons .ico{margin-right:10px}
 .cons.on{border-color:rgba(var(--c),.55);background:rgba(var(--c),.07);box-shadow:0 0 18px -8px rgba(var(--c),.45)}
 .cons.on .ico,.grp.on .ico{position:relative}
@@ -2679,6 +2692,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.pv) { nodes += node('pv', 'pv' + (pvWhy ? ' has-why' : ''), c.pv.icon || 'mdi:solar-power-variant', c.pv.name || T('flow.pv'), PAL.pv, c.pv.entity, '', c.pv, pvWhy ? `<span class="why" data-w="pv" data-i="0" role="button" tabindex="0" aria-label="${esc(T('why.aria.pv'))}">?</span>` : ''); if (!this._via) links.push('pv'); }
     const hasPv2 = !!(c.pv2 && c.pv2.entity);
     if (hasPv2) { nodes += node('pv2', 'pv2', c.pv2.icon || 'mdi:solar-panel', c.pv2.name || T('flow.pv2'), PAL.pv, c.pv2.entity, '', c.pv2); if (this._via2 < 0) links.push('pv2'); }
+    // solar_thermal (optional, #84): Solarthermie als eigene Kachel links unter Solar. Wärme, zählt nicht zum Strom
+    const sth = c.solar_thermal && typeof c.solar_thermal === 'object' && (c.solar_thermal.entity || c.solar_thermal.daily || c.solar_thermal.collector) ? c.solar_thermal : null;
+    this._sth = sth;
+    if (sth) {
+      const ty = String(sth.type || '').toLowerCase();
+      const tanks = [].concat(Array.isArray(sth.tanks) ? sth.tanks : [], sth.tank ? [sth.tank] : [], sth.tank2 ? [sth.tank2] : []).map((x) => (typeof x === 'string' ? { entity: x } : x)).filter((x) => x && x.entity).slice(0, 3);
+      this._sthTanks = tanks;
+      // Temperaturen als Zeilen unter Wärme heute und Strom gespart (ein Klick öffnet den Verlauf des Sensors)
+      this._sthTemps = (sth.collector ? [{ k: 'col', e: sth.collector, l: T('sth.collector') }] : []).concat(tanks.map((t, i) => ({ k: 't' + i, e: t.entity, l: t.name || (T('sth.tank') + (tanks.length > 1 ? ' ' + (i + 1) : '')) })));
+      const icon = sth.icon || (/^(tube|röhre|roehre|vacuum)/.test(ty) ? 'mdi:view-parallel-outline' : /^(flat|flach)/.test(ty) ? 'mdi:solar-panel' : 'mdi:sun-thermometer');
+      const sthH = node('sth', 'util sth', icon, sth.name || T('sth.title'), PAL.sth, sth.entity || sth.daily || sth.collector, '', sth);
+      if (sth.line !== false) links.push('sth');
+      const pvH = c.pv ? nodes.match(/\n      <div class="node pv[ "][\s\S]*?\n      <\/div>/) : null;
+      if (pvH) nodes = nodes.replace(pvH[0], () => `<div class="side side-pv">${pvH[0]}${sthH}</div>`);
+      else nodes += `<div class="side side-pv">${sthH}</div>`;
+    }
     let gridH = '', batH = '';
     // why: true zeigt das "?" an Netz, Solar und Batterie. why: [grid, pv, battery] (oder ein einzelner Name) nur dort
     const whySet = (c.why === true ? ['grid', 'pv', 'bat'] : (Array.isArray(c.why) ? c.why : typeof c.why === 'string' ? [c.why] : [])).map((x) => ({ netz: 'grid', solar: 'pv', battery: 'bat', batterie: 'bat' }[String(x).toLowerCase()] || String(x).toLowerCase()));
@@ -2742,12 +2771,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (sam) links.push('bundle');
     // show_share (optional): Anteil jedes Verbrauchers am Hausverbrauch in Prozent, rechts neben dem Wert
     const showShare = c.show_share === true || String(c.show_share).toLowerCase() === 'true';
+    // controls (optional, #178): Bedienelemente in der Kachel (select als Tasten, number als Regler, switch als Schalter). tap_entity: Klick öffnet diese Entität
+    const ctlOf = (x) => [].concat(Array.isArray(x.controls) ? x.controls : x.controls && typeof x.controls === 'object' ? Object.keys(x.controls).sort((a, b) => a - b).map((k) => x.controls[k]) : []).map((q) => (typeof q === 'string' ? { entity: q } : q)).filter((q) => q && typeof q.entity === 'string' && /^(select|input_select|number|input_number|switch|input_boolean|button|input_button)\./.test(q.entity)).slice(0, 4);
+    this._ctl = c.consumers.map(ctlOf);
     const cons = c.consumers.map((x, i) => {
       if (x.entity && !sam) links.push('c' + i);
-      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}" data-k="c${i}" data-e="${esc(x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
+      const ctl = this._ctl[i];
+      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
         <div class="c-txt"><span class="lbl">${esc(x.name || x.entity)}</span><span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
-        <span class="c-sec"></span></div>`;
+        <span class="c-sec"></span>${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
     }).join('');
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
@@ -2877,6 +2910,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (sk) { sk.classList.toggle('open'); return; }
         const nv = e.target.closest('[data-nav]');
         if (nv) { haNavigate(nv.dataset.nav); return; }
+        // #178: Bedienelemente in der Verbraucher-Kachel öffnen kein Fenster
+        if (e.target.closest('.c-ctl')) { const b = e.target.closest('[data-act]'); if (b) this._ctlAct(b); return; }
         const t = e.target.closest('[data-e]');
         if (t && t.dataset.e) {
           // Eigenes Fenster liegt ganz oben: vor dem Verlauf von Home Assistant schließen
@@ -3091,7 +3126,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -3317,6 +3352,52 @@ class EnergyCockpitFlowCard extends HTMLElement {
     else if (expLeft > TH) this._link('grid', true, false, PAL.exp, expLeft);
     else this._link('grid', false, true, PAL.imp, 0);
   }
+  // #178: Bedienelemente der Verbraucher-Kacheln aus dem Zustand in Home Assistant zeichnen. Neu gezeichnet wird nur, was sich geändert hat (Regler nicht beim Ziehen)
+  _ctlUpdate() {
+    const h = this._hass;
+    if (!h) return;
+    (this._ctl || []).forEach((list, i) => list.forEach((q, j) => {
+      const el = this._$(`.c-ctl[data-ci="${i}"] .ctl[data-cj="${j}"]`);
+      if (!el) return;
+      const st = h.states[q.entity], a = (st && st.attributes) || {}, dom = q.entity.split('.')[0];
+      const name = q.name || '', s = st ? String(st.state) : 'unavailable', dis = !st || s === 'unavailable';
+      if (/select$/.test(dom)) {
+        const opts = (Array.isArray(q.options) && q.options.length ? q.options : a.options || []).map(String);
+        const sig = 's|' + opts.join('|') + '|' + s + '|' + dis;
+        if (el.dataset.sig === sig) return;
+        el.dataset.sig = sig;
+        el.innerHTML = `${name ? `<span class="ctl-n">${esc(name)}</span>` : ''}<div class="chips">${opts.map((o) => `<button type="button" class="cbtn${o === s ? ' a' : ''}" data-act="sel" data-ent="${esc(q.entity)}" data-v="${esc(o)}"${dis ? ' disabled' : ''}>${esc((q.labels && q.labels[o]) || o)}</button>`).join('')}</div>`;
+      } else if (/number$/.test(dom)) {
+        const min = +(q.min !== undefined ? q.min : a.min !== undefined ? a.min : 0), max = +(q.max !== undefined ? q.max : a.max !== undefined ? a.max : 100), step = +(q.step || a.step || 1), u = q.unit || a.unit_of_measurement || '';
+        const v = parseFloat(s), fmt = (x) => nf(x, step < 1 ? 1 : 0) + (u ? ' ' + u : '');
+        const inp = el.querySelector('input');
+        if (inp && (this._ctlDrag === inp || (this.shadowRoot.activeElement === inp && Date.now() - (this._ctlAt || 0) < 4000))) return;
+        const sig = 'n|' + min + '|' + max + '|' + step + '|' + s + '|' + dis;
+        if (el.dataset.sig === sig) return;
+        el.dataset.sig = sig;
+        el.innerHTML = `<div class="ctl-h"><span>${esc(name || a.friendly_name || '')}</span><b>${isNaN(v) ? '—' : fmt(v)}</b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${isNaN(v) ? min : v}" data-ent="${esc(q.entity)}"${dis ? ' disabled' : ''} style="--p:${isNaN(v) || max <= min ? 0 : ((v - min) / (max - min)) * 100}%"><div class="ctl-r"><span>${fmt(min)}</span><span>${fmt(max)}</span></div>`;
+        const r = el.querySelector('input');
+        const show = () => { const x = +r.value; r.style.setProperty('--p', (max > min ? ((x - min) / (max - min)) * 100 : 0) + '%'); el.querySelector('.ctl-h b').textContent = fmt(x); };
+        r.addEventListener('pointerdown', () => { this._ctlDrag = r; });
+        r.addEventListener('input', () => { this._ctlAt = Date.now(); show(); });
+        r.addEventListener('change', () => { this._ctlDrag = null; this._ctlAt = Date.now(); h.callService(dom, 'set_value', { entity_id: q.entity, value: +r.value }); });
+      } else {
+        const on = s === 'on', btn = /button$/.test(dom);
+        const sig = 'b|' + s + '|' + dis;
+        if (el.dataset.sig === sig) return;
+        el.dataset.sig = sig;
+        el.innerHTML = `<div class="chips"><button type="button" class="cbtn${on ? ' a' : ''}" data-act="${btn ? 'press' : 'tog'}" data-ent="${esc(q.entity)}"${dis ? ' disabled' : ''}>${esc(name || a.friendly_name || q.entity)}${btn ? '' : ` · ${T(on ? 'ctl.on' : 'ctl.off')}`}</button></div>`;
+      }
+    }));
+  }
+  _ctlAct(b) {
+    const h = this._hass, ent = b.dataset.ent;
+    if (!h || !ent || b.disabled) return;
+    const dom = ent.split('.')[0];
+    if (b.dataset.act === 'sel') h.callService(dom, 'select_option', { entity_id: ent, option: b.dataset.v });
+    else if (b.dataset.act === 'press') h.callService(dom, 'press', { entity_id: ent });
+    else h.callService(dom, 'toggle', { entity_id: ent });
+  }
   // #65: Gas und Wasser. Großer Wert: Leistung bzw. Durchfluss (entity), sonst der Verbrauch heute. Zählt nicht zum Strom
   _utilUpdate() {
     const h = this._hass, out = {};
@@ -3348,6 +3429,35 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._set('.gas .sub', rows.join(''), true);
       this._link('gas', on, true, PAL.gas, p !== null ? p : 0);
       out.gas = { p, on };
+    }
+    // #84 Solarthermie: Leistung (kW oder W) groß, Pumpe als Schlagwort, Wärme heute und gesparter Strom als Zeilen, Temperaturen als Felder
+    const st = this._sth;
+    if (st) {
+      const el = this._$('[data-k="sth"]');
+      if (el) {
+        const p = st.entity ? watt(h, st.entity) : null;
+        const ps = st.pump && h.states[st.pump] ? String(h.states[st.pump].state).toLowerCase() : null;
+        const pumpOn = ps === null ? null : /^(on|an|ein|true|running|läuft|laeuft|active|aktiv|heat|heating)$/.test(ps) || (parseFloat(ps.replace(',', '.')) > 0);
+        const on = pumpOn !== null ? pumpOn : p !== null && p > TH;
+        el.classList.toggle('on', on);
+        el.style.setProperty('--c', on ? PAL.sth : PAL.mut);
+        const kwh = (id) => { if (!id) return null; const v = WD.kwh ? WD.kwh(h, id) : null; if (v !== null && v !== undefined) return v; const s = h.states[id]; if (!s) return null; const n = parseFloat(String(s.state).replace(',', '.')); if (isNaN(n)) return null; const u = String((s.attributes && s.attributes.unit_of_measurement) || 'kWh'); return /^wh$/i.test(u) ? n / 1000 : /^mwh$/i.test(u) ? n * 1000 : n; };
+        const dh = kwh(st.daily), sv = kwh(st.saved);
+        if (p !== null) this._anim('sth', p, el);
+        else if (dh !== null) big(el, this._fk(dh), 'kWh');
+        else big(el, '—', '');
+        this._set('.sth .tag', pumpOn !== null ? T(pumpOn ? 'sth.pump.on' : 'sth.pump.off') : p !== null ? (on ? T('sth.on') : T('tag.idle')) : T('tag.today'));
+        const rows = [];
+        if (st.daily && p !== null) rows.push(row(T('sth.today'), dh !== null ? this._fk(dh) + ' kWh' : '—'));
+        if (st.saved) rows.push(row(T('sth.saved'), sv !== null ? this._fk(sv) + ' kWh' : '—'));
+        (this._sthTemps || []).forEach((t) => {
+          const s = h.states[t.e], n = s ? parseFloat(String(s.state).replace(',', '.')) : NaN;
+          rows.push(`<div class="sr st-t${t.k === 'col' ? ' hot' : ''}${t === this._sthTemps[0] && rows.length ? ' st-first' : ''}" data-e="${esc(t.e)}"><span>${esc(t.l)}</span> <b>${isNaN(n) ? '—' : nf(n, 0) + ' °C'}</b></div>`);
+        });
+        this._set('.sth .sub', rows.join(''), true);
+        if (st.line !== false) this._link('sth', on, true, PAL.sth, p !== null ? p : 0);
+        out.sth = { p, on };
+      }
     }
     out.waters = [];
     (this._wats || []).forEach((w) => {
@@ -4008,6 +4118,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       } else this._link(key, on && !x.lead, !chg, col, bp);
     });
     const util = this._utilUpdate();
+    if (this._ctl && this._ctl.some((l) => l.length)) this._ctlUpdate();
     if (this._s3d) {
       this._routes3d({ bats, gImp: gImpM, gExp, p1Home: p1Home + p1Rest, p2Home: p2Home + p2Rest, p1Bat, p1Exp, p2Exp, pv2Bat: p2Bat });
       this._draw3d({ pv1, pv2, grid, home, bats, src: { pv: pvHome, bat: bDis, imp: gImp }, util });
@@ -4263,7 +4374,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
 
   const LABELS = {
     text_muted: 'Beschriftungen (sonst grau)', text: 'Werte und Titel',
-    title: 'Titel', name: 'Anzeigename', icon: 'Symbol', minus: 'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade', plus: 'Differenz: dazurechnen (Sensor, W, optional)',
+    title: 'Titel', name: 'Anzeigename', icon: 'Symbol', controls: 'Bedienelemente in der Kachel (Lademodus, Ladestrom, Schalter)', tap_entity: 'Klick auf die Kachel öffnet diese Entität (statt des Leistungssensors)', minus: 'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade', plus: 'Differenz: dazurechnen (Sensor, W, optional)',
     entity: 'Sensor (Leistung)', show_wkwp: 'Zusätzlich Watt je kWp anzeigen', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
     price: 'Preis (Sensor oder Helfer, pro kWh)', price_ct: 'oder fester Preis (Cent pro kWh)',
     invert: 'Vorzeichen umkehren', daily_import: 'Bezug heute (kWh)', daily_export: 'Einspeisung heute (kWh)',
@@ -4300,7 +4411,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     return Array.from({ length: cnt }, (_, i) => sec(String(i), titleOf(i + 1), schemaOf(i, L[i] || {})));
   };
   const at = (o, k) => (o && typeof o === 'object' ? o[k] : undefined);
-  const consumerFields = () => [ent('entity', ['sensor']), bool('invert', false), entm('minus', ['sensor']), entm('plus', ['sensor']), ent('daily', ['sensor']), txt('daily_name'), bool('daily_from_home', false), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01), { name: 'secondary_mode', selector: { select: { mode: 'dropdown', options: [{ value: 'zahl', label: 'Zahl (Standard)' }, { value: 'status', label: 'Status: EIN, AUS oder Unbekannt' }] } } }, txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color'), ent('secondary', ['sensor']), txt('secondary_name'), numb('on_w', 0, 100000, 1), { name: 'size', selector: { select: { mode: 'dropdown', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'mittel', label: 'Mittel (eine Spalte, größere Zahl)' }, { value: 'gross', label: 'Groß (breite Kachel mit großer Zahl)' }] } } }];
+  const consumerFields = () => [ent('entity', ['sensor']), bool('invert', false), entm('minus', ['sensor']), entm('plus', ['sensor']), ent('daily', ['sensor']), txt('daily_name'), bool('daily_from_home', false), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01), { name: 'secondary_mode', selector: { select: { mode: 'dropdown', options: [{ value: 'zahl', label: 'Zahl (Standard)' }, { value: 'status', label: 'Status: EIN, AUS oder Unbekannt' }] } } }, txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color'), ent('secondary', ['sensor']), txt('secondary_name'), numb('on_w', 0, 100000, 1), { name: 'size', selector: { select: { mode: 'dropdown', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'mittel', label: 'Mittel (eine Spalte, größere Zahl)' }, { value: 'gross', label: 'Groß (breite Kachel mit großer Zahl)' }] } } }, entm('controls', ['select', 'input_select', 'number', 'input_number', 'switch', 'input_boolean', 'button', 'input_button']), ent('tap_entity')];
   const itemFields = () => [ent('entity', ['sensor']), bool('invert', false), entm('minus', ['sensor']), entm('plus', ['sensor']), txt('name'), ent('secondary', ['sensor']), txt('secondary_name'), numb('on_w', 0, 100000, 1)];
   const groupFields = (i, g) => [
     txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color'), numb('on_w', 0, 100000, 1), ent('entity', ['sensor']), txt('rest_name'),
@@ -4325,7 +4436,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
-        sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.battery, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('power_out', ['sensor']), ent('soc', ['sensor']), txt('name'), bool('invert', false),
+        sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.battery, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('power_out', ['sensor']), ent('power_in', ['sensor']), ent('soc', ['sensor']), txt('name'), bool('invert', false),
         numb('capacity_kwh', 0, 200, 0.1), ent('reserve_soc', ['sensor', 'number', 'input_number']), numb('reserve_pct', 0, 100, 1),
         ent('max_soc', ['sensor', 'number', 'input_number']), numb('max_pct', 0, 100, 1),
         { name: 'tap', selector: { select: { mode: 'dropdown', options: [{ value: 'power', label: 'Verlauf der Lade-/Entladeleistung (Standard)' }, { value: 'soc', label: 'Verlauf des Ladestands in %' }] } } },
@@ -4339,6 +4450,8 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
+      // #84: Solarthermie (eigene Kachel unter Solar, Wärme, zählt nicht zum Strom)
+      sec('solar_thermal', 'Solarthermie (eigene Kachel unter Solar, optional)', [Object.assign(ent('entity', ['sensor']), { label: 'Aktuelle Leistung (kW oder W)' }), txt('name'), { name: 'type', label: 'Kollektor', selector: { select: { mode: 'dropdown', options: [{ value: '', label: 'Standard-Symbol' }, { value: 'tube', label: 'Röhrenkollektor' }, { value: 'flat', label: 'Flachkollektor' }] } } }, Object.assign(ent('pump', ['sensor', 'binary_sensor', 'switch']), { label: 'Solarkreispumpe (an/aus)' }), Object.assign(ent('daily', ['sensor']), { label: 'Wärme heute (kWh)' }), Object.assign(ent('saved', ['sensor']), { label: 'Strom gespart heute (kWh)' }), Object.assign(ent('collector', ['sensor']), { label: 'Kollektortemperatur' }), Object.assign(ent('tank', ['sensor']), { label: 'Speicher 1: Temperatur' }), Object.assign(ent('tank2', ['sensor']), { label: 'Speicher 2: Temperatur' })]),
       sec('consumers', 'Einzelverbraucher (bis zu 30)', slots(30, (n) => `Verbraucher ${n}`, consumerFields, c.consumers || [])),
       sec('consumer_groups', 'Gruppen (bis zu 10)', slots(10, (n) => `Gruppe ${n}`, groupFields, c.consumer_groups || [])),
       ent('grid_price', ['sensor', 'input_number']),
@@ -4461,6 +4574,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'battery.max_pct', label: 'oder feste Maximalladung (%)', kind: 'number', optional: true, step: '1' },
       { path: 'battery.soc_display', label: 'Ladestand anzeigen als', kind: 'choice', options: [{ value: 'brutto', label: 'Ladestand der Batterie (Standard)' }, { value: 'nutzbar', label: 'Nutzbarer Anteil (0 % = Entladegrenze)' }] },
       { path: 'battery.power_out', label: 'Speicher mit eigenen Solarmodulen (z. B. Marstek B2500, Anker Solarbank): Ausgangsleistung ins Haus', kind: 'power', optional: true, hints: H(/ausgang|output|abgabe|ac.?out|hausabgabe/i, /batter|akku|speicher|storage|b2500|marstek|solarbank|solix/i), help: 'Hängen die Solarmodule direkt am Speicher, trägst du hier die Leistung ein, die der Speicher ans Haus abgibt (bei der Anker Solarbank zum Beispiel „AC-Hausabgabe“). Danach unten Solar läuft durch den Speicher auf Direkt stellen. Als Solar-Sensor dient die Eingangsleistung der Module.' },
+      { path: 'battery.power_in', label: 'Laden aus dem Netz: AC-Eingangsleistung des Speichers (z. B. Zendure SolarVault, Anker Solarbank)', kind: 'power', optional: true, hints: H(/netz|grid|ac.?ein|eingang|input|ac_input|bezug/i, /batter|akku|speicher|solarbank|solarvault|vault/i), help: 'Optional. Für Speicher mit eigenem Netz-Ladeeingang. Die Kachel zeigt dann „Laden vom Netz“ mit eigener Linie zum Speicher, und die Ladung zählt im Haus wie ein Verbraucher. Die Ladung aus den eigenen Solarmodulen bleibt unter Leistung bzw. power_charge.' },
       { path: 'pv_to_battery', label: 'Solar läuft durch den Speicher', kind: 'choice', options: PV_VIA, help: 'Nur für Speicher vor dem Wechselrichter, zum Beispiel Marstek B2500 oder Anker Solarbank. Braucht die Ausgangsleistung ins Haus (Feld darüber). Die Karte zeichnet dann Solar -> Speicher -> Haus und zeigt Durchleitung, wenn der Speicher weder lädt noch entlädt.' },
       { path: 'battery.invert', label: 'Laden und Entladen vertauschen (Vorzeichen umkehren)', kind: 'bool', help: 'Zeigt die Karte beim Laden „Entladung“ (oder umgekehrt), aktiviere das. Das gilt, wenn dein Sensor Laden negativ und Entladen positiv meldet.' },
       { path: 'battery.capacity_kwh', label: 'Kapazität (kWh)', kind: 'number', optional: true, help: 'Für die Prognose "voll um / reicht bis".' },
@@ -5624,7 +5738,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.52.0:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.1:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6763,7 +6877,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.52.0:';
+  const CACHE = 'ecs:0.53.0-beta.1:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -8591,7 +8705,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 /* ---- i18n-en.js ---- */
 /* Englische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('en', {
-  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
+  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'on', 'ctl.off': 'off', 'sth.title': 'Solar thermal', 'sth.collector': 'Collector', 'sth.tank': 'Tank', 'sth.pump.on': 'Pump on', 'sth.pump.off': 'Pump off', 'sth.on': 'Heating', 'sth.today': 'Heat today', 'sth.saved': 'Power saved', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
   'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
@@ -8752,7 +8866,7 @@ WD.addTranslations('en', {
 /* ---- i18n-nl.js ---- */
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('nl', {
-  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
+  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'ctl.on': 'aan', 'ctl.off': 'uit', 'sth.title': 'Zonneboiler', 'sth.collector': 'Collector', 'sth.tank': 'Boiler', 'sth.pump.on': 'Pomp aan', 'sth.pump.off': 'Pomp uit', 'sth.on': 'Verwarmt', 'sth.today': 'Warmte vandaag', 'sth.saved': 'Stroom bespaard', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
   'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
@@ -9044,6 +9158,16 @@ WD.addTranslations('fr', {
   'flow.title': "Flux énergétique",
   'flow.pv': "Panneaux solaires",
   'flow.pv2': "PV 2",
+  'ctl.on': "marche",
+  'ctl.off': "arrêt",
+  'sth.title': "Solaire thermique",
+  'sth.collector': "Capteur",
+  'sth.tank': "Ballon",
+  'sth.pump.on': "Pompe en marche",
+  'sth.pump.off': "Pompe arrêtée",
+  'sth.on': "Chauffe",
+  'sth.today': "Chaleur aujourd’hui",
+  'sth.saved': "Électricité économisée",
   'flow.grid2': "Deuxième compteur",
   'flow.grid': "Réseau",
   'flow.battery': "Batterie",
@@ -9522,6 +9646,16 @@ WD.addTranslations('fi', {
   'flow.title': "Energiavirta",
   'flow.pv': "Aurinko",
   'flow.pv2': "Aurinko 2",
+  'ctl.on': "päällä",
+  'ctl.off': "pois",
+  'sth.title': "Aurinkolämpö",
+  'sth.collector': "Keräin",
+  'sth.tank': "Varaaja",
+  'sth.pump.on': "Pumppu käy",
+  'sth.pump.off': "Pumppu pois",
+  'sth.on': "Lämmittää",
+  'sth.today': "Lämpö tänään",
+  'sth.saved': "Säästetty sähkö",
   'flow.grid2': "Toinen mittari",
   'flow.grid': "Verkko",
   'flow.battery': "Akku",
@@ -9798,7 +9932,7 @@ WD.addTranslations('fi', {
 /* ---- i18n-es.js ---- */
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
 WD.addTranslations('es', {
-  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
+  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'encendido', 'ctl.off': 'apagado', 'sth.title': 'Solar térmica', 'sth.collector': 'Colector', 'sth.tank': 'Depósito', 'sth.pump.on': 'Bomba en marcha', 'sth.pump.off': 'Bomba parada', 'sth.on': 'Calentando', 'sth.today': 'Calor hoy', 'sth.saved': 'Electricidad ahorrada', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
