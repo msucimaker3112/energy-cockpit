@@ -1,0 +1,47 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Energiefluss: Bedienelemente in der Verbraucher-Kachel (controls, #178)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* #178 controls am Verbraucher. Aufruf: ?test=1, sonst Karte (&w=Breite, &plain=1 ohne Option) */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
+const calls=[];
+const hass={callService:async(d,sv,data)=>{calls.push([d,sv,data]);},states:{'sensor.wb_p':S(7400),'sensor.wb_kwh':S(12.6,'kWh'),'select.wb_mode':{state:'Green',attributes:{options:['Stop','Fast','ECO','Green']}},'number.wb_cur':{state:'11',attributes:{min:6,max:16,step:1,unit_of_measurement:'A'}},'switch.wb_lock':{state:'off',attributes:{friendly_name:'Sperre'}},'sensor.pv':S(1800),'sensor.grid':S(-300),'sensor.bat':S(600),'sensor.soc':S(64,'%'),'sensor.dpv':S(14.2,'kWh'),'sensor.dchg':S(6.4,'kWh'),'sensor.ddis':S(3.8,'kWh'),'sensor.dimp':S(2.1,'kWh'),'sensor.dexp':S(4.3,'kWh')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})};
+const base={fit_screen:false,pv:{entity:'sensor.pv',daily:'sensor.dpv'},grid:{entity:'sensor.grid',daily_import:'sensor.dimp',daily_export:'sensor.dexp'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10,daily_charge:'sensor.dchg',daily_discharge:'sensor.ddis'}};
+const joe={battery_charge:'#6AD09E',battery_discharge:'#CA5140'};
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));const q=(e,s)=>e.shadowRoot.querySelector(s);
+const WB={name:'Wallbox',entity:'sensor.wb_p',secondary:'sensor.wb_kwh',icon:'mdi:ev-station',controls:['select.wb_mode',{entity:'number.wb_cur',name:'Ladestrom'},'switch.wb_lock']};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount({...base,consumers:[{...WB,controls:undefined}]},900);await wait(1200);
+  const c0=q(e,'.cons[data-k="c0"]');
+  ok('ohne controls: keine Bedienelemente, Kachel wie bisher',!q(e,'.c-ctl')&&!c0.classList.contains('has-ctl')&&c0.dataset.e==='sensor.wb_p','');
+  e=mount({...base,consumers:[WB]},900);await wait(1500);
+  const chips=[...e.shadowRoot.querySelectorAll('.c-ctl .ctl[data-cj="0"] .cbtn')];
+  ok('Lademodus: 4 Tasten, Green aktiv',chips.length===4&&chips[3].classList.contains('a')&&chips[3].textContent==='Green',chips.map(x=>x.textContent+(x.classList.contains('a')?'*':'')).join(' '));
+  const r=q(e,'.c-ctl input[type=range]');
+  ok('Ladestrom: Regler 6–16 A auf 11',!!r&&r.min==='6'&&r.max==='16'&&r.value==='11'&&/11 A/.test(q(e,'.ctl-h b').textContent),r&&r.value);
+  let more=0;e.addEventListener('hass-more-info',()=>more++);
+  chips[1].click();await wait(100);
+  ok('Tipp auf „Fast“: select.select_option, kein Fenster',calls.length===1&&calls[0][0]==='select'&&calls[0][1]==='select_option'&&calls[0][2].option==='Fast'&&more===0,JSON.stringify(calls[0]));
+  r.value='14';r.dispatchEvent(new Event('input'));r.dispatchEvent(new Event('change'));await wait(100);
+  ok('Regler auf 14: number.set_value 14',calls[1]&&calls[1][0]==='number'&&calls[1][1]==='set_value'&&calls[1][2].value===14,JSON.stringify(calls[1]));
+  q(e,'.c-ctl .ctl[data-cj="2"] .cbtn').click();await wait(100);
+  ok('Schalter: switch.toggle',calls[2]&&calls[2][0]==='switch'&&calls[2][1]==='toggle',JSON.stringify(calls[2]));
+  q(e,'.cons[data-k="c0"] .lbl').click();await wait(100);
+  ok('Tipp auf den Rest der Kachel öffnet weiter den Verlauf',more===1,'');
+  hass.states['select.wb_mode']={state:'ECO',attributes:{options:['Stop','Fast','ECO','Green']}};e.hass={...hass,states:{...hass.states}};await wait(1300);
+  ok('neuer Zustand in Home Assistant: ECO aktiv',q(e,'.c-ctl .ctl[data-cj="0"] .cbtn.a').textContent==='ECO',q(e,'.c-ctl .ctl[data-cj="0"] .cbtn.a').textContent);
+  e=mount({...base,consumers:[{...WB,controls:undefined,tap_entity:'select.wb_mode'}]},900);await wait(1000);
+  ok('tap_entity: Klick öffnet diese Entität',q(e,'.cons[data-k="c0"]').dataset.e==='select.wb_mode','');
+  e=mount({...base,consumers:[WB]},390);await wait(1500);
+  const cr=q(e,'.cons[data-k="c0"]').getBoundingClientRect(),cc=q(e,'.c-ctl').getBoundingClientRect();
+  ok('Handy: Bedienelemente in der Kachel',cc.left>=cr.left-1&&cc.right<=cr.right+1,Math.round(cc.left)+'–'+Math.round(cc.right)+' / '+Math.round(cr.left)+'–'+Math.round(cr.right));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount({...base,consumers:[P.get('plain')?{...WB,controls:undefined}:WB]},+(P.get('w')||900));}
+</script></body></html>

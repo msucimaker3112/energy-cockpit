@@ -172,6 +172,8 @@ Bei `big_value: out` steht die Entladeleistung des Speichers in einer eigenen Ze
 
 Im Editor unter „Batterie“ ([#92](https://github.com/msucimaker3112/energy-cockpit/issues/92)).
 
+**Speicher mit eigenem Netz-Ladeeingang** (zum Beispiel Zendure SolarVault, [#174](https://github.com/msucimaker3112/energy-cockpit/issues/174)): die Ladung aus den eigenen Solarmodulen unter `power` bzw. `power_charge`, die Ladeleistung aus dem Netz unter `power_in`. Im Editor und im Assistenten heißt das Feld „Laden aus dem Netz“.
+
 ### Zweite Anlage durch einen Speicher: `pv2.to_battery`
 
 **Wofür:** Für Speicher, die eigene Solarmodule haben **und** zusätzlich per AC aus dem Haus laden können, zum Beispiel die **Anker SOLIX Solarbank**. Der Strom der Module läuft zuerst in den Speicher und von dort ins Haus. `pv_to_battery: direkt` (siehe oben) gilt nur für `pv` und den ersten Speicher, mit `pv2.to_battery` geht das auch für die zweite Anlage und jeden weiteren Speicher.
@@ -369,6 +371,24 @@ consumers:
 ![Nur die vier größten Verbraucher](img/consumers-top.png)
 
 Die Netz-Kachel zeigt "Bezug" oder "Einspeisung" ab 0,5 W Leistung und "Ausgeglichen" nur, wenn praktisch nichts fließt.
+
+#### Bedienelemente in der Kachel: `controls`
+
+Optional ([#178](https://github.com/msucimaker3112/energy-cockpit/issues/178)). Ein Verbraucher, zum Beispiel die Wallbox, kann bis zu vier Bedienelemente bekommen. Ohne `controls` bleibt die Kachel wie bisher.
+
+```yaml
+consumers:
+  - entity: sensor.wallbox_ladeleistung
+    name: Wallbox
+    controls:
+      - select.wallbox_lademodus          # select: Tasten, die aktive ist hervorgehoben
+      - entity: number.wallbox_ladestrom  # number: Regler mit min, max und step aus Home Assistant
+        name: Ladestrom
+      - switch.wallbox_sperre             # switch / input_boolean: Taste an/aus; button: Taste zum Drücken
+    # tap_entity: select.wallbox_lademodus  # Klick auf die Kachel öffnet diese Entität statt des Leistungssensors
+```
+
+Ein Tipp auf eine Taste oder das Loslassen des Reglers ändert die Entität sofort in Home Assistant. Ein Tipp auf den Rest der Kachel öffnet wie bisher den Verlauf. Möglich sind `select`, `input_select`, `number`, `input_number`, `switch`, `input_boolean`, `button` und `input_button`. Je Bedienelement gehen `name`, beim Regler `min`, `max`, `step` und `unit`, bei Tasten `labels` (z. B. `labels: { Green: Sonne }`). Für Geräte innerhalb von Gruppen gibt es das noch nicht.
 
 ### Überschuss und Netzalarm
 
@@ -605,6 +625,28 @@ Im Editor gibt es dafür die Abschnitte „Wasser“, „Zweiter Wasserzähler�
 | `name`, `icon` | Text | Eigener Name und Symbol (Standard: Gas mit `mdi:fire`, Öl mit `mdi:oil`, Wasser mit `mdi:water`) |
 
 Die Tageswerte brauchen Sensoren, die um Mitternacht neu beginnen, zum Beispiel einen Helfer „Verbrauchszähler“ (utility_meter) mit Zyklus täglich auf deinem Gas- oder Wasserzähler. Die Farben änderst du mit `colors.gas` und `colors.water`. Anlass: [#65](https://github.com/msucimaker3112/energy-cockpit/issues/65).
+
+### Solarthermie: `solar_thermal`
+
+Optional ([#84](https://github.com/msucimaker3112/energy-cockpit/issues/84)). Eine eigene Kachel in Orange links unter Solar, mit einer Wärmelinie zum Haus. Sie zählt nicht zum Strom, Autarkie und Hausverbrauch bleiben unverändert. Ohne `solar_thermal` gibt es die Kachel nicht.
+
+```yaml
+solar_thermal:
+  entity: sensor.solarthermie_leistung      # aktuelle Leistung, kW oder W (groß in der Kachel)
+  pump: sensor.solarkreispumpe              # an/aus: „Pumpe läuft“ bzw. „Pumpe aus“
+  daily: sensor.solarthermie_waerme_heute   # Wärme heute, kWh
+  saved: sensor.solarthermie_strom_gespart  # Strom gespart heute, kWh
+  collector: sensor.kollektor_temperatur    # °C
+  tanks:                                    # bis zu 3 Speicher, °C (oder tank: und tank2:)
+    - sensor.speicher_oben
+    - entity: sensor.speicher_unten
+      name: Speicher unten
+  type: tube                                # tube (Röhrenkollektor) oder flat (Flachkollektor), nur das Symbol
+  # name: Solarthermie
+  # line: false                             # ohne Wärmelinie zum Haus
+```
+
+Alles außer einem der Werte `entity`, `daily` oder `collector` ist freiwillig. Ohne Leistung steht groß die Wärme von heute. Läuft die Pumpe nicht, wird die Kachel blass, die Temperaturen bleiben sichtbar. Ein Tipp auf eine Zeile öffnet den Verlauf des Sensors. Die Farbe lässt sich mit `colors: { solar_thermal: '#fb923c' }` ändern.
 
 ### Himmelsband: `weather`
 
