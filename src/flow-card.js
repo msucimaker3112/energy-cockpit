@@ -161,14 +161,19 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .narrow .side{gap:16px 0}.wrap.cmp .side{gap:10px 0}
 .util .sub .sr{flex-wrap:nowrap;column-gap:8px}.util .sub .sr>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.util .sub .sr b{white-space:nowrap;flex:none}
 .layout.has-pv2{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat"}
+.layout.pv2r{grid-template-areas:"pv hub pv2" "grid hub bat"}
+.layout.pv2r.pv2r-nobat{grid-template-areas:"pv hub pv2" "grid hub pv2"}
 /* pv_to_battery: direkt: Solar steht über dem Speicher (der Strom läuft durch ihn), das Netz wechselt auf die rechte Seite */
 .layout.via-bat{grid-template-areas:"pv hub grid" "bat hub grid";row-gap:44px}
 .layout.via-bat.has-pv2{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid"}
+.layout.via-bat.pv2r{grid-template-areas:"pv hub pv2" "bat hub grid"}
 /* grid_side: right: Das Netz steht rechts neben dem Haus (bei Batterie darüber), links bleibt nur Solar. Spart Höhe, wenn rechts sonst nichts steht */
 .layout.gr{grid-template-areas:"pv hub grid"}
 .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
+.layout.gr.pv2r{grid-template-areas:"pv hub pv2" "pv hub grid"}
+.layout.gr.gr-bat.pv2r{grid-template-areas:"pv hub pv2" "bat hub grid"}
 .n-top{display:flex;align-items:center;color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 .ico{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c),.16);color:rgb(var(--c));flex:none;margin-right:9px}
 .ico ha-icon{--mdc-icon-size:18px;display:flex}
@@ -439,12 +444,17 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .b-title{font-size:.92rem}
 .wrap.cmp .layout{grid-template-columns:1fr minmax(88px,.8fr) 1fr;grid-template-areas:"pv hub bat" "grid hub bat";gap:10px 12px}
 .wrap.cmp .layout.has-pv2{grid-template-areas:"pv hub bat" "pv2 hub bat" "grid hub bat"}
+.wrap.cmp .layout.pv2r{grid-template-areas:"pv hub pv2" "grid hub bat"}
+.wrap.cmp .layout.pv2r.pv2r-nobat{grid-template-areas:"pv hub pv2" "grid hub pv2"}
 .wrap.cmp .layout.via-bat{grid-template-areas:"pv hub grid" "bat hub grid"}
 .wrap.cmp .layout.via-bat.has-pv2{grid-template-areas:"pv2 hub grid" "pv hub grid" "bat hub grid"}
+.wrap.cmp .layout.via-bat.pv2r{grid-template-areas:"pv hub pv2" "bat hub grid"}
 .wrap.cmp .layout.gr{grid-template-areas:"pv hub grid"}
 .wrap.cmp .layout.gr.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub grid"}
 .wrap.cmp .layout.gr.gr-bat{grid-template-areas:"pv hub grid" "pv hub bat"}
 .wrap.cmp .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat"}
+.wrap.cmp .layout.gr.pv2r{grid-template-areas:"pv hub pv2" "pv hub grid"}
+.wrap.cmp .layout.gr.gr-bat.pv2r{grid-template-areas:"pv hub pv2" "bat hub grid"}
 .trend{margin:0 0 14px;padding:12px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
 .trend[hidden]{display:none}
 .pchart{margin:0 0 14px;padding:11px 14px 8px;border-radius:18px;background:linear-gradient(160deg,rgba(var(--ov),.05),rgba(var(--ov),.012)),var(--panel);border:1px solid var(--stroke)}
@@ -1226,6 +1236,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._gas = gas; this._oil = oil; this._wats = wats;
     // grid_side: right (optional): Netz rechts neben dem Haus, auch in 3D. Nicht mit pv_to_battery: direkt (dort steht das Netz schon rechts)
     const gridRight = !this._via && /^(right|rechts)$/i.test(String(c.grid_side || '').trim());
+    const pv2Right = hasPv2 && /^(right|rechts)$/i.test(String(c.pv2_side || (c.pv2 && c.pv2.side) || '').trim());
     let util = '';
     if (gas) { util += node('gas', 'util gas', gas.icon || (oil ? 'mdi:oil' : 'mdi:fire'), gas.name || T(oil ? 'flow.oil' : 'flow.gas'), PAL.gas, gas.entity || gas.daily || gas.heating || gas.hot_water, '', gas); links.push('gas'); }
     wats.forEach((w) => { util += node(w._k, 'util water', w.icon || 'mdi:water', w.name || (T('flow.water') + (w._i ? ' ' + (w._i + 1) : '')), PAL.wat, w.entity || w.daily, '', w); links.push(w._k); });
@@ -1331,7 +1342,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
-        <div class="layout${hasPv2 ? ' has-pv2' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
+        <div class="layout${hasPv2 && !pv2Right ? ' has-pv2' : ''}${pv2Right ? ' pv2r' : ''}${pv2Right && !batH && !util ? ' pv2r-nobat' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
           ${nodes}
           <div class="hub-wrap">
             <div class="hub" data-e="${esc(c.home && c.home.entity)}">
