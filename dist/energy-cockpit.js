@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.52.0 - MIT License */
+/*! energy-cockpit v0.52.1 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -5386,7 +5386,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.52.0:', RMEM = new Map();
+  const RCACHE = 'ecr:0.52.1:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6297,7 +6297,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .panel.m,.panel.co2{background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.22)}
 .panel.m{min-width:0}
 /* #95 (PV-Joe): Werte der Geldkacheln einer Reihe auf gleicher Höhe, auch wenn ein Titel umbricht */
-@supports (grid-template-rows:subgrid){.money .panel.m{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;align-content:start}.money .panel.m>.lbl{align-self:start}}
+@supports (grid-template-rows:subgrid){.money .panel.m{display:grid;grid-row:span 4;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:0;align-content:start}.money .panel.m>.lbl{align-self:start;min-width:0;overflow-wrap:anywhere;hyphens:auto}.money .panel.m>.lbl i{flex:none}}
 /* #95: lange Werte (Jahr, Gesamt) auf dem Handy: die Zahl schrumpft mit --fit (siehe _fitNums), statt rechts aus der Kachel zu laufen */
 .m .v{display:flex;align-items:baseline;margin-top:10px;min-width:0;white-space:nowrap}
 .m .num{font-size:calc(2rem*var(--vs,1)*var(--fit,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
@@ -6517,7 +6517,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.52.0:';
+  const CACHE = 'ecs:0.52.1:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);

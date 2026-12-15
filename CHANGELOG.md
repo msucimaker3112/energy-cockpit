@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.52.1
+- **Statistik: Werte der Geldkacheln laufen nicht mehr über den Rand ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Seit 0.52.0 konnten in schmalen Geldkacheln (z. B. Tablet mit vier Spalten) die Zahlen rechts über den Kachelrand hinausragen, weil sich die Kachel nach dem längsten Titel richtete. Jetzt bleibt alles in der Kachel: lange Titel brechen um, zu lange Beschriftungen wie „Eigenverbrauch“ werden mit „…“ gekürzt, die Werte bleiben vollständig.
+
 ## 0.52.0
 Fasst die Vorabversionen 0.52.0-beta.1 bis beta.6 zusammen (Einzelheiten darunter), dazu:
 - **Statistik: Werte der Geldkacheln auf gleicher Höhe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Bricht ein Titel wie „Stromkosten Netz“ auf schmalen Bildschirmen um, stehen die Zahlen der Kacheln in einer Reihe trotzdem auf einer Linie.

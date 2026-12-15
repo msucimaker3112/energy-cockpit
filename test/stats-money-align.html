@@ -29,6 +29,11 @@ async function run(){
     const same=Object.values(rows).every(a=>new Set(a).size===1);
     ok(w+' px: Werte je Reihe auf gleicher Höhe',same,'Titelhöhen '+lh.join('/')+' · Zahlen oben '+t.join('/'));
   }
+  // #95 (PV-Joe): schmale Kacheln mit 4 Spalten, Werte dürfen nicht über den Rand laufen
+  host.style.maxWidth='600px';
+  { const e4=mount({...base,text_scale:1.3,money_columns:4});await wait(1400);
+    const over=qa(e4,'.money .panel.m').map(pn=>{const pr=pn.getBoundingClientRect(),pad=parseFloat(getComputedStyle(pn).paddingRight);return Math.round(Math.max(...[...pn.querySelectorAll('.kv>b')].map(x=>x.getBoundingClientRect().right))-(pr.right-pad));});
+    ok('600 px, 4 Spalten: Werte bleiben in der Kachel',over.every(d=>d<=1),'Überstand '+over.join('/')+' px'); }
   host.style.maxWidth='1200px';
   let e=mount({...base,money_columns:1});await wait(1200);
   const xs=qa(e,'.money .m').map(m=>Math.round(m.getBoundingClientRect().left));
