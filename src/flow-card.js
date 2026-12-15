@@ -1998,6 +1998,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     });
     // #65: Gastherme und Wasserzähler
     const u = v.util || {};
+    // #84: Solarthermie-Kollektor als 3D-Objekt: leuchtet, wenn die Pumpe läuft oder Leistung kommt. Flach oder Röhre je nach type
+    if (u.sth && this._sth) {
+      const sp = u.sth.p, ty = /^(tube|röhre|roehre|vacuum)/.test(String(this._sth.type || '').toLowerCase()) ? 'tube' : 'flat';
+      this._sthMax = Math.max(this._sthMax || 1000, sp || 0);
+      const lvl = u.sth.on ? Math.max(sp || 0, this._sthMax * 0.3) : 0;
+      put('sth', [ty, u.sth.on, q(lvl), large].join(), () => D3.solar([lvl], 'sth', false, this._sthMax, this._sth.name || T('sth.title'), ty));
+    }
     if (u.gas) { const gp = u.gas.p; put('gas', [u.gas.on, q(gp), large].join(), () => D3.boiler(u.gas.on, 'gas', large, gp !== null ? this._fW(gp) : '', (this._gas && this._gas.name) || T(this._oil ? 'flow.oil' : 'flow.gas'))); }
     (u.waters || []).forEach((wm) => { const fl = wm.fl; put(wm.k, [wm.on, fl === null ? 'x' : Math.round(fl * 2), large].join(), () => D3.wmeter(fl || 0, wm.k, large, fl !== null ? nf(fl, fl < 10 ? 1 : 0) + ' l/min' : '', wm.name)); });
     const form = c.house_style === 'flach' ? 'modern' : 'sattel', s = v.src;

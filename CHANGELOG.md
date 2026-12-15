@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+- **Solarthermie in 3D ([#84](https://github.com/msucimaker3112/energy-cockpit/issues/84)):** In der 3D-Ansicht blieb über der Solarthermie-Kachel eine leere Fläche. Jetzt steht dort ein Kollektor (Röhren bei `type: tube`, sonst flach), der leuchtet, wenn die Pumpe läuft.
+
 ## 0.53.0-beta.2 (Vorabversion)
 Enthält auch den Fix aus 0.52.1.
 - **Ukrainisch und übersetzter Editor ([#179](https://github.com/msucimaker3112/energy-cockpit/pull/179), vstymkovskyi):** Neue Kartensprache Ukrainisch (`language: uk`). Die Editoren aller vier Karten und der Einrichtungsassistent erscheinen jetzt in der Sprache von Home Assistant, übersetzt sind Englisch und Ukrainisch, alle anderen Sprachen sehen den Editor weiter auf Deutsch. `energy-cockpit.js` enthält wie bisher alle Sprachen, wer nur diese Datei installiert, verliert nichts. Zusätzlich baut `node tools/build.mjs` eine `dist/energy-cockpit.zip` (schlanke Hauptdatei plus `i18n/`), aus der neuere Installationen die Übersetzungen bei Bedarf nachladen.

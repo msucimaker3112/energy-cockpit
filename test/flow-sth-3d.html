@@ -1,0 +1,27 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Solarthermie in 3D (#84)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #84 (matrix070): In der 3D-Ansicht bekommt die Solarthermie-Kachel ein Kollektor-Objekt (flach oder Röhre, Pumpe an und aus), vorher blieb die Fläche leer. Aufruf: ?test=1&still=1 */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hass=(on)=>({states:{'sensor.pv':S(1200),'sensor.grid':S(300),'sensor.home':S(1500),'sensor.p':S(on?2.4:0,'kW'),'sensor.pump':{state:on?'on':'off',attributes:{},last_updated:'x'}},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
+const cfg=(ty,st)=>({style:st,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'},solar_thermal:{entity:'sensor.p',pump:'sensor.pump',type:ty}});
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);host.appendChild(e);e.hass=h;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  for(const [ty,on] of [['tube',true],['tube',false],['flat',true],['',true]]){
+    const e=mount(cfg(ty,'3d'),hass(on));await wait(1200);
+    const o=e.shadowRoot.querySelector('[data-o="sth"]');
+    ok('3D '+(ty||'ohne type')+(on?' Pumpe an':' Pumpe aus')+': Kollektor wird gezeichnet',!!(o&&o.querySelector('svg')&&o.getBoundingClientRect().height>20),o?String(o.getBoundingClientRect().height):'kein Platz');
+  }
+  const e=mount(cfg('tube','flach'),hass(true));await wait(900);
+  ok('flache Ansicht: kein 3D-Platz',!e.shadowRoot.querySelector('[data-o="sth"]'));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount(cfg('tube','3d'),hass(true));}
+</script></body></html>

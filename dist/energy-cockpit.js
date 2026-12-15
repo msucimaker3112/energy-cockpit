@@ -1236,14 +1236,17 @@ function stack(socs,p,pre,large,label){
 }
 
 /* Solar: aufgeständerte Module, je String eines */
-function solar(strs,pre,large,PEAK,label){
+// th: Solarthermie-Kollektor (#84) statt Photovoltaik: 'flat' = Flachkollektor mit Absorber und Kupferrohren, 'tube' = Röhrenkollektor
+function solar(strs,pre,large,PEAK,label,th){
   const n=strs.length,PW=50,PD=74,GAP=4,RISE=40,ZF=13,TW=n*PW+(n-1)*GAP;
   const tot=strs.reduce((a,b)=>a+b,0),ratio=Math.min(1,tot/(n*PEAK));
   const zAt=(y)=>ZF+(PD-y)/PD*RISE;
   const Q=(x,y,lift=0)=>[x,y,zAt(y)+lift];
-  let defs=glow(pre+'sh','var(--shadow)',1)+glow(pre+'sun','rgb(255,197,61)',.85*Math.sqrt(ratio))+glow(pre+'dsk','#fff4cf',ratio>0?1:0)+grad(pre+'alu','var(--alu0)','var(--alu1)')+
+  let defs=glow(pre+'sh','var(--shadow)',1)+glow(pre+'sun',th?'rgb(255,150,60)':'rgb(255,197,61)',.85*Math.sqrt(ratio))+glow(pre+'dsk','#fff4cf',ratio>0?1:0)+grad(pre+'alu','var(--alu0)','var(--alu1)')+
+    (th?`<linearGradient id="${pre}cell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a3a2c"/><stop offset=".55" stop-color="#2a1f17"/><stop offset="1" stop-color="#1a120c"/></linearGradient>`+
+    `<linearGradient id="${pre}lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>`:
     `<linearGradient id="${pre}cell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c3f86"/><stop offset=".55" stop-color="#0d2354"/><stop offset="1" stop-color="#091a3f"/></linearGradient>`+
-    `<linearGradient id="${pre}lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fb2ff"/><stop offset="1" stop-color="#2a66d6"/></linearGradient>`;
+    `<linearGradient id="${pre}lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fb2ff"/><stop offset="1" stop-color="#2a66d6"/></linearGradient>`);
   let body='';
   const ctr=P(TW/2,PD/2,0);
   body+=`<ellipse cx="${ctr[0]+4}" cy="${ctr[1]+8}" rx="${(TW+PD)*.68}" ry="${(TW+PD)*.34}" fill="url(#${pre}sh)"/>`;
@@ -1264,8 +1267,20 @@ function solar(strs,pre,large,PEAK,label){
     // Zellen
     const cols=6,rows=10,ins=2.4;
     let lines='';
+    if(th==='tube'){
+      // Röhrenkollektor: nebeneinander liegende Vakuumröhren mit hellem Glanz, oben ein Sammelrohr
+      const nt=8,tw=(PW-2*ins)/nt;
+      for(let c=0;c<nt;c++){const xa=x0+ins+c*tw+.7,xb=xa+tw-1.4;lines+=poly([Q(xa,ins+6),Q(xb,ins+6),Q(xb,PD-ins),Q(xa,PD-ins)],`fill:url(#${pre}lit);fill-opacity:${(.18+r*.5).toFixed(2)};stroke:#d9eef5;stroke-opacity:.55;stroke-width:.8`)+seg(Q(xa+tw*.3,ins+8),Q(xa+tw*.3,PD-ins-2),'stroke:#fff;stroke-opacity:.45;stroke-width:1.1;stroke-linecap:round');}
+      lines+=seg(Q(x0+ins,ins+3),Q(x1-ins,ins+3),'stroke:#b87333;stroke-width:3.4;stroke-linecap:round');
+    }else if(th){
+      // Flachkollektor: Kupferrohre in Schlangenlinien auf dem dunklen Absorber
+      const nr=7;
+      for(let c=0;c<nr;c++){const y=ins+(PD-2*ins)*(c+.5)/nr;lines+=seg(Q(x0+ins+2,y),Q(x1-ins-2,y),'stroke:#d08a4a;stroke-opacity:.75;stroke-width:1.5;stroke-linecap:round');}
+      lines+=seg(Q(x0+ins+2,ins+2),Q(x0+ins+2,PD-ins-2),'stroke:#b87333;stroke-width:2.6;stroke-linecap:round')+seg(Q(x1-ins-2,ins+2),Q(x1-ins-2,PD-ins-2),'stroke:#b87333;stroke-width:2.6;stroke-linecap:round');
+    }else{
     for(let c=1;c<cols;c++){const x=x0+ins+(PW-2*ins)*c/cols;lines+=seg(Q(x,ins),Q(x,PD-ins),'stroke:#c9dcff;stroke-opacity:.32;stroke-width:.7');}
     for(let c=1;c<rows;c++){const y=ins+(PD-2*ins)*c/rows;lines+=seg(Q(x0+ins,y),Q(x1-ins,y),'stroke:#c9dcff;stroke-opacity:.32;stroke-width:.7');}
+    }
     body+=lines;
     body+=`<polygon points="${pts(surf)}" style="fill:none;stroke:var(--alu0);stroke-width:2;stroke-linejoin:round"/>`;
     if(large){
@@ -3527,6 +3542,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     });
     // #65: Gastherme und Wasserzähler
     const u = v.util || {};
+    // #84: Solarthermie-Kollektor als 3D-Objekt: leuchtet, wenn die Pumpe läuft oder Leistung kommt. Flach oder Röhre je nach type
+    if (u.sth && this._sth) {
+      const sp = u.sth.p, ty = /^(tube|röhre|roehre|vacuum)/.test(String(this._sth.type || '').toLowerCase()) ? 'tube' : 'flat';
+      this._sthMax = Math.max(this._sthMax || 1000, sp || 0);
+      const lvl = u.sth.on ? Math.max(sp || 0, this._sthMax * 0.3) : 0;
+      put('sth', [ty, u.sth.on, q(lvl), large].join(), () => D3.solar([lvl], 'sth', false, this._sthMax, this._sth.name || T('sth.title'), ty));
+    }
     if (u.gas) { const gp = u.gas.p; put('gas', [u.gas.on, q(gp), large].join(), () => D3.boiler(u.gas.on, 'gas', large, gp !== null ? this._fW(gp) : '', (this._gas && this._gas.name) || T(this._oil ? 'flow.oil' : 'flow.gas'))); }
     (u.waters || []).forEach((wm) => { const fl = wm.fl; put(wm.k, [wm.on, fl === null ? 'x' : Math.round(fl * 2), large].join(), () => D3.wmeter(fl || 0, wm.k, large, fl !== null ? nf(fl, fl < 10 ? 1 : 0) + ' l/min' : '', wm.name)); });
     const form = c.house_style === 'flach' ? 'modern' : 'sattel', s = v.src;
