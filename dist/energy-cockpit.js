@@ -3332,7 +3332,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pvGrid = via ? 0 : v.p1Exp, pv2Grid = via ? 0 : v.p2Exp;
     let expLeft = Math.max(0, v.gExp - pvGrid - pv2Grid);
     this._link('pv', v.p1Home > TH, true, PAL.pv, v.p1Home);
-    this._link('pv2', v.p2Home > TH, true, PAL.pv, v.p2Home);
+    // #185 (chilisha): Lädt der Speicher aus dem Netz, geht der Strom einer unabhängigen PV 2 über das Haus in den Speicher. Die Hauslinie leuchtet dann auch; Einspeisung hat ihre eigene Linie r:pv2:grid
+    const pv2House = (v.p2Home || 0) + (v.pv2Bat || 0);
+    this._link('pv2', pv2House > TH, true, PAL.pv, pv2House);
     this._link('r:pv:grid', pvGrid > TH, true, PAL.pv, pvGrid);
     this._link('r:pv2:grid', pv2Grid > TH, true, PAL.pv, pv2Grid);
     v.bats.filter((x) => !x.lead && x.b.behind_meter !== true).forEach((x) => {

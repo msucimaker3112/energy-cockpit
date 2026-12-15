@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit PV 2 bei Netzladung (3D) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #185 (chilisha): Speicher lädt aus dem Netz, unabhängige PV 2 erzeugt. In 3D leuchtet die Linie PV 2 -> Haus, weil ihr Strom über das Haus in den Speicher geht.
+   Reine Einspeisung von PV 2 bleibt auf der Linie r:pv2:grid, die Hauslinie leuchtet dann nicht. Aufruf: ?test=1&still=1 */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hassFor=(k)=>({states:{'sensor.pv':S(k.pv),'sensor.pv2':S(k.pv2),'sensor.bat':S(k.bat),'sensor.grid':S(k.grid),'sensor.home':S(k.home),'sensor.soc':S(40,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})});
+const cfg=(s)=>Object.assign({pv:{entity:'sensor.pv'},pv2:{entity:'sensor.pv2',name:'Balkon'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'},battery:{name:'Speicher',power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5}},s?{style:s}:{});
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lk=(e,k)=>{const g=e.shadowRoot.querySelector('g[data-l="'+k+'"]');return g?g.classList.contains('on'):null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  // Haus 500 W, PV 2 400 W, Speicher lädt 2000 W, Netz 2100 W: PV 2 geht über das Haus in den Speicher
+  let e=mount(cfg('3d'),hassFor({pv:0,pv2:400,bat:2000,grid:2100,home:500}));await wait(1200);
+  ok('3D Netzladung: Linie PV 2 -> Haus leuchtet',lk(e,'pv2')===true,String(lk(e,'pv2')));
+  ok('3D Netzladung: keine Einspeiselinie PV 2',lk(e,'r:pv2:grid')!==true,String(lk(e,'r:pv2:grid')));
+  // PV 2 speist nur ein: Haus 0 (Netz -400), kein Speicher
+  e=mount(cfg('3d'),hassFor({pv:0,pv2:400,bat:0,grid:-400,home:0}));await wait(1200);
+  ok('3D reine Einspeisung: Hauslinie PV 2 aus',lk(e,'pv2')!==true,String(lk(e,'pv2')));
+  ok('3D reine Einspeisung: Linie PV 2 -> Netz an',lk(e,'r:pv2:grid')===true,String(lk(e,'r:pv2:grid')));
+  // PV 2 deckt das Haus: wie bisher
+  e=mount(cfg('3d'),hassFor({pv:0,pv2:400,bat:0,grid:100,home:500}));await wait(1200);
+  ok('3D PV 2 deckt Haus: Hauslinie an (wie bisher)',lk(e,'pv2')===true,String(lk(e,'pv2')));
+  // 2D unverändert: Linie leuchtet, sobald PV 2 erzeugt
+  e=mount(cfg(),hassFor({pv:0,pv2:400,bat:2000,grid:2100,home:500}));await wait(1200);
+  ok('2D Netzladung: Linie PV 2 an (wie bisher)',lk(e,'pv2')===true,String(lk(e,'pv2')));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){document.getElementById('host').style.height='0';run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount(cfg('3d'),hassFor({pv:0,pv2:400,bat:2000,grid:2100,home:500}));}
+</script></body></html>
