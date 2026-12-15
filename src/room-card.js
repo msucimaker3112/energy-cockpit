@@ -199,7 +199,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         this._liveUpd();
       };
       const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
-      if (p && typeof p.then === 'function') p.then(run); else run();
+      if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._localeSignature = ''; run(); }); else run();
     }
     // Aktuelle Leistung je Bereich (Sensor "power"), sonst null
     _watt(d) {

@@ -422,7 +422,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         if (first || languageChanged || Date.now() - (this._lastR || 0) > 30000) { this._lastR = Date.now(); this._render(); }
       };
       const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
-      if (p && typeof p.then === 'function') p.then(run); else run();
+      if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._bl = null; run(); }); else run();
     }
     getCardSize() { return 10; }
     getGridOptions() { return { columns: 'full', min_columns: 6 }; }

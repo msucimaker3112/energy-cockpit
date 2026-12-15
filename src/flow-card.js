@@ -652,7 +652,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (this._c && this._c.waste && !this._wLoading && Date.now() - (this._wLoaded || 0) > 30 * 60 * 1000) this._loadWaste();
     };
     const p = WD.ensureLang && WD.ensureLang(WD.state.lang);
-    if (p && typeof p.then === 'function') p.then(run); else run();
+    if (p && typeof p.then === 'function') p.then((fresh) => { if (fresh) this._bl = null; run(); }); else run();
   }
   // daily_from_total (optional): Tageswerte aus Gesamtzählern wie im Energie-Dashboard, Änderung seit Mitternacht aus der Langzeitstatistik
   _dailyIds() {
