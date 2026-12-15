@@ -35,7 +35,7 @@ async function run(){
   ok('Monat: kein Hinweis',hint(e)==='',hint(e));
   // #66: Zeilen unter den großen Werten wie die Fußzeile, Text links, Wert rechts
   const rows=(k)=>[...q(e,`[data-f="${k}Sub"]`).querySelectorAll('.kv')].map((r)=>r.children[0].textContent+'|'+r.children[1].textContent);
-  ok('#72 Solar-Ersparnis: Zeilen "Erzeugung" und "Selbst genutzt"',rows('pvsav').length===2&&/^Erzeugung\|[\d,.]+ kWh$/.test(rows('pvsav')[0])&&/^Selbst genutzt\|[\d,.]+ kWh$/.test(rows('pvsav')[1]),rows('pvsav').join(' / '));
+  ok('#72 Solar-Ersparnis: Zeilen "Erzeugung" und "Eigenverbrauch"',rows('pvsav').length===2&&/^Erzeugung\|[\d,.]+ kWh$/.test(rows('pvsav')[0])&&/^Eigenverbrauch\|[\d,.]+ kWh$/.test(rows('pvsav')[1]),rows('pvsav').join(' / '));
   ok('#66 Einspeiseerlös: Zeile "Einspeisung | … kWh"',/^Einspeisung\|[\d,.]+ kWh$/.test(rows('feed').join()),rows('feed').join(' / '));
   ok('#66 Stromkosten Netz: Zeile "Bezug | 73,2 kWh"',rows('cost')[0]==='Bezug|73,2 kWh',rows('cost').join(' / '));
   ok('#66 Autarkie: Zeilen Eigenverbrauch und Verbrauch',rows('aut').length===2&&/^Eigenverbrauch\|/.test(rows('aut')[0])&&/^Verbrauch\|[\d,.]+ kWh$/.test(rows('aut')[1]),rows('aut').join(' / '));
@@ -53,7 +53,7 @@ async function run(){
   // 3. Ohne Tagessensoren: alles aus den Gesamtzählern. Bezug 0,5+0,5 + (5001,4−5001) = 1,4; PV 1+1,5 + (1003−1002,5) = 3,0
   e=mount(base,hassFor());await wait(1800);await tab(e,'day');
   ok('ohne Tagessensoren: Bezug 1,4 kWh',/Bezug\s*1,4 kWh/.test(t(e,'[data-f="costSub"]')),t(e,'[data-f="costSub"]'));
-  ok('ohne Tagessensoren: Solarstrom selbst genutzt 2,5 kWh',/Selbst genutzt\s*2,5 kWh/.test(t(e,'[data-f="pvsavSub"]')),t(e,'[data-f="pvsavSub"]'));
+  ok('ohne Tagessensoren: Solarstrom selbst genutzt 2,5 kWh',/Eigenverbrauch\s*2,5 kWh/.test(t(e,'[data-f="pvsavSub"]')),t(e,'[data-f="pvsavSub"]'));
   ok('ohne Tagessensoren: kein Hinweis',hint(e)==='',hint(e));
   // #109: Monat und Jahr zählen die laufende Stunde mit (Zuwachs seit der letzten Statistikstunde), damit der Monat nie unter "Heute" liegt.
   // Bezug 73,2 + 0,4 = 73,6; PV 20 + 0,5 = 20,5; Einspeisung 3,1 + 0 = 3,1

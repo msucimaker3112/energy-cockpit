@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.52.0-beta.4 - MIT License */
+/*! energy-cockpit v0.52.0-beta.5 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -3082,7 +3082,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const d = Math.min(x.out, expLeft);
         expLeft -= d;
         this._link(`r:${k}:grid`, d > TH, true, PAL.pv, d);
-        this._link(k, x.out - d > TH, true, x.p !== null && x.p < -TH ? PAL.dis : PAL.pv, x.out - d);
+        // #176 (chilisha): beim Laden aus dem Netz läuft die Linie wie in 2D vom Haus zum Speicher
+        const acNet = x.out - d - (x.acG || 0);
+        if (x.acG > TH) this._link(k, Math.abs(acNet) > TH, acNet >= 0, acNet >= 0 ? (x.p !== null && x.p < -TH ? PAL.dis : PAL.pv) : PAL.imp, Math.abs(acNet));
+        else this._link(k, x.out - d > TH, true, x.p !== null && x.p < -TH ? PAL.dis : PAL.pv, x.out - d);
         return;
       }
       const chg = Math.max(0, x.p || 0), dis = Math.max(0, -(x.p || 0));
@@ -3759,6 +3762,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if ((x.b.power || x.b.power_charge) && bp !== null && bp > TH) acG = Math.max(0, bp - Math.max(0, pin - out));
         if (acG <= TH) acG = 0;
       }
+      x.acG = acG;
       // #95 (Wunni73): "Entladung" nur, wenn sie vom Ausgang abweicht, sonst doppelt sie die große Zahl
       const rowsX = (acG ? sr(T('bat.gridchg'), this._fW(acG)) : '') + (bigOut && net && !chg && Math.abs(Math.abs(bp) - out) > TH ? sr(T('tag.discharging'), this._fW(Math.abs(bp))) : '') + (selfW !== null && selfW >= 1 ? sr(T('bat.selfuse'), this._fW(selfW)) : '');
       const subF = rowsX ? (subT ? subT + rowsX : rowsX) : subT;
@@ -5346,7 +5350,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.52.0-beta.4:', RMEM = new Map();
+  const RCACHE = 'ecr:0.52.0-beta.5:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6474,7 +6478,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.52.0-beta.4:';
+  const CACHE = 'ecs:0.52.0-beta.5:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
