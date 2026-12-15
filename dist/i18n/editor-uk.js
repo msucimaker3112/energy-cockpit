@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.2 - MIT License */
+/*! energy-cockpit v0.53.0-beta.3 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -451,6 +451,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Bei drei Phasen den Summen-Sensor nehmen.': 'Для трьох фаз візьміть сенсор суми.',
     'Bei größerer Textgröße verkleinert die Karte nicht mehr von selbst (dann wird gescrollt). Hier eingeschaltet, passt sie sich trotzdem auf Bildschirmhöhe ein.': 'З більшим текстом картка сама вже не зменшується (тоді треба гортати). Якщо ввімкнути тут, вона все одно вміщується у висоту екрана.',
     'Bereiche / Zähler (bis zu 8)': 'Зони / лічильники (до 8)',
+    'Zweite Solaranlage (PV 2): Seite': 'Друга сонячна установка (PV 2): сторона',
+    'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
     'Bereiche ausblenden': 'Сховати розділи',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Уже зароблено до початку лічильників (євро)',
     'Beschriftungen (sonst grau)': 'Підписи (інакше сірі)',

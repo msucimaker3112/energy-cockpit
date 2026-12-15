@@ -55,6 +55,8 @@
     'Bei drei Phasen den Summen-Sensor nehmen.': 'With three phases, use the sum sensor.',
     'Bei größerer Textgröße verkleinert die Karte nicht mehr von selbst (dann wird gescrollt). Hier eingeschaltet, passt sie sich trotzdem auf Bildschirmhöhe ein.': 'With a larger text size the card no longer shrinks by itself (you scroll instead). Turned on here, it still fits the screen height.',
     'Bereiche / Zähler (bis zu 8)': 'Areas / meters (up to 8)',
+    'Zweite Solaranlage (PV 2): Seite': 'Second solar array (PV 2): side',
+    'Rechts über Netz / Batterie': 'Right, above grid / battery',
     'Bereiche ausblenden': 'Hide sections',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Already earned before the meters started (euros)',
     'Beschriftungen (sonst grau)': 'Labels (otherwise grey)',

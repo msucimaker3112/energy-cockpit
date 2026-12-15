@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.53.0-beta.3
+- **Energiefluss: `pv2_side: right` ([#186](https://github.com/msucimaker3112/energy-cockpit/pull/186), Danke an @chilisha):** Die zweite Solaranlage kann rechts oben über Netz bzw. Batterie stehen statt links unter Solar (wie `grid_side`), in der flachen und der 3D-Ansicht. Auch als `pv2.side`.
 - **Solarthermie in 3D ([#84](https://github.com/msucimaker3112/energy-cockpit/issues/84)):** In der 3D-Ansicht blieb über der Solarthermie-Kachel eine leere Fläche. Jetzt steht dort ein Kollektor (Röhren bei `type: tube`, sonst flach), der leuchtet, wenn die Pumpe läuft.
 
 ## 0.53.0-beta.2 (Vorabversion)

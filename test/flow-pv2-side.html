@@ -1,0 +1,37 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit pv2_side Anordnung (#186)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #186 (chilisha): pv2_side: right stellt PV 2 rechts neben das Haus, ohne dass sich Kacheln überlappen. Aufruf: ?test=1&still=1 */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hass={states:{'sensor.pv':S(3000),'sensor.pv2':S(400),'sensor.bat':S(200),'sensor.grid':S(-300),'sensor.home':S(2500),'sensor.soc':S(60,'%'),'sensor.out':S(300)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+const base={pv:{entity:'sensor.pv'},pv2:{entity:'sensor.pv2',name:'Balkon'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'},battery:{name:'Speicher',power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5}};
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const R=(e,s)=>{const x=e.shadowRoot.querySelector(s);return x?x.getBoundingClientRect():null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const hit=(a,b)=>a&&b&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+async function chk(name,c,right){
+  const e=mount(c);await wait(900);
+  const hub=R(e,'.hub-wrap'),p2=R(e,'[data-k="pv2"]'),pv=R(e,'[data-k="pv"]'),gr=R(e,'[data-k="grid"]'),bt=R(e,'.node.bat');
+  ok(name+': PV 2 vorhanden',!!p2);
+  if(!p2||!hub)return;
+  ok(name+': PV 2 '+(right?'rechts':'links')+' vom Haus',right?p2.left>=hub.right-2:p2.right<=hub.left+2,Math.round(p2.left)+'/'+Math.round(hub.right));
+  [['Solar',pv],['Netz',gr],['Batterie',bt]].forEach(([n,r])=>{ if(r) ok(name+': PV 2 überlappt nicht '+n,!hit(p2,r)); });
+}
+async function run(){
+  await chk('Standard links',base,false);
+  await chk('rechts mit Batterie',{...base,pv2_side:'right'},true);
+  const nb={...base};delete nb.battery;
+  await chk('rechts ohne Batterie',{...nb,pv2_side:'right'},true);
+  await chk('rechts + grid_side right',{...base,pv2_side:'right',grid_side:'right'},true);
+  await chk('rechts + Kurzansicht',{...base,pv2_side:'right',compact:true},true);
+  await chk('rechts + pv2.side',{...base,pv2:{...base.pv2,side:'right'}},true);
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount({...base,pv2_side:'right'});}
+</script></body></html>
