@@ -49,10 +49,13 @@ mkdirSync(i18nDir, { recursive: true });
 
 writeFileSync(join(outDir, 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version).replaceAll('__EV_PHOTO__', photo));
 
+// Chunks als Modul/Script: WD kommt von globalThis (HACS = ES-Modul, CSP verbietet eval)
+const chunkPreamble = 'const WD = globalThis.WD;\nif (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");\n';
+
 for (const lang of LANGS) {
   const f = `i18n-${lang}.js`;
   if (!existsSync(src(f))) continue;
-  writeFileSync(join(i18nDir, `${lang}.js`), banner + `/* ---- ${f} ---- */\n` + read(f) + '\n');
+  writeFileSync(join(i18nDir, `${lang}.js`), banner + chunkPreamble + `/* ---- ${f} ---- */\n` + read(f) + '\n');
 }
 
 // editor-i18n.js enthält en/uk und en2/uk2; Build legt getrennte Chunks an
@@ -84,11 +87,11 @@ const ukBlock = extractConst('uk') + '\n  ' + extractConst('uk2');
 const formsEn = existsSync(src('editor-i18n-forms.js')) ? read('editor-i18n-forms.js') : '';
 const formsUk = existsSync(src('editor-i18n-forms-uk.js')) ? read('editor-i18n-forms-uk.js') : '';
 
-writeFileSync(join(i18nDir, 'editor-en.js'), banner
+writeFileSync(join(i18nDir, 'editor-en.js'), banner + chunkPreamble
   + `/* ---- editor-i18n en + forms ---- */\n(() => {\n  ${enBlock}\n  WD.edAdd('en', en);\n  WD.edAdd('en', en2);\n})();\n\n`
   + formsEn + '\n');
 
-writeFileSync(join(i18nDir, 'editor-uk.js'), banner
+writeFileSync(join(i18nDir, 'editor-uk.js'), banner + chunkPreamble
   + `/* ---- editor-i18n uk + forms-uk ---- */\n(() => {\n  ${ukBlock}\n  WD.edAdd('uk', uk);\n  WD.edAdd('uk', uk2);\n})();\n\n`
   + formsUk + '\n');
 

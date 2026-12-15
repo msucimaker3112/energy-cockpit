@@ -1,13 +1,16 @@
-/* Lädt Karten- und Editor-Übersetzungen bei Bedarf aus i18n/ (neben energy-cockpit.js). Deutsch bleibt im Kern. */
+/* Lädt Karten- und Editor-Übersetzungen bei Bedarf aus i18n/ (neben energy-cockpit.js). Deutsch bleibt im Kern.
+   Kein eval/new Function: Home Assistant blockiert das per CSP. Stattdessen import() oder <script src>. */
 (() => {
   const CARD_LANGS = ['en', 'nl', 'fr', 'fi', 'es', 'uk'];
   const loadedLang = Object.create(null);
   const pendingLang = Object.create(null);
+  const failedAt = Object.create(null);
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
+  const V = '__ECV__';
+  const FAIL_COOLDOWN_MS = 60000;
 
-  // Klassisches <script>: currentScript. Als ES-Modul (HACS) ist currentScript null.
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
   const strip = (src) => String(src || '').replace(/[^/]+(?:\?.*)?(?:#.*)?$/, '');
 
@@ -19,7 +22,6 @@
     if (typeof document !== 'undefined') {
       document.querySelectorAll('script[src*="energy-cockpit"]').forEach((el) => add(strip(el.src)));
     }
-    // HA lädt Ressourcen oft per import() – dann steht die URL in Performance, nicht als <script>
     try {
       performance.getEntriesByType('resource').forEach((e) => {
         if (/\/energy-cockpit\.js(\?|#|$)/i.test(e.name || '')) add(strip(e.name));
@@ -31,21 +33,36 @@
     return out;
   };
 
-  // Chunks als Function(WD, …): funktioniert auch wenn WD nur modul-lokal ist (kein globales eval)
-  const runChunk = (code) => {
-    (new Function('WD', code))(typeof globalThis !== 'undefined' && globalThis.WD ? globalThis.WD : WD);
+  const toAbs = (base, path) => {
+    if (/^https?:\/\//i.test(base)) return new URL(path, base).href;
+    const origin = (typeof location !== 'undefined' && location.origin) || 'http://localhost';
+    return new URL(path, origin + (base.charAt(0) === '/' ? base : '/' + base)).href;
   };
 
-  const fetchChunk = async (path) => {
+  const loadScript = (url) => new Promise((resolve, reject) => {
+    if (typeof document === 'undefined') { reject(new Error('no document')); return; }
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = () => { s.remove(); resolve(); };
+    s.onerror = () => { s.remove(); reject(new Error(url)); };
+    document.head.appendChild(s);
+  });
+
+  // Chunks rufen globalThis.WD auf (Build setzt `const WD = globalThis.WD` oben)
+  const loadChunk = async (path) => {
     const bases = resolvedBase ? [resolvedBase, ...candidates().filter((b) => b !== resolvedBase)] : candidates();
     let lastErr;
     for (let i = 0; i < bases.length; i++) {
       const base = bases[i];
-      const url = base + path;
+      const url = toAbs(base, path) + '?v=' + encodeURIComponent(V);
       try {
-        const res = await fetch(url, { credentials: 'same-origin' });
-        if (!res.ok) { lastErr = new Error(url + ' (' + res.status + ')'); continue; }
-        runChunk(await res.text());
+        try {
+          await import(/* webpackIgnore: true */ /* @vite-ignore */ url);
+        } catch (importErr) {
+          await loadScript(url);
+        }
+        if (!globalThis.WD) throw new Error('WD fehlt nach Laden von ' + url);
         resolvedBase = base;
         return;
       } catch (e) { lastErr = e; }
@@ -53,15 +70,16 @@
     throw lastErr || new Error('energy-cockpit: i18n-Basis-URL unbekannt');
   };
 
-  // true = Pack gerade geladen; false = schon da / Deutsch / Fehler (Fallback Deutsch)
   WD.ensureLang = (lang) => {
     const l = typeof lang === 'string' ? lang.toLowerCase() : '';
     if (!l || l === 'de' || !CARD_LANGS.includes(l)) return Promise.resolve(false);
     if (loadedLang[l]) return Promise.resolve(false);
+    if (failedAt[l] && Date.now() - failedAt[l] < FAIL_COOLDOWN_MS) return Promise.resolve(false);
     if (pendingLang[l]) return pendingLang[l];
-    pendingLang[l] = fetchChunk('i18n/' + l + '.js')
-      .then(() => { loadedLang[l] = true; return true; })
+    pendingLang[l] = loadChunk('i18n/' + l + '.js')
+      .then(() => { loadedLang[l] = true; delete failedAt[l]; return true; })
       .catch((err) => {
+        failedAt[l] = Date.now();
         console.warn('energy-cockpit: Sprache "' + l + '" nicht geladen', err && err.message ? err.message : err);
         return false;
       })
@@ -69,16 +87,17 @@
     return pendingLang[l];
   };
 
-  // Beide Editor-Pakete einmalig (en + uk), beim ersten Öffnen von Assistent/Formular
   WD.ensureEditorI18n = () => {
     if (editorReady) return Promise.resolve(false);
     if (editorPromise) return editorPromise;
+    if (failedAt['editor'] && Date.now() - failedAt['editor'] < FAIL_COOLDOWN_MS) return Promise.resolve(false);
     editorPromise = Promise.all([
-      fetchChunk('i18n/editor-en.js'),
-      fetchChunk('i18n/editor-uk.js'),
+      loadChunk('i18n/editor-en.js'),
+      loadChunk('i18n/editor-uk.js'),
     ])
-      .then(() => { editorReady = true; return true; })
+      .then(() => { editorReady = true; delete failedAt['editor']; return true; })
       .catch((err) => {
+        failedAt['editor'] = Date.now();
         console.warn('energy-cockpit: Editor-Übersetzungen nicht geladen', err && err.message ? err.message : err);
         return false;
       })

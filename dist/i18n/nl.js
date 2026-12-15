@@ -1,4 +1,6 @@
 /*! energy-cockpit v0.52.0-beta.5 - MIT License */
+const WD = globalThis.WD;
+if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-nl.js ---- */
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('nl', {

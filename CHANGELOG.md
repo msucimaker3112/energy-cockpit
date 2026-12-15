@@ -3,7 +3,7 @@
 ## Unreleased
 - **Übersetzungen nachladen:** Sprachdateien und Editor-Texte liegen in `dist/i18n/` und werden erst bei Bedarf geladen (Karten-Sprache bzw. Öffnen des Editors). Die Hauptdatei ist kleiner.
 - **Release-ZIP für Marketplace/HACS:** `energy-cockpit.zip` (Hauptdatei + `i18n/`) wird mitgebaut und am GitHub-Release angehängt. Ab Home Assistant 2026.12 installiert der Marketplace das ZIP, damit Übersetzungen ohne manuelles Kopieren ankommen.
-- **Lazy-i18n unter HACS/Marketplace:** Sprachdateien werden geladen, auch wenn die Karte als ES-Modul kommt (`globalThis.WD`, Suche der Basis-URL inkl. `/hacsfiles/` und `/local/community/`).
+- **Lazy-i18n unter HACS/Marketplace:** Sprachdateien per `import()`/`<script>` (kein eval – CSP von Home Assistant). Basis-URL inkl. `/hacsfiles/` und `/local/community/`; nach Erfolg kein erneutes Nachladen im Sekundentakt.
 
 ## 0.52.0-beta.5
 - **Energiefluss 3D: Laden aus dem Netz läuft zum Speicher ([#176](https://github.com/msucimaker3112/energy-cockpit/pull/176), chilisha):** Mit `pv_to_battery: direkt` lief die Linie vom Haus zum Speicher beim AC-Laden nur in der flachen Ansicht. Die 3D-Ansicht zeigt sie jetzt auch.

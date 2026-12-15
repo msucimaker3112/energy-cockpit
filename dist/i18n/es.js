@@ -1,4 +1,6 @@
 /*! energy-cockpit v0.52.0-beta.5 - MIT License */
+const WD = globalThis.WD;
+if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-es.js ---- */
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
 WD.addTranslations('es', {
