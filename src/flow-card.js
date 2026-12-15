@@ -1219,16 +1219,20 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (this._via) links.push('pvbat');
       if (this._via2 >= 0) links.push(`r:pv2:${this._bk(this._via2)}`);
       // 3D: echte Wege zwischen den Geräten, nicht über das Haus (Speicher hinter dem Zähler hängen am Haus)
+      // 3D: echte Wege zwischen den Geräten, nicht über das Haus (Speicher hinter dem Zähler hängen am Haus)
       if (this._s3d) c.batteries.forEach((b, i) => {
         if (b.behind_meter === true) return;
         const k = this._bk(i);
-        if (c.grid) links.push(`r:${k}:grid`);
+        if (c.grid && !b.feed_in_via_home) links.push(`r:${k}:grid`);
         if (this._via && i === 0) return;
         if (c.pv) links.push(`r:pv:${k}`);
         if (c.grid) links.push(`r:grid:${k}`);
       });
     }
-    if (this._s3d && c.grid) { if (c.pv) links.push('r:pv:grid'); if (hasPv2) links.push('r:pv2:grid'); }
+    if (this._s3d && c.grid) {
+      if (c.pv && !c.pv.feed_in_via_home) links.push('r:pv:grid');
+      if (hasPv2 && !c.pv2.feed_in_via_home) links.push('r:pv2:grid');
+    }
     // #65: Gas und Wasser stehen rechts unter der Batterie (mit pv_to_battery: direkt unter dem Netz), ohne Batterie an ihrer Stelle
     const gas = c.gas && typeof c.gas === 'object' && (c.gas.entity || c.gas.daily || c.gas.heating || c.gas.hot_water) ? c.gas : null;
     // Heizöl statt Gas: gas.fuel: oil. Gleiche Kachel, Liter statt m³ und Öl als Name
@@ -1809,20 +1813,23 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _bk(i) { return i ? 'bat' + (i + 1) : 'bat'; }
   // 3D: Linien nach den echten Wegen. Das Haus bekommt nur, was dort ankommt; Solar lädt direkt den Speicher und speist direkt ein.
   _routes3d(v) {
-    const via = this._via && v.bats[0] && v.bats[0].out !== null;
+    const c = this._c, via = this._via && v.bats[0] && v.bats[0].out !== null;
+    const noPv1 = !!(c.pv && c.pv.feed_in_via_home);
+    const noPv2 = !!(c.pv2 && c.pv2.feed_in_via_home);
     let solar = via ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
-    const pvGrid = via ? 0 : v.p1Exp, pv2Grid = via ? 0 : v.p2Exp;
+    const pvGrid = via || noPv1 ? 0 : v.p1Exp, pv2Grid = via || noPv2 ? 0 : v.p2Exp;
     let expLeft = Math.max(0, v.gExp - pvGrid - pv2Grid);
-    this._link('pv', v.p1Home > TH, true, PAL.pv, v.p1Home);
+    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp : 0);
+    this._link('pv', p1ToHome > TH, true, PAL.pv, p1ToHome);
     // #185 (chilisha): Lädt der Speicher aus dem Netz, geht der Strom einer unabhängigen PV 2 über das Haus in den Speicher. Die Hauslinie leuchtet dann auch; Einspeisung hat ihre eigene Linie r:pv2:grid
-    const pv2House = (v.p2Home || 0) + (v.pv2Bat || 0);
+    const pv2House = (v.p2Home || 0) + (v.pv2Bat || 0) + (noPv2 ? v.p2Exp || 0 : 0);
     this._link('pv2', pv2House > TH, true, PAL.pv, pv2House);
     this._link('r:pv:grid', pvGrid > TH, true, PAL.pv, pvGrid);
     this._link('r:pv2:grid', pv2Grid > TH, true, PAL.pv, pv2Grid);
     v.bats.filter((x) => !x.lead && x.b.behind_meter !== true).forEach((x) => {
-      const k = this._bk(x.i);
+      const k = this._bk(x.i), noBat = !!x.b.feed_in_via_home;
       if (via && x.i === 0) {
-        const d = Math.min(x.out, expLeft);
+        const d = noBat ? 0 : Math.min(x.out, expLeft);
         expLeft -= d;
         this._link(`r:${k}:grid`, d > TH, true, PAL.pv, d);
         // #176 (chilisha): beim Laden aus dem Netz läuft die Linie wie in 2D vom Haus zum Speicher
@@ -1832,7 +1839,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return;
       }
       const chg = Math.max(0, x.p || 0), dis = Math.max(0, -(x.p || 0));
-      const fromPv = Math.min(chg, solar), fromGrid = Math.min(chg - fromPv, gridLeft), toGrid = Math.min(dis, expLeft);
+      const fromPv = Math.min(chg, solar), fromGrid = Math.min(chg - fromPv, gridLeft), toGrid = noBat ? 0 : Math.min(dis, expLeft);
       solar -= fromPv; gridLeft -= fromGrid; expLeft -= toGrid;
       this._link(`r:pv:${k}`, fromPv > TH, true, PAL.pv, fromPv);
       this._link(`r:grid:${k}`, fromGrid > TH, true, PAL.imp, fromGrid);
