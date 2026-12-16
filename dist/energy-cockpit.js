@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.5 - MIT License */
+/*! energy-cockpit v0.53.0-beta.6 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -93,15 +93,28 @@ const WD = (() => {
   const statUnits = (c) => (rawUnits(c) ? {} : { units: { energy: 'kWh', power: 'W' } });
   // Ausreißerfilter für Gesamtzähler (#175, #70). Mit jump_limit_kw (größte denkbare Leistung in kW) zählt ein Zeitraum, dessen Zuwachs größer ist als Limit mal Stunden, als Sprung in der
   // Statistik (zum Beispiel springt ein Zähler kurz auf 0 und zählt danach den ganzen Lebenswert neu) und wird als 0 gewertet. Monatszeilen kommen dazu aus Tageswerten, sonst blieben Sprünge im Monat versteckt.
+  // start_date (optional, #188/#190): Inbetriebnahme. Statistik vor diesem Tag zählt nicht mit (gebrauchter Zähler, alte Daten). JJJJ-MM-TT oder JJJJ-MM, sonst 0
+  const startDateOf = (c) => {
+    const m = c && String(c.start_date == null ? '' : c.start_date).trim().match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
+    return m ? new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 1).getTime() : 0;
+  };
   const statCall = async (h, c, p) => {
-    const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0;
-    if (!lim || !Array.isArray(p.types) || p.types.indexOf('change') < 0) return h.callWS(p);
-    const asMonth = p.period === 'month';
-    const res = await h.callWS(asMonth ? Object.assign({}, p, { period: 'day' }) : p);
-    const hours = { '5minute': 1 / 12, hour: 1, day: 24 }[asMonth ? 'day' : p.period];
+    const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0, sd = startDateOf(c);
+    const chg = Array.isArray(p.types) && p.types.indexOf('change') >= 0;
+    if (!sd && (!lim || !chg)) return h.callWS(p);
+    let q = p;
+    if (sd) {
+      if (q.end_time && Date.parse(q.end_time) <= sd) return {};
+      if (Date.parse(q.start_time) < sd) q = Object.assign({}, q, { start_time: new Date(sd).toISOString() });
+      if (!chg) return h.callWS(q);
+    }
+    // Monate aus Tageswerten: Sprünge im Monat werden sichtbar, und ein Startdatum mitten im Monat zählt erst ab diesem Tag
+    const asMonth = q.period === 'month';
+    const res = await h.callWS(asMonth ? Object.assign({}, q, { period: 'day' }) : q);
+    const hours = { '5minute': 1 / 12, hour: 1, day: 24 }[asMonth ? 'day' : q.period];
     const ms = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
     Object.keys(res || {}).forEach((id) => {
-      const rows = (res[id] || []).map((r) => (typeof r.change === 'number' && hours && r.change > lim * hours ? Object.assign({}, r, { change: 0 }) : r));
+      const rows = (res[id] || []).filter((r) => !sd || ms(r) >= sd).map((r) => (lim && typeof r.change === 'number' && hours && r.change > lim * hours ? Object.assign({}, r, { change: 0 }) : r));
       if (!asMonth) { res[id] = rows; return; }
       const by = {};
       rows.forEach((r) => {
@@ -375,7 +388,7 @@ const WD = (() => {
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -440,7 +453,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.5';
+  const V = '0.53.0-beta.6';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -5262,7 +5275,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
         // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
         const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
-        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        const r = await WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
         if (per !== this._per || off !== this._off) { this._eLoading = false; return; }
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
         Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime() && (!end || ts(x) < end.getTime())); });
@@ -5800,7 +5813,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.5:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.6:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6063,7 +6076,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         const rowVal = (d, row) => (L(d.energy_minus).length ? Math.max(0, (row[d.energy] || 0) - sumRow(row, d.energy_minus) + sumRow(row, d.energy_plus)) : (row[d.energy] || 0));
         const now = new Date(), y = now.getFullYear(), start = new Date(y - 1, 0, 1), td0 = new Date(y, now.getMonth(), now.getDate());
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
-        const stat = (period, list, from, to) => h.callWS({ type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...WD.statUnits(c) });
+        // #190: über statCall, damit jump_limit_kw und start_date auch hier gelten
+        const stat = (period, list, from, to) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...WD.statUnits(c) });
         const he = c.home_energy || {};
         const srcIds = ['pv', 'import', 'export', 'charge', 'discharge'].map((k) => he[k]).filter(Boolean);
         this._hasMix = !!(he.import && (he.pv || he.discharge));
@@ -6112,7 +6126,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
             });
           };
           // Gemerkter Stand: gilt nur für genau diese Zähler (Schlüssel aus Version und Zählerliste)
-          const ck = RCACHE + rHash(JSON.stringify([all, c.devices.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), c.items.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), he]));
+          const ck = RCACHE + rHash(JSON.stringify([all, c.devices.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), c.items.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), he, c.jump_limit_kw || 0, c.start_date || '']));
           const kept = rGet(ck);
           const aFrom = new Date(td0.getFullYear(), td0.getMonth(), td0.getDate() - 57), aKey = key(aFrom);
           // Ältere Tage werden einmal am Tag neu geholt, damit in Home Assistant korrigierte Statistikwerte ankommen. Bis dahin steht der gemerkte Stand da
@@ -6533,7 +6547,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
   ];
 
   const LABELS = {
-    title: 'Titel', subtitle: 'Untertitel', image: 'Logo (Bild-URL)', energy: 'Energiezähler (kWh)', name: 'Anzeigename', color: 'Farbe (z. B. 96,165,250)',
+    title: 'Titel', start_date: 'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen', jump_limit_kw: 'Sprungfilter: größte denkbare Leistung (kW)', subtitle: 'Untertitel', image: 'Logo (Bild-URL)', energy: 'Energiezähler (kWh)', name: 'Anzeigename', color: 'Farbe (z. B. 96,165,250)',
     price: 'Bezugspreis (Sensor oder input_number, € pro kWh)', price_ct: 'oder fester Bezugspreis (Cent pro kWh)', feed_in: 'Einspeisevergütung (Sensor oder input_number, € pro kWh)',
     price_pv: 'PV-Preis bei "feste Preise" (€ pro kWh, sonst Einspeisevergütung)', price_battery: 'Batteriepreis bei "feste Preise" (€ pro kWh, sonst PV-Preis)',
     base_fee: 'Grundgebühr je Monat (€)', valuation: 'Bewertung (entgangener Nutzen, feste Preise oder alles zum Bezugspreis)',
@@ -6551,6 +6565,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
   WD.roomForm = () => ({
     schema: [
       txt('title'), txt('subtitle'), txt('image'),
+      txt('start_date'), numb('jump_limit_kw', 0, 10000, 1),
       sec('devices', 'Bereiche / Zähler (bis zu 8)', Array.from({ length: 8 }, (_, i) => sec(String(i), `Bereich ${i + 1}`, [ent('energy', ['sensor']), ent('power', ['sensor']), txt('name'), txt('color'), entm('energy_minus', ['sensor']), entm('energy_plus', ['sensor']), entm('power_minus', ['sensor']), entm('power_plus', ['sensor']), ent('price', ['sensor', 'input_number']), numb('price_ct', 0, 200, 0.1)]))),
       sec('home_energy', 'Haus-Energiequellen (für Netz / Batterie / PV)', [ent('pv', ['sensor']), ent('import', ['sensor']), ent('export', ['sensor']), ent('charge', ['sensor']), ent('discharge', ['sensor'])]),
       { name: 'valuation', selector: { select: { mode: 'dropdown', options: VAL } } },
@@ -6940,7 +6955,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.5:';
+  const CACHE = 'ecs:0.53.0-beta.6:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -7801,6 +7816,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
           this._track('today', stat('hour', new Date(d0.getTime() - 36e5), totIds, ['change', 'state']).catch(() => ({}))),
         ]);
         if (old()) return;
+        // #188/#190: Mit start_date zählen Amortisation und „Solar gesamt“ die Summe seit dem Startdatum statt der Zählerstände (gebrauchter Zähler, alte Daten)
+        if (WD.startDateOf(c)) {
+          const lifeIds = [...new Set([c.pv_lifetime || c.pv_total, c.grid_export_total].concat(c._chg).filter(Boolean))];
+          stat('month', new Date(WD.startDateOf(c)), lifeIds, ['change']).then((r) => {
+            if (old()) return;
+            const sum = (id) => ((r && r[id]) || []).reduce((a, x) => a + (typeof x.change === 'number' ? Math.max(0, x.change) : 0), 0);
+            this._life = { pv: sum(c.pv_lifetime || c.pv_total), exp: c.grid_export_total ? sum(c.grid_export_total) : 0, chg: c._chg.reduce((a, id) => a + sum(id), 0) };
+            this._render();
+          }).catch(() => {});
+        } else this._life = null;
         // "Heute" aus den Gesamtzählern: Summe der Stunden seit Mitternacht und Zählerstand am Ende der letzten Stunde (dazu kommt beim Anzeigen der Live-Wert)
         this._td = {}; this._tdDay = d0.getTime();
         totIds.forEach((id) => {
@@ -8307,11 +8332,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
       if (amoP) amoP.style.display = noInv ? 'none' : '';
       if (duo) duo.classList.toggle('one', noInv);
       // pv_lifetime (optional, #28): durchlaufender Zähler für Amortisation und "PV gesamt", wenn pv_total täglich auf 0 geht
-      const pvT = WD.kwh(h, c.pv_lifetime || c.pv_total, WD.rawUnits(c)), expT = c.grid_export_total ? WD.kwh(h, c.grid_export_total, WD.rawUnits(c)) : 0;
+      const life = WD.startDateOf(c) ? this._life || { pv: null, exp: null, chg: 0 } : null;
+      const pvT = life ? life.pv : WD.kwh(h, c.pv_lifetime || c.pv_total, WD.rawUnits(c)), expT = life ? life.exp : c.grid_export_total ? WD.kwh(h, c.grid_export_total, WD.rawUnits(c)) : 0;
       if (inv > 0 && price > 0 && pvT !== null && expT !== null) {
         // earned_before(_eur): vor Beginn der Zähler bereits erwirtschaftet (z. B. Anlage älter als die Home-Assistant-Daten)
         const before = Math.max(0, val(h, c.earned_before, typeof c.earned_before_eur === 'number' ? c.earned_before_eur : 0));
-        const kL = this._lossK(h), lossLife = kL ? (this._sumKwh(h, c._chg) || 0) * kL : 0;
+        const kL = this._lossK(h), lossLife = kL ? (life ? life.chg : this._sumKwh(h, c._chg) || 0) * kL : 0;
         // #188: Mit feed_in_history zählt jede Monatseinspeisung zur damaligen Vergütung; was der Zähler vor den Monatsdaten eingespeist hat, zur Vergütung vor dem ersten Monat
         let feedLife = expT * feed;
         if (c._fh.length && this._m && this._m.exp) {
@@ -8607,7 +8633,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
 /* Editor der Statistik-Karte: Assistent (Schritt für Schritt) und Formular (alle Felder). */
 (() => {
   const LABELS = {
-    title: 'Titel', jump_limit_kw: 'Sprungfilter: größte denkbare Leistung (kW)', money_columns: 'Geldkacheln: Spalten (leer = automatisch)', cost_rest_name: 'Name der Restkachel bei „Kosten pro Verbraucher“', pv_total: 'PV Gesamtertrag (Zähler, kWh)', pv_lifetime: 'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)', grid_import_total: 'Netzbezug gesamt (Zähler, kWh)', grid_export_total: 'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)',
+    title: 'Titel', start_date: 'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen', jump_limit_kw: 'Sprungfilter: größte denkbare Leistung (kW)', money_columns: 'Geldkacheln: Spalten (leer = automatisch)', cost_rest_name: 'Name der Restkachel bei „Kosten pro Verbraucher“', pv_total: 'PV Gesamtertrag (Zähler, kWh)', pv_lifetime: 'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)', grid_import_total: 'Netzbezug gesamt (Zähler, kWh)', grid_export_total: 'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)',
     battery_charge_total: 'Batterie geladen gesamt (kWh)', battery_discharge_total: 'Batterie entladen gesamt (kWh)', battery_capacity_kwh: 'Batteriekapazität (kWh)', battery_temp: 'Batterietemperatur', cost_rest: 'Kosten pro Verbraucher: auch „Nicht erfasst“', month_select: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', battery_soh: 'Gesundheit der Batterie (SOH, Sensor in Prozent)',
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte / Мова', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
@@ -8651,6 +8677,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
       ...(c && c.baseload_avg_price === 'import' ? [ent('baseload_import_entity', ['sensor'])] : []),
       { name: 'cost_rest', default: false, selector: { boolean: {} } },
       { name: 'month_select', default: false, selector: { boolean: {} } },
+      { name: 'start_date', selector: { text: {} } },
       { name: 'jump_limit_kw', selector: { number: { min: 0, max: 10000, step: 'any', mode: 'box' } } },
       { name: 'money_columns', selector: { number: { min: 1, max: 4, step: 1, mode: 'box' } } },
       { name: 'cost_rest_name', selector: { text: {} } },
@@ -8710,6 +8737,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
       { path: 'pv_ac', label: 'PV-Zähler zählt ohne Batterie-Ladung', kind: 'bool', help: 'Für Hybrid-Wechselrichter, deren Zähler nur ihre Abgabe zählen. Zeichen dafür: "Autarkie" ist zu niedrig, oder der Verbrauch wirkt zu klein.' },
       { path: 'battery_losses', label: 'Batterieverluste bei Ersparnis und Amortisation abziehen', kind: 'bool', help: 'Optional. Von der Batterie kommen nur etwa 90 % der geladenen Energie wieder heraus, der Rest ist Verlust und hat nichts gespart. Mit dieser Option zieht die Karte den Verlust von der Solar-Ersparnis und der Amortisation ab (Ladung mal Verlustanteil). Der Wirkungsgrad kommt aus den Gesamtzählern für Ladung und Entladung (wie die Anzeige "Wirkungsgrad") oder aus dem Feld darunter. Nicht mit "PV-Zähler zählt ohne Batterie-Ladung", dort sind die Verluste schon heraus.' },
       { path: 'month_select', label: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', kind: 'bool', help: 'Optional. Ein Tipp auf einen früheren Monat im Diagramm zeigt Ersparnis, Kosten und Autarkie dieses Monats. Ein Tipp auf den Reiter führt zurück.' },
+      { path: 'start_date', label: 'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen', kind: 'text', optional: true, help: 'Optional. Inbetriebnahme deiner Anlage oder neuer Zähler: Alles davor zählt nicht mit, auch nicht in der Amortisation. Hilft bei gebrauchten Zählern, die nicht bei 0 anfangen, und bei alten Daten. Format 2026-05-01.' },
       { path: 'jump_limit_kw', label: 'Sprungfilter: größte denkbare Leistung (kW)', kind: 'number', optional: true, step: '1', help: 'Optional. Springt ein Gesamtzähler in Home Assistant kurz auf 0 und zählt danach den ganzen Lebenswert neu, steht plötzlich ein riesiger Ertrag in der Statistik. Mit diesem Wert zählt ein Zeitraum, der mehr Energie bringt als diese Leistung in der Zeit schaffen kann, nicht mit. Zum Beispiel 30 für ein Einfamilienhaus. Leer lassen schaltet den Filter aus.' },
       { path: 'money_columns', label: 'Geldkacheln: Spalten (leer = automatisch)', kind: 'number', optional: true, step: '1', help: 'Optional. Legt fest, wie viele Kacheln nebeneinander stehen (1 bis 4): Solar-Ersparnis, Einspeiseerlös, Stromkosten Netz und Autarkie. Leer lassen: Die Karte wählt selbst, auf schmalen Karten zu zweit. Mit 1 stehen sie untereinander, praktisch für eine schmale Karte neben der Energiefluss-Karte.' },
       { path: 'cost_rest_name', label: 'Name der Restkachel bei „Kosten pro Verbraucher“', kind: 'text', optional: true, help: 'Optional, nur mit „Kosten pro Verbraucher: auch Nicht erfasst“. Gibt der Kachel für den Rest einen eigenen Namen, zum Beispiel „Haus“. Leer lassen: „Nicht erfasst“.' },
@@ -11090,6 +11118,8 @@ WD.addTranslations('uk', {
     'Sonstiges': 'Other',
     'Speicher {n}': 'Battery {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Battery behind the meter (counts like a device in the house)',
+    'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen': 'Start date (YYYY-MM-DD): count statistics only from this day',
+    'Optional. Inbetriebnahme deiner Anlage oder neuer Zähler: Alles davor zählt nicht mit, auch nicht in der Amortisation. Hilft bei gebrauchten Zählern, die nicht bei 0 anfangen, und bei alten Daten. Format 2026-05-01.': 'Optional. Commissioning of your system or new meters: everything before does not count, not even in the payback. Helps with used meters that do not start at 0 and with old data. Format 2026-05-01.',
     'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Previous feed-in tariffs (list, see wizard)',
     'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Previous feed-in tariff 1: valid until (YYYY-MM-DD)',
     'Frühere Vergütung 1: Cent pro kWh': 'Previous feed-in tariff 1: cents per kWh',
@@ -11914,6 +11944,8 @@ WD.addTranslations('uk', {
     'Sonstiges': 'Інше',
     'Speicher {n}': 'Акумулятор {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Акумулятор за лічильником (рахується як пристрій у домі)',
+    'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen': 'Дата початку (РРРР-ММ-ДД): рахувати статистику лише з цього дня',
+    'Optional. Inbetriebnahme deiner Anlage oder neuer Zähler: Alles davor zählt nicht mit, auch nicht in der Amortisation. Hilft bei gebrauchten Zählern, die nicht bei 0 anfangen, und bei alten Daten. Format 2026-05-01.': 'Необовʼязково. Введення системи або нових лічильників в експлуатацію: усе до цього не враховується, навіть в окупності. Допомагає з уживаними лічильниками, що не починаються з 0, і зі старими даними. Формат 2026-05-01.',
     'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Попередні тарифи віддачі (список, див. майстер)',
     'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Попередній тариф віддачі 1: діє до (РРРР-ММ-ДД)',
     'Frühere Vergütung 1: Cent pro kWh': 'Попередній тариф віддачі 1: центів за кВт·год',

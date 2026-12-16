@@ -281,7 +281,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         const rowVal = (d, row) => (L(d.energy_minus).length ? Math.max(0, (row[d.energy] || 0) - sumRow(row, d.energy_minus) + sumRow(row, d.energy_plus)) : (row[d.energy] || 0));
         const now = new Date(), y = now.getFullYear(), start = new Date(y - 1, 0, 1), td0 = new Date(y, now.getMonth(), now.getDate());
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
-        const stat = (period, list, from, to) => h.callWS({ type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...WD.statUnits(c) });
+        // #190: über statCall, damit jump_limit_kw und start_date auch hier gelten
+        const stat = (period, list, from, to) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...WD.statUnits(c) });
         const he = c.home_energy || {};
         const srcIds = ['pv', 'import', 'export', 'charge', 'discharge'].map((k) => he[k]).filter(Boolean);
         this._hasMix = !!(he.import && (he.pv || he.discharge));
@@ -330,7 +331,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
             });
           };
           // Gemerkter Stand: gilt nur für genau diese Zähler (Schlüssel aus Version und Zählerliste)
-          const ck = RCACHE + rHash(JSON.stringify([all, c.devices.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), c.items.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), he]));
+          const ck = RCACHE + rHash(JSON.stringify([all, c.devices.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), c.items.map((d) => [d.energy, L(d.energy_minus), L(d.energy_plus)]), he, c.jump_limit_kw || 0, c.start_date || '']));
           const kept = rGet(ck);
           const aFrom = new Date(td0.getFullYear(), td0.getMonth(), td0.getDate() - 57), aKey = key(aFrom);
           // Ältere Tage werden einmal am Tag neu geholt, damit in Home Assistant korrigierte Statistikwerte ankommen. Bis dahin steht der gemerkte Stand da

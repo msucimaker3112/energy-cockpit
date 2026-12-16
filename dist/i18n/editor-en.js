@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.5 - MIT License */
+/*! energy-cockpit v0.53.0-beta.6 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -726,6 +726,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Sonstiges': 'Other',
     'Speicher {n}': 'Battery {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Battery behind the meter (counts like a device in the house)',
+    'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen': 'Start date (YYYY-MM-DD): count statistics only from this day',
+    'Optional. Inbetriebnahme deiner Anlage oder neuer Zähler: Alles davor zählt nicht mit, auch nicht in der Amortisation. Hilft bei gebrauchten Zählern, die nicht bei 0 anfangen, und bei alten Daten. Format 2026-05-01.': 'Optional. Commissioning of your system or new meters: everything before does not count, not even in the payback. Helps with used meters that do not start at 0 and with old data. Format 2026-05-01.',
     'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Previous feed-in tariffs (list, see wizard)',
     'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Previous feed-in tariff 1: valid until (YYYY-MM-DD)',
     'Frühere Vergütung 1: Cent pro kWh': 'Previous feed-in tariff 1: cents per kWh',

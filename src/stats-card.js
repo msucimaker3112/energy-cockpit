@@ -1141,6 +1141,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
           this._track('today', stat('hour', new Date(d0.getTime() - 36e5), totIds, ['change', 'state']).catch(() => ({}))),
         ]);
         if (old()) return;
+        // #188/#190: Mit start_date zählen Amortisation und „Solar gesamt“ die Summe seit dem Startdatum statt der Zählerstände (gebrauchter Zähler, alte Daten)
+        if (WD.startDateOf(c)) {
+          const lifeIds = [...new Set([c.pv_lifetime || c.pv_total, c.grid_export_total].concat(c._chg).filter(Boolean))];
+          stat('month', new Date(WD.startDateOf(c)), lifeIds, ['change']).then((r) => {
+            if (old()) return;
+            const sum = (id) => ((r && r[id]) || []).reduce((a, x) => a + (typeof x.change === 'number' ? Math.max(0, x.change) : 0), 0);
+            this._life = { pv: sum(c.pv_lifetime || c.pv_total), exp: c.grid_export_total ? sum(c.grid_export_total) : 0, chg: c._chg.reduce((a, id) => a + sum(id), 0) };
+            this._render();
+          }).catch(() => {});
+        } else this._life = null;
         // "Heute" aus den Gesamtzählern: Summe der Stunden seit Mitternacht und Zählerstand am Ende der letzten Stunde (dazu kommt beim Anzeigen der Live-Wert)
         this._td = {}; this._tdDay = d0.getTime();
         totIds.forEach((id) => {
@@ -1647,11 +1657,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
       if (amoP) amoP.style.display = noInv ? 'none' : '';
       if (duo) duo.classList.toggle('one', noInv);
       // pv_lifetime (optional, #28): durchlaufender Zähler für Amortisation und "PV gesamt", wenn pv_total täglich auf 0 geht
-      const pvT = WD.kwh(h, c.pv_lifetime || c.pv_total, WD.rawUnits(c)), expT = c.grid_export_total ? WD.kwh(h, c.grid_export_total, WD.rawUnits(c)) : 0;
+      const life = WD.startDateOf(c) ? this._life || { pv: null, exp: null, chg: 0 } : null;
+      const pvT = life ? life.pv : WD.kwh(h, c.pv_lifetime || c.pv_total, WD.rawUnits(c)), expT = life ? life.exp : c.grid_export_total ? WD.kwh(h, c.grid_export_total, WD.rawUnits(c)) : 0;
       if (inv > 0 && price > 0 && pvT !== null && expT !== null) {
         // earned_before(_eur): vor Beginn der Zähler bereits erwirtschaftet (z. B. Anlage älter als die Home-Assistant-Daten)
         const before = Math.max(0, val(h, c.earned_before, typeof c.earned_before_eur === 'number' ? c.earned_before_eur : 0));
-        const kL = this._lossK(h), lossLife = kL ? (this._sumKwh(h, c._chg) || 0) * kL : 0;
+        const kL = this._lossK(h), lossLife = kL ? (life ? life.chg : this._sumKwh(h, c._chg) || 0) * kL : 0;
         // #188: Mit feed_in_history zählt jede Monatseinspeisung zur damaligen Vergütung; was der Zähler vor den Monatsdaten eingespeist hat, zur Vergütung vor dem ersten Monat
         let feedLife = expT * feed;
         if (c._fh.length && this._m && this._m.exp) {

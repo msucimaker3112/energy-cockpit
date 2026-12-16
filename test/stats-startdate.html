@@ -1,0 +1,53 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Startdatum (start_date) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #188/#190: start_date. Statistik vor dem Startdatum zählt nicht, Amortisation rechnet mit der Summe seit dem Startdatum statt der Zählerstände
+   (gebrauchter Einspeisezähler). Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const now=new Date(),Y=now.getFullYear(),M=now.getMonth();
+const pad=(n)=>String(n).padStart(2,'0');
+// Jeden Tag seit 1. Januar: PV 3 kWh, Einspeisung 1 kWh, Bezug 2 kWh. Zählerstände wie bei einem gebrauchten Einspeisezähler: Einspeisung größer als PV
+const days=[];for(let d=new Date(Y,0,1);d<=now;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))days.push(d.getTime());
+const per={'sensor.pv':3,'sensor.exp':1,'sensor.imp':2};
+const calls=[];
+const hass={states:{'sensor.pv':S(3936),'sensor.imp':S(7800),'sensor.exp':S(13331),'sensor.pvd':S(3),'sensor.impd':S(2),'sensor.expd':S(1)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
+ callWS:async(m)=>{calls.push(m);const r={};const a=Date.parse(m.start_time),b=m.end_time?Date.parse(m.end_time):Infinity;
+  (m.statistic_ids||[]).forEach(id=>{if(per[id]===undefined)return;const ds=days.filter(t=>t>=a&&t<b);
+   if(m.period==='day')r[id]=ds.map(t=>({start:t,change:per[id]}));
+   else if(m.period==='month'){const by={};ds.forEach(t=>{const d=new Date(t),k=new Date(d.getFullYear(),d.getMonth(),1).getTime();by[k]=(by[k]||0)+per[id];});r[id]=Object.keys(by).map(k=>({start:+k,change:by[k]}));}});
+  return r;}};
+const base={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',pv_today:'sensor.pvd',import_today:'sensor.impd',export_today:'sensor.expd',grid_price_ct:30,feed_in_ct:8,investment_eur:1000};
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(c);h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+const de=(v)=>v.toLocaleString('de-DE',{minimumFractionDigits:v<100?2:0,maximumFractionDigits:v<100?2:0});
+async function run(){
+  const q=(e,s)=>e.shadowRoot.querySelector(s),tt=(e,k)=>q(e,`[data-t="${k}"]`).textContent.trim();
+  // Ohne Startdatum: Zählerstände, Einspeisung (13331) größer als PV (3936): Ertrag nur aus der Vergütung 13331×0,08 = 1066 € → 100 %
+  let e=mount(base);await wait(2500);
+  ok('ohne start_date: Amortisation aus den Zählerständen (100 %)',tt(e,'amo')==='100',tt(e,'amo'));
+  // Mit Startdatum 1. Januar: Summe seit Januar
+  const n=days.length,earned=(n*3-n*1)*0.30+n*1*0.08,pct=Math.round(Math.min(100,earned/1000*100));
+  e=mount({...base,start_date:`${Y}-01-01`});await wait(3000);
+  ok(`start_date ${Y}-01-01: Amortisation aus ${n} Tagen (${earned.toFixed(2)} € → ${pct} %)`,tt(e,'amo')===String(pct),tt(e,'amo'));
+  // Startdatum heute: Abfragen beginnen nicht vor dem Startdatum
+  calls.length=0;const sd=`${Y}-${pad(M+1)}-${pad(now.getDate())}`,sdt=new Date(Y,M,now.getDate()).getTime();
+  e=mount({...base,start_date:sd});await wait(3000);
+  const early=calls.filter(m=>Date.parse(m.start_time)<sdt);
+  ok('start_date heute: keine Abfrage beginnt vor dem Startdatum',calls.length>0&&early.length===0,calls.length+' Abfragen, davon zu früh '+early.length);
+  ok('start_date heute: Amortisation nur mit heute (1 Tag)',tt(e,'amo')===String(Math.round(((3-1)*0.30+0.08)/1000*100)),tt(e,'amo'));
+  // Startdatum als JJJJ-MM
+  e=mount({...base,start_date:`${Y}-01`});await wait(3000);
+  ok('start_date als JJJJ-MM: wie 1. des Monats',tt(e,'amo')===String(pct),tt(e,'amo'));
+  // Ungültiges Datum: wie ohne
+  e=mount({...base,start_date:'gestern'});await wait(2500);
+  ok('ungültiges start_date: wie ohne',tt(e,'amo')==='100',tt(e,'amo'));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+'\n'+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){document.getElementById('host').style.height='0';run();}else{if(P.get('w'))document.getElementById('host').style.maxWidth=P.get('w')+'px';mount({...base,start_date:`${Y}-01-01`});}
+</script></body></html>

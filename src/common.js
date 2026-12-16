@@ -91,15 +91,28 @@ const WD = (() => {
   const statUnits = (c) => (rawUnits(c) ? {} : { units: { energy: 'kWh', power: 'W' } });
   // Ausreißerfilter für Gesamtzähler (#175, #70). Mit jump_limit_kw (größte denkbare Leistung in kW) zählt ein Zeitraum, dessen Zuwachs größer ist als Limit mal Stunden, als Sprung in der
   // Statistik (zum Beispiel springt ein Zähler kurz auf 0 und zählt danach den ganzen Lebenswert neu) und wird als 0 gewertet. Monatszeilen kommen dazu aus Tageswerten, sonst blieben Sprünge im Monat versteckt.
+  // start_date (optional, #188/#190): Inbetriebnahme. Statistik vor diesem Tag zählt nicht mit (gebrauchter Zähler, alte Daten). JJJJ-MM-TT oder JJJJ-MM, sonst 0
+  const startDateOf = (c) => {
+    const m = c && String(c.start_date == null ? '' : c.start_date).trim().match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
+    return m ? new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 1).getTime() : 0;
+  };
   const statCall = async (h, c, p) => {
-    const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0;
-    if (!lim || !Array.isArray(p.types) || p.types.indexOf('change') < 0) return h.callWS(p);
-    const asMonth = p.period === 'month';
-    const res = await h.callWS(asMonth ? Object.assign({}, p, { period: 'day' }) : p);
-    const hours = { '5minute': 1 / 12, hour: 1, day: 24 }[asMonth ? 'day' : p.period];
+    const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0, sd = startDateOf(c);
+    const chg = Array.isArray(p.types) && p.types.indexOf('change') >= 0;
+    if (!sd && (!lim || !chg)) return h.callWS(p);
+    let q = p;
+    if (sd) {
+      if (q.end_time && Date.parse(q.end_time) <= sd) return {};
+      if (Date.parse(q.start_time) < sd) q = Object.assign({}, q, { start_time: new Date(sd).toISOString() });
+      if (!chg) return h.callWS(q);
+    }
+    // Monate aus Tageswerten: Sprünge im Monat werden sichtbar, und ein Startdatum mitten im Monat zählt erst ab diesem Tag
+    const asMonth = q.period === 'month';
+    const res = await h.callWS(asMonth ? Object.assign({}, q, { period: 'day' }) : q);
+    const hours = { '5minute': 1 / 12, hour: 1, day: 24 }[asMonth ? 'day' : q.period];
     const ms = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
     Object.keys(res || {}).forEach((id) => {
-      const rows = (res[id] || []).map((r) => (typeof r.change === 'number' && hours && r.change > lim * hours ? Object.assign({}, r, { change: 0 }) : r));
+      const rows = (res[id] || []).filter((r) => !sd || ms(r) >= sd).map((r) => (lim && typeof r.change === 'number' && hours && r.change > lim * hours ? Object.assign({}, r, { change: 0 }) : r));
       if (!asMonth) { res[id] = rows; return; }
       const by = {};
       rows.forEach((r) => {
@@ -373,7 +386,7 @@ const WD = (() => {
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

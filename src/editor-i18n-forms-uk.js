@@ -330,6 +330,8 @@
     'Sonstiges': 'Інше',
     'Speicher {n}': 'Акумулятор {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Акумулятор за лічильником (рахується як пристрій у домі)',
+    'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen': 'Дата початку (РРРР-ММ-ДД): рахувати статистику лише з цього дня',
+    'Optional. Inbetriebnahme deiner Anlage oder neuer Zähler: Alles davor zählt nicht mit, auch nicht in der Amortisation. Hilft bei gebrauchten Zählern, die nicht bei 0 anfangen, und bei alten Daten. Format 2026-05-01.': 'Необовʼязково. Введення системи або нових лічильників в експлуатацію: усе до цього не враховується, навіть в окупності. Допомагає з уживаними лічильниками, що не починаються з 0, і зі старими даними. Формат 2026-05-01.',
     'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Попередні тарифи віддачі (список, див. майстер)',
     'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Попередній тариф віддачі 1: діє до (РРРР-ММ-ДД)',
     'Frühere Vergütung 1: Cent pro kWh': 'Попередній тариф віддачі 1: центів за кВт·год',

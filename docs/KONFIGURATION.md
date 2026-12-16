@@ -753,6 +753,8 @@ rooms:
 
 **„Haus gesamt“ bleibt leer?** Dieses Feld und die Aufteilung Sonne/Netz brauchen `home_energy`, die Zähler des ganzen Hauses in kWh (Zählerstände mit Langzeitstatistik, nicht die Leistung in W), am einfachsten dieselben wie im Energie-Dashboard von Home Assistant. Ohne `home_energy.import` bleibt „Haus gesamt“ leer und „Heute gemessen“ zählt alles als Netzstrom. Wer PV hat, trägt auch `pv` und `export` ein, mit Batterie dazu `charge` und `discharge`, sonst stimmt der Hausverbrauch nicht. Nicht vorhandene Zeilen weglassen. Der Editor hat dafür keine Felder: Karte bearbeiten, unten „Code-Editor anzeigen“ und den Block ohne Einrückung ergänzen.
 
+**Sprünge und alte Daten:** `jump_limit_kw` und `start_date` wirken wie in der Statistik-Karte, für alle Zähler der Karte. Für einen einzelnen Zähler gibt es weiter `since` ([#190](https://github.com/msucimaker3112/energy-cockpit/issues/190)).
+
 **Schriftgröße:** `text_size` und `label_size` wirken wie im Energiefluss. `gross` und `sehr_gross` vergrößern die Texte (Raum- und Gerätenamen, Unterzeilen, Beschriftungen), eine Zahl wie `2` auch die großen Werte oben. `label_size` (0,5 bis 4) vergrößert nur die Texte und gilt vor `text_size`. Im Editor stehen beide unter „Allgemein“.
 
 ### Geräteoptionen
@@ -883,6 +885,8 @@ Mit `baseload_avg_price: import` gewichtet die Kachel jede Stunde mit dem Netzbe
 **Monat antippen: `month_select`.** Mit `month_select: true` zeigt ein Tipp auf einen früheren Monat im Diagramm „Solarertrag pro Monat“ seine Werte oben in den Kacheln (Ersparnis, Einspeiseerlös, Stromkosten Netz, Autarkie). Der Reiter trägt dann den Monatsnamen, ein Tipp auf den Reiter führt zurück zum laufenden Monat. „Kosten pro Verbraucher“ gibt es nur für den laufenden Monat. Wunsch aus [#117](https://github.com/msucimaker3112/energy-cockpit/issues/117).
 
 **Sprünge in den Zählern: `jump_limit_kw`.** Fällt ein Gesamtzähler in Home Assistant kurz aus (zum Beispiel auf 0, weil die Integration beim Start noch nichts liefert), zählt Home Assistant danach den ganzen Lebenswert als neu erzeugt. In der Karte steht dann ein riesiger Monats- oder Tageswert, und Autarkie und Rekordtag stimmen nicht mehr. Mit `jump_limit_kw: 30` zählt ein Zeitraum nicht mit, dessen Zuwachs größer ist als 30 kW mal die Stunden des Zeitraums, bei einer Stunde also 30 kWh, bei einem Tag 720 kWh. Die Zahl ist die größte Leistung, die dein Zähler je schaffen kann: für ein Einfamilienhaus 30, für eine größere Anlage entsprechend mehr. Monatswerte rechnet die Karte dann aus Tageswerten. Ein kleiner Sprung unter der Grenze bleibt unentdeckt. Besser ist es, den Sprung auch in Home Assistant zu korrigieren (Entwicklerwerkzeuge → Statistiken → Summe anpassen). Ohne die Option bleibt alles wie bisher.
+
+**Startdatum: `start_date`.** Mit `start_date: 2026-05-01` (auch `2026-05`) zählt die Karte die Statistik erst ab diesem Tag: in allen Zeiträumen, bei „Kosten pro Verbraucher“ und in der Amortisation. Die Amortisation rechnet dann mit der Summe seit dem Startdatum statt mit den Zählerständen. Das hilft bei einem gebrauchten Zähler, der nicht bei 0 anfing, und bei alten Daten aus der Zeit vor deiner Anlage ([#188](https://github.com/msucimaker3112/energy-cockpit/issues/188), [#190](https://github.com/msucimaker3112/energy-cockpit/issues/190)). Was vor dem Startdatum erwirtschaftet wurde, kannst du mit `earned_before_eur` dazurechnen. Gilt genauso in der Raum-Abrechnung und in „Geräte & Verbrauch“, zusammen mit `jump_limit_kw`.
 
 **Geldkacheln in festen Spalten: `money_columns`.** Mit `money_columns: 1` stehen die vier Kacheln oben (Solar-Ersparnis, Einspeiseerlös, Stromkosten Netz, Autarkie) untereinander, mit `2` zu zweit, mit `4` in einer Reihe. Ohne die Option wählt die Karte selbst, auf schmalen Karten zu zweit. Praktisch für eine schmale Statistik-Karte neben der Energiefluss-Karte auf einem Wandtablet.
 
@@ -1173,6 +1177,8 @@ Unterhalb der Tabelle zeigt die Karte zum Vergleich immer auch den Betrag für "
 
 **Hinweise:** Die Kosten werden mit den **aktuellen** Preisen berechnet. Ändert sich ein Preis, ändern sich auch die Werte vergangener Zeiträume. Für eine rechtssichere Abrechnung die Monatswerte (Tabelle oder CSV) am Monatsende festhalten und die Bewertungsregel mit dem Mieter schriftlich vereinbaren.
 
+
+**Sprünge und alte Daten:** `jump_limit_kw` und `start_date` wirken wie in der Statistik-Karte (siehe dort): Zeiträume mit einem unmöglich großen Zuwachs zählen nicht, und vor dem Startdatum zählt nichts ([#190](https://github.com/msucimaker3112/energy-cockpit/issues/190)). Beispiel: `jump_limit_kw: 5` für Steckdosen und kleine Geräte.
 
 ### Zusatzfunktionen der Raum-Abrechnung
 

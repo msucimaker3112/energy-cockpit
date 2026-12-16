@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.6 (Vorabversion)
+Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
+- **Startdatum `start_date` ([#188](https://github.com/msucimaker3112/energy-cockpit/issues/188), gzander, [#190](https://github.com/msucimaker3112/energy-cockpit/issues/190), ATom2904):** Statistik, Raum-Abrechnung und „Geräte & Verbrauch“ zählen erst ab diesem Tag. Die Amortisation rechnet dann mit der Summe seit dem Startdatum statt mit den Zählerständen. Hilft bei gebrauchten Zählern, die nicht bei 0 anfingen, und bei alten Daten. Im Assistenten der Statistik und im Editor der Raum-Abrechnung.
+- **Sprungfilter `jump_limit_kw` auch in Raum-Abrechnung und „Geräte & Verbrauch“ ([#190](https://github.com/msucimaker3112/energy-cockpit/issues/190)):** Bisher nur in der Statistik. Ein Zeitraum mit unmöglich großem Zuwachs zählt nicht mit.
+
 ## 0.53.0-beta.5 (Vorabversion)
 - **Statistik: Werte der Balken auch auf iPhone und iPad ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Antippen eines Balkens bei Grundlast und Verlauf zeigt seinen Wert für 4 Sekunden in der Karte. Den Tooltip beim Darüberfahren gibt es auf Touch-Geräten nicht. Am PC bleibt er wie bisher.
 - **Statistik: Kacheln unten einzeilig ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Beschriftung und Wert stehen immer in einer Zeile, eine zu lange Beschriftung endet mit „…“. Die Kacheln sind mindestens 160 statt 130 px breit, damit „Wirkungsgrad“ oder „Temperatur“ ganz zu sehen sind. Beim Rekordtag steht nur noch das Datum, ohne „am“.
