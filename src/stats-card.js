@@ -365,6 +365,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         return { icon: ccIcon(x.name || ''), color: ccCol[i % ccCol.length], ...x, _parts: parts.length ? parts : null, energy: parts.length ? '' : x.energy };
       }).filter((x) => x.grid || x._parts || (typeof x.energy === 'string' && x.energy));
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
+      // feed_in_history (optional, #188): frühere Einspeisevergütungen {until, ct}, wie grid_price_history. Danach gilt feed_in bzw. feed_in_ct
+      this._c._fh = lst(c.feed_in_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
       if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
@@ -756,7 +758,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
               return e > 0 ? v / e : null;
             };
             r.ts.forEach((t) => {
-              const x = { pi: w(t, iC, pM, rate(t, m)), pf: feedId ? w(t, eC, fM, fm[t] !== undefined ? fm[t] : feedNow) : null };
+              const x = { pi: w(t, iC, pM, rate(t, m)), pf: feedId ? w(t, eC, fM, fm[t] !== undefined ? fm[t] : this._feedOn(ymd(t), feedNow)) : null };
               out[t] = x;
               if (done(t)) this._h5[t] = x;
             });
@@ -768,7 +770,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const hAdd = (b, t, x, m, fm, s5) => {
         const pr = rate(t, m), q = s5 && s5[t], pi = q && typeof q.pi === 'number' ? q.pi : pr, s = Math.max(0, x.pv - x.exp);
         if (!(q && typeof q.pf === 'number') && fm[t] === undefined) fb = true;
-        const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : feedNow;
+        const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : this._feedOn(ymd(t), feedNow);
         b.gc += c._ac ? 0 : Math.max(0, x.chg - s); // #163: Netzladung der Batterie je Stunde (Ladung, die der Solarüberschuss der Stunde nicht deckt)
         b.imp += x.imp0; b.cost += x.imp0 * pi; b.self += s; b.sav += s * pr; b.exp += x.exp; b.feed += x.exp * pf;
         if (m[t] !== undefined) b.n++;
@@ -1426,6 +1428,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       }
       return sum / last;
     }
+    // #188: Einspeisevergütung eines Tages (JJJJ-MM-TT) aus feed_in_history, sonst die heutige. _monthFeed: Mittel über die Tage eines Monats wie _monthPrice
+    _feedOn(day, feedNow) { const hit = this._c._fh.find((x) => day.slice(0, x.until.length) <= x.until); return hit ? hit.eur : feedNow; }
+    _monthFeed(k, feedNow) {
+      if (!this._c._fh.length) return null;
+      const [y, m] = k.split('-').map(Number), now = new Date();
+      const last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
+      let sum = 0;
+      for (let d = 1; d <= last; d++) sum += this._feedOn(`${k}-${String(d).padStart(2, '0')}`, feedNow);
+      return sum / last;
+    }
     // #57: Grundpreis (Euro pro Monat) anteilig je Tag, mit grid_base_fee_history wie beim Arbeitspreis. Laufender Monat bis heute.
     // Gilt für Heute, Woche (ab Montag), Monat, Jahr und Gesamt in Stromkosten Netz. Ohne Eintrag: 0
     _baseFee(p) {
@@ -1463,7 +1475,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       p.ks.forEach((k) => {
         // Im laufenden Monat zählt die laufende Stunde mit, wie in den Kacheln (#109). Die Menge, die in den Stundenwerten fehlt, bewertet unten der heutige Preis
         const gp = this._gapMonth(k), mp = this._monthPrice(k, price), pr = mp === null ? price : mp, imp = (M.imp[k] || 0) + gp.imp, exp = (M.exp[k] || 0) + gp.exp, self = Math.max(0, (M.pv[k] || 0) + gp.pv - exp);
-        const r = one(V.mon[k], imp, self, exp, pr) || { cost: imp * pr, sav: self * pr, feed: exp * feed, self };
+        const mf = this._monthFeed(k, feed), r = one(V.mon[k], imp, self, exp, pr) || { cost: imp * pr, sav: self * pr, feed: exp * (mf === null ? feed : mf), self };
         if (V.mon[k] && V.mon[k].n) any = true;
         if (V.mon[k] && V.mon[k].fn) out.fs = true;
         out.cost += r.cost; out.sav += r.sav; out.feed += r.feed; out.self += r.self;
@@ -1559,6 +1571,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           p.ks.forEach((k) => { const pr = this._monthPrice(k, price), gp = this._gapMonth(k), s1 = Math.max(0, (M.pv[k] || 0) + gp.pv - (M.exp[k] || 0) - gp.exp); ie += ((M.imp[k] || 0) + gp.imp) * pr; se += s1 * pr; sk += s1; });
           impEur = ie; savEur = sk > 0 ? se / sk * self : savEur;
         }
+        // #188: feed_in_history ohne Stundenwerte: Einspeisung je Monat (Jahr, Gesamt, Monat) bzw. des Tages zur damaligen Vergütung
+        if (!hr && c._fh.length) {
+          if (p.ks) { const M = this._m; let fe = 0, ex = 0; p.ks.forEach((k) => { const e1 = (M.exp[k] || 0) + this._gapMonth(k).exp; fe += e1 * this._monthFeed(k, feed); ex += e1; }); if (ex > 0) feedEur = fe / ex * p.exp; }
+          else if (this._period === 'day') { const d = new Date(); feedEur = p.exp * this._feedOn(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, feed); }
+        }
         // battery_losses: Die in der Batterie verlorene Energie hat nichts gespart (Ladung des Zeitraums mal Verlustanteil), anteilig vom Geldwert abziehen
         { const kL = this._lossK(h); if (kL && self > 0) { const lost = Math.min(self, (p.chg || 0) * kL); savEur *= (self - lost) / self; } }
         const baseFee = this._baseFee(p), costT = impEur + g2 * price2 + baseFee;
@@ -1615,7 +1632,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // earned_before(_eur): vor Beginn der Zähler bereits erwirtschaftet (z. B. Anlage älter als die Home-Assistant-Daten)
         const before = Math.max(0, val(h, c.earned_before, typeof c.earned_before_eur === 'number' ? c.earned_before_eur : 0));
         const kL = this._lossK(h), lossLife = kL ? (this._sumKwh(h, c._chg) || 0) * kL : 0;
-        const earned = Math.max(0, pvT - expT - lossLife) * price + expT * feed + before;
+        // #188: Mit feed_in_history zählt jede Monatseinspeisung zur damaligen Vergütung; was der Zähler vor den Monatsdaten eingespeist hat, zur Vergütung vor dem ersten Monat
+        let feedLife = expT * feed;
+        if (c._fh.length && this._m && this._m.exp) {
+          const ks = Object.keys(this._m.exp).sort();
+          let known = 0, fe = 0;
+          ks.forEach((k) => { const e1 = this._m.exp[k] || 0; known += e1; fe += e1 * this._monthFeed(k, feed); });
+          if (ks.length) { const [y0, m0] = ks[0].split('-').map(Number), d0 = new Date(y0, m0 - 1, 0); feedLife = fe + Math.max(0, expT - known) * this._feedOn(`${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`, feed); }
+        }
+        const earned = Math.max(0, pvT - expT - lossLife) * price + feedLife + before;
         const pct = earned / inv;
         this._count('amo', Math.min(100, pct * 100), 0);
         requestAnimationFrame(() => { const f = this._$('.pfill'); if (f) f.style.width = Math.min(100, pct * 100) + '%'; });
@@ -1623,10 +1648,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         let eta = '', done = '';
         if (this._m && pct < 1) {
           const now = new Date();
-          let pv12 = 0, ex12 = 0, ch12 = 0, n = 0;
-          for (let i = 1; i <= 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); const k = key(d.getFullYear(), d.getMonth()); if (this._m.pv[k] !== undefined) { pv12 += this._m.pv[k]; ex12 += this._m.exp[k] || 0; ch12 += (this._m.chg && this._m.chg[k]) || 0; n++; } }
+          let pv12 = 0, ex12 = 0, ch12 = 0, fe12 = 0, n = 0;
+          for (let i = 1; i <= 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); const k = key(d.getFullYear(), d.getMonth()); if (this._m.pv[k] !== undefined) { pv12 += this._m.pv[k]; ex12 += this._m.exp[k] || 0; fe12 += (this._m.exp[k] || 0) * (this._monthFeed(k, feed) ?? feed); ch12 += (this._m.chg && this._m.chg[k]) || 0; n++; } }
           if (n >= 6) {
-            const perYear = (Math.max(0, pv12 - ex12 - (kL ? ch12 * kL : 0)) * price + ex12 * feed) * 12 / n;
+            const perYear = (Math.max(0, pv12 - ex12 - (kL ? ch12 * kL : 0)) * price + fe12) * 12 / n;
             const yrs = (inv - earned) / perYear;
             // unrealistisch weit weg (oder kein Ertrag): keine Jahreszahl nennen
             if (!isFinite(yrs) || yrs > 60) eta = T('st.eta.far');
@@ -1653,7 +1678,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           bars.innerHTML = N.map(() => '<div></div>').join('');
           lbl.innerHTML = N.map((x) => `<span>${x.t.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2)}</span>`).join('');
         }
-        requestAnimationFrame(() => N.forEach((x, i) => { bars.children[i].style.height = Math.max(6, x.v / mx * 100) + '%'; }));
+        // #95 (gzander): Beim Darüberfahren zeigt jeder Balken Nacht und Wert, wie die Balken im Verlauf
+        const glT = (x) => `${x.t.toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' })}: ${Math.round(x.v).toLocaleString(WD.state.loc)} W`;
+        requestAnimationFrame(() => N.forEach((x, i) => { const b = bars.children[i]; b.style.height = Math.max(6, x.v / mx * 100) + '%'; const tt = glT(x); if (b.title !== tt) { b.title = tt; b.setAttribute('aria-label', tt); } }));
         this._f('glTip', T('st.gltip', { n: N.length }) + (glPrice > 0 ? ' · ' + T('st.gl100' + glK, { x: fEur(0.1 * 8760 * glPrice), cur: CUR }) : ''));
       }
       // Monatsbalken

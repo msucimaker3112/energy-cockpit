@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.3 - MIT License */
+/*! energy-cockpit v0.53.0-beta.4 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -726,6 +726,14 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Sonstiges': 'Other',
     'Speicher {n}': 'Battery {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Battery behind the meter (counts like a device in the house)',
+    'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Previous feed-in tariffs (list, see wizard)',
+    'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Previous feed-in tariff 1: valid until (YYYY-MM-DD)',
+    'Frühere Vergütung 1: Cent pro kWh': 'Previous feed-in tariff 1: cents per kWh',
+    'Frühere Vergütung 2: gültig bis (JJJJ-MM-TT)': 'Previous feed-in tariff 2: valid until (YYYY-MM-DD)',
+    'Frühere Vergütung 2: Cent pro kWh': 'Previous feed-in tariff 2: cents per kWh',
+    'Für Einspeiseerlös und Amortisation: Bis zu diesem Tag gilt die frühere Vergütung, danach die oben. Beispiel: Vergütung erst ab 05.12.2026, dann 2026-12-04 und 0 Cent.': 'For feed-in revenue and payback: until this day the previous tariff applies, after it the one above. Example: paid only from 2026-12-05, then 2026-12-04 and 0 cents.',
+    'Ruhende Gruppen ausblenden (leer = wie oben)': 'Hide idle groups (empty = as above)',
+    'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Hide idle single consumers and devices in groups (empty = as above)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Show feed-in via the house (3D, instead of a direct line to the grid)',
     'Spielkonsole': 'Game console',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',

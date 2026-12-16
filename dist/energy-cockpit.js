@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.3 - MIT License */
+/*! energy-cockpit v0.53.0-beta.4 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -440,7 +440,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.3';
+  const V = '0.53.0-beta.4';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -2835,7 +2835,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
           <div class="val"><span class="num">—</span><span class="unit"></span></div>
-          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
+          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity && (g.items || []).length ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
         </div>`;
       }).join('');
       const showRest = c.rest !== false && !c.hide_rest;
@@ -3261,7 +3261,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // hide_zero: Verbraucher, Gruppen und Gruppeneinträge unter ihrer Schwelle (on_w, Standard 10 W) ausblenden. Damit nichts flackert, muss ein Eintrag
   // hide_zero_delay Sekunden (Standard 30) darunter bleiben, bevor er verschwindet. Er erscheint sofort, sobald er wieder läuft.
   // Beim Laden der Seite verschwinden ruhende Einträge gleich. Ausgeblendete zählen weiter zum Hausverbrauch und zu "Nicht erfasst"
-  _hzOn() { return this._c && (this._c.hide_zero === true || String(this._c.hide_zero).toLowerCase() === 'true'); }
+  // #191: hide_zero_groups (Gruppen) und hide_zero_consumers (Einzelverbraucher und Geräte in Gruppen) überschreiben hide_zero je Art; ohne sie gilt hide_zero für alle
+  _hzOn(kind) {
+    const c = this._c; if (!c) return false;
+    const b = (v) => v === true || String(v).toLowerCase() === 'true';
+    const o = kind === 'g' ? c.hide_zero_groups : kind === 'c' ? c.hide_zero_consumers : undefined;
+    if (o !== undefined && o !== null && o !== '') return b(o);
+    if (!kind) return b(c.hide_zero) || b(c.hide_zero_groups) || b(c.hide_zero_consumers);
+    return b(c.hide_zero);
+  }
   _hz(key, below) {
     const m = this._hzS || (this._hzS = {}), now = Date.now();
     let s = m[key];
@@ -3274,11 +3282,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _topCons(pw) {
     const n = parseInt(this._c.consumers_top, 10);
     if (!pw.length) return;
-    const hzs = this._hzOn() ? (this._hzS || {}) : null;
+    const hzs = this._hzOn('c') ? (this._hzS || {}) : null;
     const hzHide = (i) => !!(hzs && hzs['c' + i] && hzs['c' + i].h);
     if (!(n > 0)) {
       // #99: nach einem Neuaufbau (_build setzt _topDirty, z. B. Wechsel in die Kurzansicht) die Ausblendung wieder anwenden
-      if (!this._hzOn() || (!this._hzDirty && !this._topDirty)) return;
+      if (!this._hzOn('c') || (!this._hzDirty && !this._topDirty)) return;
       this._hzDirty = false; this._topDirty = false;
       pw.forEach((w, i) => { const el = this._$(`[data-k="c${i}"]`); if (el) el.style.display = hzHide(i) ? 'none' : ''; });
       this._schedLayout();
@@ -3295,7 +3303,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (!this._topPend) this._topPend = now;
       if (!cur || cur.some((i) => i >= pw.length) || jump || now - this._topPend >= dl) { this._topCur = want; this._topPend = 0; changed = true; }
     }
-    if (!changed && !this._topDirty && !(this._hzOn() && this._hzDirty)) return;
+    if (!changed && !this._topDirty && !(this._hzOn('c') && this._hzDirty)) return;
     this._topDirty = false; this._hzDirty = false;
     pw.forEach((w, i) => {
       const el = this._$(`[data-k="c${i}"]`);
@@ -4230,7 +4238,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         sumAll += p || 0;
         pw[i] = p || 0;
-        if (this._hzOn()) this._hz('c' + i, p === null || p <= onW(x));
+        if (this._hzOn('c')) this._hz('c' + i, p === null || p <= onW(x));
         this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);
         this._anim('c' + i, p, el);
@@ -4282,7 +4290,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           if (!it) return;
           const st = x.entity ? h.states[x.entity] : null;
           const p = x.entity ? this._cw(x) : null;
-          const hzItem = this._hzOn() && !!x.entity && this._hz(`i${i}-${j}`, p === null || p <= onW(x));
+          const hzItem = this._hzOn('c') && !!x.entity && this._hz(`i${i}-${j}`, p === null || p <= onW(x));
           it.classList.toggle('off', (!!x.entity && (!st || st.state === 'unavailable')) || hzItem);
           let txt = '';
           if (p !== null) { sum += p; any = true; const sp = this._sw(p); txt = sp[0] + ' ' + sp[1]; }
@@ -4315,7 +4323,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const wi = (g.items || []).map((x) => ({ n: this._nm(x), w: x.entity ? (this._cw(x) || 0) : 0 })).filter((x) => x.w > TH).sort((a, b) => b.w - a.w);
         this._wyItems.push({ n: g.name, w: gv, c: g.color, top: wi.length > 1 && wi[0].w >= gv * 0.5 ? wi[0] : null });
         let shown = tot !== null || (g.items || []).some((x) => !x.entity || (h.states[x.entity] && h.states[x.entity].state !== 'unavailable'));
-        if (this._hzOn() && shown && this._hz('g' + i, !(gv > onW(g)))) shown = false;
+        if (this._hzOn('g') && shown && this._hz('g' + i, !(gv > onW(g)))) shown = false;
         el.style.display = shown ? '' : 'none';
         if (shown) vis++;
         const on = shown && gv > onW(g);
@@ -4428,7 +4436,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     price: 'Preis (Sensor oder Helfer, pro kWh)', price_ct: 'oder fester Preis (Cent pro kWh)',
     invert: 'Vorzeichen umkehren', daily_import: 'Bezug heute (kWh)', daily_export: 'Einspeisung heute (kWh)',
     power_import: 'oder getrennt: Bezug aus dem Netz (Sensor, W)', power_export: 'oder getrennt: Einspeisung ins Netz (Sensor, W)', power_charge: 'oder getrennt: Ladeleistung (Sensor)', power_discharge: 'oder getrennt: Entladeleistung (Sensor)', power: 'Sensor Lade-/Entladeleistung', soc: 'Sensor Ladestand (%)', capacity_kwh: 'Kapazität (kWh)',
-    reserve_soc: 'Entladegrenze (Sensor oder Helfer, %)', max_soc: 'Maximalladung (Sensor oder Helfer, %)', groups_lines: 'Linien zu den Verbrauchern', hide_rest: 'Kachel "Nicht erfasst" ausblenden', hide_zero: 'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)', hide_zero_delay: 'Ausblenden erst nach (Sekunden, Standard 30)', show_rest: 'Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen zeigen', add_to_home: 'Hausverbrauch enthält die zweite Anlage nicht', rest_min: 'Kachel "Nicht erfasst" erst ab (%)', consumers_top: 'Nur die größten Verbraucher zeigen (Anzahl)', text_size: 'Textgröße', reserve_pct: 'oder feste Entladegrenze (%)', max_pct: 'oder feste Maximalladung (%)', soc_display: 'Ladestand anzeigen als', tap: 'Klick auf die Batterie-Kachel öffnet',
+    reserve_soc: 'Entladegrenze (Sensor oder Helfer, %)', max_soc: 'Maximalladung (Sensor oder Helfer, %)', groups_lines: 'Linien zu den Verbrauchern', hide_rest: 'Kachel "Nicht erfasst" ausblenden', hide_zero_groups: 'Ruhende Gruppen ausblenden (leer = wie oben)', hide_zero_consumers: 'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)', hide_zero: 'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)', hide_zero_delay: 'Ausblenden erst nach (Sekunden, Standard 30)', show_rest: 'Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen zeigen', add_to_home: 'Hausverbrauch enthält die zweite Anlage nicht', rest_min: 'Kachel "Nicht erfasst" erst ab (%)', consumers_top: 'Nur die größten Verbraucher zeigen (Anzahl)', text_size: 'Textgröße', reserve_pct: 'oder feste Entladegrenze (%)', max_pct: 'oder feste Maximalladung (%)', soc_display: 'Ladestand anzeigen als', tap: 'Klick auf die Batterie-Kachel öffnet',
     power_out: 'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)', pv_to_battery: 'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)',
     feed_in_via_home: 'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)',
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
@@ -4533,6 +4541,8 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       bool('show_cost_rate', false),
       numb('consumers_top', 1, 30, 1),
       bool('hide_zero', false),
+      bool('hide_zero_groups', false),
+      bool('hide_zero_consumers', false),
       numb('hide_zero_delay', 0, 3600, 1),
       numb('groups_columns', 1, 12, 1),
       numb('rest_min', 0, 100, 1),
@@ -5790,7 +5800,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.3:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.4:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6929,7 +6939,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.3:';
+  const CACHE = 'ecs:0.53.0-beta.4:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -7015,6 +7025,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         return { icon: ccIcon(x.name || ''), color: ccCol[i % ccCol.length], ...x, _parts: parts.length ? parts : null, energy: parts.length ? '' : x.energy };
       }).filter((x) => x.grid || x._parts || (typeof x.energy === 'string' && x.energy));
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
+      // feed_in_history (optional, #188): frühere Einspeisevergütungen {until, ct}, wie grid_price_history. Danach gilt feed_in bzw. feed_in_ct
+      this._c._fh = lst(c.feed_in_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
       if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
@@ -7406,7 +7418,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
               return e > 0 ? v / e : null;
             };
             r.ts.forEach((t) => {
-              const x = { pi: w(t, iC, pM, rate(t, m)), pf: feedId ? w(t, eC, fM, fm[t] !== undefined ? fm[t] : feedNow) : null };
+              const x = { pi: w(t, iC, pM, rate(t, m)), pf: feedId ? w(t, eC, fM, fm[t] !== undefined ? fm[t] : this._feedOn(ymd(t), feedNow)) : null };
               out[t] = x;
               if (done(t)) this._h5[t] = x;
             });
@@ -7418,7 +7430,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const hAdd = (b, t, x, m, fm, s5) => {
         const pr = rate(t, m), q = s5 && s5[t], pi = q && typeof q.pi === 'number' ? q.pi : pr, s = Math.max(0, x.pv - x.exp);
         if (!(q && typeof q.pf === 'number') && fm[t] === undefined) fb = true;
-        const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : feedNow;
+        const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : this._feedOn(ymd(t), feedNow);
         b.gc += c._ac ? 0 : Math.max(0, x.chg - s); // #163: Netzladung der Batterie je Stunde (Ladung, die der Solarüberschuss der Stunde nicht deckt)
         b.imp += x.imp0; b.cost += x.imp0 * pi; b.self += s; b.sav += s * pr; b.exp += x.exp; b.feed += x.exp * pf;
         if (m[t] !== undefined) b.n++;
@@ -8076,6 +8088,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       }
       return sum / last;
     }
+    // #188: Einspeisevergütung eines Tages (JJJJ-MM-TT) aus feed_in_history, sonst die heutige. _monthFeed: Mittel über die Tage eines Monats wie _monthPrice
+    _feedOn(day, feedNow) { const hit = this._c._fh.find((x) => day.slice(0, x.until.length) <= x.until); return hit ? hit.eur : feedNow; }
+    _monthFeed(k, feedNow) {
+      if (!this._c._fh.length) return null;
+      const [y, m] = k.split('-').map(Number), now = new Date();
+      const last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
+      let sum = 0;
+      for (let d = 1; d <= last; d++) sum += this._feedOn(`${k}-${String(d).padStart(2, '0')}`, feedNow);
+      return sum / last;
+    }
     // #57: Grundpreis (Euro pro Monat) anteilig je Tag, mit grid_base_fee_history wie beim Arbeitspreis. Laufender Monat bis heute.
     // Gilt für Heute, Woche (ab Montag), Monat, Jahr und Gesamt in Stromkosten Netz. Ohne Eintrag: 0
     _baseFee(p) {
@@ -8113,7 +8135,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       p.ks.forEach((k) => {
         // Im laufenden Monat zählt die laufende Stunde mit, wie in den Kacheln (#109). Die Menge, die in den Stundenwerten fehlt, bewertet unten der heutige Preis
         const gp = this._gapMonth(k), mp = this._monthPrice(k, price), pr = mp === null ? price : mp, imp = (M.imp[k] || 0) + gp.imp, exp = (M.exp[k] || 0) + gp.exp, self = Math.max(0, (M.pv[k] || 0) + gp.pv - exp);
-        const r = one(V.mon[k], imp, self, exp, pr) || { cost: imp * pr, sav: self * pr, feed: exp * feed, self };
+        const mf = this._monthFeed(k, feed), r = one(V.mon[k], imp, self, exp, pr) || { cost: imp * pr, sav: self * pr, feed: exp * (mf === null ? feed : mf), self };
         if (V.mon[k] && V.mon[k].n) any = true;
         if (V.mon[k] && V.mon[k].fn) out.fs = true;
         out.cost += r.cost; out.sav += r.sav; out.feed += r.feed; out.self += r.self;
@@ -8209,6 +8231,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           p.ks.forEach((k) => { const pr = this._monthPrice(k, price), gp = this._gapMonth(k), s1 = Math.max(0, (M.pv[k] || 0) + gp.pv - (M.exp[k] || 0) - gp.exp); ie += ((M.imp[k] || 0) + gp.imp) * pr; se += s1 * pr; sk += s1; });
           impEur = ie; savEur = sk > 0 ? se / sk * self : savEur;
         }
+        // #188: feed_in_history ohne Stundenwerte: Einspeisung je Monat (Jahr, Gesamt, Monat) bzw. des Tages zur damaligen Vergütung
+        if (!hr && c._fh.length) {
+          if (p.ks) { const M = this._m; let fe = 0, ex = 0; p.ks.forEach((k) => { const e1 = (M.exp[k] || 0) + this._gapMonth(k).exp; fe += e1 * this._monthFeed(k, feed); ex += e1; }); if (ex > 0) feedEur = fe / ex * p.exp; }
+          else if (this._period === 'day') { const d = new Date(); feedEur = p.exp * this._feedOn(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, feed); }
+        }
         // battery_losses: Die in der Batterie verlorene Energie hat nichts gespart (Ladung des Zeitraums mal Verlustanteil), anteilig vom Geldwert abziehen
         { const kL = this._lossK(h); if (kL && self > 0) { const lost = Math.min(self, (p.chg || 0) * kL); savEur *= (self - lost) / self; } }
         const baseFee = this._baseFee(p), costT = impEur + g2 * price2 + baseFee;
@@ -8265,7 +8292,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // earned_before(_eur): vor Beginn der Zähler bereits erwirtschaftet (z. B. Anlage älter als die Home-Assistant-Daten)
         const before = Math.max(0, val(h, c.earned_before, typeof c.earned_before_eur === 'number' ? c.earned_before_eur : 0));
         const kL = this._lossK(h), lossLife = kL ? (this._sumKwh(h, c._chg) || 0) * kL : 0;
-        const earned = Math.max(0, pvT - expT - lossLife) * price + expT * feed + before;
+        // #188: Mit feed_in_history zählt jede Monatseinspeisung zur damaligen Vergütung; was der Zähler vor den Monatsdaten eingespeist hat, zur Vergütung vor dem ersten Monat
+        let feedLife = expT * feed;
+        if (c._fh.length && this._m && this._m.exp) {
+          const ks = Object.keys(this._m.exp).sort();
+          let known = 0, fe = 0;
+          ks.forEach((k) => { const e1 = this._m.exp[k] || 0; known += e1; fe += e1 * this._monthFeed(k, feed); });
+          if (ks.length) { const [y0, m0] = ks[0].split('-').map(Number), d0 = new Date(y0, m0 - 1, 0); feedLife = fe + Math.max(0, expT - known) * this._feedOn(`${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`, feed); }
+        }
+        const earned = Math.max(0, pvT - expT - lossLife) * price + feedLife + before;
         const pct = earned / inv;
         this._count('amo', Math.min(100, pct * 100), 0);
         requestAnimationFrame(() => { const f = this._$('.pfill'); if (f) f.style.width = Math.min(100, pct * 100) + '%'; });
@@ -8273,10 +8308,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         let eta = '', done = '';
         if (this._m && pct < 1) {
           const now = new Date();
-          let pv12 = 0, ex12 = 0, ch12 = 0, n = 0;
-          for (let i = 1; i <= 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); const k = key(d.getFullYear(), d.getMonth()); if (this._m.pv[k] !== undefined) { pv12 += this._m.pv[k]; ex12 += this._m.exp[k] || 0; ch12 += (this._m.chg && this._m.chg[k]) || 0; n++; } }
+          let pv12 = 0, ex12 = 0, ch12 = 0, fe12 = 0, n = 0;
+          for (let i = 1; i <= 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); const k = key(d.getFullYear(), d.getMonth()); if (this._m.pv[k] !== undefined) { pv12 += this._m.pv[k]; ex12 += this._m.exp[k] || 0; fe12 += (this._m.exp[k] || 0) * (this._monthFeed(k, feed) ?? feed); ch12 += (this._m.chg && this._m.chg[k]) || 0; n++; } }
           if (n >= 6) {
-            const perYear = (Math.max(0, pv12 - ex12 - (kL ? ch12 * kL : 0)) * price + ex12 * feed) * 12 / n;
+            const perYear = (Math.max(0, pv12 - ex12 - (kL ? ch12 * kL : 0)) * price + fe12) * 12 / n;
             const yrs = (inv - earned) / perYear;
             // unrealistisch weit weg (oder kein Ertrag): keine Jahreszahl nennen
             if (!isFinite(yrs) || yrs > 60) eta = T('st.eta.far');
@@ -8303,7 +8338,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           bars.innerHTML = N.map(() => '<div></div>').join('');
           lbl.innerHTML = N.map((x) => `<span>${x.t.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2)}</span>`).join('');
         }
-        requestAnimationFrame(() => N.forEach((x, i) => { bars.children[i].style.height = Math.max(6, x.v / mx * 100) + '%'; }));
+        // #95 (gzander): Beim Darüberfahren zeigt jeder Balken Nacht und Wert, wie die Balken im Verlauf
+        const glT = (x) => `${x.t.toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' })}: ${Math.round(x.v).toLocaleString(WD.state.loc)} W`;
+        requestAnimationFrame(() => N.forEach((x, i) => { const b = bars.children[i]; b.style.height = Math.max(6, x.v / mx * 100) + '%'; const tt = glT(x); if (b.title !== tt) { b.title = tt; b.setAttribute('aria-label', tt); } }));
         this._f('glTip', T('st.gltip', { n: N.length }) + (glPrice > 0 ? ' · ' + T('st.gl100' + glK, { x: fEur(0.1 * 8760 * glPrice), cur: CUR }) : ''));
       }
       // Monatsbalken
@@ -8554,7 +8591,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte / Мова', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
+    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
   const ent = (name, d) => ({ name, selector: { entity: d ? { domain: d } : {} } });
   const txt = (name) => ({ name, selector: { text: {} } });
@@ -8586,6 +8623,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       ent('battery_efficiency', ['sensor', 'input_number']),
       { name: 'cost_consumers', selector: { object: {} } },
       { name: 'grid_price_history', selector: { object: {} } },
+      { name: 'feed_in_history', selector: { object: {} } },
       { name: 'grid_price_times', selector: { object: {} } },
       { name: 'hourly_pricing', default: false, selector: { boolean: {} } },
       { name: 'baseload_avg_price', selector: { select: { mode: 'dropdown', options: [{ value: 'avg', label: 'Jede Stunde gleich (true)' }, { value: 'import', label: 'Nach Netzbezug gewichtet (import)' }] } } },
@@ -8687,6 +8725,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { path: 'grid_base_fee_history.1.eur', label: 'Früherer Grundpreis 2: Euro pro Monat', kind: 'number', optional: true, step: '0.01' },
       { path: 'feed_in', label: 'Einspeisevergütung', kind: 'price', optional: true, hints: H(/einspeis|vergüt|verguet|feed|export/i) },
       { path: 'feed_in_ct', label: 'oder feste Einspeisevergütung (Cent pro kWh)', kind: 'number', optional: true, step: '0.1' },
+      { path: 'feed_in_history.0.until', label: 'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true, help: 'Für Einspeiseerlös und Amortisation: Bis zu diesem Tag gilt die frühere Vergütung, danach die oben. Beispiel: Vergütung erst ab 05.12.2026, dann 2026-12-04 und 0 Cent.' },
+      { path: 'feed_in_history.0.ct', label: 'Frühere Vergütung 1: Cent pro kWh', kind: 'number', optional: true, step: '0.01' },
+      { path: 'feed_in_history.1.until', label: 'Frühere Vergütung 2: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true },
+      { path: 'feed_in_history.1.ct', label: 'Frühere Vergütung 2: Cent pro kWh', kind: 'number', optional: true, step: '0.01' },
       { path: 'investment_eur', label: 'Anschaffungskosten der PV-Anlage (Euro)', kind: 'number', optional: true, step: '50', help: 'Gesamtpreis der Anlage laut Rechnung, zum Beispiel 18000. Damit berechnet die Karte die Amortisation.' },
       { path: 'investment', label: 'oder Anschaffungskosten aus einem Sensor oder Helfer', kind: 'money', optional: true, hints: H(/anschaff|invest|kosten|cost/i) },
       { path: 'budget_kwh', label: 'Jahresziel für den Netzbezug (kWh)', kind: 'number', optional: true, step: '100', help: 'Optional, zum Beispiel 8000. Die Karte zeigt dann, wie viel vom Jahresziel verbraucht ist, das Soll bis heute und die Hochrechnung.' },
@@ -11027,6 +11069,14 @@ WD.addTranslations('uk', {
     'Sonstiges': 'Other',
     'Speicher {n}': 'Battery {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Battery behind the meter (counts like a device in the house)',
+    'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Previous feed-in tariffs (list, see wizard)',
+    'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Previous feed-in tariff 1: valid until (YYYY-MM-DD)',
+    'Frühere Vergütung 1: Cent pro kWh': 'Previous feed-in tariff 1: cents per kWh',
+    'Frühere Vergütung 2: gültig bis (JJJJ-MM-TT)': 'Previous feed-in tariff 2: valid until (YYYY-MM-DD)',
+    'Frühere Vergütung 2: Cent pro kWh': 'Previous feed-in tariff 2: cents per kWh',
+    'Für Einspeiseerlös und Amortisation: Bis zu diesem Tag gilt die frühere Vergütung, danach die oben. Beispiel: Vergütung erst ab 05.12.2026, dann 2026-12-04 und 0 Cent.': 'For feed-in revenue and payback: until this day the previous tariff applies, after it the one above. Example: paid only from 2026-12-05, then 2026-12-04 and 0 cents.',
+    'Ruhende Gruppen ausblenden (leer = wie oben)': 'Hide idle groups (empty = as above)',
+    'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Hide idle single consumers and devices in groups (empty = as above)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Show feed-in via the house (3D, instead of a direct line to the grid)',
     'Spielkonsole': 'Game console',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',
@@ -11843,6 +11893,14 @@ WD.addTranslations('uk', {
     'Sonstiges': 'Інше',
     'Speicher {n}': 'Акумулятор {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Акумулятор за лічильником (рахується як пристрій у домі)',
+    'Frühere Einspeisevergütungen (Liste, siehe Assistent)': 'Попередні тарифи віддачі (список, див. майстер)',
+    'Frühere Vergütung 1: gültig bis (JJJJ-MM-TT)': 'Попередній тариф віддачі 1: діє до (РРРР-ММ-ДД)',
+    'Frühere Vergütung 1: Cent pro kWh': 'Попередній тариф віддачі 1: центів за кВт·год',
+    'Frühere Vergütung 2: gültig bis (JJJJ-MM-TT)': 'Попередній тариф віддачі 2: діє до (РРРР-ММ-ДД)',
+    'Frühere Vergütung 2: Cent pro kWh': 'Попередній тариф віддачі 2: центів за кВт·год',
+    'Für Einspeiseerlös und Amortisation: Bis zu diesem Tag gilt die frühere Vergütung, danach die oben. Beispiel: Vergütung erst ab 05.12.2026, dann 2026-12-04 und 0 Cent.': 'Для доходу від віддачі та окупності: до цього дня діє попередній тариф, після нього — вказаний вище. Приклад: оплата лише з 05.12.2026, тоді 2026-12-04 і 0 центів.',
+    'Ruhende Gruppen ausblenden (leer = wie oben)': 'Приховувати неактивні групи (порожньо = як вище)',
+    'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Приховувати неактивні окремі споживачі та пристрої в групах (порожньо = як вище)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Показувати віддачу в мережу через будинок (3D, замість прямої лінії до мережі)',
     'Spielkonsole': 'Ігрова консоль',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Типово вимкнено. Увімкнене показує всі роки з довгої статистики Home Assistant: гортання років, вкладка «Усього» і підказки про пропущені місяці. Вимкнене лишає картку як раніше.',

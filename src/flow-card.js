@@ -1291,7 +1291,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
           <div class="val"><span class="num">—</span><span class="unit"></span></div>
-          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
+          <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity && (g.items || []).length ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
         </div>`;
       }).join('');
       const showRest = c.rest !== false && !c.hide_rest;
@@ -1717,7 +1717,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // hide_zero: Verbraucher, Gruppen und Gruppeneinträge unter ihrer Schwelle (on_w, Standard 10 W) ausblenden. Damit nichts flackert, muss ein Eintrag
   // hide_zero_delay Sekunden (Standard 30) darunter bleiben, bevor er verschwindet. Er erscheint sofort, sobald er wieder läuft.
   // Beim Laden der Seite verschwinden ruhende Einträge gleich. Ausgeblendete zählen weiter zum Hausverbrauch und zu "Nicht erfasst"
-  _hzOn() { return this._c && (this._c.hide_zero === true || String(this._c.hide_zero).toLowerCase() === 'true'); }
+  // #191: hide_zero_groups (Gruppen) und hide_zero_consumers (Einzelverbraucher und Geräte in Gruppen) überschreiben hide_zero je Art; ohne sie gilt hide_zero für alle
+  _hzOn(kind) {
+    const c = this._c; if (!c) return false;
+    const b = (v) => v === true || String(v).toLowerCase() === 'true';
+    const o = kind === 'g' ? c.hide_zero_groups : kind === 'c' ? c.hide_zero_consumers : undefined;
+    if (o !== undefined && o !== null && o !== '') return b(o);
+    if (!kind) return b(c.hide_zero) || b(c.hide_zero_groups) || b(c.hide_zero_consumers);
+    return b(c.hide_zero);
+  }
   _hz(key, below) {
     const m = this._hzS || (this._hzS = {}), now = Date.now();
     let s = m[key];
@@ -1730,11 +1738,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _topCons(pw) {
     const n = parseInt(this._c.consumers_top, 10);
     if (!pw.length) return;
-    const hzs = this._hzOn() ? (this._hzS || {}) : null;
+    const hzs = this._hzOn('c') ? (this._hzS || {}) : null;
     const hzHide = (i) => !!(hzs && hzs['c' + i] && hzs['c' + i].h);
     if (!(n > 0)) {
       // #99: nach einem Neuaufbau (_build setzt _topDirty, z. B. Wechsel in die Kurzansicht) die Ausblendung wieder anwenden
-      if (!this._hzOn() || (!this._hzDirty && !this._topDirty)) return;
+      if (!this._hzOn('c') || (!this._hzDirty && !this._topDirty)) return;
       this._hzDirty = false; this._topDirty = false;
       pw.forEach((w, i) => { const el = this._$(`[data-k="c${i}"]`); if (el) el.style.display = hzHide(i) ? 'none' : ''; });
       this._schedLayout();
@@ -1751,7 +1759,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (!this._topPend) this._topPend = now;
       if (!cur || cur.some((i) => i >= pw.length) || jump || now - this._topPend >= dl) { this._topCur = want; this._topPend = 0; changed = true; }
     }
-    if (!changed && !this._topDirty && !(this._hzOn() && this._hzDirty)) return;
+    if (!changed && !this._topDirty && !(this._hzOn('c') && this._hzDirty)) return;
     this._topDirty = false; this._hzDirty = false;
     pw.forEach((w, i) => {
       const el = this._$(`[data-k="c${i}"]`);
@@ -2686,7 +2694,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         sumAll += p || 0;
         pw[i] = p || 0;
-        if (this._hzOn()) this._hz('c' + i, p === null || p <= onW(x));
+        if (this._hzOn('c')) this._hz('c' + i, p === null || p <= onW(x));
         this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);
         this._anim('c' + i, p, el);
@@ -2738,7 +2746,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           if (!it) return;
           const st = x.entity ? h.states[x.entity] : null;
           const p = x.entity ? this._cw(x) : null;
-          const hzItem = this._hzOn() && !!x.entity && this._hz(`i${i}-${j}`, p === null || p <= onW(x));
+          const hzItem = this._hzOn('c') && !!x.entity && this._hz(`i${i}-${j}`, p === null || p <= onW(x));
           it.classList.toggle('off', (!!x.entity && (!st || st.state === 'unavailable')) || hzItem);
           let txt = '';
           if (p !== null) { sum += p; any = true; const sp = this._sw(p); txt = sp[0] + ' ' + sp[1]; }
@@ -2771,7 +2779,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const wi = (g.items || []).map((x) => ({ n: this._nm(x), w: x.entity ? (this._cw(x) || 0) : 0 })).filter((x) => x.w > TH).sort((a, b) => b.w - a.w);
         this._wyItems.push({ n: g.name, w: gv, c: g.color, top: wi.length > 1 && wi[0].w >= gv * 0.5 ? wi[0] : null });
         let shown = tot !== null || (g.items || []).some((x) => !x.entity || (h.states[x.entity] && h.states[x.entity].state !== 'unavailable'));
-        if (this._hzOn() && shown && this._hz('g' + i, !(gv > onW(g)))) shown = false;
+        if (this._hzOn('g') && shown && this._hz('g' + i, !(gv > onW(g)))) shown = false;
         el.style.display = shown ? '' : 'none';
         if (shown) vis++;
         const on = shown && gv > onW(g);

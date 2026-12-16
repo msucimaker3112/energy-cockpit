@@ -62,6 +62,7 @@ Mindestens `pv` **oder** `grid` ist nötig.
 | `show_rest` | `true` / `false` (Standard) | Zeigt die Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern (`consumers`) ohne Gruppen: Hausverbrauch minus Summe der Verbraucher. Bei Gruppen erscheint sie ohnehin. `hide_rest: true` hat Vorrang |
 | `consumers_top` | Zahl, z. B. `8` | Zeigt von den Einzelverbrauchern (`consumers`) nur die mit der höchsten Leistung, nach Leistung absteigend. So lassen sich viele Geräte eintragen (bis zu 30 im Editor, per YAML beliebig viele), ohne dass die Karte voll wird. Ausgeblendete Geräte zählen weiter zum Hausverbrauch und zu "Nicht erfasst". Damit die Kacheln nicht ständig springen, wechselt die Reihenfolge erst, wenn sie 30 Sekunden anders bleibt, sofort dagegen, wenn ein ausgeblendetes Gerät das kleinste sichtbare deutlich übertrifft (mehr als doppelt so viel und mindestens 100 W mehr). Gilt nicht für Geräte in Gruppen (dafür `consumer_groups_sort`). Standard: alle zeigen |
 | `hide_zero` | `true` | Blendet ruhende Einzelverbraucher, Gruppen und Geräte in Gruppen aus, die unter ihrer Schwelle liegen (`on_w`, Standard 10 W), und zeigt sie sofort wieder, sobald sie laufen. Sie zählen weiter zum Hausverbrauch und zu „Nicht erfasst“. Ruhende Einträge ohne Leistungssensor (nur Zusatzwert) bleiben. Passt zu vielen Geräten |
+| `hide_zero_groups`, `hide_zero_consumers` | `true` / `false` | Wie `hide_zero`, aber getrennt: `hide_zero_groups` für Gruppen, `hide_zero_consumers` für Einzelverbraucher und Geräte in Gruppen. Nicht gesetzt gilt `hide_zero`. Beispiel: Räume immer zeigen, ruhende Geräte ausblenden: `hide_zero_groups: false` und `hide_zero_consumers: true` ([#191](https://github.com/msucimaker3112/energy-cockpit/issues/191)) |
 | `hide_zero_delay` | Sekunden, Standard `30` | Wie lange ein Eintrag unter der Schwelle bleiben muss, bevor `hide_zero` ihn ausblendet. Beim Laden der Seite verschwinden ruhende Einträge sofort. `0` blendet sofort aus |
 | `consumers_top_delay` | Sekunden, Standard `30` | Wie lange eine neue Reihenfolge bestehen muss, bevor `consumers_top` umsortiert. `0` sortiert sofort |
 | `groups_columns` | Zahl | Gruppen pro Reihe. Standard: alle Gruppen nebeneinander in einer Reihe (auf dem Handy drei). `1` stellt jede Gruppe in eine eigene Reihe über die volle Breite, die Einträge verteilen sich dann auf mehrere Spalten und die Namen bleiben lesbar. Stehen Gruppen untereinander und ist `groups_lines` nicht gesetzt, zeichnet die Karte die Sammel-Linie, damit keine Linie durch andere Gruppen läuft |
@@ -322,7 +323,7 @@ rest:                               # false = ausblenden
   name: Nicht erfasst
 ```
 
-**Gesamtsensor je Gruppe (optional, `entity` an der Gruppe):** Misst ein Zwischenzähler die ganze Gruppe, trägst du ihn als `entity` der Gruppe ein. Die Gruppe zeigt dann dessen Wert, und unter den Geräten steht als letzte Zeile „Rest“: Messwert minus Summe der Geräte, nie unter 0 W. Die Leistung zählt dabei nur einmal, auch bei „Nicht erfasst“. Mit `rest_name` lässt sich die Zeile umbenennen. Ist der Sensor nicht verfügbar, zeigt die Gruppe wie bisher die Summe. Ein eigener Template-Sensor je Gruppe ist damit nicht nötig. Wunsch aus [#79](https://github.com/msucimaker3112/energy-cockpit/issues/79).
+**Gesamtsensor je Gruppe (optional, `entity` an der Gruppe):** Misst ein Zwischenzähler die ganze Gruppe, trägst du ihn als `entity` der Gruppe ein. Die Gruppe zeigt dann dessen Wert, und unter den Geräten steht als letzte Zeile „Rest“: Messwert minus Summe der Geräte, nie unter 0 W. Die Leistung zählt dabei nur einmal, auch bei „Nicht erfasst“. Mit `rest_name` lässt sich die Zeile umbenennen. Hat die Gruppe keine `items`, entfällt die Zeile, weil der Rest dann der ganze Wert wäre ([#191](https://github.com/msucimaker3112/energy-cockpit/issues/191)). Ist der Sensor nicht verfügbar, zeigt die Gruppe wie bisher die Summe. Ein eigener Template-Sensor je Gruppe ist damit nicht nötig. Wunsch aus [#79](https://github.com/msucimaker3112/energy-cockpit/issues/79).
 
 ```yaml
 consumer_groups:
@@ -1012,7 +1013,16 @@ cost_consumers:
       ct: 36
   ```
 
-  Der Preisverlauf gilt auch für die Geldwerte oben (**Stromkosten Netz** und **Solar-Ersparnis**) in den Reitern Monat, Jahr und Gesamt: Jeder Monat zählt mit dem Preis, der damals galt. Wechselt der Preis mitten im Monat, mittelt die Karte über die Tage. „Heute“ und „Woche“ rechnen mit dem heutigen Preis, ebenso die Amortisation. Die Einspeisevergütung hat keinen Verlauf. Mit `hourly_pricing: true` und einem Preis-Sensor mit Langzeitstatistik rechnen die Geldwerte oben dagegen Stunde für Stunde, siehe `hourly_pricing`.
+  Der Preisverlauf gilt auch für die Geldwerte oben (**Stromkosten Netz** und **Solar-Ersparnis**) in den Reitern Monat, Jahr und Gesamt: Jeder Monat zählt mit dem Preis, der damals galt. Wechselt der Preis mitten im Monat, mittelt die Karte über die Tage. „Heute“ und „Woche“ rechnen mit dem heutigen Preis, ebenso die Amortisation. Für die Einspeisevergütung gibt es dafür `feed_in_history` (siehe unten). Mit `hourly_pricing: true` und einem Preis-Sensor mit Langzeitstatistik rechnen die Geldwerte oben dagegen Stunde für Stunde, siehe `hourly_pricing`.
+- **Frühere Einspeisevergütung (optional): `feed_in_history`.** Wie `grid_price_history`, nur für die Vergütung: Bis zum Tag `until` gilt `ct`, danach `feed_in` bzw. `feed_in_ct`. Das gilt für den Einspeiseerlös in Heute, Monat, Jahr und Gesamt, mit `hourly_pricing` je Stunde, und für die Amortisation. Was der Zähler vor den ersten Monatsdaten eingespeist hat, zählt zur Vergütung des ältesten Eintrags. Beispiel: Vergütung erst seit 05.12.2026 ([#188](https://github.com/msucimaker3112/energy-cockpit/issues/188)):
+
+  ```yaml
+  feed_in_ct: 7.86
+  feed_in_history:
+    - until: 2026-12-04      # bis einschließlich, auch als 2026-12
+      ct: 0
+  ```
+
 - **Grundpreis (optional): `grid_base_fee`.** Trägst du den Grundpreis aus deiner Rechnung ein (Euro pro Monat, zum Beispiel `12.5`, ein Jahresbetrag geteilt durch 12), zählt er in **Stromkosten Netz** mit: anteilig je Tag für Heute, Woche (ab Montag), Monat, Jahr und Gesamt, im laufenden Monat bis heute. Unter dem Wert steht „Anteil Grundpreis …“. Hat sich der Grundpreis geändert, trägst du den früheren in `grid_base_fee_history` ein, wie beim Preisverlauf:
 
   ```yaml

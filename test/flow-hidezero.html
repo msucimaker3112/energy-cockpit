@@ -64,6 +64,21 @@ async function run(){
   e=mount(cfg({hide_zero_delay:30,consumer_groups:[]}));await wait(900);
   e._build();e.hass=hassFor();await wait(1300);
   ok('#99: nach Neuaufbau bleibt der ruhende Verbraucher weg (ohne consumers_top)',!shown(e,'[data-k="c1"]')&&shown(e,'[data-k="c0"]'));
+  // #191: getrennt für Gruppen und Einzelverbraucher
+  e=mount(cfg({hide_zero:false,hide_zero_consumers:true}));await wait(900);
+  ok('#191 hide_zero_consumers: ruhender Verbraucher weg',!shown(e,'[data-k="c1"]'));
+  ok('#191 hide_zero_consumers: ruhende Gruppe bleibt',shown(e,'[data-k="g1"]'));
+  ok('#191 hide_zero_consumers: ruhendes Gerät in der Gruppe weg',!shown(e,'[data-i="0-1"]')&&shown(e,'[data-i="0-0"]'));
+  e=mount(cfg({hide_zero:false,hide_zero_groups:true}));await wait(900);
+  ok('#191 hide_zero_groups: ruhende Gruppe weg',!shown(e,'[data-k="g1"]'));
+  ok('#191 hide_zero_groups: ruhender Verbraucher bleibt',shown(e,'[data-k="c1"]'));
+  e=mount(cfg({hide_zero:true,hide_zero_groups:false}));await wait(900);
+  ok('#191 hide_zero mit hide_zero_groups: false: Gruppe bleibt, Verbraucher weg',shown(e,'[data-k="g1"]')&&!shown(e,'[data-k="c1"]'));
+  // #191: Rest-Zeile nur, wenn die Gruppe auch Geräte hat
+  const gcfg=cfg({hide_zero:false,consumers:[],consumer_groups:[{name:'Raum',entity:'sensor.c0'},{name:'Küche',entity:'sensor.c0',items:[{name:'Herd',entity:'sensor.g0a'}]}]});
+  e=mount(gcfg);await wait(900);
+  ok('#191 Gruppe nur mit Gesamtsensor: keine Rest-Zeile',!q(e,'[data-gr="0"]'));
+  ok('#191 Gruppe mit Gesamtsensor und Geräten: Rest-Zeile bleibt',shown(e,'[data-gr="1"]'));
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 if(P.get('test')){document.getElementById('host').style.height='0';run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}

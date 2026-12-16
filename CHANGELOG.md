@@ -1,6 +1,11 @@
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.53.0-beta.4 (Vorabversion)
+Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
+- **Statistik: frühere Einspeisevergütung mit `feed_in_history` ([#188](https://github.com/msucimaker3112/energy-cockpit/issues/188), ftepegit):** Wie `grid_price_history`, nur für die Vergütung: Bis zum Tag `until` gilt `ct`, danach `feed_in` bzw. `feed_in_ct`. Gilt für den Einspeiseerlös (Heute, Monat, Jahr, Gesamt, mit `hourly_pricing` je Stunde) und für die Amortisation. Beispiel: Vergütung erst seit 05.12., dann `until: 2026-12-04` und `ct: 0`. Auch im Assistenten unter der Einspeisevergütung.
+- **Energiefluss: `hide_zero_groups` und `hide_zero_consumers` ([#191](https://github.com/msucimaker3112/energy-cockpit/issues/191)):** Ruhende Gruppen und ruhende Einzelverbraucher (samt Geräten in Gruppen) lassen sich getrennt ausblenden, zum Beispiel Räume immer zeigen und ruhende Geräte ausblenden. Ohne sie gilt `hide_zero` wie bisher für alle.
+- **Energiefluss: keine doppelte „Rest“-Zeile ([#191](https://github.com/msucimaker3112/energy-cockpit/issues/191)):** Hat eine Gruppe nur einen Gesamtsensor und keine `items`, entfällt die Zeile „Rest“, die sonst denselben Wert noch einmal zeigte.
+- **Statistik: Werte an den Grundlast-Balken ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), gzander):** Beim Darüberfahren zeigt jeder Balken Nacht und Wert, z. B. „Mi., 16.12.: 243 W“.
 - **Energiefluss 3D: `feed_in_via_home` ([#192](https://github.com/msucimaker3112/energy-cockpit/pull/192), [#184](https://github.com/msucimaker3112/energy-cockpit/issues/184), Danke an @chilisha):** Für `pv`, `pv2`, `battery` und jeden weiteren Speicher einstellbar. Die Einspeisung dieser Quelle läuft in 3D über das Haus ins Netz statt über eine eigene Linie zum Netz, passend zu Speichern und Balkonkraftwerken am Hausnetz. Ohne die Option bleibt alles wie bisher, die flache Ansicht ist nicht betroffen.
 
 ## 0.53.0-beta.3
