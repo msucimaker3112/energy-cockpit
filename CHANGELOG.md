@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+- **Energiefluss: Kurzansicht mit großer Schrift ([#194](https://github.com/msucimaker3112/energy-cockpit/issues/194), gefunden von Benny1496):** Auf schmalen Handys (um 390 px) mit `text_size: gross` oder `sehr_gross` ragte die Beschriftung „EINSPEISUNG“ in der Netz-Kachel ein paar Pixel über den Rand. Die Buchstaben stehen dort jetzt etwas enger.
+
 ## 0.53.0-beta.6 (Vorabversion)
 Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
 - **Startdatum `start_date` ([#188](https://github.com/msucimaker3112/energy-cockpit/issues/188), gzander, [#190](https://github.com/msucimaker3112/energy-cockpit/issues/190), ATom2904):** Statistik, Raum-Abrechnung und „Geräte & Verbrauch“ zählen erst ab diesem Tag. Die Amortisation rechnet dann mit der Summe seit dem Startdatum statt mit den Zählerständen. Hilft bei gebrauchten Zählern, die nicht bei 0 anfingen, und bei alten Daten. Im Assistenten der Statistik und im Editor der Raum-Abrechnung.

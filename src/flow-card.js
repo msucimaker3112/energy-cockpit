@@ -492,6 +492,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .num{font-size:calc(1.2rem*var(--vs,1))}
 .cmp .unit{font-size:calc(.68rem*var(--vs,1));margin-left:3px}
 .cmp .tag{margin-top:6px;font-size:calc(.54rem*var(--ts,1));padding:2px 7px}
+.ts-l .cmp .tag,.ts-xl .cmp .tag,.ts-l.cmp .tag,.ts-xl.cmp .tag{letter-spacing:.02em;max-width:100%;box-sizing:border-box}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
 .cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
