@@ -1,0 +1,11 @@
+{
+  "name": "energy-cockpit-browser-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.58.2",
+    "@mdi/svg": "7.4.47",
+    "@fontsource-variable/inter": "5.3.0"
+  }
+}
