@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.5 (Vorabversion)
+- **Statistik: Werte der Balken auch auf iPhone und iPad ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Antippen eines Balkens bei Grundlast und Verlauf zeigt seinen Wert für 4 Sekunden in der Karte. Den Tooltip beim Darüberfahren gibt es auf Touch-Geräten nicht. Am PC bleibt er wie bisher.
+- **Statistik: Kacheln unten einzeilig ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Beschriftung und Wert stehen immer in einer Zeile, eine zu lange Beschriftung endet mit „…“. Die Kacheln sind mindestens 160 statt 130 px breit, damit „Wirkungsgrad“ oder „Temperatur“ ganz zu sehen sind. Beim Rekordtag steht nur noch das Datum, ohne „am“.
+
 ## 0.53.0-beta.4 (Vorabversion)
 Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
 - **Statistik: frühere Einspeisevergütung mit `feed_in_history` ([#188](https://github.com/msucimaker3112/energy-cockpit/issues/188), ftepegit):** Wie `grid_price_history`, nur für die Vergütung: Bis zum Tag `until` gilt `ct`, danach `feed_in` bzw. `feed_in_ct`. Gilt für den Einspeiseerlös (Heute, Monat, Jahr, Gesamt, mit `hourly_pricing` je Stunde) und für die Amortisation. Beispiel: Vergütung erst seit 05.12., dann `until: 2026-12-04` und `ct: 0`. Auch im Assistenten unter der Einspeisevergütung.
