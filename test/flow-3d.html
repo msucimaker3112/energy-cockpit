@@ -108,13 +108,13 @@ async function run(){
   host.style.width='';host.style.maxWidth='';
   // Text bleibt in der Kachel, bei jeder Breite, auch mit Kurzansicht
   const fits=(n)=>{const b=n.getBoundingClientRect();return [...n.querySelectorAll('.lbl,.val,.num,.unit,.tag,.soc-row')].filter(x=>x.offsetParent).every(x=>{const r=x.getBoundingClientRect();return x.scrollWidth<=x.clientWidth+1&&r.right<=b.right+0.5&&r.left>=b.left-0.5&&(!x.classList.contains('soc-row')||r.height<1.8*Math.max(...[x,...x.children].map(y=>parseFloat(getComputedStyle(y).fontSize)*1.25)));});};
-  for(const[w,kurz] of [[320,1],[360,1],[393,1],[430,1],[600,1],[768,1],[1100,1],[320,0],[393,0],[600,0],[768,0],[820,0],[899,0],[900,0],[1024,0],[1100,0],[1280,0],[1600,0]]){
+  for(const[w,kurz] of [[304,1],[320,1],[344,1],[360,1],[377,1],[393,1],[430,1],[600,1],[768,1],[1100,1],[320,0],[393,0],[600,0],[768,0],[820,0],[899,0],[900,0],[1024,0],[1100,0],[1280,0],[1600,0]]){
     host.style.maxWidth='none';host.style.width=w+'px';
     e=mount({...cases.zwei,fit_screen:false,compact:kurz?'immer':false},hassFor());await wait(500);
     const bad=qa(e,'.node[data-k]').filter(n=>n.offsetParent&&!fits(n)).map(n=>n.dataset.k);
     ok(`Text passt: ${w} px${kurz?' Kurzansicht':''}`,!bad.length,bad.join(',')+' Kachel '+q(e,'[data-k="pv"]').offsetWidth);
   }
-  for(const[w,kurz,ts] of [[360,1,'gross'],[393,1,'sehr_gross'],[768,0,'gross'],[768,0,'sehr_gross'],[1024,0,'sehr_gross'],[1280,0,'sehr_gross'],[1600,0,'sehr_gross']]){
+  for(const[w,kurz,ts] of [[344,1,'gross'],[360,1,'gross'],[377,1,'sehr_gross'],[393,1,'sehr_gross'],[768,0,'gross'],[768,0,'sehr_gross'],[1024,0,'sehr_gross'],[1280,0,'sehr_gross'],[1600,0,'sehr_gross']]){
     host.style.maxWidth='none';host.style.width=w+'px';
     e=mount({...base,fit_screen:false,compact:kurz?'immer':false,text_size:ts},hassFor({'sensor.pv':S(12340),'sensor.grid':S(-8765),'sensor.bat':S(-9999)}));await wait(500);
     const bad=qa(e,'.node[data-k]').filter(n=>n.offsetParent&&!fits(n)).map(n=>n.dataset.k);
