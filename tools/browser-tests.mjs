@@ -4,8 +4,9 @@
 // Aufruf:  node tools/browser-tests.mjs              alle Seiten mit Selbsttest
 //          node tools/browser-tests.mjs stats-costs  nur Seiten, die so anfangen
 // Optionen (Umgebung): CHROME=Pfad zu Chrome/Chromium, PLAYWRIGHT=Pfad zu playwright/index.mjs,
-//                      TO=Timeout je Seite in ms (Standard 15000), PORT (Standard 8794)
-// Ohne Selbsttest (kein get('test') im Quelltext) sind Seiten nur Vorschauen und werden übersprungen.
+//                      TO=Timeout je Seite in ms (Standard 60000), PORT (Standard 8794)
+// Geprüft werden Seiten, deren Quelltext "ALLE OK" oder "ALL OK" schreibt. Seiten ohne dieses Muster
+// (z. B. flow-daily, room-stale) haben ein anderes Ergebnisformat und fehlen hier noch.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +16,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pw = process.env.PLAYWRIGHT ? await import(process.env.PLAYWRIGHT) : await import('playwright');
 const { chromium } = pw.chromium ? pw : pw.default;
 const port = +(process.env.PORT || 8794);
-const timeout = +(process.env.TO || 15000);
+const timeout = +(process.env.TO || 60000);
 
 const srv = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
@@ -31,7 +32,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const want = process.argv.slice(2);
 const files = fs.readdirSync(path.join(root, 'test'))
   .filter((f) => /\.html$/.test(f) && (!want.length || want.some((w) => f.startsWith(w))))
-  .filter((f) => /get\('test'\)/.test(fs.readFileSync(path.join(root, 'test', f), 'utf8')))
+  .filter((f) => /ALLE? OK/.test(fs.readFileSync(path.join(root, 'test', f), 'utf8')))
   .sort();
 
 let ok = 0, bad = 0, err = 0;
@@ -42,10 +43,10 @@ for (const f of files) {
     await p.goto(`http://localhost:${port}/test/${f}?test=1&still=1`);
     await p.waitForFunction(() => {
       const r = document.getElementById('res');
-      return r && /ALLE OK|FEHLER/.test(r.textContent);
+      return r && /ALLE? OK|FEHLER|FAIL=/.test(r.textContent);
     }, null, { timeout });
     const t = await p.textContent('#res');
-    if (t.startsWith('ALLE OK')) { ok++; console.log('ok   ' + f); }
+    if (/ALLE? OK/.test(t) && !/FEHLER|FAIL=/.test(t)) { ok++; console.log('ok   ' + f); }
     else {
       bad++;
       console.log('FAIL ' + f + '\n' + t.split('\n').filter((l) => /FAIL|FEHLER/.test(l)).slice(0, 8).join('\n'));
@@ -58,5 +59,5 @@ for (const f of files) {
 }
 await browser.close();
 srv.close();
-console.log(`\n${files.length} Seiten: ${ok} ok, ${bad} mit Fehlern, ${err} ohne Ergebnis (Timeout, ggf. mit TO=60000 wiederholen)`);
+console.log(`\n${files.length} Seiten: ${ok} ok, ${bad} mit Fehlern, ${err} ohne Ergebnis (Timeout, ggf. mit größerem TO wiederholen)`);
 process.exit(bad || err ? 1 : 0);
