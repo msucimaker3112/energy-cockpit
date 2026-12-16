@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
 ## Noch nicht veröffentlicht
+- **Statistik: früherer Einspeiseerlös bei heute 0 Cent ([#194](https://github.com/msucimaker3112/energy-cockpit/issues/194), gefunden von Benny1496):** Mit `feed_in_history` und einer heutigen Vergütung von 0 Cent zeigten Monat, Jahr und Gesamt nur einen Strich, obwohl die Karte die früheren Erlöse berechnet und in der Amortisation berücksichtigt hat. Jetzt steht dort der berechnete Erlös.
 - **Energiefluss: Kurzansicht mit großer Schrift ([#194](https://github.com/msucimaker3112/energy-cockpit/issues/194), gefunden von Benny1496):** Auf schmalen Handys (um 390 px) mit `text_size: gross` oder `sehr_gross` ragte die Beschriftung „EINSPEISUNG“ in der Netz-Kachel ein paar Pixel über den Rand. Die Buchstaben stehen dort jetzt etwas enger.
 
 ## 0.53.0-beta.6 (Vorabversion)

@@ -1611,8 +1611,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
         const baseFee = this._baseFee(p), costT = impEur + g2 * price2 + baseFee;
         const cons = c._ac ? p.pv + impT - p.exp : p.pv + impT - p.exp - p.chg + p.dis;
         // Mit Stundenpreisen auch bei heutigem Preis 0 oder darunter zeigen (dynamische Tarife), sonst wie bisher ausblenden
+        // #194: Mit feed_in_history auch bei heutiger Vergütung 0 den früheren Erlös zeigen (Monat, Jahr, Gesamt)
         this._count('pvsav', hr || price > 0 ? savEur : null, savEur < 100 ? 2 : 0);
-        this._count('feed', (hr && hr.fs) || feed > 0 ? feedEur : null, feedEur < 100 ? 2 : 0);
+        this._count('feed', (hr && hr.fs) || feed > 0 || (c._fh.length && feedEur > 0) ? feedEur : null, feedEur < 100 ? 2 : 0);
         this._count('cost', hr || price > 0 || baseFee > 0 ? costT : null, costT < 100 ? 2 : 0);
         this._count('aut', cons > 0 ? Math.max(0, Math.min(1, 1 - impT / cons)) * 100 : null, this._dec.q || 0);
         // #66: Zeilen wie die Fußzeile, Text links, Wert rechts

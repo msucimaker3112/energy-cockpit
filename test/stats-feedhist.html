@@ -46,6 +46,11 @@ async function run(){
   // Strompreis-Verlauf daneben ändert die Vergütung nicht
   e=mount({...fh,grid_price_history:[{until,ct:25}]});await wait(2500);await tab(e,'year');
   ok('zusammen mit grid_price_history: Einspeisung weiter 1,60',tt(e,'feed')==='1,60',tt(e,'feed'));
+  // #194 (Benny): heute 0 ct, früher 10 ct → früherer Erlös bleibt sichtbar, der laufende Monat zeigt wie bisher den Strich
+  if(M>0){e=mount({...base,feed_in_ct:0,feed_in_history:[{until,ct:10}]});await wait(2500);
+  ok('heute 0 ct, laufender Monat: — wie bisher',tt(e,'feed')==='—',tt(e,'feed'));
+  await tab(e,'year');
+  ok(`heute 0 ct, Jahr: frühere ${M}×20 kWh × 0,10 = ${de(M*2)}`,tt(e,'feed')===de(M*2),tt(e,'feed'));}
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+'\n'+lines.join('\n');
 }
 const P=new URLSearchParams(location.search);
