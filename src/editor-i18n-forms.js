@@ -330,6 +330,7 @@
     'Sonstiges': 'Other',
     'Speicher {n}': 'Battery {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Battery behind the meter (counts like a device in the house)',
+    'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Show feed-in via the house (3D, instead of a direct line to the grid)',
     'Spielkonsole': 'Game console',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',
     'Standby-Schwelle (W)': 'Standby threshold (W)',

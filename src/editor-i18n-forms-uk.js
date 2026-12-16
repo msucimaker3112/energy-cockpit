@@ -330,6 +330,7 @@
     'Sonstiges': 'Інше',
     'Speicher {n}': 'Акумулятор {n}',
     'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)': 'Акумулятор за лічильником (рахується як пристрій у домі)',
+    'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Показувати віддачу в мережу через будинок (3D, замість прямої лінії до мережі)',
     'Spielkonsole': 'Ігрова консоль',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Типово вимкнено. Увімкнене показує всі роки з довгої статистики Home Assistant: гортання років, вкладка «Усього» і підказки про пропущені місяці. Вимкнене лишає картку як раніше.',
     'Standby-Schwelle (W)': 'Поріг очікування (Вт)',

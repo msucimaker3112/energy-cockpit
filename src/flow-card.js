@@ -1219,7 +1219,6 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (this._via) links.push('pvbat');
       if (this._via2 >= 0) links.push(`r:pv2:${this._bk(this._via2)}`);
       // 3D: echte Wege zwischen den Geräten, nicht über das Haus (Speicher hinter dem Zähler hängen am Haus)
-      // 3D: echte Wege zwischen den Geräten, nicht über das Haus (Speicher hinter dem Zähler hängen am Haus)
       if (this._s3d) c.batteries.forEach((b, i) => {
         if (b.behind_meter === true) return;
         const k = this._bk(i);

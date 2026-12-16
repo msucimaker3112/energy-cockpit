@@ -1,0 +1,46 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Einspeisung über das Haus (3D) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #192/#184 (chilisha): feed_in_via_home zeigt die Einspeisung von PV, PV 2 oder Speicher in 3D über das Haus statt mit eigener Linie zum Netz. Ohne Option wie bisher. Aufruf: ?test=1&still=1 */
+const P=new URLSearchParams(location.search);
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hassFor=(k)=>({states:{'sensor.pv':S(k.pv),'sensor.pv2':S(k.pv2),'sensor.bat':S(k.bat),'sensor.grid':S(k.grid),'sensor.home':S(k.home),'sensor.soc':S(40,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})});
+const cfg=(s)=>Object.assign({pv:{entity:'sensor.pv'},pv2:{entity:'sensor.pv2',name:'Balkon'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'},battery:{name:'Speicher',power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5}},s?{style:s}:{});
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lk=(e,k)=>{const g=e.shadowRoot.querySelector('g[data-l="'+k+'"]');return g?g.classList.contains('on'):null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  const cf=(o)=>{const c=cfg('3d');if(o.pv)Object.assign(c.pv,{feed_in_via_home:true});if(o.pv2)Object.assign(c.pv2,{feed_in_via_home:true});if(o.bat)Object.assign(c.battery,{feed_in_via_home:true});return c;};
+  // PV 3000 W, Haus 500 W, Netz -2500 W (Einspeisung), Speicher ruht
+  const exp=hassFor({pv:3000,pv2:0,bat:0,grid:-2500,home:500});
+  let e=mount(cf({}),exp);await wait(1200);
+  ok('ohne Option: Linie PV -> Netz an (wie bisher)',lk(e,'r:pv:grid')===true,String(lk(e,'r:pv:grid')));
+  e=mount(cf({pv:true}),exp);await wait(1200);
+  ok('pv.feed_in_via_home: keine Linie PV -> Netz',lk(e,'r:pv:grid')!==true,String(lk(e,'r:pv:grid')));
+  ok('pv.feed_in_via_home: Linie PV -> Haus an',lk(e,'pv')===true,String(lk(e,'pv')));
+  ok('pv.feed_in_via_home: Haus -> Netz an',lk(e,'grid')===true,String(lk(e,'grid')));
+  // PV 2 speist ein
+  const exp2=hassFor({pv:0,pv2:800,bat:0,grid:-800,home:0});
+  e=mount(cf({pv2:true}),exp2);await wait(1200);
+  ok('pv2.feed_in_via_home: keine Linie PV 2 -> Netz',lk(e,'r:pv2:grid')!==true,String(lk(e,'r:pv2:grid')));
+  ok('pv2.feed_in_via_home: Linie PV 2 -> Haus an',lk(e,'pv2')===true,String(lk(e,'pv2')));
+  // Speicher entlädt 2000 W, Haus 500 W, Einspeisung 1500 W
+  const dis=hassFor({pv:0,pv2:0,bat:-2000,grid:-1500,home:500});
+  e=mount(cf({}),dis);await wait(1200);
+  ok('ohne Option: Linie Speicher -> Netz an (wie bisher)',lk(e,'r:bat:grid')===true,String(lk(e,'r:bat:grid')));
+  e=mount(cf({bat:true}),dis);await wait(1200);
+  ok('battery.feed_in_via_home: keine Linie Speicher -> Netz',lk(e,'r:bat:grid')!==true,String(lk(e,'r:bat:grid')));
+  ok('battery.feed_in_via_home: Linie Speicher -> Haus an',lk(e,'bat')===true,String(lk(e,'bat')));
+  ok('battery.feed_in_via_home: Haus -> Netz an',lk(e,'grid')===true,String(lk(e,'grid')));
+  // 2D bleibt unberührt
+  e=mount(Object.assign(cf({pv:true}),{style:undefined}),exp);await wait(1200);
+  ok('2D mit Option: Linie PV an (wie bisher)',lk(e,'pv')===true,String(lk(e,'pv')));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(P.get('test')){document.getElementById('host').style.height='0';run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{const c=cfg('3d');c.pv.feed_in_via_home=true;mount(c,hassFor({pv:3000,pv2:0,bat:0,grid:-2500,home:500}));}
+</script></body></html>

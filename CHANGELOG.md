@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+- **Energiefluss 3D: `feed_in_via_home` ([#192](https://github.com/msucimaker3112/energy-cockpit/pull/192), [#184](https://github.com/msucimaker3112/energy-cockpit/issues/184), Danke an @chilisha):** Für `pv`, `pv2`, `battery` und jeden weiteren Speicher einstellbar. Die Einspeisung dieser Quelle läuft in 3D über das Haus ins Netz statt über eine eigene Linie zum Netz, passend zu Speichern und Balkonkraftwerken am Hausnetz. Ohne die Option bleibt alles wie bisher, die flache Ansicht ist nicht betroffen.
+
 ## 0.53.0-beta.3
 - **Energiefluss: `pv2_side: right` ([#186](https://github.com/msucimaker3112/energy-cockpit/pull/186), Danke an @chilisha):** Die zweite Solaranlage kann rechts oben über Netz bzw. Batterie stehen statt links unter Solar (wie `grid_side`), in der flachen und der 3D-Ansicht. Auch als `pv2.side`.
 - **Solarthermie in 3D ([#84](https://github.com/msucimaker3112/energy-cockpit/issues/84)):** In der 3D-Ansicht blieb über der Solarthermie-Kachel eine leere Fläche. Jetzt steht dort ein Kollektor (Röhren bei `type: tube`, sonst flach), der leuchtet, wenn die Pumpe läuft.
