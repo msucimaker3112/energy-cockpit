@@ -790,7 +790,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
         if (!this._ccY && same(keepGet(store, ck))) this._ccY = keepGet(store, ck);
         const havePast = () => !!this._ccY && this._ccY.k === mk && same(this._ccY) && (!needHp || (!!this._hpOld && this._hpOld.y === y0.getFullYear() && same(this._hpOld)));
         // Laufender Zeitraum zuerst
-        const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
+        const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0, g2: 0 };
         const hd = hz(), hw = hz(), hm = {}, gcD = {};
         const sp = c._hp ? new Set() : null, m = await means(first, null, priceId, sp), fm = feedId ? await means(first, null, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
         const rows = await stat('hour', ['change'], ids, first);
@@ -818,7 +818,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
           this._glAvg = wAvg !== null ? wAvg : avg; this._glMode = wAvg !== null ? 'import' : avg !== null ? 'avg' : '';
         } else { this._glAvg = null; this._glMode = ''; }
         add(rows, m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
-          if (t >= w0) Object.keys(wk).forEach((n) => { wk[n] += x[n]; });
+          // #199: Woche wie Tag, Monat und Jahr: Hauptzähler und zweiter Zähler (grid2_total) getrennt, damit grid2_price gilt
+          if (t >= w0) { wk.pv += x.pv; wk.exp += x.exp; wk.chg += x.chg; wk.dis += x.dis; wk.imp += x.imp0; wk.g2 += x.imp - x.imp0; }
           if (!c._ac && x.chg > 0) { const dk = dayKey(t); gcD[dk] = (gcD[dk] || 0) + Math.max(0, x.chg - Math.max(0, x.pv - x.exp)); } else if (!c._ac) { const dk = dayKey(t); if (gcD[dk] === undefined) gcD[dk] = 0; }
           if (c._hp) { if (t >= m0) hAdd(hMon(hm, t), t, x, m, fm, s5); if (t >= w0) hAdd(hw, t, x, m, fm, s5); if (t >= d0) hAdd(hd, t, x, m, fm, s5); }
         });

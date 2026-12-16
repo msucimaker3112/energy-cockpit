@@ -38,6 +38,18 @@ async function run(){
   ok('Jahresbudget zählt den zweiten Zähler mit (150 von 1.000 kWh)',/150 von 1\.000/.test(t(e,'budOf')),t(e,'budOf'));
   e=mount({...base,grid2_total:'sensor.fehlt',grid2_price_ct:25});await wait(2500);
   ok('Zähler ohne Statistik: Kosten wie ohne grid2, kein Absturz',tt(e,'cost')==='30,00',tt(e,'cost'));
+  // #199 (Grashuepfer18): Reiter Woche (gibt es nur mit cost_consumers) rechnet den zweiten Zähler mit seinem eigenen Preis, wie Tag, Monat und Jahr
+  {const d0=new Date();d0.setHours(0,0,0,0);const h1=d0.getTime()+36e5;
+   const hr={'sensor.pv':[{start:h1,change:0}],'sensor.imp':[{start:h1,change:10}],'sensor.exp':[{start:h1,change:0}],'sensor.g2':[{start:h1,change:5}]};
+   const cw=hass.callWS;hass.callWS=async(m)=>{if(m.period==='hour'){const r={};(m.statistic_ids||[]).forEach(id=>{if(hr[id])r[id]=hr[id];});return r;}return cw(m);};
+   const cc={cost_consumers:[{name:'Mix',energy:'sensor.e'}]};hr['sensor.e']=[{start:h1,change:1}];
+   e=mount({...base,...cc,grid2_total:'sensor.g2',grid2_price_ct:25,grid2_name:'Wärmepumpe'});await wait(2500);
+   q(e,'.tab[data-p="week"]').click();await wait(2500);
+   ok('#199 Woche: 10×0,30 + 5×0,25 = 4,25',tt(e,'cost')==='4,25',tt(e,'cost'));
+   ok('#199 Woche: davon Wärmepumpe 1,25 €',/davon Wärmepumpe\s*1,25/.test(t(e,'costSub')),t(e,'costSub'));
+   e=mount({...base,...cc});await wait(2500);q(e,'.tab[data-p="week"]').click();await wait(2500);
+   ok('#199 Woche ohne grid2: 10×0,30 = 3,00 wie bisher',tt(e,'cost')==='3,00',tt(e,'cost'));
+   hass.callWS=cw;}
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+'\n'+lines.join('\n');
 }
 const P=new URLSearchParams(location.search);
