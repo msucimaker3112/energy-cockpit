@@ -1,0 +1,2484 @@
+{
+  "schema": 3,
+  "nodeTests": 58,
+  "files": [
+    {
+      "path": "test/devices-nav.html"
+    },
+    {
+      "path": "test/devices-oneroom.html"
+    },
+    {
+      "path": "test/devices-sensor.html"
+    },
+    {
+      "path": "test/devices-textsize.html"
+    },
+    {
+      "path": "test/devices-year.html"
+    },
+    {
+      "path": "test/devices.html"
+    },
+    {
+      "path": "test/edge.html"
+    },
+    {
+      "path": "test/editor-lists.html"
+    },
+    {
+      "path": "test/flow-3d-size.html"
+    },
+    {
+      "path": "test/flow-3d.html"
+    },
+    {
+      "path": "test/flow-anim.html"
+    },
+    {
+      "path": "test/flow-banner-thr.html"
+    },
+    {
+      "path": "test/flow-bat-bigvalue.html"
+    },
+    {
+      "path": "test/flow-bat-gridcharge.html"
+    },
+    {
+      "path": "test/flow-batrow.html"
+    },
+    {
+      "path": "test/flow-battoday.html"
+    },
+    {
+      "path": "test/flow-behind-meter.html"
+    },
+    {
+      "path": "test/flow-big.html"
+    },
+    {
+      "path": "test/flow-colors.html"
+    },
+    {
+      "path": "test/flow-compact-forecast.html"
+    },
+    {
+      "path": "test/flow-compact-info.html"
+    },
+    {
+      "path": "test/flow-ctl.html"
+    },
+    {
+      "path": "test/flow-daily-ac.html"
+    },
+    {
+      "path": "test/flow-daily-gas.html"
+    },
+    {
+      "path": "test/flow-daily.html"
+    },
+    {
+      "path": "test/flow-extra.html"
+    },
+    {
+      "path": "test/flow-feedin-home.html"
+    },
+    {
+      "path": "test/flow-forecast.html"
+    },
+    {
+      "path": "test/flow-fuel-water.html"
+    },
+    {
+      "path": "test/flow-gas.html"
+    },
+    {
+      "path": "test/flow-grid2.html"
+    },
+    {
+      "path": "test/flow-gridside.html"
+    },
+    {
+      "path": "test/flow-groupnames.html"
+    },
+    {
+      "path": "test/flow-groupsum.html"
+    },
+    {
+      "path": "test/flow-hidezero.html"
+    },
+    {
+      "path": "test/flow-hints.html"
+    },
+    {
+      "path": "test/flow-homecolor.html"
+    },
+    {
+      "path": "test/flow-homeicon.html"
+    },
+    {
+      "path": "test/flow-interval.html"
+    },
+    {
+      "path": "test/flow-joe95.html"
+    },
+    {
+      "path": "test/flow-phone.html"
+    },
+    {
+      "path": "test/flow-phonefit.html"
+    },
+    {
+      "path": "test/flow-phonerows.html"
+    },
+    {
+      "path": "test/flow-price.html"
+    },
+    {
+      "path": "test/flow-pv-invert.html"
+    },
+    {
+      "path": "test/flow-pv2-dcbat.html"
+    },
+    {
+      "path": "test/flow-pv2-gridcharge.html"
+    },
+    {
+      "path": "test/flow-pv2-side.html"
+    },
+    {
+      "path": "test/flow-rest-consumers.html"
+    },
+    {
+      "path": "test/flow-ring.html"
+    },
+    {
+      "path": "test/flow-share-soc.html"
+    },
+    {
+      "path": "test/flow-shared.html"
+    },
+    {
+      "path": "test/flow-sky.html"
+    },
+    {
+      "path": "test/flow-solarbank.html"
+    },
+    {
+      "path": "test/flow-sort.html"
+    },
+    {
+      "path": "test/flow-sth-3d.html"
+    },
+    {
+      "path": "test/flow-sth.html"
+    },
+    {
+      "path": "test/flow-temp.html"
+    },
+    {
+      "path": "test/flow-top.html"
+    },
+    {
+      "path": "test/flow-trend.html"
+    },
+    {
+      "path": "test/flow-update.html"
+    },
+    {
+      "path": "test/flow-via.html"
+    },
+    {
+      "path": "test/flow-why-pvbat.html"
+    },
+    {
+      "path": "test/flow-why.html"
+    },
+    {
+      "path": "test/flow.html"
+    },
+    {
+      "path": "test/i18n-lang.html"
+    },
+    {
+      "path": "test/prices.html"
+    },
+    {
+      "path": "test/room-cache.html"
+    },
+    {
+      "path": "test/room-extra.html"
+    },
+    {
+      "path": "test/room-kaskade.html"
+    },
+    {
+      "path": "test/room-stale.html"
+    },
+    {
+      "path": "test/room-verify.html"
+    },
+    {
+      "path": "test/room.html"
+    },
+    {
+      "path": "test/stats-basefee.html"
+    },
+    {
+      "path": "test/stats-baseload.html"
+    },
+    {
+      "path": "test/stats-batloss.html"
+    },
+    {
+      "path": "test/stats-battery.html"
+    },
+    {
+      "path": "test/stats-budget.html"
+    },
+    {
+      "path": "test/stats-cc-cap.html"
+    },
+    {
+      "path": "test/stats-ccgroup.html"
+    },
+    {
+      "path": "test/stats-charts.html"
+    },
+    {
+      "path": "test/stats-colors.html"
+    },
+    {
+      "path": "test/stats-costs.html"
+    },
+    {
+      "path": "test/stats-feedcard.html"
+    },
+    {
+      "path": "test/stats-feedhist.html"
+    },
+    {
+      "path": "test/stats-fit.html"
+    },
+    {
+      "path": "test/stats-grid2.html"
+    },
+    {
+      "path": "test/stats-grid2cost.html"
+    },
+    {
+      "path": "test/stats-gridcharge.html"
+    },
+    {
+      "path": "test/stats-hide.html"
+    },
+    {
+      "path": "test/stats-history.html"
+    },
+    {
+      "path": "test/stats-hourly.html"
+    },
+    {
+      "path": "test/stats-jump.html"
+    },
+    {
+      "path": "test/stats-loading.html"
+    },
+    {
+      "path": "test/stats-longterm.html"
+    },
+    {
+      "path": "test/stats-money-align.html"
+    },
+    {
+      "path": "test/stats-polish.html"
+    },
+    {
+      "path": "test/stats-pricehist.html"
+    },
+    {
+      "path": "test/stats-revisit.html"
+    },
+    {
+      "path": "test/stats-stable.html"
+    },
+    {
+      "path": "test/stats-start.html"
+    },
+    {
+      "path": "test/stats-startdate.html"
+    },
+    {
+      "path": "test/stats-textsize.html"
+    },
+    {
+      "path": "test/stats-timezone.html"
+    },
+    {
+      "path": "test/stats-today.html"
+    },
+    {
+      "path": "test/stats.html"
+    },
+    {
+      "path": "test/v0452-wishes.html"
+    },
+    {
+      "path": "test/v0453-wishes.html"
+    },
+    {
+      "path": "test/v0470-big.html"
+    },
+    {
+      "path": "test/v0480-wishes.html"
+    },
+    {
+      "path": "test/v0490.html"
+    },
+    {
+      "path": "test/wizard-forecast.html"
+    },
+    {
+      "path": "test/wizard-help.html"
+    },
+    {
+      "path": "test/wizard-minus.html"
+    },
+    {
+      "path": "test/wizard.html"
+    }
+  ],
+  "cases": [
+    {
+      "id": "devices-nav",
+      "path": "test/devices-nav.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "devices-oneroom",
+      "path": "test/devices-oneroom.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "devices-sensor",
+      "path": "test/devices-sensor.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "devices-textsize",
+      "path": "test/devices-textsize.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 12,
+      "januaryAssertions": 12,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "devices-year",
+      "path": "test/devices-year.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 1,
+      "januaryAssertions": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "devices",
+      "path": "test/devices.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "edge",
+      "path": "test/edge.html",
+      "query": "",
+      "expectedAssertions": 17,
+      "januaryAssertions": 17,
+      "resultFormat": "edge-json",
+      "timeoutMs": 120000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "editor-lists",
+      "path": "test/editor-lists.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 2,
+      "januaryAssertions": 2,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-3d-size",
+      "path": "test/flow-3d-size.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 10,
+      "januaryAssertions": 10,
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-3d",
+      "path": "test/flow-3d.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 78,
+      "januaryAssertions": 78,
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-anim",
+      "path": "test/flow-anim.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 9,
+      "januaryAssertions": 9,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-banner-thr",
+      "path": "test/flow-banner-thr.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-bat-bigvalue",
+      "path": "test/flow-bat-bigvalue.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 16,
+      "januaryAssertions": 16,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-bat-gridcharge",
+      "path": "test/flow-bat-gridcharge.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-batrow",
+      "path": "test/flow-batrow.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 22,
+      "januaryAssertions": 22,
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-battoday",
+      "path": "test/flow-battoday.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 9,
+      "januaryAssertions": 9,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-behind-meter",
+      "path": "test/flow-behind-meter.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 21,
+      "januaryAssertions": 21,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-big",
+      "path": "test/flow-big.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 59,
+      "januaryAssertions": 59,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-colors",
+      "path": "test/flow-colors.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 17,
+      "januaryAssertions": 17,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-compact-forecast",
+      "path": "test/flow-compact-forecast.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 7,
+      "januaryAssertions": 7,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-compact-info",
+      "path": "test/flow-compact-info.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-ctl",
+      "path": "test/flow-ctl.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 10,
+      "januaryAssertions": 10,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-daily-ac",
+      "path": "test/flow-daily-ac.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 11,
+      "januaryAssertions": 11,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-daily-gas",
+      "path": "test/flow-daily-gas.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-daily-off",
+      "path": "test/flow-daily.html",
+      "query": "",
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "daily",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-daily-on",
+      "path": "test/flow-daily.html",
+      "query": "an=1",
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "daily",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-daily-error",
+      "path": "test/flow-daily.html",
+      "query": "an=1&fehler=1",
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "daily",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-extra",
+      "path": "test/flow-extra.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 40,
+      "januaryAssertions": 40,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-feedin-home",
+      "path": "test/flow-feedin-home.html",
+      "query": "test=1&still=1",
+      "expectedAssertions": 11,
+      "januaryAssertions": 11,
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-forecast",
+      "path": "test/flow-forecast.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 40,
+      "januaryAssertions": 40,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-fuel-water",
+      "path": "test/flow-fuel-water.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 31,
+      "januaryAssertions": 31,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-gas",
+      "path": "test/flow-gas.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 31,
+      "januaryAssertions": 31,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-grid2",
+      "path": "test/flow-grid2.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 18,
+      "januaryAssertions": 18,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-gridside",
+      "path": "test/flow-gridside.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 17,
+      "januaryAssertions": 17,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-groupnames",
+      "path": "test/flow-groupnames.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-groupsum",
+      "path": "test/flow-groupsum.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 18,
+      "januaryAssertions": 18,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-hidezero",
+      "path": "test/flow-hidezero.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 28,
+      "januaryAssertions": 28,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-hints",
+      "path": "test/flow-hints.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 12,
+      "januaryAssertions": 12,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-homecolor",
+      "path": "test/flow-homecolor.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 11,
+      "januaryAssertions": 11,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-homeicon",
+      "path": "test/flow-homeicon.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-interval",
+      "path": "test/flow-interval.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-joe95",
+      "path": "test/flow-joe95.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-phone",
+      "path": "test/flow-phone.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 12,
+      "januaryAssertions": 12,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-phonefit",
+      "path": "test/flow-phonefit.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-phonerows",
+      "path": "test/flow-phonerows.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-price",
+      "path": "test/flow-price.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-pv-invert",
+      "path": "test/flow-pv-invert.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 7,
+      "januaryAssertions": 7,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-pv2-dcbat",
+      "path": "test/flow-pv2-dcbat.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-pv2-gridcharge",
+      "path": "test/flow-pv2-gridcharge.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-pv2-side",
+      "path": "test/flow-pv2-side.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 29,
+      "januaryAssertions": 29,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-rest-consumers",
+      "path": "test/flow-rest-consumers.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 20,
+      "januaryAssertions": 20,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-ring",
+      "path": "test/flow-ring.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 27,
+      "januaryAssertions": 27,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-share-soc",
+      "path": "test/flow-share-soc.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 19,
+      "januaryAssertions": 19,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-shared",
+      "path": "test/flow-shared.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-sky",
+      "path": "test/flow-sky.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 22,
+      "januaryAssertions": 22,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-solarbank",
+      "path": "test/flow-solarbank.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 26,
+      "januaryAssertions": 26,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-sort",
+      "path": "test/flow-sort.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 21,
+      "januaryAssertions": 21,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-sth-3d",
+      "path": "test/flow-sth-3d.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-sth",
+      "path": "test/flow-sth.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 12,
+      "januaryAssertions": 12,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-temp",
+      "path": "test/flow-temp.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 9,
+      "januaryAssertions": 9,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-top",
+      "path": "test/flow-top.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 11,
+      "januaryAssertions": 11,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-trend",
+      "path": "test/flow-trend.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-update",
+      "path": "test/flow-update.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-via",
+      "path": "test/flow-via.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-why-pvbat",
+      "path": "test/flow-why-pvbat.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 36,
+      "januaryAssertions": 36,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-why",
+      "path": "test/flow-why.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 71,
+      "januaryAssertions": 71,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow",
+      "path": "test/flow.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "i18n-lang",
+      "path": "test/i18n-lang.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "prices",
+      "path": "test/prices.html",
+      "query": "",
+      "expectedAssertions": 21,
+      "januaryAssertions": 21,
+      "resultFormat": "prices-json",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "devicesAssistObservation": true,
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-cache",
+      "path": "test/room-cache.html",
+      "query": "",
+      "timeoutMs": 180000,
+      "expectedAssertions": 7,
+      "januaryAssertions": 7,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-extra",
+      "path": "test/room-extra.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-kaskade",
+      "path": "test/room-kaskade.html",
+      "query": "",
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "cascade",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-kaskade-multi",
+      "path": "test/room-kaskade.html",
+      "query": "multi=1",
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "cascade",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-kaskade-ohne",
+      "path": "test/room-kaskade.html",
+      "query": "ohne=1",
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "resultFormat": "cascade",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-stale",
+      "path": "test/room-stale.html",
+      "query": "",
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "resultFormat": "three-lines",
+      "timeoutMs": 300000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room-verify",
+      "path": "test/room-verify.html",
+      "query": "",
+      "expectedAssertions": 21,
+      "januaryAssertions": 21,
+      "resultFormat": "room-json",
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "room",
+      "path": "test/room.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-basefee",
+      "path": "test/stats-basefee.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 22,
+      "januaryAssertions": 22,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-baseload",
+      "path": "test/stats-baseload.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 240000,
+      "expectedAssertions": 63,
+      "januaryAssertions": 63,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-batloss",
+      "path": "test/stats-batloss.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-battery",
+      "path": "test/stats-battery.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-budget",
+      "path": "test/stats-budget.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 20,
+      "januaryAssertions": 20,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-cc-cap",
+      "path": "test/stats-cc-cap.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-ccgroup",
+      "path": "test/stats-ccgroup.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 12,
+      "januaryAssertions": 12,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-charts",
+      "path": "test/stats-charts.html",
+      "query": "",
+      "timeoutMs": 120000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-colors",
+      "path": "test/stats-colors.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-costs",
+      "path": "test/stats-costs.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 180000,
+      "expectedAssertions": 46,
+      "januaryAssertions": 43,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "firstDayAdjustment": -1,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-feedcard",
+      "path": "test/stats-feedcard.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-feedhist",
+      "path": "test/stats-feedhist.html",
+      "query": "test=1&still=1",
+      "expectedAssertions": 11,
+      "januaryAssertions": 9,
+      "timeoutMs": 60000,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-fit",
+      "path": "test/stats-fit.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 7,
+      "januaryAssertions": 7,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter",
+      "resultFormat": "german"
+    },
+    {
+      "id": "stats-grid2",
+      "path": "test/stats-grid2.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 15,
+      "januaryAssertions": 15,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-grid2cost",
+      "path": "test/stats-grid2cost.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-gridcharge",
+      "path": "test/stats-gridcharge.html",
+      "query": "p=month",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-hide",
+      "path": "test/stats-hide.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-history",
+      "path": "test/stats-history.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 240000,
+      "expectedAssertions": 33,
+      "januaryAssertions": 24,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "monthAssertions": [
+        24,
+        24,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33
+      ],
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-hourly",
+      "path": "test/stats-hourly.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 40,
+      "januaryAssertions": 39,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-jump",
+      "path": "test/stats-jump.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "english-counted",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-loading",
+      "path": "test/stats-loading.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 7,
+      "januaryAssertions": 7,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-longterm",
+      "path": "test/stats-longterm.html",
+      "query": "test=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 41,
+      "januaryAssertions": 40,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "monthAssertions": [
+        40,
+        41,
+        41,
+        40,
+        40,
+        41,
+        41,
+        41,
+        41,
+        41,
+        41,
+        41
+      ],
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-money-align",
+      "path": "test/stats-money-align.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-polish",
+      "path": "test/stats-polish.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-pricehist",
+      "path": "test/stats-pricehist.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 9,
+      "januaryAssertions": 9,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-revisit",
+      "path": "test/stats-revisit.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-stable",
+      "path": "test/stats-stable.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 16,
+      "januaryAssertions": 16,
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-start",
+      "path": "test/stats-start.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 10,
+      "januaryAssertions": 10,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-startdate",
+      "path": "test/stats-startdate.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-textsize",
+      "path": "test/stats-textsize.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 17,
+      "januaryAssertions": 17,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-timezone",
+      "path": "test/stats-timezone.html",
+      "query": "test=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 25,
+      "januaryAssertions": 25,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-today",
+      "path": "test/stats-today.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 180000,
+      "expectedAssertions": 41,
+      "januaryAssertions": 41,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats",
+      "path": "test/stats.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "v0452-wishes",
+      "path": "test/v0452-wishes.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 10,
+      "januaryAssertions": 10,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "v0453-wishes",
+      "path": "test/v0453-wishes.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 29,
+      "januaryAssertions": 29,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "v0470-big",
+      "path": "test/v0470-big.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 31,
+      "januaryAssertions": 31,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "v0480-wishes",
+      "path": "test/v0480-wishes.html",
+      "query": "test=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 22,
+      "januaryAssertions": 22,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "v0490",
+      "path": "test/v0490.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 120000,
+      "expectedAssertions": 44,
+      "januaryAssertions": 38,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard-forecast",
+      "path": "test/wizard-forecast.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 7,
+      "januaryAssertions": 7,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard-help",
+      "path": "test/wizard-help.html",
+      "query": "test=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard-minus",
+      "path": "test/wizard-minus.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard",
+      "path": "test/wizard.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard-devices",
+      "path": "test/wizard.html",
+      "query": "card=devices",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard-stats",
+      "path": "test/wizard.html",
+      "query": "card=stats",
+      "timeoutMs": 60000,
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    },
+    {
+      "id": "wizard-room",
+      "path": "test/wizard.html",
+      "query": "card=room",
+      "timeoutMs": 60000,
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "fontMode": "inter"
+    }
+  ],
+  "shards": [
+    {
+      "id": "S1",
+      "label": "Energiefluss / PV / Speicher / 3D",
+      "caseIds": [
+        "flow-3d-size",
+        "flow-3d",
+        "flow-bat-bigvalue",
+        "flow-bat-gridcharge",
+        "flow-batrow",
+        "flow-battoday",
+        "flow-behind-meter",
+        "flow-daily-ac",
+        "flow-daily-gas",
+        "flow-feedin-home",
+        "flow-fuel-water",
+        "flow-gas",
+        "flow-grid2",
+        "flow-gridside",
+        "flow-price",
+        "flow-pv-invert",
+        "flow-pv2-dcbat",
+        "flow-pv2-gridcharge",
+        "flow-pv2-side",
+        "flow-share-soc",
+        "flow-shared",
+        "flow-solarbank",
+        "flow-sth-3d",
+        "flow-sth",
+        "flow-temp",
+        "flow-via",
+        "flow-why-pvbat"
+      ],
+      "nominalChecks": 482,
+      "scenarios": 27
+    },
+    {
+      "id": "S2",
+      "label": "Verbraucher / Gruppen / mobile Darstellung",
+      "caseIds": [
+        "flow-big",
+        "flow-colors",
+        "flow-compact-info",
+        "flow-ctl",
+        "flow-extra",
+        "flow-groupnames",
+        "flow-groupsum",
+        "flow-hidezero",
+        "flow-hints",
+        "flow-homecolor",
+        "flow-homeicon",
+        "flow-joe95",
+        "flow-phone",
+        "flow-phonefit",
+        "flow-phonerows",
+        "flow-rest-consumers",
+        "flow-ring",
+        "flow-sort",
+        "flow-top",
+        "flow-why"
+      ],
+      "nominalChecks": 395,
+      "scenarios": 20
+    },
+    {
+      "id": "S3",
+      "label": "Aktualisierung / Geräte / Editor / Raum / Smoke",
+      "caseIds": [
+        "devices-oneroom",
+        "devices-sensor",
+        "devices-textsize",
+        "devices-year",
+        "devices",
+        "edge",
+        "editor-lists",
+        "flow-anim",
+        "flow-banner-thr",
+        "flow-compact-forecast",
+        "flow-daily-off",
+        "flow-daily-on",
+        "flow-daily-error",
+        "flow-forecast",
+        "flow-interval",
+        "flow-sky",
+        "flow-trend",
+        "flow-update",
+        "flow",
+        "i18n-lang",
+        "prices",
+        "room-cache",
+        "room-extra",
+        "room-kaskade",
+        "room-kaskade-multi",
+        "room-kaskade-ohne",
+        "room-stale",
+        "room-verify",
+        "room",
+        "stats-charts",
+        "stats",
+        "v0452-wishes",
+        "v0453-wishes",
+        "v0470-big",
+        "v0480-wishes",
+        "wizard-forecast",
+        "wizard-help",
+        "wizard-minus",
+        "wizard",
+        "wizard-devices",
+        "wizard-stats",
+        "wizard-room"
+      ],
+      "nominalChecks": 405,
+      "scenarios": 42
+    },
+    {
+      "id": "S4",
+      "label": "Statistik Energie / Langzeit / Grundlast",
+      "caseIds": [
+        "stats-baseload",
+        "stats-batloss",
+        "stats-battery",
+        "stats-cc-cap",
+        "stats-ccgroup",
+        "stats-grid2",
+        "stats-gridcharge",
+        "stats-history",
+        "stats-jump",
+        "stats-longterm",
+        "stats-startdate"
+      ],
+      "nominalChecks": 201,
+      "scenarios": 11
+    },
+    {
+      "id": "S5",
+      "label": "Statistik Preise / Kosten / Stundenwerte",
+      "caseIds": [
+        "stats-basefee",
+        "stats-budget",
+        "stats-costs",
+        "stats-feedcard",
+        "stats-feedhist",
+        "stats-grid2cost",
+        "stats-hourly",
+        "stats-money-align",
+        "stats-pricehist",
+        "stats-today"
+      ],
+      "nominalChecks": 210,
+      "scenarios": 10
+    },
+    {
+      "id": "S6",
+      "label": "Statistik Layout / Sprache / Stabilität / Navigation",
+      "caseIds": [
+        "devices-nav",
+        "stats-colors",
+        "stats-fit",
+        "stats-hide",
+        "stats-loading",
+        "stats-polish",
+        "stats-revisit",
+        "stats-stable",
+        "stats-start",
+        "stats-textsize",
+        "stats-timezone",
+        "v0490"
+      ],
+      "nominalChecks": 181,
+      "scenarios": 12
+    }
+  ],
+  "fullParts": [
+    {
+      "id": "S1-1",
+      "group": "S1",
+      "caseIds": [
+        "flow-3d-size",
+        "flow-bat-bigvalue",
+        "flow-batrow",
+        "flow-behind-meter",
+        "flow-daily-gas",
+        "flow-fuel-water",
+        "flow-grid2",
+        "flow-price",
+        "flow-pv2-dcbat",
+        "flow-pv2-side",
+        "flow-shared",
+        "flow-sth-3d",
+        "flow-temp",
+        "flow-why-pvbat"
+      ],
+      "nominalChecks": 234,
+      "timeoutMs": 840000,
+      "planningMs": 1400000
+    },
+    {
+      "id": "S1-2",
+      "group": "S1",
+      "caseIds": [
+        "flow-3d",
+        "flow-bat-gridcharge",
+        "flow-battoday",
+        "flow-daily-ac",
+        "flow-feedin-home",
+        "flow-gas",
+        "flow-gridside",
+        "flow-pv-invert",
+        "flow-pv2-gridcharge",
+        "flow-share-soc",
+        "flow-solarbank",
+        "flow-sth",
+        "flow-via"
+      ],
+      "nominalChecks": 248,
+      "timeoutMs": 840000,
+      "planningMs": 1360000
+    },
+    {
+      "id": "S2-1",
+      "group": "S2",
+      "caseIds": [
+        "flow-colors",
+        "flow-compact-info",
+        "flow-groupnames",
+        "flow-groupsum",
+        "flow-homecolor",
+        "flow-homeicon",
+        "flow-phonefit",
+        "flow-phonerows",
+        "flow-sort",
+        "flow-top"
+      ],
+      "nominalChecks": 111,
+      "timeoutMs": 660000,
+      "planningMs": 1060000
+    },
+    {
+      "id": "S2-2",
+      "group": "S2",
+      "caseIds": [
+        "flow-big",
+        "flow-ctl",
+        "flow-extra",
+        "flow-hidezero",
+        "flow-hints",
+        "flow-joe95",
+        "flow-phone",
+        "flow-rest-consumers",
+        "flow-ring",
+        "flow-why"
+      ],
+      "nominalChecks": 284,
+      "timeoutMs": 660000,
+      "planningMs": 1060000
+    },
+    {
+      "id": "S3-1",
+      "group": "S3",
+      "caseIds": [
+        "devices-oneroom",
+        "edge",
+        "editor-lists",
+        "flow-compact-forecast",
+        "flow-interval",
+        "flow-update",
+        "room-kaskade",
+        "room-verify",
+        "v0470-big",
+        "wizard-help",
+        "wizard-devices"
+      ],
+      "nominalChecks": 104,
+      "timeoutMs": 780000,
+      "planningMs": 1220000
+    },
+    {
+      "id": "S3-2",
+      "group": "S3",
+      "caseIds": [
+        "devices-year",
+        "flow-banner-thr",
+        "flow-daily-error",
+        "flow-trend",
+        "prices",
+        "room-cache",
+        "room-kaskade-ohne",
+        "v0452-wishes",
+        "v0480-wishes",
+        "wizard"
+      ],
+      "nominalChecks": 93,
+      "timeoutMs": 780000,
+      "planningMs": 1180000
+    },
+    {
+      "id": "S3-3",
+      "group": "S3",
+      "caseIds": [
+        "devices-textsize",
+        "flow-anim",
+        "flow-daily-on",
+        "flow-sky",
+        "i18n-lang",
+        "room-kaskade-multi",
+        "room-stale",
+        "stats",
+        "wizard-minus",
+        "wizard-room"
+      ],
+      "nominalChecks": 84,
+      "timeoutMs": 840000,
+      "planningMs": 1240000
+    },
+    {
+      "id": "S3-4",
+      "group": "S3",
+      "caseIds": [
+        "devices-sensor",
+        "devices",
+        "flow-daily-off",
+        "flow-forecast",
+        "flow",
+        "room-extra",
+        "room",
+        "stats-charts",
+        "v0453-wishes",
+        "wizard-forecast",
+        "wizard-stats"
+      ],
+      "nominalChecks": 124,
+      "timeoutMs": 780000,
+      "planningMs": 1220000
+    },
+    {
+      "id": "S4-1",
+      "group": "S4",
+      "caseIds": [
+        "stats-baseload",
+        "stats-batloss",
+        "stats-battery",
+        "stats-ccgroup",
+        "stats-gridcharge",
+        "stats-startdate"
+      ],
+      "nominalChecks": 105,
+      "timeoutMs": 540000,
+      "planningMs": 780000
+    },
+    {
+      "id": "S4-2",
+      "group": "S4",
+      "caseIds": [
+        "stats-cc-cap",
+        "stats-grid2",
+        "stats-history",
+        "stats-jump",
+        "stats-longterm"
+      ],
+      "nominalChecks": 96,
+      "timeoutMs": 540000,
+      "planningMs": 740000
+    },
+    {
+      "id": "S5-1",
+      "group": "S5",
+      "caseIds": [
+        "stats-basefee",
+        "stats-budget",
+        "stats-costs",
+        "stats-feedcard",
+        "stats-feedhist",
+        "stats-grid2cost",
+        "stats-hourly",
+        "stats-money-align",
+        "stats-pricehist",
+        "stats-today"
+      ],
+      "nominalChecks": 210,
+      "timeoutMs": 1020000,
+      "planningMs": 1420000
+    },
+    {
+      "id": "S6-1",
+      "group": "S6",
+      "caseIds": [
+        "stats-colors",
+        "stats-fit",
+        "stats-loading",
+        "stats-start",
+        "stats-textsize",
+        "stats-timezone"
+      ],
+      "nominalChecks": 74,
+      "timeoutMs": 540000,
+      "planningMs": 780000
+    },
+    {
+      "id": "S6-2",
+      "group": "S6",
+      "caseIds": [
+        "devices-nav",
+        "stats-hide",
+        "stats-polish",
+        "stats-revisit",
+        "stats-stable",
+        "v0490"
+      ],
+      "nominalChecks": 107,
+      "timeoutMs": 540000,
+      "planningMs": 780000
+    }
+  ],
+  "fontPolicy": {
+    "reference": "inter",
+    "advisory": "system",
+    "systemCases": [
+      "flow-3d",
+      "stats-fit",
+      "stats-textsize"
+    ],
+    "package": "@fontsource-variable/inter@5.3.0",
+    "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
+  },
+  "nominalChecks": 1874
+}
