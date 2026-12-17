@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.6 - MIT License */
+/*! energy-cockpit v0.53.0-beta.7 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -453,7 +453,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.6';
+  const V = '0.53.0-beta.7';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -5817,7 +5817,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.6:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.7:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6874,12 +6874,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .mlabels span.now{color:rgb(var(--pv))}
 .detail{margin-top:10px;font-size:calc(.78rem*var(--ts,1));color:rgb(var(--mut));text-align:center;min-height:18px}
 .detail b{color:var(--txt);font-weight:600}
-footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
+footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(50% - 5px)),1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
 .stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2);min-width:0}
 .sv{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:baseline;column-gap:10px;margin-top:auto;padding-top:6px;min-width:0}
 .sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stat b{flex:none;margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:calc(.72rem*var(--ts,1));margin-left:3px}
+/* #95: Schmale Kacheln (Handy, zwei nebeneinander): Wert unter die Beschriftung, lange Texte enden mit „…“ */
+footer .stat{container-type:inline-size}
+@container (max-width:140px){.sv{flex-direction:column;align-items:flex-start;row-gap:2px}.sv>span{max-width:100%}.stat .sv b{margin-left:0;text-align:left}}
 .note{margin-top:10px;font-size:calc(.64rem*var(--ts,1));color:rgba(139,151,179,.7);text-align:center}
 .dhint{display:flex;flex-direction:column;gap:4px;margin:-6px 0 14px;font-size:calc(.72rem*var(--ts,1));color:#fbbf24;position:relative}
 .dhint span{display:flex;align-items:flex-start;gap:6px;line-height:1.35}
@@ -6959,7 +6962,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.6:';
+  const CACHE = 'ecs:0.53.0-beta.7:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);

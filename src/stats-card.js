@@ -195,12 +195,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .mlabels span.now{color:rgb(var(--pv))}
 .detail{margin-top:10px;font-size:calc(.78rem*var(--ts,1));color:rgb(var(--mut));text-align:center;min-height:18px}
 .detail b{color:var(--txt);font-weight:600}
-footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
+footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(50% - 5px)),1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
 .stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2);min-width:0}
 .sv{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:baseline;column-gap:10px;margin-top:auto;padding-top:6px;min-width:0}
 .sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stat b{flex:none;margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:calc(.72rem*var(--ts,1));margin-left:3px}
+/* #95: Schmale Kacheln (Handy, zwei nebeneinander): Wert unter die Beschriftung, lange Texte enden mit „…“ */
+footer .stat{container-type:inline-size}
+@container (max-width:140px){.sv{flex-direction:column;align-items:flex-start;row-gap:2px}.sv>span{max-width:100%}.stat .sv b{margin-left:0;text-align:left}}
 .note{margin-top:10px;font-size:calc(.64rem*var(--ts,1));color:rgba(139,151,179,.7);text-align:center}
 .dhint{display:flex;flex-direction:column;gap:4px;margin:-6px 0 14px;font-size:calc(.72rem*var(--ts,1));color:#fbbf24;position:relative}
 .dhint span{display:flex;align-items:flex-start;gap:6px;line-height:1.35}

@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 
 ## Noch nicht veröffentlicht
+
+## 0.53.0-beta.7 (Vorabversion)
+Fehlerkorrekturen, keine neuen Optionen.
+- **Statistik: Kacheln unten auf dem Handy wieder zu zweit ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Seit beta.5 stand auf dem iPhone nur noch eine Kachel pro Zeile. Jetzt passen wieder zwei nebeneinander, in schmalen Kacheln steht der Wert unter der Beschriftung. Auf breiten Bildschirmen bleibt alles wie bisher.
 - **Statistik, Reiter „Woche“: zweiter Zähler mit eigenem Preis ([#199](https://github.com/msucimaker3112/energy-cockpit/issues/199), gefunden von Grashuepfer18):** Bei „Woche“ wurde der Bezug von `grid2_total` mit dem normalen Strompreis bewertet und die Zeile „davon …“ fehlte. Jetzt gilt wie bei Heute, Monat und Jahr `grid2_price`.
 - **Energiefluss 3D: Kurzansicht auf schmalen Handys ([#194](https://github.com/msucimaker3112/energy-cockpit/issues/194), gefunden von Benny1496):** Bei Kartenbreiten um 300 bis 380 px ragten Wert und Beschriftung („1,24 kW“, „Erzeugung“, „Einspeisung“) über den Rand der Kacheln, bei großer Schrift deutlich. Die Kacheln mit dem Bild über dem Text nutzen dort jetzt mehr ihrer Breite. Ab 600 px bleibt alles wie bisher.
 - **Statistik: früherer Einspeiseerlös bei heute 0 Cent ([#194](https://github.com/msucimaker3112/energy-cockpit/issues/194), gefunden von Benny1496):** Mit `feed_in_history` und einer heutigen Vergütung von 0 Cent zeigten Monat, Jahr und Gesamt nur einen Strich, obwohl die Karte die früheren Erlöse berechnet und in der Amortisation berücksichtigt hat. Jetzt steht dort der berechnete Erlös.
