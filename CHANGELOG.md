@@ -2,6 +2,10 @@
 
 ## Noch nicht veröffentlicht
 
+## 0.53.0-beta.8 (Vorabversion)
+Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
+- **Energiefluss: `pv.show_split` und `pv2.show_split` ([#195](https://github.com/msucimaker3112/energy-cockpit/issues/195), MacSnake, und [#197](https://github.com/msucimaker3112/energy-cockpit/issues/197), Oely99):** Mit `false` fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings, Prognose, `show_wkwp` und `extra` bleiben. Auch im Editor und im Assistenten.
+
 ## 0.53.0-beta.7 (Vorabversion)
 Fehlerkorrekturen, keine neuen Optionen.
 - **Statistik: Kacheln unten auf dem Handy wieder zu zweit ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Seit beta.5 stand auf dem iPhone nur noch eine Kachel pro Zeile. Jetzt passen wieder zwei nebeneinander, in schmalen Kacheln steht der Wert unter der Beschriftung. Auf breiten Bildschirmen bleibt alles wie bisher.

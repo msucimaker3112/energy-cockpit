@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.7 - MIT License */
+/*! energy-cockpit v0.53.0-beta.8 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -453,7 +453,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.7';
+  const V = '0.53.0-beta.8';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -774,8 +774,8 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
     const fieldBool = (f) => {
       const wrap = el('div');
       const l = el('label', css.label + ';display:flex;align-items:center;gap:8px;font-weight:500');
-      const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!getPath(cfg, f.path);
-      c.addEventListener('change', () => { setPath(cfg, f.path, c.checked ? true : ''); emit(); });
+      const c = document.createElement('input'); c.type = 'checkbox'; const cur = getPath(cfg, f.path); c.checked = f.def === true ? cur !== false : !!cur;
+      c.addEventListener('change', () => { setPath(cfg, f.path, f.def === true ? (c.checked ? '' : false) : c.checked ? true : ''); emit(); });
       l.appendChild(c); l.appendChild(document.createTextNode(tr(f.label)));
       wrap.appendChild(l);
       if (f.help) wrap.appendChild(helpEl(f));
@@ -4033,7 +4033,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       { const kw = this._kwp(c.pv2); if (kw > 0) this._set('.kwp-big .num', pv2 === null ? '—' : String(Math.min(999, Math.round(Math.max(0, pv2) / (kw * 1000) * 100))), false, el); }
       this._set('.pv2 .tag', pv2 === null ? T('tag.offline') : on ? T('tag.producing') : T('tag.idle'));
       const parts2 = [];
-      const u2 = on ? (this._via2 >= 0 ? row(T('pv.use.store'), this._fW(p2raw)) : useText(p2Home + p2Rest, 0, p2Exp)) : '';
+      const u2 = on && c.pv2.show_split !== false ? (this._via2 >= 0 ? row(T('pv.use.store'), this._fW(p2raw)) : useText(p2Home + p2Rest, 0, p2Exp)) : '';
       if (u2) parts2.push(u2);
       (c.pv2.strings || []).forEach((s) => parts2.push(row(esc(s.name || s.entity), this._fW(watt(h, s.entity)))));
       // show_wkwp (#114): erzeugte Watt je installiertem kWp, zusaetzlich zu den Prozent
@@ -4055,7 +4055,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._set('.pv .tag', pv1 === null ? T('tag.offline') : on ? T('tag.producing') : T('tag.idle'));
       const parts = [];
       // Wohin die erzeugte Leistung geht: Haus, Batterie, Netz
-      if (on) {
+      if (on && c.pv.show_split !== false) {
         // pv_to_battery: direkt: Der ganze Solarstrom geht in den Speicher, die Aufteilung steht beim Ausgang des Speichers
         const u1 = this._via && bats[0].out !== null ? row(T('pv.use.store'), this._fW(p1)) : useText(p1Home + p1Rest, p1Bat, p1Exp);
         if (u1) parts.push(u1);
@@ -4449,7 +4449,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   const LABELS = {
     text_muted: 'Beschriftungen (sonst grau)', text: 'Werte und Titel',
     title: 'Titel', name: 'Anzeigename', icon: 'Symbol', controls: 'Bedienelemente in der Kachel (Lademodus, Ladestrom, Schalter)', tap_entity: 'Klick auf die Kachel öffnet diese Entität (statt des Leistungssensors)', minus: 'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade', plus: 'Differenz: dazurechnen (Sensor, W, optional)',
-    entity: 'Sensor (Leistung)', show_wkwp: 'Zusätzlich Watt je kWp anzeigen', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
+    entity: 'Sensor (Leistung)', show_wkwp: 'Zusätzlich Watt je kWp anzeigen', show_split: 'Aufteilung anzeigen (Haus, Batterie, Netz)', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
     price: 'Preis (Sensor oder Helfer, pro kWh)', price_ct: 'oder fester Preis (Cent pro kWh)',
     invert: 'Vorzeichen umkehren', daily_import: 'Bezug heute (kWh)', daily_export: 'Einspeisung heute (kWh)',
     power_import: 'oder getrennt: Bezug aus dem Netz (Sensor, W)', power_export: 'oder getrennt: Einspeisung ins Netz (Sensor, W)', power_charge: 'oder getrennt: Ladeleistung (Sensor)', power_discharge: 'oder getrennt: Entladeleistung (Sensor)', power: 'Sensor Lade-/Entladeleistung', soc: 'Sensor Ladestand (%)', capacity_kwh: 'Kapazität (kWh)',
@@ -4506,8 +4506,8 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     dynamic: true,
     schema: [
       txt('title'),
-      sec('pv', 'Solar', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
-      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
+      sec('pv', 'Solar', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
+      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
@@ -4592,6 +4592,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'pv.entity', label: 'PV-Leistung', kind: 'power', hints: H(/pv|solar|photovolt|inverter|wechselrichter|erzeugung/i, /input|eingang|power|leistung/i) },
       { path: 'pv.kwp', label: 'Anlagenleistung (kWp)', kind: 'number', optional: true, step: '0.01', help: 'Optional. Zum Beispiel 9.8 für 9,8 kWp. Die Solar-Kachel zeigt dann rechts neben der Leistung in Prozent, wie viel von der Anlagenleistung gerade erzeugt wird (bei 4,9 kW und 9,8 kWp also 50 %).' },
       { path: 'pv.show_wkwp', label: 'Zusätzlich Watt je kWp anzeigen', kind: 'bool', help: 'Optional, braucht die Anlagenleistung (kWp). Zeigt in der Solar-Kachel eine Zeile mit der erzeugten Leistung je installiertem kWp.' },
+      { path: 'pv.show_split', label: 'Aufteilung anzeigen (Haus, Batterie, Netz)', kind: 'bool', def: true, help: 'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.' },
       { path: 'pv.strings.0.entity', label: 'String 1: Leistung', kind: 'power', optional: true, help: 'Optional. Einzelne Strings, zum Beispiel Süd und West. Die Solar-Kachel zeigt pro String eine Zeile mit Name und Leistung. Die Gesamtleistung oben bleibt der Sensor „PV-Leistung“.' },
       { path: 'pv.strings.0.name', label: 'String 1: Name', kind: 'text', optional: true },
       { path: 'pv.strings.1.entity', label: 'String 2: Leistung', kind: 'power', optional: true },
@@ -5817,7 +5818,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.7:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.8:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6962,7 +6963,7 @@ footer .stat{container-type:inline-size}
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.7:';
+  const CACHE = 'ecs:0.53.0-beta.8:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -10854,6 +10855,8 @@ WD.addTranslations('uk', {
     'Bereiche / Zähler (bis zu 8)': 'Areas / meters (up to 8)',
     'Zweite Solaranlage (PV 2): Seite': 'Second solar array (PV 2): side',
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
+    'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
+    'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
     'Bereiche ausblenden': 'Hide sections',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Already earned before the meters started (euros)',
     'Beschriftungen (sonst grau)': 'Labels (otherwise grey)',
@@ -11680,6 +11683,8 @@ WD.addTranslations('uk', {
     'Bereiche / Zähler (bis zu 8)': 'Зони / лічильники (до 8)',
     'Zweite Solaranlage (PV 2): Seite': 'Друга сонячна установка (PV 2): сторона',
     'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
+    'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Показувати розподіл (дім, батарея, мережа)',
+    'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Необов’язково, типово увімкнено. Вимкніть, якщо дім і батарея вже мають власні плитки: тоді з плитки сонця зникнуть рядки «Дім», «Батарея» та «Мережа». Стрінги та прогноз залишаються.',
     'Bereiche ausblenden': 'Сховати розділи',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Уже зароблено до початку лічильників (євро)',
     'Beschriftungen (sonst grau)': 'Підписи (інакше сірі)',

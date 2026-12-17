@@ -57,6 +57,8 @@
     'Bereiche / Zähler (bis zu 8)': 'Areas / meters (up to 8)',
     'Zweite Solaranlage (PV 2): Seite': 'Second solar array (PV 2): side',
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
+    'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
+    'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
     'Bereiche ausblenden': 'Hide sections',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Already earned before the meters started (euros)',
     'Beschriftungen (sonst grau)': 'Labels (otherwise grey)',

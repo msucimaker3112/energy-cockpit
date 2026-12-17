@@ -1,0 +1,28 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit show_split</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft pv.show_split / pv2.show_split (#195, #197). Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hass={states:{'sensor.pv':S(3000),'sensor.pv2':S(800),'sensor.grid':S(-500),'sensor.home':S(2000),'sensor.bat':S(300),'sensor.soc':S(60,'%'),'sensor.tot':S(5000,'kWh'),'sensor.imp':S(900,'kWh'),'sensor.exp':S(700,'kWh'),'sensor.chg':S(400,'kWh'),'sensor.dis':S(350,'kWh'),'sensor.tmp':S(19.6,'°C')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+const flow=(a,b)=>({pv:Object.assign({entity:'sensor.pv'},a),pv2:Object.assign({entity:'sensor.pv2',name:'Balkon'},b),grid:{entity:'sensor.grid'},home:{entity:'sensor.home'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5}});
+function mount(tag,c,w){const host=document.getElementById('host');host.style.width=(w||900)+'px';host.innerHTML='';const e=document.createElement(tag);e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const txt=(e,s)=>{const x=e.shadowRoot.querySelector(s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount('energy-cockpit-flow-card',flow());await wait(900);
+  ok('ohne Option: Solar zeigt Haus/Batterie/Netz',/Haus/.test(txt(e,'.pv .sub'))&&/Netz/.test(txt(e,'.pv .sub')),txt(e,'.pv .sub'));
+  ok('ohne Option: PV 2 zeigt die Aufteilung',/Haus|Netz/.test(txt(e,'.pv2 .sub')),txt(e,'.pv2 .sub'));
+  e=mount('energy-cockpit-flow-card',flow({show_split:false}));await wait(900);
+  ok('pv.show_split false: Solar ohne Aufteilung',!/Haus|Netz|Batterie/.test(txt(e,'.pv .sub')||''),txt(e,'.pv .sub'));
+  ok('pv.show_split false: PV 2 unverändert',/Haus|Netz/.test(txt(e,'.pv2 .sub')),txt(e,'.pv2 .sub'));
+  e=mount('energy-cockpit-flow-card',flow({}, {show_split:false}));await wait(900);
+  ok('pv2.show_split false: PV 2 ohne Aufteilung',!/Haus|Netz/.test(txt(e,'.pv2 .sub')||''),txt(e,'.pv2 .sub'));
+  document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
+}
+if(location.search.indexOf('test')>=0){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
+else{mount('energy-cockpit-flow-card',flow({show_split:false}));}
+</script></body></html>

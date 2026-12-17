@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.7 - MIT License */
+/*! energy-cockpit v0.53.0-beta.8 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -453,6 +453,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Bereiche / Zähler (bis zu 8)': 'Зони / лічильники (до 8)',
     'Zweite Solaranlage (PV 2): Seite': 'Друга сонячна установка (PV 2): сторона',
     'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
+    'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Показувати розподіл (дім, батарея, мережа)',
+    'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Необов’язково, типово увімкнено. Вимкніть, якщо дім і батарея вже мають власні плитки: тоді з плитки сонця зникнуть рядки «Дім», «Батарея» та «Мережа». Стрінги та прогноз залишаються.',
     'Bereiche ausblenden': 'Сховати розділи',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Уже зароблено до початку лічильників (євро)',
     'Beschriftungen (sonst grau)': 'Підписи (інакше сірі)',

@@ -147,6 +147,9 @@
       "path": "test/flow-pv2-side.html"
     },
     {
+      "path": "test/flow-show-split.html"
+    },
+    {
       "path": "test/flow-rest-consumers.html"
     },
     {
@@ -1034,6 +1037,16 @@
       "timeoutMs": 60000,
       "expectedAssertions": 29,
       "januaryAssertions": 29,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-show-split",
+      "path": "test/flow-show-split.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 5,
+      "januaryAssertions": 5,
       "resultFormat": "german",
       "fontMode": "inter"
     },
@@ -2115,10 +2128,11 @@
         "flow-ring",
         "flow-sort",
         "flow-top",
-        "flow-why"
+        "flow-why",
+        "flow-show-split"
       ],
-      "nominalChecks": 395,
-      "scenarios": 20
+      "nominalChecks": 400,
+      "scenarios": 21
     },
     {
       "id": "S3",
@@ -2287,11 +2301,12 @@
         "flow-phonefit",
         "flow-phonerows",
         "flow-sort",
-        "flow-top"
+        "flow-top",
+        "flow-show-split"
       ],
-      "nominalChecks": 111,
-      "timeoutMs": 660000,
-      "planningMs": 1060000
+      "nominalChecks": 116,
+      "timeoutMs": 720000,
+      "planningMs": 1160000
     },
     {
       "id": "S2-2",
@@ -2480,5 +2495,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 1879
+  "nominalChecks": 1884
 }

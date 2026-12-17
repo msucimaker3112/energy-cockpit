@@ -211,8 +211,8 @@
     const fieldBool = (f) => {
       const wrap = el('div');
       const l = el('label', css.label + ';display:flex;align-items:center;gap:8px;font-weight:500');
-      const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!getPath(cfg, f.path);
-      c.addEventListener('change', () => { setPath(cfg, f.path, c.checked ? true : ''); emit(); });
+      const c = document.createElement('input'); c.type = 'checkbox'; const cur = getPath(cfg, f.path); c.checked = f.def === true ? cur !== false : !!cur;
+      c.addEventListener('change', () => { setPath(cfg, f.path, f.def === true ? (c.checked ? '' : false) : c.checked ? true : ''); emit(); });
       l.appendChild(c); l.appendChild(document.createTextNode(tr(f.label)));
       wrap.appendChild(l);
       if (f.help) wrap.appendChild(helpEl(f));
