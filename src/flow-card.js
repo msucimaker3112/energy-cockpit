@@ -20,7 +20,7 @@ WD.addStrings({
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
 WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
+WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'fuel.cost': 'Kosten heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
 const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
@@ -1936,6 +1936,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (g.hot_water) rows.push(row(T('gas.hw'), fmt(wv)));
       // Mit Leistung oben: Summe heute als Zeile, außer sie stünde schon als einzige Aufteilung da
       if (p !== null && tot && (g.daily || rows.length !== 1)) rows.push(row(T('gas.today'), fmt(tot)));
+      // Preis (optional, #202): Kosten heute aus Preis je kWh (bei m³-Zählern je m³)
+      const gpr = WD.price(h, g.cost_per_unit_entity, typeof g.cost_per_unit === 'number' ? g.cost_per_unit * 100 : null, null), gq = tot ? (oil ? tot.m3 : tot.kwh !== null ? tot.kwh : tot.m3) : null;
+      if (gpr !== null && gq !== null && tot) rows.push(row(T('fuel.cost'), nf(gq * gpr, 2) + ' ' + cur()));
       this._set('.gas .sub', rows.join(''), true);
       this._link('gas', on, true, PAL.gas, p !== null ? p : 0);
       out.gas = { p, on };
@@ -1982,7 +1985,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
       else if (dl !== null) { const [n, u] = fmtL(dl).split(' '); big(el, n, u); }
       else big(el, '—', '');
       this._set(`[data-k="${k}"] .tag`, fl !== null ? (fl > 0.05 ? T('tag.water.on') : T('tag.idle')) : T('tag.today'));
-      this._set(`[data-k="${k}"] .sub`, fl !== null && dl !== null ? row(T('gas.today'), fmtL(dl)) : '', true);
+      // Preis (optional, #202): Kosten heute aus Preis je m³
+      const wpr = WD.price(h, w.cost_per_m3_entity, typeof w.cost_per_m3 === 'number' ? w.cost_per_m3 * 100 : null, null);
+      const wcost = wpr !== null && dl !== null ? row(T('fuel.cost'), nf(dl / 1000 * wpr, 2) + ' ' + cur()) : '';
+      this._set(`[data-k="${k}"] .sub`, (fl !== null && dl !== null ? row(T('gas.today'), fmtL(dl)) : '') + wcost, true);
       this._link(k, on, true, PAL.wat, fl !== null ? fl * 100 : 0);
       out.waters.push({ k, fl, on, name: w.name || (T('flow.water') + (w._i ? ' ' + (w._i + 1) : '')) });
     });

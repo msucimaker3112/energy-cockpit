@@ -220,7 +220,7 @@ WD.addTranslations('fr', {
   'flow.water': 'Eau',
   'gas.heat': 'Chauffage',
   'gas.hw': 'Eau chaude',
-  'gas.today': "Aujourd'hui",
+  'gas.today': "Aujourd'hui", 'fuel.cost': "Coût aujourd'hui",
   'tag.gas.on': 'Chauffage',
   'tag.water.on': 'En cours',
   'tag.today': "Aujourd'hui",

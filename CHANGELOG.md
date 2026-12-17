@@ -5,6 +5,8 @@
 ## 0.53.0-beta.8 (Vorabversion)
 Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
 - **Energiefluss: `pv.show_split` und `pv2.show_split` ([#195](https://github.com/msucimaker3112/energy-cockpit/issues/195), MacSnake, und [#197](https://github.com/msucimaker3112/energy-cockpit/issues/197), Oely99):** Mit `false` fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings, Prognose, `show_wkwp` und `extra` bleiben. Auch im Editor und im Assistenten.
+- **Energiefluss: Preis für Wasser und Gas ([#202](https://github.com/msucimaker3112/energy-cockpit/issues/202), Whity2021):** `water.cost_per_m3` (auch `water2`, `water3`) und `gas.cost_per_unit`, fest oder per `…_entity` als Sensor. Die Kachel zeigt dann zusätzlich „Kosten heute“. Ohne Preis ändert sich nichts.
+- **Statistik: Kachel „Solar-Eigenverbrauch“ gelb ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Moosbueffel):** Sie war grün, obwohl es um Solarstrom geht. Jetzt gelb wie im Verlauf.
 
 ## 0.53.0-beta.7 (Vorabversion)
 Fehlerkorrekturen, keine neuen Optionen.

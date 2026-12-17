@@ -71,7 +71,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .m .sub .kv>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m .sub .kv>b{flex:none;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .m.aut .num{color:rgb(var(--home))}
-.m.selfc .num{color:rgb(var(--sav))}
+.m.selfc .num{color:rgb(var(--pv))}
 .ring2{display:flex;margin-top:8px}
 .ring2 div{flex:1}
 .duo.one{grid-template-columns:1fr}
@@ -546,7 +546,7 @@ footer .stat{container-type:inline-size}
         </header>
         <div class="money${c._feedCard === 'hidden' ? ' three' : ''}">
           ${m('pvsav', T('st.pvsav'), 'var(--pv)')}
-          ${c._feedCard === 'hidden' ? '' : c._feedCard === 'pv_self_consumption' ? m('selfc', T('st.selfc'), 'var(--sav)') : m('feed', T('st.feed'), 'var(--exp)')}
+          ${c._feedCard === 'hidden' ? '' : c._feedCard === 'pv_self_consumption' ? m('selfc', T('st.selfc'), 'var(--pv)') : m('feed', T('st.feed'), 'var(--exp)')}
           ${m('cost', T('st.cost'), 'var(--imp)')}
           ${m('aut', T('st.aut'), 'var(--home)')}
         </div>

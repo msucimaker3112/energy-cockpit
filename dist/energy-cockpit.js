@@ -1577,7 +1577,7 @@ WD.addStrings({
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
 WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
+WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'fuel.cost': 'Kosten heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
 const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
@@ -3493,6 +3493,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (g.hot_water) rows.push(row(T('gas.hw'), fmt(wv)));
       // Mit Leistung oben: Summe heute als Zeile, außer sie stünde schon als einzige Aufteilung da
       if (p !== null && tot && (g.daily || rows.length !== 1)) rows.push(row(T('gas.today'), fmt(tot)));
+      // Preis (optional, #202): Kosten heute aus Preis je kWh (bei m³-Zählern je m³)
+      const gpr = WD.price(h, g.cost_per_unit_entity, typeof g.cost_per_unit === 'number' ? g.cost_per_unit * 100 : null, null), gq = tot ? (oil ? tot.m3 : tot.kwh !== null ? tot.kwh : tot.m3) : null;
+      if (gpr !== null && gq !== null && tot) rows.push(row(T('fuel.cost'), nf(gq * gpr, 2) + ' ' + cur()));
       this._set('.gas .sub', rows.join(''), true);
       this._link('gas', on, true, PAL.gas, p !== null ? p : 0);
       out.gas = { p, on };
@@ -3539,7 +3542,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
       else if (dl !== null) { const [n, u] = fmtL(dl).split(' '); big(el, n, u); }
       else big(el, '—', '');
       this._set(`[data-k="${k}"] .tag`, fl !== null ? (fl > 0.05 ? T('tag.water.on') : T('tag.idle')) : T('tag.today'));
-      this._set(`[data-k="${k}"] .sub`, fl !== null && dl !== null ? row(T('gas.today'), fmtL(dl)) : '', true);
+      // Preis (optional, #202): Kosten heute aus Preis je m³
+      const wpr = WD.price(h, w.cost_per_m3_entity, typeof w.cost_per_m3 === 'number' ? w.cost_per_m3 * 100 : null, null);
+      const wcost = wpr !== null && dl !== null ? row(T('fuel.cost'), nf(dl / 1000 * wpr, 2) + ' ' + cur()) : '';
+      this._set(`[data-k="${k}"] .sub`, (fl !== null && dl !== null ? row(T('gas.today'), fmtL(dl)) : '') + wcost, true);
       this._link(k, on, true, PAL.wat, fl !== null ? fl * 100 : 0);
       out.waters.push({ k, fl, on, name: w.name || (T('flow.water') + (w._i ? ' ' + (w._i + 1) : '')) });
     });
@@ -4522,10 +4528,10 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { name: 'pv_to_battery', selector: { select: { mode: 'dropdown', options: PV_VIA } } },
       sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
       sec('home', 'Haus (optional)', [ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
-      sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' })]),
-      sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
-      sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
-      sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' })]),
+      sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
+      sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
+      sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
+      sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       // #84: Solarthermie (eigene Kachel unter Solar, Wärme, zählt nicht zum Strom)
       sec('solar_thermal', 'Solarthermie (eigene Kachel unter Solar, optional)', [Object.assign(ent('entity', ['sensor']), { label: 'Aktuelle Leistung (kW oder W)' }), txt('name'), { name: 'type', label: 'Kollektor', selector: { select: { mode: 'dropdown', options: [{ value: '', label: 'Standard-Symbol' }, { value: 'tube', label: 'Röhrenkollektor' }, { value: 'flat', label: 'Flachkollektor' }] } } }, Object.assign(ent('pump', ['sensor', 'binary_sensor', 'switch']), { label: 'Solarkreispumpe (an/aus)' }), Object.assign(ent('daily', ['sensor']), { label: 'Wärme heute (kWh)' }), Object.assign(ent('saved', ['sensor']), { label: 'Strom gespart heute (kWh)' }), Object.assign(ent('collector', ['sensor']), { label: 'Kollektortemperatur' }), Object.assign(ent('tank', ['sensor']), { label: 'Speicher 1: Temperatur' }), Object.assign(ent('tank2', ['sensor']), { label: 'Speicher 2: Temperatur' })]),
       sec('consumers', 'Einzelverbraucher (bis zu 30)', slots(30, (n) => `Verbraucher ${n}`, consumerFields, c.consumers || [])),
@@ -4715,6 +4721,8 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'water.entity', label: 'Wasser: Durchfluss (l/min oder m³/h)', kind: 'flow', optional: true, hints: H(/wasser|water/i, /fluss|flow|durchfluss/i) },
       { path: 'water.daily', label: 'Wasser: Verbrauch heute (Liter oder m³)', kind: 'water', optional: true, hints: H(/wasser|water/i, /heute|today|daily|tag/i) , help: 'Hast du nur Gesamtzähler, die nie auf null springen? Dann schalte "Tageswerte aus Gesamtzählern berechnen" ein (Schritt Solar), und trag hier den Gesamtzähler ein.'},
       { path: 'water.name', label: 'Wasser: Name der Kachel', kind: 'text', optional: true, help: 'Zum Beispiel „Trinkwasser“. Mit einem zweiten Zähler (zum Beispiel Zisterne) tragen beide einen Namen.' },
+      { path: 'water.cost_per_m3', label: 'Wasser: Preis je m³ (€)', kind: 'number', optional: true, step: '0.01', help: 'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.' },
+      { path: 'gas.cost_per_unit', label: 'Gas: Preis je kWh (€)', kind: 'number', optional: true, step: '0.001', help: 'Optional. Die Gas-Kachel zeigt dann zusätzlich die Kosten von heute. Zählst du in m³, gilt der Preis je m³. Bei Öl der Preis je Liter.' },
       { path: 'water2.daily', label: 'Zweiter Wasserzähler: Verbrauch heute (Liter oder m³)', kind: 'water', optional: true, hints: H(/zisterne|regen|garten|wasser.*2|water.*2/i, /heute|today|daily|tag/i), help: 'Optional. Eine eigene Kachel, zum Beispiel für Zisternenwasser. Einen dritten Zähler und Durchfluss-Sensoren gibt es im Reiter „Alle Felder“.' },
       { path: 'water2.name', label: 'Zweiter Wasserzähler: Name', kind: 'text', optional: true },
     ] },
@@ -6751,7 +6759,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .m .sub .kv>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m .sub .kv>b{flex:none;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .m.aut .num{color:rgb(var(--home))}
-.m.selfc .num{color:rgb(var(--sav))}
+.m.selfc .num{color:rgb(var(--pv))}
 .ring2{display:flex;margin-top:8px}
 .ring2 div{flex:1}
 .duo.one{grid-template-columns:1fr}
@@ -7226,7 +7234,7 @@ footer .stat{container-type:inline-size}
         </header>
         <div class="money${c._feedCard === 'hidden' ? ' three' : ''}">
           ${m('pvsav', T('st.pvsav'), 'var(--pv)')}
-          ${c._feedCard === 'hidden' ? '' : c._feedCard === 'pv_self_consumption' ? m('selfc', T('st.selfc'), 'var(--sav)') : m('feed', T('st.feed'), 'var(--exp)')}
+          ${c._feedCard === 'hidden' ? '' : c._feedCard === 'pv_self_consumption' ? m('selfc', T('st.selfc'), 'var(--pv)') : m('feed', T('st.feed'), 'var(--exp)')}
           ${m('cost', T('st.cost'), 'var(--imp)')}
           ${m('aut', T('st.aut'), 'var(--home)')}
         </div>
@@ -8861,7 +8869,7 @@ WD.addTranslations('en', {
   'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'on', 'ctl.off': 'off', 'sth.title': 'Solar thermal', 'sth.collector': 'Collector', 'sth.tank': 'Tank', 'sth.pump.on': 'Pump on', 'sth.pump.off': 'Pump off', 'sth.on': 'Heating', 'sth.today': 'Heat today', 'sth.saved': 'Power saved', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
-  'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
+  'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'fuel.cost': "Cost today", 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
   'pill.aut': 'Energy independence', 'pill.self': 'Self-consumption', 'pv.use.home': 'Home', 'pv.use.bat': 'Battery', 'pv.use.grid': 'Grid', 'pv.use.store': 'Storage',
   'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.bat': 'Battery ± today', 'stat.batc': 'Battery charged', 'stat.batd': 'Battery discharged', 'stat.aut': 'Energy independence today',
   'mix.pv': 'Solar', 'mix.bat': 'Battery', 'mix.grid': 'Grid',
@@ -9022,7 +9030,7 @@ WD.addTranslations('nl', {
   'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'ctl.on': 'aan', 'ctl.off': 'uit', 'sth.title': 'Zonneboiler', 'sth.collector': 'Collector', 'sth.tank': 'Boiler', 'sth.pump.on': 'Pomp aan', 'sth.pump.off': 'Pomp uit', 'sth.on': 'Verwarmt', 'sth.today': 'Warmte vandaag', 'sth.saved': 'Stroom bespaard', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
-  'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
+  'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'fuel.cost': "Kosten vandaag", 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
   'pill.aut': 'Zelfvoorziening', 'pill.self': 'Zelfverbruik', 'pv.use.home': 'Huis', 'pv.use.bat': 'Batterij', 'pv.use.grid': 'Net', 'pv.use.store': 'Opslag',
   'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.bat': 'Batterij ± vandaag', 'stat.batc': 'Batterij geladen', 'stat.batd': 'Batterij ontladen', 'stat.aut': 'Zelfvoorziening vandaag',
   'mix.pv': 'Zonne-energie', 'mix.bat': 'Batterij', 'mix.grid': 'Net',
@@ -9396,7 +9404,7 @@ WD.addTranslations('fr', {
   'flow.water': 'Eau',
   'gas.heat': 'Chauffage',
   'gas.hw': 'Eau chaude',
-  'gas.today': "Aujourd'hui",
+  'gas.today': "Aujourd'hui", 'fuel.cost': "Coût aujourd'hui",
   'tag.gas.on': 'Chauffage',
   'tag.water.on': 'En cours',
   'tag.today': "Aujourd'hui",
@@ -9966,7 +9974,7 @@ WD.addTranslations('fi', {
   'flow.water': "Vesi",
   'gas.heat': "Lämmitys",
   'gas.hw': "Lämmin vesi",
-  'gas.today': "Tänään",
+  'gas.today': "Tänään", 'fuel.cost': "Kustannus tänään",
   'tag.gas.on': "Lämmitys",
   'tag.water.on': "Virtaus",
   'tag.today': "Tänään",
@@ -10088,7 +10096,7 @@ WD.addTranslations('es', {
   'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'encendido', 'ctl.off': 'apagado', 'sth.title': 'Solar térmica', 'sth.collector': 'Colector', 'sth.tank': 'Depósito', 'sth.pump.on': 'Bomba en marcha', 'sth.pump.off': 'Bomba parada', 'sth.on': 'Calentando', 'sth.today': 'Calor hoy', 'sth.saved': 'Electricidad ahorrada', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
-  'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
+  'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'fuel.cost': "Coste hoy", 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
   'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
   'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.bat': 'Batería ± hoy', 'stat.batc': 'Batería cargada', 'stat.batd': 'Batería descargada', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
@@ -10252,7 +10260,7 @@ WD.addTranslations('uk', {
   'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
   'flow.cons_total': 'Споживачі', 'flow.rest': 'Не враховано', 'flow.grest': 'Інше', 'flow.restpct': 'виміряно {n} %', 'flow.soc': 'Рівень заряду', 'flow.temp': 'Температура',
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
-  'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
+  'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'fuel.cost': "Вартість сьогодні", 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
   'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
   'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
   'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',
@@ -10634,6 +10642,10 @@ WD.addTranslations('uk', {
     'Nur bei Sensoren in m³. Steht auf der Gasrechnung als Brennwert × Zustandszahl, meist um 10. Ohne zeigt die Kachel m³.': 'Only for sensors in m³. It is on the gas bill as calorific value × conversion factor, usually around 10. Without it the tile shows m³.',
     'Wasser: Durchfluss (l/min oder m³/h)': 'Water: flow (l/min or m³/h)',
     'Wasser: Verbrauch heute (Liter oder m³)': 'Water: consumption today (litres or m³)',
+    'Wasser: Preis je m³ (€)': 'Water: price per m³ (€)',
+    'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Optional. The water tile then also shows today’s cost (consumption today × price). A sensor as the price works in YAML with cost_per_m3_entity.',
+    'Gas: Preis je kWh (€)': 'Gas: price per kWh (€)',
+    'Optional. Die Gas-Kachel zeigt dann zusätzlich die Kosten von heute. Zählst du in m³, gilt der Preis je m³. Bei Öl der Preis je Liter.': 'Optional. The gas tile then also shows today’s cost. If you count in m³, the price is per m³. For oil, the price per litre.',
     'Wasser: Name der Kachel': 'Water: tile name',
     'Zum Beispiel „Trinkwasser“. Mit einem zweiten Zähler (zum Beispiel Zisterne) tragen beide einen Namen.': 'For example “Drinking water”. With a second meter (for example a cistern) both get a name.',
     'Zweiter Wasserzähler: Verbrauch heute (Liter oder m³)': 'Second water meter: consumption today (litres or m³)',
@@ -10857,6 +10869,14 @@ WD.addTranslations('uk', {
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
+    'Wasser: Preis je m³ (€)': 'Water: price per m³ (€)',
+    'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Optional. The water tile then also shows today’s cost (consumption today × price). A sensor as the price works in YAML with cost_per_m3_entity.',
+    'Gas: Preis je kWh (€)': 'Gas: price per kWh (€)',
+    'Optional. Die Gas-Kachel zeigt dann zusätzlich die Kosten von heute. Zählst du in m³, gilt der Preis je m³. Bei Öl der Preis je Liter.': 'Optional. The gas tile then also shows today’s cost. If you count in m³, the price is per m³. For oil, the price per litre.',
+    'Preis je kWh (€, bei m³-Zählern je m³)': 'Price per kWh (€, per m³ for m³ meters)',
+    'oder Preis aus Sensor': 'or price from a sensor',
+    'Preis je m³ (€, fest)': 'Price per m³ (€, fixed)',
+    'oder Preis je m³ aus Sensor': 'or price per m³ from a sensor',
     'Bereiche ausblenden': 'Hide sections',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Already earned before the meters started (euros)',
     'Beschriftungen (sonst grau)': 'Labels (otherwise grey)',
@@ -11462,6 +11482,10 @@ WD.addTranslations('uk', {
     'Nur bei Sensoren in m³. Steht auf der Gasrechnung als Brennwert × Zustandszahl, meist um 10. Ohne zeigt die Kachel m³.': 'Лише для сенсорів у м³. На рахунку за газ це теплота згоряння × коефіцієнт, зазвичай близько 10. Без цього картка показує м³.',
     'Wasser: Durchfluss (l/min oder m³/h)': 'Вода: витрата (л/хв або м³/год)',
     'Wasser: Verbrauch heute (Liter oder m³)': 'Вода: споживання сьогодні (літри або м³)',
+    'Wasser: Preis je m³ (€)': 'Вода: ціна за м³ (€)',
+    'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Необов’язково. Картка води тоді показує також вартість за сьогодні (споживання сьогодні × ціна). Сенсор як ціна задається в YAML через cost_per_m3_entity.',
+    'Gas: Preis je kWh (€)': 'Газ: ціна за кВт·год (€)',
+    'Optional. Die Gas-Kachel zeigt dann zusätzlich die Kosten von heute. Zählst du in m³, gilt der Preis je m³. Bei Öl der Preis je Liter.': 'Необов’язково. Картка газу тоді показує також вартість за сьогодні. Якщо рахуєте в м³, ціна за м³. Для мазуту — ціна за літр.',
     'Wasser: Name der Kachel': 'Вода: назва картки',
     'Zum Beispiel „Trinkwasser“. Mit einem zweiten Zähler (zum Beispiel Zisterne) tragen beide einen Namen.': 'Наприклад «Питна вода». З другим лічильником (наприклад цистерна) назву мають обидва.',
     'Zweiter Wasserzähler: Verbrauch heute (Liter oder m³)': 'Другий лічильник води: споживання сьогодні (літри або м³)',
@@ -11685,6 +11709,14 @@ WD.addTranslations('uk', {
     'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Показувати розподіл (дім, батарея, мережа)',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Необов’язково, типово увімкнено. Вимкніть, якщо дім і батарея вже мають власні плитки: тоді з плитки сонця зникнуть рядки «Дім», «Батарея» та «Мережа». Стрінги та прогноз залишаються.',
+    'Wasser: Preis je m³ (€)': 'Вода: ціна за м³ (€)',
+    'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Необов’язково. Картка води тоді показує також вартість за сьогодні (споживання сьогодні × ціна). Сенсор як ціна задається в YAML через cost_per_m3_entity.',
+    'Gas: Preis je kWh (€)': 'Газ: ціна за кВт·год (€)',
+    'Optional. Die Gas-Kachel zeigt dann zusätzlich die Kosten von heute. Zählst du in m³, gilt der Preis je m³. Bei Öl der Preis je Liter.': 'Необов’язково. Картка газу тоді показує також вартість за сьогодні. Якщо рахуєте в м³, ціна за м³. Для мазуту — ціна за літр.',
+    'Preis je kWh (€, bei m³-Zählern je m³)': 'Ціна за кВт·год (€, за м³ для лічильників у м³)',
+    'oder Preis aus Sensor': 'або ціна із сенсора',
+    'Preis je m³ (€, fest)': 'Ціна за м³ (€, фіксована)',
+    'oder Preis je m³ aus Sensor': 'або ціна за м³ із сенсора',
     'Bereiche ausblenden': 'Сховати розділи',
     'Bereits erwirtschaftet vor Beginn der Zähler (Euro)': 'Уже зароблено до початку лічильників (євро)',
     'Beschriftungen (sonst grau)': 'Підписи (інакше сірі)',

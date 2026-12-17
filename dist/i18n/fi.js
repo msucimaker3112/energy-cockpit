@@ -327,7 +327,7 @@ WD.addTranslations('fi', {
   'flow.water': "Vesi",
   'gas.heat': "Lämmitys",
   'gas.hw': "Lämmin vesi",
-  'gas.today': "Tänään",
+  'gas.today': "Tänään", 'fuel.cost': "Kustannus tänään",
   'tag.gas.on': "Lämmitys",
   'tag.water.on': "Virtaus",
   'tag.today': "Tänään",

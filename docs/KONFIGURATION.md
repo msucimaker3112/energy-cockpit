@@ -622,6 +622,8 @@ Im Editor gibt es dafür die Abschnitte „Wasser“, „Zweiter Wasserzähler�
 | `gas.kwh_per_m3` | Zahl | Umrechnung von m³ in kWh, steht auf der Gasrechnung (Brennwert × Zustandszahl, meist um 10). Ohne zeigt die Kachel m³ |
 | `water.entity` | Sensor (l/min, L/h, m³/h) | Durchfluss. Dann steht er groß in der Kachel („Fließt“), darunter der Verbrauch von heute |
 | `water.daily` | Sensor (L oder m³) | Wasser heute. Ab 1.000 Litern in m³ |
+| `water.cost_per_m3`, `water2.…`, `water3.…` | Zahl (€ je m³) | Preis fürs Wasser. Die Kachel zeigt dann zusätzlich „Kosten heute“ (Verbrauch heute × Preis). Ein Sensor statt der festen Zahl: `cost_per_m3_entity`. Wunsch aus [#202](https://github.com/msucimaker3112/energy-cockpit/issues/202) |
+| `gas.cost_per_unit` | Zahl (€ je kWh, bei m³-Zählern je m³, bei Öl je Liter) | Preis fürs Gas oder Öl. Die Kachel zeigt dann zusätzlich „Kosten heute“. Ein Sensor statt der festen Zahl: `cost_per_unit_entity` |
 | `gas.fuel` | `gas` (Standard) oder `oil` | `oil`: Kachel „Öl“ mit Symbol `mdi:oil` und Anzeige in Litern |
 | `gas.kwh_per_l` | Zahl | Nur bei Öl: kWh je Liter (Standard 10). Rechnet kWh-Sensoren in Liter um |
 | `gas.extra`, `water.extra` | Liste | Zusatzwerte in der Kachel wie bei Solar (Sensor, `name`, `unit`, `decimals`, `warn_above`, `warn_below`). Mit `no_name: true` (oder `name: ""`) steht nur der Wert da |
