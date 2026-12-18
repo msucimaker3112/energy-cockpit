@@ -1649,8 +1649,8 @@
       "path": "test/stats-gridcharge.html",
       "query": "p=month",
       "timeoutMs": 60000,
-      "expectedAssertions": 3,
-      "januaryAssertions": 3,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2217,7 +2217,7 @@
         "stats-longterm",
         "stats-startdate"
       ],
-      "nominalChecks": 206,
+      "nominalChecks": 209,
       "scenarios": 11
     },
     {
@@ -2434,7 +2434,7 @@
         "stats-gridcharge",
         "stats-startdate"
       ],
-      "nominalChecks": 110,
+      "nominalChecks": 113,
       "timeoutMs": 540000,
       "planningMs": 780000
     },
@@ -2513,5 +2513,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 1896
+  "nominalChecks": 1899
 }

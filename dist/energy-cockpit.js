@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.9 - MIT License */
+/*! energy-cockpit v0.53.0-beta.10 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -453,7 +453,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.9';
+  const V = '0.53.0-beta.10';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -5873,7 +5873,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.9:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.10:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6714,7 +6714,7 @@ WD.addStrings({
   'st.amo': 'Amortisation Solaranlage', 'st.base': 'Grundlast (nachts)', 'st.monthly': 'Solarertrag pro Monat', 'st.record': 'Rekordtag',
   'st.eff': 'Wirkungsgrad', 'st.bat': 'Batterie', 'st.sum': 'Gesamt', 'st.solar': 'Solar', 'st.recon': 'am {d}', 'st.cycles': 'Batteriezyklen', 'st.temp': 'Temperatur', 'st.soh': 'Gesundheit', 'st.pvall': 'Solar gesamt',
   'st.dn.title': 'Energiequellen', 'st.dn.grid': 'Netz', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batterie', 'st.dn.cost': 'Kosten', 'st.dn.saved': 'Ersparnis',
-  'st.sc.title': 'Verlauf', 'st.sc.cons': 'Verbrauch', 'st.sc.prod': 'Erzeugung', 'st.sc.self': 'Eigenverbrauch', 'st.sc.exp': 'Einspeisung', 'st.sc.h': 'je Stunde', 'st.sc.d': 'je Tag', 'st.sc.m': 'je Monat', 'st.sc.y': 'je Jahr', 'st.pc.title': 'Strompreis', 'st.pc.today': 'heute', 'st.pc.tomorrow': 'morgen', 'st.pc.now': 'jetzt', 'st.pc.min': 'min', 'st.pc.max': 'max',
+  'st.sc.title': 'Verlauf', 'st.sc.cons': 'Verbrauch', 'st.sc.prod': 'Erzeugung', 'st.sc.self': 'Eigenverbrauch', 'st.sc.exp': 'Einspeisung', 'st.sc.h': 'je Stunde', 'st.sc.th': 'Stundenverlauf', 'st.sc.td': 'Tagesverlauf', 'st.sc.tm': 'Monatsverlauf', 'st.sc.ty': 'Jahresverlauf', 'st.sc.d': 'je Tag', 'st.sc.m': 'je Monat', 'st.sc.y': 'je Jahr', 'st.pc.title': 'Strompreis', 'st.pc.today': 'heute', 'st.pc.tomorrow': 'morgen', 'st.pc.now': 'jetzt', 'st.pc.min': 'min', 'st.pc.max': 'max',
   'st.r.pv': 'Erzeugung', 'st.r.self': 'Selbst genutzt', 'st.r.fed': 'Einspeisung', 'st.r.drawn': 'Bezug', 'st.r.selfq': 'Eigenverbrauch', 'st.r.cons': 'Verbrauch',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>von {i} {cur} Investition</small>", 'st.eta': "Amortisation ca. <b>{y} {cur}</b> pro Jahr", "st.eta.d": "fertig ca. <b>{yr}</b>", 'st.paid': '<b>Anlage hat sich bezahlt gemacht 🎉</b>', 'st.eta.far': 'Prognose noch nicht aussagekräftig', 'st.price.warn': '⚠ Strompreis nur {p} ct/kWh: Das Feld erwartet <b>Cent</b> (zum Beispiel 23.88), nicht Euro.',
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>pro Jahr</small>", 'st.gltip': 'Niedrigster Stundenmittelwert 0–5 Uhr, Median der letzten {n} Nächte', 'st.gl100': "100 W weniger ≈ {x} {cur} pro Jahr", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Durchschnittspreis</small>", 'st.gl100.avg': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Durchschnittspreis", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Preis nach Netzbezug</small>", 'st.gl100.imp': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Preis nach Netzbezug",
@@ -6784,7 +6784,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .navbtn:active{background:rgba(var(--ov),.18)}
 .panel{position:relative;padding:16px 18px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke)}
 .lbl{font-size:calc(.68rem*var(--ts,1));text-transform:uppercase;letter-spacing:.1em;font-weight:650;color:rgb(var(--mut));display:flex;align-items:center}
-.lbl i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35);margin-right:7px}
+.lbl i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35);margin-right:7px;flex:none}
 .money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:14px;gap:14px}
 .money.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .money.two,.money.three.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -6822,6 +6822,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
 .ttip{position:absolute;bottom:calc(100% + 6px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.74rem*var(--ts,1));font-weight:600;line-height:1.35;text-align:center;width:max-content;max-width:100%;box-sizing:border-box;pointer-events:none}
 .ttip.ml{white-space:pre-line;text-align:left;bottom:auto;top:0}
+.ttip.rt{white-space:nowrap;min-width:150px}
+.ttip.rt .h{margin-bottom:3px}
+.ttip.rt .r{display:flex;align-items:center;gap:6px}
+.ttip.rt .r span{flex:1;font-weight:500}
+.ttip.rt .r b{margin-left:12px}
+.ttip.rt i{width:8px;height:8px;border-radius:50%;flex:none;background:rgb(var(--c))}
+.ttip.rt i.n{background:none}
 .sb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column-reverse}
 .sb i{display:block;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45));flex:none}
 .sb i:last-child{border-radius:3px 3px 0 0}
@@ -6830,9 +6837,10 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .pb.past{opacity:.4}
 .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
 .pb.sep{margin-left:6px}
-.scm{display:inline-flex;border:1px solid var(--stroke);border-radius:999px;overflow:hidden;flex:none}
-.scm button{font:inherit;font-size:calc(.7rem*var(--ts,1));background:none;border:0;color:rgb(var(--mut));padding:4px 10px;cursor:pointer;min-height:26px}
-.scm button[aria-pressed="true"]{background:rgba(var(--ov),.1);color:var(--txt);font-weight:700}
+/* #95 (PV-Joe): Umschalter im Stil der Zeitraum-Reiter */
+.scm{display:inline-flex;border:1px solid var(--stroke);border-radius:999px;background:rgba(var(--ov),.05);padding:2px;flex:none}
+.scm button{font:inherit;font-size:calc(.7rem*var(--ts,1));font-weight:650;background:none;border:0;border-radius:999px;color:rgb(var(--mut));padding:4px 10px;cursor:pointer;min-height:24px;transition:all .35s;-webkit-tap-highlight-color:transparent}
+.scm button[aria-pressed="true"]{background:rgba(var(--home),.18);color:rgb(var(--home));box-shadow:0 0 0 1px rgba(var(--home),.35)}
 .dn-h .l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sc-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:calc(.7rem*var(--ts,1));color:rgb(var(--mut))}
 .sc-leg span{display:inline-flex;align-items:center;gap:6px}
@@ -6933,13 +6941,11 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .detail b{color:var(--txt);font-weight:600}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(50% - 5px)),1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
 .stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2);min-width:0}
-.sv{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:baseline;column-gap:10px;margin-top:auto;padding-top:6px;min-width:0}
-.sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* #95 (PV-Joe): Beschriftung links, Wert rechts. Passt beides nicht in eine Zeile, rutscht der Wert rechtsbündig darunter, nichts wird abgeschnitten */
+.sv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:10px;row-gap:2px;margin-top:auto;padding-top:6px;min-width:0}
+.sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500;white-space:nowrap}
 .stat b{flex:none;margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:calc(.72rem*var(--ts,1));margin-left:3px}
-/* #95: Schmale Kacheln (Handy, zwei nebeneinander): Wert unter die Beschriftung, lange Texte enden mit „…“ */
-footer .stat{container-type:inline-size}
-@container (max-width:140px){.sv{flex-direction:column;align-items:flex-start;row-gap:2px}.sv>span{max-width:100%}.stat .sv b{margin-left:0;text-align:left}}
 .note{margin-top:10px;font-size:calc(.64rem*var(--ts,1));color:rgba(139,151,179,.7);text-align:center}
 .dhint{display:flex;flex-direction:column;gap:4px;margin:-6px 0 14px;font-size:calc(.72rem*var(--ts,1));color:#fbbf24;position:relative}
 .dhint span{display:flex;align-items:flex-start;gap:6px;line-height:1.35}
@@ -7019,7 +7025,7 @@ footer .stat{container-type:inline-size}
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.9:';
+  const CACHE = 'ecs:0.53.0-beta.10:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -8193,13 +8199,17 @@ footer .stat{container-type:inline-size}
       const many = bar.title.includes(' · '), i = bar.title.indexOf(': ');
       tip.className = many ? 'ttip ml' : 'ttip'; tip._bar = bar;
       tip.textContent = many ? (i > 0 ? bar.title.slice(0, i) + '\n' + bar.title.slice(i + 2) : bar.title).split(' · ').join('\n') : bar.title;
+      let tt = null;
+      try { tt = bar.dataset.tt ? JSON.parse(bar.dataset.tt) : null; } catch (e) { tt = null; }
+      if (tt) { tip.className = 'ttip ml rt'; tip.innerHTML = `<div class="h">${esc(tt.h)}</div>` + tt.r.map((r) => `<div class="r">${r[0] ? `<i style="--c:var(${r[0]})"></i>` : '<i class="n"></i>'}<span>${esc(r[1])}</span><b>${esc(r[2])}</b></div>`).join(''); }
       box.appendChild(tip);
       // Mitte über dem Balken, am Rand des Diagramms gehalten (Maße ohne die Skalierung der Karte)
       const k = box.offsetWidth / (box.getBoundingClientRect().width || 1), br = bar.getBoundingClientRect(), bx = box.getBoundingClientRect();
       const mid = (br.left + br.width / 2 - bx.left) * k, w = tip.offsetWidth;
       tip.style.left = Math.max(0, Math.min(box.offsetWidth - w, mid - w / 2)) + 'px';
       this._ttEl = tip;
-      this._ttT = setTimeout(() => { if (this._ttEl === tip) { tip.remove(); this._ttEl = null; } }, 4000);
+      // #95 (PV-Joe): die Liste bleibt stehen, bis man erneut tippt; einzelne Werte (Grundlast) wie bisher 4 Sekunden
+      if (!tt) this._ttT = setTimeout(() => { if (this._ttEl === tip) { tip.remove(); this._ttEl = null; } }, 4000);
     }
     // #188: Einspeisevergütung eines Tages (JJJJ-MM-TT) aus feed_in_history, sonst die heutige. _monthFeed: Mittel über die Tage eines Monats wie _monthPrice
     _feedOn(day, feedNow) { const hit = this._c._fh.find((x) => day.slice(0, x.until.length) <= x.until); return hit ? hit.eur : feedNow; }
@@ -8560,10 +8570,12 @@ footer .stat{container-type:inline-size}
     _srcBuckets() {
       const c = this._c, M = this._m, P = this._period, now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate();
       // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
-      const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, cur: x.cur, o, v: o ? this._split(o) : null }; });
+      const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, h: x.h, cur: x.cur, o, v: o ? this._split(o) : null }; });
+      // #95 (PV-Joe): Wochentag in der ersten Zeile des Hinweises
+      const wdS = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'short' });
       if (P === 'day') {
         if (!this._srcH) return null;
-        return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 6 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, cur: i === now.getHours() }; })) };
+        return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 4 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, h: `${wdS(d)}, ${String(i).padStart(2, '0')}:00`, cur: i === now.getHours() }; })) };
       }
       if (P === 'week') {
         if (!this._srcD) return null;
@@ -8575,7 +8587,7 @@ footer .stat{container-type:inline-size}
         let rows = isNow ? this._srcD : (this._srcMon || {})[mk];
         if (!rows) { if (!isNow) this._loadMon(sy, sm); return null; }
         const n = new Date(sy, sm + 1, 0).getDate();
-        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
+        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: d.toLocaleDateString(WD.state.loc, { weekday: 'short', day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
       }
       if (!M) return null;
       const hv = this._hpV && !c._ac ? this._hpV.mon : null;
@@ -8611,11 +8623,15 @@ footer .stat{container-type:inline-size}
       const bars = B.b.map((x) => {
         const v = val(x), seg = v && mx > 0 ? v.map((w, j) => (w > 0 ? `<i style="--c:var(${S[j].c});height:${(w / mx * 100).toFixed(2)}%"></i>` : '')).join('') : '';
         const tip = `${x.t}: ${v ? v.map((w, j) => `${T(S[j].n)} ${this._fk(w)} kWh`).join(' · ') + (prod ? '' : ` · ${T('st.r.cons')} ${this._fk(v.reduce((a, b) => a + b, 0))} kWh`) : T('st.nodata')}`;
-        return `<div class="sb${x.cur ? ' cur' : ''}" title="${esc(tip)}">${seg}</div>`;
+        // #95: Hinweis beim Antippen als Liste: Farbpunkt, Beschriftung links, Wert rechts
+        const tt = v ? { h: x.h || x.t, r: v.map((w, j) => [S[j].c, T(S[j].n), `${this._fk(w)} kWh`]).concat(prod ? [] : [['', T('st.r.cons'), `${this._fk(v.reduce((a, b) => a + b, 0))} kWh`]]) } : null;
+        return `<div class="sb${x.cur ? ' cur' : ''}" title="${esc(tip)}"${tt ? ` data-tt="${esc(JSON.stringify(tt))}"` : ''}>${seg}</div>`;
       }).join('');
       const lab = B.b.map((x) => `<span>${esc(String(x.l))}</span>`).join('');
       const btn = (k, t) => `<button type="button" data-scm="${k}" aria-pressed="${(prod ? 'prod' : 'cons') === k}">${T(t)}</button>`;
-      this._f('scH', `<span class="l"><span>${T('st.sc.title')} · ${T('st.sc.' + B.u)}</span><span class="scm" role="group" aria-label="${esc(T('st.sc.title'))}">${btn('cons', 'st.sc.cons')}${btn('prod', 'st.sc.prod')}</span></span><span>${T('st.pc.max')} <b>${this._fk(mx)} kWh</b></span>`);
+      // #95: auf Deutsch „Stundenverlauf“ statt „Verlauf · je Stunde“
+      const scT = /^de/.test(WD.state.lang || 'de') ? T('st.sc.t' + B.u) : `${T('st.sc.title')} · ${T('st.sc.' + B.u)}`;
+      this._f('scH', `<span class="l"><span>${scT}</span><span class="scm" role="group" aria-label="${esc(T('st.sc.title'))}">${btn('cons', 'st.sc.cons')}${btn('prod', 'st.sc.prod')}</span></span><span style="white-space:nowrap">${T('st.pc.max')} <b>${this._fk(mx)} kWh</b></span>`);
       const leg = S.map((s) => `<span style="--c:var(${s.c})"><i></i>${T(s.n)}</span>`).join('');
       this._f('scB', `<div class="sc-bars" role="img" aria-label="${esc(T('st.sc.title'))}">${bars}</div><div class="sc-lab">${lab}</div><div class="sc-leg">${leg}</div>`);
       return true;

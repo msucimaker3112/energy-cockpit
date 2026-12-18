@@ -2,6 +2,15 @@
 
 ## Noch nicht veröffentlicht
 
+## 0.53.0-beta.10 (Vorabversion)
+Feinschliff der Statistik nach den Rückmeldungen von PV-Joe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+- **Stundenverlauf: Hinweis beim Antippen** als Liste mit Farbpunkten, Beschriftung links, Wert rechts und Wochentag in der ersten Zeile. Er bleibt stehen, bis man erneut tippt.
+- **Umschalter „Verbrauch / Erzeugung“** im Stil der Zeitraum-Reiter.
+- **„max … kWh“** oben rechts bricht am Handy nicht mehr um.
+- **Stunden-Achse** alle 4 Stunden beschriftet (0, 4, 8, 12, 16, 20).
+- **Titel** auf Deutsch „Stundenverlauf“, „Tagesverlauf“, „Monatsverlauf“ und „Jahresverlauf“ statt „Verlauf · je Stunde“ usw.
+- **Kacheln unten:** Beschriftung links, Wert rechts in einer Zeile, auch auf dem Tablet hochkant und am Handy. Passt beides nicht nebeneinander, rutscht der Wert rechtsbündig darunter; nichts wird mehr abgeschnitten.
+
 ## 0.53.0-beta.9 (Vorabversion)
 Darstellung und Lesbarkeit. Neue Funktionen sind Optionen, ohne sie bleibt die Karte wie bisher.
 - **Geräte & Verbrauch: schmale Karte und viele Geräte (Simon42-Forum):** Unter 500 px Kartenbreite (z. B. eine Spalte im Sections-Dashboard) stehen die Räume untereinander statt zu zweit, die Gerätenamen sind wieder lesbar. Mit „Auf Bildschirmhöhe skalieren“ verkleinert sich die Karte höchstens auf 80 % (bisher bis 55 %), mehr Inhalt wird gescrollt. Ab 500 px Breite und mit wenigen Geräten bleibt alles wie bisher.
