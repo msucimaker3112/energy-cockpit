@@ -69,11 +69,11 @@ async function run(){
   ok('Ohne co2_fossil kein Feld für den fossilen Anteil',!q(e,'[data-f="co2F"]'));
   const fb={pv:{entity:'sensor.fpv',kwp:9.8},grid:{entity:'sensor.grid',co2_intensity:'sensor.co2',co2_fossil:'sensor.fossil'},show_clock:true};
   e=mount(fc,fb,hassFlow);await wait(900);
-  ok('Ohne show_wkwp keine Zeile "Je kWp"',!/Je kWp/.test(tx(e,'.pv .sub')),tx(e,'.pv .sub'));
+  ok('Ohne show_wkwp keine Zeile "Pro kWp"',!/Pro kWp/.test(tx(e,'.pv .sub')),tx(e,'.pv .sub'));
   ok('CO2 beim Bezug: 1 kW × 300 g = 300 g/h und Fossil 45 %',/300 g\/h/.test(tx(e,'.grid .sub'))&&/45 %/.test(tx(e,'.grid .sub')),tx(e,'.grid .sub'));
   ok('Uhrzeit so groß wie die Überschrift',getComputedStyle(q(e,'.clock')).fontSize===getComputedStyle(q(e,'header .title')).fontSize,getComputedStyle(q(e,'.clock')).fontSize+' / '+getComputedStyle(q(e,'header .title')).fontSize);
   e=mount(fc,{pv:{entity:'sensor.fpv',kwp:9.8,show_wkwp:true},grid:{entity:'sensor.gridx',co2_intensity:'sensor.co2'}},hassFlow);await wait(900);
-  ok('show_wkwp: 4900 W bei 9,8 kWp = 500 W je kWp',/Je kWp 500 W/.test(tx(e,'.pv .sub')),tx(e,'.pv .sub'));
+  ok('show_wkwp: 4900 W bei 9,8 kWp = 500 W je kWp',/Pro kWp 500 W/.test(tx(e,'.pv .sub')),tx(e,'.pv .sub'));
   ok('Bei Einspeisung keine CO2-Zeile',!/g\/h/.test(tx(e,'.grid .sub')),tx(e,'.grid .sub'));
   e=mount(fc,{pv:{entity:'sensor.fpv'},grid:{entity:'sensor.grid'}},hassFlow);await wait(900);
   ok('Ohne CO2-Sensor bleibt die Netz-Kachel wie bisher',tx(e,'.grid .sub')==='',tx(e,'.grid .sub'));
