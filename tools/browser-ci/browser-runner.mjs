@@ -76,6 +76,17 @@ try {
       });
       await registerReferenceFont(context,fontMode,process.env.EC_INTER_FONT);
       if(c.id==='flow-3d')await context.addInitScript(observeLayout);
+      // wizard.html selects its initial progress step in a delayed, scripted click.
+      // Observe that click before navigation; do not modify or skip the fixture.
+      if(c.resultFormat==='smoke-i2'&&c.path==='test/wizard.html'&&c.id!=='wizard-devices'){
+        await context.addInitScript(()=>{
+          document.addEventListener('click',ev=>{
+            const button=ev.target instanceof Element?ev.target.closest('#host button'):null;
+            const step=button?.textContent.trim().match(/^(\d+)\.\s/);
+            if(!ev.isTrusted&&step)window.__ecWizardFixtureStep=Number(step[1]);
+          },true);
+        });
+      }
       page=await context.newPage();
       // Freeze Date only for explicitly declared stats-charts fixtures; browser timers remain real.
       if(c.fixedTime){

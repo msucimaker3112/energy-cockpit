@@ -30,9 +30,25 @@ export async function smoke(page,c){
       const a=host.getByRole('button',{name:'Assistent',exact:true}),f=host.getByRole('button',{name:'Alle Felder',exact:true});
       await a.waitFor({state:'visible',timeout:t});eq('wizard mode button',await a.count(),1);eq('all fields mode button',await f.count(),1);
       const next=host.getByRole('button',{name:'Weiter →',exact:true});await next.waitFor({state:'visible',timeout:t});
-      const before=await host.innerText();await next.click({timeout:t});
-      await page.waitForFunction(([tag,before])=>document.querySelector('#host > '+tag)?.innerText!==before,[tag,before],{timeout:t});
-      add('next step changes wizard', (await host.innerText())!==before,(await host.innerText()).slice(0,400),'different step');
+      // Wait for the fixture's delayed progress click, then inspect the same DOM
+      // state before and after the real Next interaction (not generic host text).
+      const initial=Number(new URLSearchParams(c.query).get('step')||'0')+1;
+      const waitStep=async(expected)=>{
+        const h=await page.waitForFunction(([tag,initial,expected])=>{
+          const editor=document.querySelector('#host > '+tag);
+          if(!editor||window.__ecWizardFixtureStep!==initial)return false;
+          const progress=[...editor.querySelectorAll('button')].filter(b=>/^\d+\.\s/.test(b.textContent.trim()));
+          const active=progress.filter(b=>b.style.background&&b.style.background!=='transparent');
+          if(active.length!==1||Number(active[0].textContent.trim().match(/^\d+/)[0])!==expected)return false;
+          return {step:expected,label:active[0].textContent.trim(),title:active[0].parentElement.nextElementSibling?.textContent.trim()||'',fixtureStep:window.__ecWizardFixtureStep};
+        },[tag,initial,expected],{timeout:t,polling:100});
+        try{return await h.jsonValue();}finally{await h.dispose();}
+      };
+      const before=await waitStep(initial);
+      await next.click({timeout:t});
+      const after=await waitStep(initial+1);
+      observations.wizardNavigation={before,after};
+      add('next step changes wizard',after.step===before.step+1&&after.label!==before.label&&!!before.title&&!!after.title&&after.title!==before.title,{before,after},'next numbered active step and different rendered title');
       await f.click({timeout:t});await host.locator('ha-form').first().waitFor({state:'visible',timeout:t});
       add('all fields renders fixture form',await host.locator('ha-form').count()>0,await host.locator('ha-form').count(),'>0');
     }
