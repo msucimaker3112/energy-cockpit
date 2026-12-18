@@ -40,6 +40,22 @@ node tools/browser-ci/update-manifest.mjs stats-battery --dry-run
 
 Ohne Seitennamen startet das Werkzeug alle Inter-Referenzszenarien; mit einem oder mehreren exakten HTML-Seitennamen (mit oder ohne .html) nur die zugehörigen Szenarien. Es verwendet den normalen strengen Runner. Nicht ausgewählte Sollzahlen bleiben unverändert. Es akzeptiert nur vollständige erfolgreiche Resultate bzw. eindeutig belegte reine Sollzahlabweichungen. Die Sollzahlen, Gruppensummen und Teiljobsummen werden neu berechnet. Eine bewusst reduzierte Anzahl muss pro Szenario mit `--allow-decrease=ID` bestätigt werden. Ein Fehler oder fehlender Nachweis verhindert jede Änderung. Die Nachweise und der Manifest-Vorschlag stehen in einem separaten temporären Verzeichnis. Danach `git diff` prüfen, das Manifest committen und die normale CI laufen lassen. GitHub Actions darf nur den Dry-Run ausführen.
 
+Wenn Playwrights Chromium in der lokalen Umgebung nicht heruntergeladen werden kann, lässt sich stattdessen ein bereits installiertes Chrome/Chromium verwenden. Die Testabhängigkeiten (`npm ci`) sind weiterhin erforderlich; der Chromium-Download ist dann für diesen lokalen Aufruf nicht notwendig. `CHROME` muss der absolute Pfad zur vorhandenen ausführbaren Datei sein, kein Verzeichnis oder bloßer Programmname.
+
+```sh
+CHROME="/usr/bin/google-chrome" node tools/browser-ci/update-manifest.mjs stats-gridcharge --dry-run
+```
+
+Unter Windows (PowerShell) beispielsweise:
+
+```powershell
+$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+node tools/browser-ci/update-manifest.mjs stats-gridcharge --dry-run
+Remove-Item Env:CHROME
+```
+
+Nach Kontrolle des Dry-Runs kann der gleiche lokale Aufruf ohne `--dry-run` verwendet werden. Die Nachweise enthalten Browserquelle und Browserversion in `changes.json`. Inter, alle strengen Ergebnisprüfungen, die Zeitlimits und die übrigen Override-Sperren bleiben unverändert. In GitHub Actions ist `CHROME` auch für Dry-Runs weiterhin gesperrt; die reguläre CI nutzt ausschließlich das festgelegte Playwright-Chromium. Ein installierter Browser muss mit der festgelegten Playwright-Version kompatibel sein.
+
 Neue/entfernte Seiten, Änderungen an kalenderabhängigen Sollzahlen, Sonderformaten oder Teiljobzuordnungen erfordern in dieser ersten Ausbaustufe weiterhin eine ausdrückliche Pflege der Definitionen; keine automatische Übernahme unbekannter Prüfsemantik. Node-Sollzahlen bleiben unverändert. Die normale CI übernimmt niemals automatisch neue Sollwerte. Bei vollständig belegten reinen Sollzahlabweichungen zeigt der fehlgeschlagene Referenzjob im GitHub-Log z. B. `Sollzahl geändert: stats-battery 8 → 13, zum Übernehmen: node tools/browser-ci/update-manifest.mjs stats-battery`. Bei tatsächlichen Fehlern des betreffenden Szenarios, Zeitüberschreitungen oder fehlenden Nachweisen gibt es keinen solchen Aktualisierungsbefehl. Kalenderabhängige Änderungen erfordern eine gesonderte Prüfung.
 
 ## GitHub Actions
