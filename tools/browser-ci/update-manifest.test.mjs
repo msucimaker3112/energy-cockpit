@@ -88,3 +88,32 @@ test('CI never suggests updating on true errors or incomplete evidence',()=>{
   const cc=g.m.cases.find(c=>c.id==='stats-history');g.count(cc.id,34);assert.match(countChangeHint(cc,g.row(cc.id),'inter'),/Kalenderabhängigkeit manuell prüfen/);
 });
 test('CLI accepts Flo exact page names mixed with options',()=>{assert.deepEqual(parseArgs(['stats-battery','flow-3d','--dry-run']),{dryRun:true,allowDecrease:[],pages:['stats-battery','flow-3d']});});
+
+// Both fixed-time smoke scenarios share one HTML page and may not be recounted.
+function fixedClockFixture(){
+  const page='test/stats-charts.html';
+  const dateCases=[
+    c('stats-charts',5,{path:page,query:'',timeoutMs:120000,resultFormat:'smoke-i2',fixedTime:'2026-06-15T10:00:00.000Z'}),
+    c('stats-charts-night',3,{path:page,query:'',timeoutMs:60000,resultFormat:'smoke-i2',fixedTime:'2026-06-15T01:00:00.000Z'})
+  ];
+  const ids=dateCases.map(x=>x.id);
+  const manifest={schema:3,nodeTests:58,cases:dateCases,shards:[{id:'S3',caseIds:ids,scenarios:2,nominalChecks:8}],fullParts:[{id:'S3-4',group:'S3',caseIds:ids,nominalChecks:8,timeoutMs:180000,planningMs:260000}],nominalChecks:8};
+  const rows=dateCases.map(x=>({id:x.id,path:x.path,query:x.query,timeoutMs:x.timeoutMs,fixedTime:x.fixedTime,expectedAssertions:x.expectedAssertions,browserClock:{year:2026,month:6,day:15,zone:'Europe/Berlin',iso:x.fixedTime},status:'PASS',pageErrors:[],requestErrors:[],durationMs:10,fontRegistration:{status:'loaded',check:true},assertions:{ok:x.expectedAssertions,failed:0},evaluations:Array.from({length:x.expectedAssertions},()=>({ok:true}))}));
+  const report={schema:1,sourceSha,fontMode:'inter',retries:0,finishedAt:'2026-12-18T07:30:00Z',expected:2,selection:ids,cases:rows,passed:2,success:true};
+  const run=()=>updateCounts(manifest,report,id=>structuredClone(rows.find(x=>x.id===id)),{sourceSha,exitCode:report.success?0:1,pages:['stats-charts']});
+  return {manifest,rows,report,run};
+}
+test('stats-charts selection preserves both fixed clocks and strict smoke counts',()=>{
+  const f=fixedClockFixture();
+  assert.deepEqual(selectPages(f.manifest,['stats-charts']),{ids:['stats-charts','stats-charts-night'],runnerArgs:['stats-charts.html']});
+  const p=f.run();assert.deepEqual(p.changes,[]);assert.deepEqual(p.manifest,f.manifest);
+});
+test('fixed-time smoke count changes and functional failures cannot update the manifest',()=>{
+  const f=fixedClockFixture(),night=f.rows[1],spec=f.manifest.cases[1];
+  night.assertions.ok=4;night.evaluations.push({ok:true});
+  assert.equal(countChangeHint(spec,night,'inter'),null);
+  assert.throws(()=>f.run(),/Special result requires adapter review/);
+  const g=fixedClockFixture();g.rows[1].assertions.failed=1;g.rows[1].assertions.ok=2;g.rows[1].status='ASSERTION_FAILURE';g.report.passed=1;g.report.success=false;
+  assert.equal(countChangeHint(g.manifest.cases[1],g.rows[1],'inter'),null);
+  assert.throws(()=>g.run(),/Failed or missing assertions/);
+});

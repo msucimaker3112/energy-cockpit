@@ -41,6 +41,7 @@ for(const p of allParts){
     for(const x of r.cases){
       const c=m.cases.find(c=>c.id===x.id);check(c&&(isSystem||!seen.has(x.id)),'Duplicate case '+x.id);
       check(JSON.stringify(x)===JSON.stringify(json(x.id+'-report.json')),'Individual evidence '+x.id);
+      check(c.fixedTime?(x.fixedTime===c.fixedTime&&x.browserClock?.iso===c.fixedTime):x.fixedTime===undefined,'Clock evidence '+x.id);
       const month=x.browserClock?.month,day=x.browserClock?.day;
       check(Number.isInteger(month)&&month>=1&&month<=12&&Number.isInteger(day)&&day>=1&&day<=31,'Calendar '+x.id);
       const n=(c.monthAssertions?c.monthAssertions[month-1]:(month===1?c.januaryAssertions:c.expectedAssertions))+(day===1?(c.firstDayAdjustment??0):0);

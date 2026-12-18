@@ -16,6 +16,7 @@ if(sorted(r.selection)!==sorted(expectedIds)||sorted(inv.selected)!==sorted(expe
 let ok=0,failed=0,expected=0,invalid=0;
 for(let i=0;i<selected.length;i++){
  const c=selected[i],x=r.cases[i],single=get(c.id+'-report.json');
+ if(c.fixedTime?(x.fixedTime!==c.fixedTime||x.browserClock?.iso!==c.fixedTime):x.fixedTime!==undefined)throw Error('Clock evidence mismatch: '+c.id);
  const month=x.browserClock?.month,day=x.browserClock?.day;
  const n=(c.monthAssertions?c.monthAssertions[month-1]:(month===1?c.januaryAssertions:c.expectedAssertions))+(day===1?(c.firstDayAdjustment??0):0);
  if(x.id!==c.id||x.path!==c.path||x.query!==c.query||JSON.stringify(single)!==JSON.stringify(x))throw Error('Case identity or individual evidence mismatch: '+c.id);
