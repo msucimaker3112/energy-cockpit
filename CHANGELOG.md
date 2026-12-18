@@ -2,6 +2,14 @@
 
 ## Noch nicht veröffentlicht
 
+## 0.53.0-beta.11 (Vorabversion)
+Feinschliff nach den Rückmeldungen von PV-Joe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)). Neue Funktionen sind Optionen, ohne sie bleibt die Karte wie bisher.
+- **Fehler behoben, Statistik:** Der Hinweis im Stundenverlauf verschwand nach einigen Sekunden, weil die Karte den Verlauf neu zeichnete. Er bleibt jetzt stehen, bis man erneut tippt. Dazu: Wochentag ausgeschrieben links, Uhrzeit rechts, ein Punkt auch vor „Verbrauch“, leichte farbige Schattierung.
+- **Statistik:** Neben dem Donut füllen Stundenverlauf und Strompreis die ganze Höhe der Kachel.
+- **Statistik, Kosten pro Verbraucher:** Der Live-Wert („64 W · bis 0,02 €/h“) steht unter der Legende, damit Werte und Balken aller Kacheln auf einer Höhe bleiben. „kWh“ in der Legende bleibt beim letzten Wert.
+- **Energiefluss:** Gleiche Zeilenabstände in allen Kacheln wie in der Solar-Kachel (Batterie, Gas, Zusatzwerte). „Je kWp“ heißt jetzt „Pro kWp“.
+- **Energiefluss, neu und optional: `sky_band`:** `show` zeigt das farbige Himmelsband auch in der Kurzansicht, `hide` blendet es überall aus. Im Editor „Farbiges Himmelsband“ unter „Wetter“.
+
 ## 0.53.0-beta.10 (Vorabversion)
 Feinschliff der Statistik nach den Rückmeldungen von PV-Joe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
 - **Stundenverlauf: Hinweis beim Antippen** als Liste mit Farbpunkten, Beschriftung links, Wert rechts und Wochentag in der ersten Zeile. Er bleibt stehen, bis man erneut tippt.

@@ -85,6 +85,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));margin-bottom:8px}
 .dn-h b{color:var(--txt);font-weight:700}
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
+/* #95 (PV-Joe): Stehen die Diagramme neben dem Donut, füllen die Balken die ganze Höhe der Kachel */
+.dn-c>[data-f="scB"],.dn-c>[data-f="pcB"]{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 .ttip{position:absolute;bottom:calc(100% + 6px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.74rem*var(--ts,1));font-weight:600;line-height:1.35;text-align:center;width:max-content;max-width:100%;box-sizing:border-box;pointer-events:none}
 .ttip.ml{white-space:pre-line;text-align:left;bottom:auto;top:0}
 .ttip.rt{white-space:nowrap;min-width:160px;background:linear-gradient(160deg,rgba(var(--home),.16),rgba(var(--home),.04) 55%),var(--panel);border-color:rgba(var(--home),.35)}
@@ -241,7 +243,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 .cc-name{min-width:0;margin-right:auto}
 .cc-name b{display:block;font-size:calc(.92rem*var(--ts,1));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cc-name small{display:block;white-space:nowrap;font-size:calc(.62rem*var(--ts,1));font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:rgb(var(--mut));margin-top:2px}
-.cc-live{display:none;align-items:center;flex:none;margin:4px 0 0 auto;padding:4px 9px;border-radius:999px;font-size:calc(.68rem*var(--ts,1));font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;color:rgb(var(--c));background:rgba(var(--c),.13)}
+/* #95 (PV-Joe): Live-Wert unter der Legende, damit Werte und Balken aller Kacheln auf einer Höhe stehen */
+.cc-live{display:none;align-items:center;flex:none;width:max-content;margin:8px 0 0;padding:4px 9px;border-radius:999px;font-size:calc(.68rem*var(--ts,1));font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;color:rgb(var(--c));background:rgba(var(--c),.13)}
 .cc-live.on{display:flex}
 .cc-live:before{content:'';width:6px;height:6px;border-radius:50%;background:rgb(var(--c));margin-right:6px;animation:ccdot 2s ease-in-out infinite}
 @keyframes ccdot{50%{opacity:.3}}
@@ -259,6 +262,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 .cc-leg span{display:flex;align-items:center;margin-right:11px}
 .cc-leg i{width:6px;height:6px;border-radius:50%;background:rgb(var(--s));margin-right:5px}
 .cc-leg b{color:var(--txt);font-weight:600;margin-left:3px}
+.cc-leg small.u{margin-left:3px;font-size:1em}
 .ccard.bad{border-color:rgba(251,191,36,.45)}
 .cc-parts{margin-top:10px;padding-top:9px;border-top:1px solid rgba(var(--c),.16);display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:12px;row-gap:5px;font-size:calc(.74rem*var(--ts,1));font-variant-numeric:tabular-nums;color:rgb(var(--mut))}
 .cc-parts span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -278,7 +282,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 .money.mc .m:last-child{grid-column:auto!important}
 .narrow .duo{grid-template-columns:1fr}
 .narrow .cc-top{flex-wrap:wrap}
-.narrow .cc-live{margin:9px 0 0 46px}
 @media (prefers-reduced-motion:reduce){.pfill:after,.col.now .b.cur,.cc-live:before{animation:none}}
 `;
 
@@ -566,10 +569,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         ${c._cc.length ? `<div class="panel cc" style="display:none">
           <div class="cc-head"><span class="lbl" style="--c:var(--imp)"><i></i>${T('st.cc.title')} · <span data-f="ccP" style="margin-left:4px"></span></span><span class="cc-sum" data-f="ccSum"></span></div>
           <div class="cc-grid">${c._cc.map((x, i) => `<div class="ccard" data-c="${i}" style="--c:${WD.rgb(x.color, '167,139,250')}">
-            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? x.name || T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div><span class="cc-live" data-f="ccL${i}"></span></div>
+            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? x.name || T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div></div>
             <div class="cc-main"><div><div class="cc-val"><span class="num" data-t="ccC${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.cost')}</span></div><div class="cc-sav"><div class="cc-val s"><span class="num" data-t="ccS${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.saved')}</span></div></div>
             <div class="cc-bar">${['--imp', '--bat', '--pv'].map((s) => `<i style="--s:var(${s})"></i>`).join('')}</div>
-            <div class="cc-leg" data-f="ccK${i}"></div>${x._parts ? `<div class="cc-parts" data-f="ccD${i}"></div>` : ''}
+            <div class="cc-leg" data-f="ccK${i}"></div><span class="cc-live" data-f="ccL${i}"></span>${x._parts ? `<div class="cc-parts" data-f="ccD${i}"></div>` : ''}
           </div>`).join('')}</div>
         </div>` : ''}
         <div class="duo">
@@ -1049,7 +1052,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
           return;
         }
         card.querySelectorAll('.cc-bar i').forEach((s, n) => { s.style.width = tot > 0 ? [g, b, p][n] / tot * 100 + '%' : '0'; });
-        this._f(`ccK${i}`, [['--imp', 'st.cc.grid', g], ['--bat', 'st.cc.bat', b], ['--pv', 'st.cc.pv', p]].map(([s, l, v]) => `<span style="--s:var(${s})"><i></i>${T(l)}<b>${fk(v)}</b></span>`).join('') + '<span>kWh</span>');
+        this._f(`ccK${i}`, [['--imp', 'st.cc.grid', g], ['--bat', 'st.cc.bat', b], ['--pv', 'st.cc.pv', p]].map(([s, l, v]) => `<span style="--s:var(${s})"><i></i>${T(l)}<b>${fk(v)}</b>${s === '--pv' ? '<small class="u">kWh</small>' : ''}</span>`).join(''));
         if (x._parts) {
           const st = this._hass && this._hass.states;
           this._f(`ccD${i}`, x._parts.map((q, j) => {

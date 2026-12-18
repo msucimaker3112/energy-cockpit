@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.10 - MIT License */
+/*! energy-cockpit v0.53.0-beta.11 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -800,6 +800,10 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Weitere Speicher (2. bis 5.)': 'More batteries (2nd to 5th)',
     'Werte und Titel': 'Values and titles',
     'Wetter (Entität, zeigt das Himmelsband)': 'Weather (entity, shows the sky band)',
+    'Farbiges Himmelsband': 'Coloured sky band',
+    'Automatisch: in der Kurzansicht ausgeblendet (Standard)': 'Automatic: hidden in the compact view (default)',
+    'Immer zeigen': 'Always show',
+    'Nie zeigen': 'Never show',
     'Wie bei den früheren Strompreisen: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.': 'As with the earlier electricity prices: the earlier standing charge applies up to this day, then the standing charge above.',
     'Wie eingetragen (Standard)': 'As entered (default)',
     'Wirkungsgrad der Batterie (optional)': 'Battery efficiency (optional)',

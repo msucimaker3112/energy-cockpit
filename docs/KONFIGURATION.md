@@ -683,6 +683,13 @@ Stunden in der Nacht sind abgedunkelt. Stunden, die schon vorbei sind, zeigen nu
 
 In der Kurzansicht (`compact`) bleibt nur die Textzeile ohne Streifen. Ist die Entität nicht vorhanden, bleibt das Band einfach ausgeblendet.
 
+Mit `sky_band` legst du fest, wann der farbige Streifen erscheint ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)): `show` zeigt ihn immer, auch in der Kurzansicht, `hide` blendet ihn überall aus (die Textzeile mit Wetter und Sonnenzeiten bleibt). Ohne Angabe oder mit `auto` bleibt es wie oben beschrieben. Im Editor heißt das Feld „Farbiges Himmelsband“ und steht direkt unter „Wetter“.
+
+```yaml
+weather: weather.forecast_home
+sky_band: show   # oder hide, auto
+```
+
 ### Abfallkalender-Hinweis
 
 ```yaml

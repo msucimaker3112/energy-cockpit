@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.10 - MIT License */
+/*! energy-cockpit v0.53.0-beta.11 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -800,6 +800,10 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Weitere Speicher (2. bis 5.)': 'Інші акумулятори (з 2-го по 5-й)',
     'Werte und Titel': 'Значення і заголовки',
     'Wetter (Entität, zeigt das Himmelsband)': 'Погода (сутність, показує смугу неба)',
+    'Farbiges Himmelsband': 'Кольорова смуга неба',
+    'Automatisch: in der Kurzansicht ausgeblendet (Standard)': 'Автоматично: приховано в компактному вигляді (типово)',
+    'Immer zeigen': 'Завжди показувати',
+    'Nie zeigen': 'Ніколи не показувати',
     'Wie bei den früheren Strompreisen: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.': 'Як із колишніми цінами струму: до цього дня діє стара абонплата, далі — абонплата вище.',
     'Wie eingetragen (Standard)': 'Як вписано (стандарт)',
     'Wirkungsgrad der Batterie (optional)': 'ККД акумулятора (необов’язково)',

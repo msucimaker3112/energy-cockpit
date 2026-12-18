@@ -81,6 +81,14 @@ async function run(){
   e=mount({...cfg,compact:'immer'},hassFor());await wait(900);
   ok('Kurzansicht: Streifen ausgeblendet, Text bleibt',getComputedStyle(q(e,'.sky-bar')).display==='none'&&getComputedStyle(q(e,'.sky-row')).display!=='none');
 
+  // #95 (PV-Joe): sky_band
+  e=mount({...cfg,compact:'immer',sky_band:'show'},hassFor());await wait(900);
+  ok('sky_band: show: Streifen auch in der Kurzansicht',getComputedStyle(q(e,'.sky-bar')).display!=='none'&&q(e,'.sky-bar').getBoundingClientRect().height>0);
+  e=mount({...cfg,sky_band:'hide'},hassFor());await wait(900);
+  ok('sky_band: hide: Streifen aus, Wetter und Sonnenzeiten bleiben',getComputedStyle(q(e,'.sky-bar')).display==='none'&&/\S/.test(t(e,'.sky-l'))&&getComputedStyle(q(e,'.sky-row')).display!=='none');
+  e=mount({...cfg,sky_band:'auto'},hassFor());await wait(900);
+  ok('sky_band: auto: Streifen wie bisher in der normalen Ansicht',getComputedStyle(q(e,'.sky-bar')).display!=='none');
+
   // unbekannter Zustand: Rohtext statt Absturz
   e=mount(cfg,hassFor({z:'tornado'}));await wait(700);
   ok('unbekannter Zustand wird roh angezeigt',t(e,'.sky-l').indexOf('tornado')===0,t(e,'.sky-l'));

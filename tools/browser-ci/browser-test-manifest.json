@@ -1114,8 +1114,8 @@
       "path": "test/flow-sky.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 22,
-      "januaryAssertions": 22,
+      "expectedAssertions": 25,
+      "januaryAssertions": 25,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2216,7 +2216,7 @@
         "wizard-stats",
         "wizard-room"
       ],
-      "nominalChecks": 502,
+      "nominalChecks": 505,
       "scenarios": 44
     },
     {
@@ -2417,7 +2417,7 @@
         "wizard-minus",
         "wizard-room"
       ],
-      "nominalChecks": 84,
+      "nominalChecks": 87,
       "timeoutMs": 840000,
       "planningMs": 1240000
     },
@@ -2532,5 +2532,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 1990
+  "nominalChecks": 1993
 }
