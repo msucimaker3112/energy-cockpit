@@ -30,9 +30,25 @@ export async function smoke(page,c){
       const a=host.getByRole('button',{name:'Assistent',exact:true}),f=host.getByRole('button',{name:'Alle Felder',exact:true});
       await a.waitFor({state:'visible',timeout:t});eq('wizard mode button',await a.count(),1);eq('all fields mode button',await f.count(),1);
       const next=host.getByRole('button',{name:'Weiter →',exact:true});await next.waitFor({state:'visible',timeout:t});
-      const before=await host.innerText();await next.click({timeout:t});
-      await page.waitForFunction(([tag,before])=>document.querySelector('#host > '+tag)?.innerText!==before,[tag,before],{timeout:t});
-      add('next step changes wizard', (await host.innerText())!==before,(await host.innerText()).slice(0,400),'different step');
+      // Wait for the fixture's delayed progress click, then inspect the same DOM
+      // state before and after the real Next interaction (not generic host text).
+      const initial=Number(new URLSearchParams(c.query).get('step')||'0')+1;
+      const waitStep=async(expected)=>{
+        const h=await page.waitForFunction(([tag,initial,expected])=>{
+          const editor=document.querySelector('#host > '+tag);
+          if(!editor||window.__ecWizardFixtureStep!==initial)return false;
+          const progress=[...editor.querySelectorAll('button')].filter(b=>/^\d+\.\s/.test(b.textContent.trim()));
+          const active=progress.filter(b=>b.style.background&&b.style.background!=='transparent');
+          if(active.length!==1||Number(active[0].textContent.trim().match(/^\d+/)[0])!==expected)return false;
+          return {step:expected,label:active[0].textContent.trim(),title:active[0].parentElement.nextElementSibling?.textContent.trim()||'',fixtureStep:window.__ecWizardFixtureStep};
+        },[tag,initial,expected],{timeout:t,polling:100});
+        try{return await h.jsonValue();}finally{await h.dispose();}
+      };
+      const before=await waitStep(initial);
+      await next.click({timeout:t});
+      const after=await waitStep(initial+1);
+      observations.wizardNavigation={before,after};
+      add('next step changes wizard',after.step===before.step+1&&after.label!==before.label&&!!before.title&&!!after.title&&after.title!==before.title,{before,after},'next numbered active step and different rendered title');
       await f.click({timeout:t});await host.locator('ha-form').first().waitFor({state:'visible',timeout:t});
       add('all fields renders fixture form',await host.locator('ha-form').count()>0,await host.locator('ha-form').count(),'>0');
     }
@@ -86,14 +102,23 @@ export async function smoke(page,c){
       const before=document.querySelector('#host > energy-cockpit-stats-card');
       const snapshot=JSON.parse(JSON.stringify(cfg));
       cfg.feed_in_card='pv_self_consumption';
-      if(id==='stats')mount(cfg);else if(id==='stats-charts')mount();else throw Error('Unexpected stats smoke case');
+      if(id==='stats')mount(cfg);else if(id==='stats-charts'||id==='stats-charts-night')mount();else throw Error('Unexpected stats smoke case');
       const after=document.querySelector('#host > energy-cockpit-stats-card');
       const changed=Object.keys(cfg).filter(k=>JSON.stringify(cfg[k])!==JSON.stringify(snapshot[k]));
       if(before===after||after?._c?._feedCard!=='pv_self_consumption'||changed.length!==1||changed[0]!=='feed_in_card')throw Error('Unexpected fixture remount/configuration');
       return {remounted:true,changed,feedCard:after._c._feedCard};
     },c.id);
-    await ready('.money');const cost=await visibleData('[data-t="cost"]');const self=await visibleData('[data-t="selfc"]');
-    add('cost renders numeric',/\d/.test(defaultCost)&&/\d/.test(cost),{defaultCost,cost},'numeric');add('self consumption renders numeric',/\d/.test(self),self,'numeric');
+    await ready('.money');const cost=await visibleData('[data-t="cost"]');
+    add('cost renders numeric',/\d/.test(defaultCost)&&/\d/.test(cost),{defaultCost,cost},'numeric');
+    if(c.id==='stats-charts-night'){
+      // The completed synthetic hours must contain real measurements, not merely a loading placeholder.
+      await page.waitForFunction(tag=>{const e=document.querySelector('#host > '+tag),p=e?._periodVals?.();return !!e&&!e._loading&&Number.isFinite(p?.pv)&&Number.isFinite(p?.imp)&&Number.isFinite(p?.exp)&&/\d/.test(e.shadowRoot.querySelector('[data-f="selfcSub"]')?.textContent||'');},tag,{timeout:t});
+      const night=await host.evaluate(e=>{let fixtureHours=0,fixturePv=0;for(let t=d0.getTime();t+H<=Date.now();t+=H){fixtureHours++;fixturePv+=hourVals(t).pv;}const p=e._periodVals();return {fixtureHours,fixturePv,cardPv:p.pv,cardImport:p.imp,cardExport:p.exp,loading:!!e._loading,self:e.shadowRoot.querySelector('[data-t="selfc"]')?.textContent.trim(),iso:new Date().toISOString()};});
+      observations.night=night;
+      add('completed night data contains zero solar and real grid import',night.fixtureHours===3&&night.fixturePv===0&&night.cardPv===0&&night.cardImport>0&&night.cardExport===0&&!night.loading,night,'3 completed fixture hours, zero PV/export, positive import, loaded card');
+      eq('zero solar renders unavailable self consumption',night.self,'—');
+    }else{
+      const self=await visibleData('[data-t="selfc"]');add('self consumption renders numeric',/\d/.test(self),self,'numeric');
     if(c.id==='stats-charts'){
       await host.locator('.dn-body svg').first().waitFor({state:'visible',timeout:t});add('donut rendered',await count('.dn-body svg')>0,await count('.dn-body svg'),'>0');
       await host.locator('.sc-bars').first().waitFor({state:'visible',timeout:t});add('source chart rendered',await count('.sc-bars > *')>0,await count('.sc-bars > *'),'>0 bars');
@@ -102,6 +127,7 @@ export async function smoke(page,c){
       const pv=await visibleData('[data-f="pvAll"]');add('lifetime PV value rendered',/\d/.test(pv),pv,'numeric');
       await page.getByRole('button',{name:'Ohne Preis',exact:true}).click({timeout:t});await ready('.money');await page.waitForFunction(()=>{const e=document.querySelector('#host > energy-cockpit-stats-card');return e?._hass&&!e._loading&&e.shadowRoot?.querySelector('[data-t="cost"]')?.textContent.trim()==='—';},null,{timeout:t});
       eq('no price cost unavailable',(await content('[data-t="cost"]')).trim(),'—');add('no price retains energy percentage',/\d/.test(await visibleData('[data-t="selfc"]')),await content('[data-t="selfc"]'),'numeric');
+    }
     }
   }else throw Error('Unsupported I2 scenario: '+c.id);
   if(checks.length!==c.expectedAssertions)throw Error('I2 count '+checks.length+' expected '+c.expectedAssertions);

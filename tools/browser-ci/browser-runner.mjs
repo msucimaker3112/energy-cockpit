@@ -21,7 +21,7 @@ const spec=await selectCases(source,output,process.argv.slice(4));
 const fontMode=spec.fontMode;
 const git = (...args) => execFileSync('git', ['-C', source, ...args], {encoding:'utf8'}).trim();
 if (git('rev-parse','HEAD') !== spec.sourceSha || git('status','--porcelain')) throw new Error('Source mismatch or dirty checkout');
-const report = { schema:1, sourceSha:spec.sourceSha, runId:process.env.GITHUB_RUN_ID, attempt:process.env.GITHUB_RUN_ATTEMPT, harnessSha:process.env.GITHUB_SHA, node:process.version, playwright:process.env.PLAYWRIGHT?'custom':JSON.parse(await readFile(new URL('./node_modules/playwright-core/package.json',import.meta.url),'utf8')).version, timezone:'Europe/Berlin', locale:'de-DE', viewport:{width:1280,height:1000}, clock:'real', fontMode, selection:spec.selection, retries:0, cases:[], expected:spec.cases.length };
+const report = { schema:1, sourceSha:spec.sourceSha, runId:process.env.GITHUB_RUN_ID, attempt:process.env.GITHUB_RUN_ATTEMPT, harnessSha:process.env.GITHUB_SHA, node:process.version, playwright:process.env.PLAYWRIGHT?'custom':JSON.parse(await readFile(new URL('./node_modules/playwright-core/package.json',import.meta.url),'utf8')).version, timezone:'Europe/Berlin', locale:'de-DE', viewport:{width:1280,height:1000}, clock:spec.cases.some(c=>c.fixedTime)?'scenario-specific':'real', fontMode, selection:spec.selection, retries:0, cases:[], expected:spec.cases.length };
 const mdiPackage=JSON.parse(await readFile(new URL('./node_modules/@mdi/svg/package.json',import.meta.url),'utf8'));
 if(mdiPackage.version!=='7.4.47')throw new Error('Unexpected MDI SVG package version');
 report.iconSource='@mdi/svg@7.4.47 (local, locked)';
@@ -76,7 +76,24 @@ try {
       });
       await registerReferenceFont(context,fontMode,process.env.EC_INTER_FONT);
       if(c.id==='flow-3d')await context.addInitScript(observeLayout);
+      // wizard.html selects its initial progress step in a delayed, scripted click.
+      // Observe that click before navigation; do not modify or skip the fixture.
+      if(c.resultFormat==='smoke-i2'&&c.path==='test/wizard.html'&&c.id!=='wizard-devices'){
+        await context.addInitScript(()=>{
+          document.addEventListener('click',ev=>{
+            const button=ev.target instanceof Element?ev.target.closest('#host button'):null;
+            const step=button?.textContent.trim().match(/^(\d+)\.\s/);
+            if(!ev.isTrusted&&step)window.__ecWizardFixtureStep=Number(step[1]);
+          },true);
+        });
+      }
       page=await context.newPage();
+      // Freeze Date only for explicitly declared stats-charts fixtures; browser timers remain real.
+      if(c.fixedTime){
+        if(!['stats-charts','stats-charts-night'].includes(c.id)||c.path!=='test/stats-charts.html')throw Error('Unexpected fixed-clock case '+c.id);
+        row.fixedTime=c.fixedTime;
+        await page.clock.setFixedTime(new Date(c.fixedTime));
+      }
       if(c.id==='flow-3d'){
         session=await context.newCDPSession(page);await session.send('DOM.enable');await session.send('CSS.enable');
         fontDiagnostics=attachFontDiagnostics(page,session,fontMode);
@@ -94,6 +111,7 @@ try {
       if(nav?.fatal){row.status=nav.fatal;throw new Error('Browser event during navigation');}
       if(!nav||!nav.ok()){row.status='RESOURCE_ERROR';throw new Error('Navigation failed');}
       row.browserClock=await page.evaluate(()=>{const d=new Date();return {local:d.toString(),iso:d.toISOString(),zone:Intl.DateTimeFormat().resolvedOptions().timeZone,year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate()};});
+      if(c.fixedTime&&row.browserClock.iso!==c.fixedTime)throw Error('Fixed browser clock mismatch: '+c.id);
       phase='result';
       if(fontMode==='inter'){
         await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',null,{timeout:10000});

@@ -1527,7 +1527,23 @@
         "width": 2048,
         "height": 1000
       },
-      "fontMode": "inter"
+      "fontMode": "inter",
+      "fixedTime": "2026-06-15T10:00:00.000Z"
+    },
+    {
+      "id": "stats-charts-night",
+      "path": "test/stats-charts.html",
+      "query": "",
+      "timeoutMs": 60000,
+      "expectedAssertions": 3,
+      "januaryAssertions": 3,
+      "resultFormat": "smoke-i2",
+      "viewport": {
+        "width": 2048,
+        "height": 1000
+      },
+      "fontMode": "inter",
+      "fixedTime": "2026-06-15T01:00:00.000Z"
     },
     {
       "id": "stats-colors",
@@ -2168,6 +2184,7 @@
         "room-verify",
         "room",
         "stats-charts",
+        "stats-charts-night",
         "stats",
         "v0452-wishes",
         "v0453-wishes",
@@ -2181,8 +2198,8 @@
         "wizard-stats",
         "wizard-room"
       ],
-      "nominalChecks": 409,
-      "scenarios": 42
+      "nominalChecks": 412,
+      "scenarios": 43
     },
     {
       "id": "S4",
@@ -2397,13 +2414,14 @@
         "room-extra",
         "room",
         "stats-charts",
+        "stats-charts-night",
         "v0453-wishes",
         "wizard-forecast",
         "wizard-stats"
       ],
-      "nominalChecks": 124,
-      "timeoutMs": 780000,
-      "planningMs": 1220000
+      "nominalChecks": 127,
+      "timeoutMs": 840000,
+      "planningMs": 1320000
     },
     {
       "id": "S4-1",
@@ -2495,5 +2513,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 1893
+  "nominalChecks": 1896
 }
