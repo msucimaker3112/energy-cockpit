@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.8 - MIT License */
+/*! energy-cockpit v0.53.0-beta.9 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-uk.js ---- */
@@ -10,7 +10,7 @@ WD.addTranslations('uk', {
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
   'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'fuel.cost': "Вартість сьогодні", 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
   'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
-  'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
+  'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.expd': 'Віддача сьогодні', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
   'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',
   'tag.offline': 'Офлайн', 'tag.producing': 'Генерація', 'tag.idle': 'Неактивно', 'tag.balanced': 'Баланс',
   'tag.import': 'Імпорт', 'tag.export': 'Віддача', 'tag.standby': 'Очікування', 'tag.charging': 'Заряд', 'tag.discharging': 'Розряд', 'tag.passthrough': 'Транзит',

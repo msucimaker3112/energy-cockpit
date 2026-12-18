@@ -190,6 +190,7 @@ WD.addTranslations('fi', {
   'stat.fc2': "Aurinko ylihuomenna", 'stat.fc0': "Ennuste tänään", 'stat.fc1p': "Ennuste huomenna", 'stat.fc2p': "Ennuste ylihuomenna",
   'stat.imp': "Ostettu tänään",
   'stat.exp': "Myyty tänään",
+  'stat.expd': "Myyty tänään",
   'stat.bat': "Akku ± tänään",
   'stat.batc': "Akku ladattu",
   'stat.batd': "Akku purettu",

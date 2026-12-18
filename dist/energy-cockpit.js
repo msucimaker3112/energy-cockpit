@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.8 - MIT License */
+/*! energy-cockpit v0.53.0-beta.9 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -403,7 +403,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       'flow.cons_total': 'Verbraucher', 'flow.rest': 'Nicht erfasst', 'flow.grest': 'Rest', 'flow.restpct': '{n} % gemessen', 'flow.soc': 'Ladestand', 'flow.temp': 'Temperatur',
       'flow.next': 'Weiter →', 'flow.error': 'Mindestens pv oder grid konfigurieren',
       'pill.aut': 'Autarkie', 'pill.self': 'Eigenverbrauch', 'pv.use.home': 'Haus', 'pv.use.bat': 'Batterie', 'pv.use.grid': 'Netz', 'pv.use.store': 'Speicher',
-      'stat.pv': 'Solar heute', 'stat.fc1': 'Solar morgen', 'stat.fc2': 'Solar übermorgen', 'stat.fc0': 'Prognose heute', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose übermorgen', 'stat.imp': 'Bezug heute', 'stat.exp': 'Einspeisung', 'stat.bat': 'Batterie ± heute', 'stat.batc': 'Batterie geladen', 'stat.batd': 'Batterie entladen', 'stat.aut': 'Autarkie heute',
+      'stat.pv': 'Solar heute', 'stat.fc1': 'Solar morgen', 'stat.fc2': 'Solar übermorgen', 'stat.fc0': 'Prognose heute', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose übermorgen', 'stat.imp': 'Bezug heute', 'stat.exp': 'Einspeisung', 'stat.expd': 'Einspeisung heute', 'stat.bat': 'Batterie ± heute', 'stat.batc': 'Batterie geladen', 'stat.batd': 'Batterie entladen', 'stat.aut': 'Autarkie heute',
       'mix.pv': 'Solar', 'mix.bat': 'Batterie', 'mix.grid': 'Netz',
       'tag.offline': 'Offline', 'tag.producing': 'Erzeugung', 'tag.idle': 'Inaktiv', 'tag.balanced': 'Ausgeglichen',
       'tag.import': 'Bezug', 'tag.export': 'Einspeisung', 'tag.standby': 'Inaktiv', 'tag.charging': 'Ladung', 'tag.discharging': 'Entladung', 'tag.passthrough': 'Durchleitung',
@@ -453,7 +453,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.8';
+  const V = '0.53.0-beta.9';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -2034,6 +2034,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .tr-leg i{width:11px;height:3px;border-radius:2px;background:rgb(var(--c))}
 .tr-leg i.a{width:8px;height:8px;background:rgba(var(--c),.5)}
 .tr-c{position:relative;height:calc(96px*var(--ts,1));margin-top:10px}
+/* #126 (Moosbueffel): Werte an der Mausposition bzw. beim Antippen */
+.tr-w{position:relative;touch-action:pan-y}
+.tr-cur{position:absolute;top:10px;bottom:0;width:1px;margin-left:-.5px;background:rgba(var(--ov),.45);pointer-events:none}
+.tr-tip{position:absolute;bottom:calc(100% - 4px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.72rem*var(--ts,1));font-weight:600;line-height:1.4;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.tr-tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:rgb(var(--c))}
+.tr-cur[hidden],.tr-tip[hidden]{display:none}
 .tr-c svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
 .tr-g{stroke:rgba(var(--ov),.07);stroke-width:1;vector-effect:non-scaling-stroke}.tr-g.b{stroke:rgba(var(--ov),.14)}
 .tr-l{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -2907,7 +2913,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
       ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
-      ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><div class="tr-x"></div></div>` : ''}
+      ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-w"><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><span class="tr-cur" hidden></span><span class="tr-tip" hidden></span></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
         <div class="layout${hasPv2 && !pv2Right ? ' has-pv2' : ''}${pv2Right ? ' pv2r' : ''}${pv2Right && !batH && !util ? ' pv2r-nobat' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
@@ -3912,9 +3918,39 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._tr = pts.concat(this._tr);
     this._trDraw();
   }
+  // #126 (Moosbueffel): Werte der Live-Linie an der Mausposition, auf dem Handy beim Antippen (4 Sekunden)
+  _trTip(e) {
+    const w = e && e.composedPath ? e.composedPath().find((x) => x.classList && x.classList.contains('tr-w')) : null;
+    const box = this._$('.tr-w');
+    if (!box) return;
+    const cur = box.querySelector('.tr-cur'), tip = box.querySelector('.tr-tip'), a = this._tr;
+    const hide = () => { cur.hidden = true; tip.hidden = true; };
+    clearTimeout(this._trTipT);
+    if (!w || a.length < 2) { if (!tip.hidden) hide(); return; }
+    const r = box.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)));
+    const span = this._trM * 60000, t1 = Date.now(), t = t1 - span + f * span;
+    let p = a[0];
+    a.forEach((x) => { if (Math.abs(x.t - t) < Math.abs(p.t - t)) p = x; });
+    if (Math.abs(p.t - t) > Math.max(60000, span / 20)) { hide(); return; }
+    const x = Math.max(0, Math.min(1, (p.t - (t1 - span)) / span)) * box.offsetWidth, d = p.pv - p.home;
+    const ago = Math.round((t1 - p.t) / 60000), li = (col, l, v) => `<div><i style="--c:${col}"></i>${esc(l)} <b>${this._fW(v)}</b></div>`;
+    tip.innerHTML = `<div>${clock(p.t)}${ago > 0 ? ` (−${ago} min)` : ''}</div>` + li(PAL.pv, T('trend.pv'), p.pv) + li(PAL.home, T('trend.home'), p.home)
+      + (Math.abs(d) >= 1 ? li(d > 0 ? PAL.exp : PAL.imp, T(d > 0 ? 'trend.sur' : 'trend.def'), Math.abs(d)) : '');
+    cur.hidden = false; tip.hidden = false;
+    cur.style.left = x + 'px';
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(box.offsetWidth - tw, x - tw / 2)) + 'px';
+    if (e.pointerType && e.pointerType !== 'mouse') this._trTipT = setTimeout(hide, 4000);
+  }
   _trDraw() {
     const box = this._$('.trend');
     if (!box) return;
+    if (!this._trEv && this.shadowRoot) {
+      this._trEv = true;
+      this.shadowRoot.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this._trTip(e); });
+      this.shadowRoot.addEventListener('pointerdown', (e) => this._trTip(e));
+      this.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this._trTip(null); });
+    }
     this._trDrawn = Date.now();
     const a = this._tr;
     box.hidden = a.length < 2;
@@ -4105,13 +4141,20 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
         this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
       }
+      // #126 (Moosbueffel): grid.show_daily zeigt Bezug und Einspeisung von heute in der Netz-Kachel, wie Solar und Batterie
+      if (c.grid.show_daily === true) {
+        const raw0 = rawUnits(c), enG = (id) => (c.daily_from_total && !this._dErr && id ? (this._dTot && id in this._dTot ? this._dTot[id] : null) : kwh(h, id, raw0));
+        const di = c.grid.daily_import ? enG(c.grid.daily_import) : null, de = c.grid.daily_export ? enG(c.grid.daily_export) : null;
+        if (di !== null) g.push(row(T('stat.imp'), `${this._fk(di)} kWh`));
+        if (de !== null) g.push(row(T('stat.expd'), `${this._fk(de)} kWh`));
+      }
       if (c.grid.co2_intensity || c.grid.co2_fossil) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
-      } else if (costOn) this._set('.grid .sub', g.join(''), true);
+      } else if (costOn || c.grid.show_daily === true) this._set('.grid .sub', g.join(''), true);
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -4455,7 +4498,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   const LABELS = {
     text_muted: 'Beschriftungen (sonst grau)', text: 'Werte und Titel',
     title: 'Titel', name: 'Anzeigename', icon: 'Symbol', controls: 'Bedienelemente in der Kachel (Lademodus, Ladestrom, Schalter)', tap_entity: 'Klick auf die Kachel öffnet diese Entität (statt des Leistungssensors)', minus: 'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade', plus: 'Differenz: dazurechnen (Sensor, W, optional)',
-    entity: 'Sensor (Leistung)', show_wkwp: 'Zusätzlich Watt je kWp anzeigen', show_split: 'Aufteilung anzeigen (Haus, Batterie, Netz)', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
+    entity: 'Sensor (Leistung)', show_wkwp: 'Zusätzlich Watt je kWp anzeigen', show_split: 'Aufteilung anzeigen (Haus, Batterie, Netz)', show_daily: 'Bezug und Einspeisung heute in der Kachel zeigen', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
     price: 'Preis (Sensor oder Helfer, pro kWh)', price_ct: 'oder fester Preis (Cent pro kWh)',
     invert: 'Vorzeichen umkehren', daily_import: 'Bezug heute (kWh)', daily_export: 'Einspeisung heute (kWh)',
     power_import: 'oder getrennt: Bezug aus dem Netz (Sensor, W)', power_export: 'oder getrennt: Einspeisung ins Netz (Sensor, W)', power_charge: 'oder getrennt: Ladeleistung (Sensor)', power_discharge: 'oder getrennt: Entladeleistung (Sensor)', power: 'Sensor Lade-/Entladeleistung', soc: 'Sensor Ladestand (%)', capacity_kwh: 'Kapazität (kWh)',
@@ -4514,7 +4557,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       txt('title'),
       sec('pv', 'Solar', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
@@ -4986,6 +5029,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .narrow{padding:16px}
 .narrow .rooms{grid-template-columns:1fr 1fr}
 .narrow .rooms .room:only-child{grid-column:1/-1}
+.xs .rooms{grid-template-columns:1fr}
 .narrow .hero{flex-direction:column;align-items:stretch}
 .narrow .kpi{margin:0 0 12px}
 .dv.tvon.t-media .ic{animation:flick 3.2s ease-in-out infinite}
@@ -5075,6 +5119,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       wrap.classList.toggle('wide', w >= 1100);
       wrap.classList.toggle('mid', w >= 700 && w < 1100);
       wrap.classList.toggle('narrow', w < 700);
+      // Sehr schmale Karte (z. B. eine Spalte im Sections-Dashboard): Räume untereinander, damit die Gerätenamen lesbar bleiben
+      wrap.classList.toggle('xs', w < 500);
       this._fit();
     }
     // Füllt die sichtbare Höhe; zu viel Inhalt wird verkleinert, zu wenig leicht vergrößert
@@ -5088,7 +5134,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const avail = window.innerHeight - top - (this._c.fit_margin === undefined ? 8 : this._c.fit_margin);
       const cw = card.clientWidth;
       if (avail < 200 || !cw) return;
-      const cl = (v) => Math.max(0.55, Math.min(this._c.fit_grow === false ? 1 : 1.2, v));
+      // Höchstens auf 80 % verkleinern (Simon42-Forum: bei vielen Geräten war die Schrift kaum lesbar), der Rest scrollt
+      const cl = (v) => Math.max(0.8, Math.min(this._c.fit_grow === false ? 1 : 1.2, v));
       let s = 1;
       const h0 = wrap.offsetHeight;
       if (h0 > avail || h0 < avail * 0.95) {
@@ -5826,7 +5873,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.8:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.9:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6774,6 +6821,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-h b{color:var(--txt);font-weight:700}
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
 .ttip{position:absolute;bottom:calc(100% + 6px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.74rem*var(--ts,1));font-weight:600;line-height:1.35;text-align:center;width:max-content;max-width:100%;box-sizing:border-box;pointer-events:none}
+.ttip.ml{white-space:pre-line;text-align:left;bottom:auto;top:0}
 .sb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column-reverse}
 .sb i{display:block;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45));flex:none}
 .sb i:last-child{border-radius:3px 3px 0 0}
@@ -6971,7 +7019,7 @@ footer .stat{container-type:inline-size}
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.8:';
+  const CACHE = 'ecs:0.53.0-beta.9:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -8141,7 +8189,10 @@ footer .stat{container-type:inline-size}
       const box = bar.parentElement;
       if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
       const tip = document.createElement('span');
-      tip.className = 'ttip'; tip.textContent = bar.title; tip._bar = bar;
+      // #95 (PV-Joe): mehrere Werte (Verlauf: Netz · Solar · Batterie · Verbrauch) untereinander statt in einer Zeile
+      const many = bar.title.includes(' · '), i = bar.title.indexOf(': ');
+      tip.className = many ? 'ttip ml' : 'ttip'; tip._bar = bar;
+      tip.textContent = many ? (i > 0 ? bar.title.slice(0, i) + '\n' + bar.title.slice(i + 2) : bar.title).split(' · ').join('\n') : bar.title;
       box.appendChild(tip);
       // Mitte über dem Balken, am Rand des Diagramms gehalten (Maße ohne die Skalierung der Karte)
       const k = box.offsetWidth / (box.getBoundingClientRect().width || 1), br = bar.getBoundingClientRect(), bx = box.getBoundingClientRect();
@@ -8592,16 +8643,19 @@ footer .stat{container-type:inline-size}
         return 0.2126 * l(m[1]) + 0.7152 * l(m[2]) + 0.0722 * l(m[3]) > 0.33 ? '#0b1020' : '#fff';
       };
       const R = 46, C = 2 * Math.PI * R, n = seg.filter((s) => s.v > 0).length, gap = n > 1 ? 1.2 : 0;
-      let off = 0, arcs = '', pcs = '';
+      let off = 0, arcs = '', pcs = '', defs = '', gi = 0;
       seg.forEach((s) => {
         if (!(s.v > 0)) return;
         const f = s.v / tot, len = f * C;
         // #128 (PV-Joe): abgerundete Enden wie beim Verbrauchs-Ring im Energiefluss. Die Rundung ragt je Seite einen halben Strich über
         // das Ende der Linie hinaus, darum die Linie um die Strichbreite kürzen. Ein einziges Segment bleibt ein voller Ring. Ein Segment,
         // das für zwei runde Enden zu kurz ist, bleibt eckig, sonst wäre es breiter als sein Anteil
-        const W = 14, GV = 3, round = n > 1 && len >= W + GV + 3;
+        // #95 (PV-Joe): Ring etwas schmaler (12 statt 14) und mit demselben Verlauf wie die Stundenbalken: außen volle Farbe, innen blasser
+        const W = 12, GV = 3, round = n > 1 && len >= W + GV + 3;
         const d = round ? len - GV - W : Math.max(0, len - gap), st = round ? off + GV / 2 + W / 2 : off;
-        arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+        const gid = 'dng' + (gi++);
+        defs += `<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="${R + W / 2}"><stop offset="${((R - W / 2) / (R + W / 2)).toFixed(3)}" stop-color="rgb(var(${s.c}))" stop-opacity=".45"></stop><stop offset="1" stop-color="rgb(var(${s.c}))"></stop></radialGradient>`;
+        arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="url(#${gid})" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
         // Anteil auf dem Segment, nur wenn es breit genug ist
         // #95 (PV-Joe): Text entlang des Rings gedreht, damit er nicht an den Rand stößt; unten nicht auf dem Kopf
         if (f >= 0.08) {
@@ -8611,7 +8665,7 @@ footer .stat{container-type:inline-size}
         }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="14"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><defs>${defs}</defs><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="12"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);
@@ -8871,7 +8925,7 @@ WD.addTranslations('en', {
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
   'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'fuel.cost': "Cost today", 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
   'pill.aut': 'Energy independence', 'pill.self': 'Self-consumption', 'pv.use.home': 'Home', 'pv.use.bat': 'Battery', 'pv.use.grid': 'Grid', 'pv.use.store': 'Storage',
-  'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.bat': 'Battery ± today', 'stat.batc': 'Battery charged', 'stat.batd': 'Battery discharged', 'stat.aut': 'Energy independence today',
+  'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.expd': 'Grid export today', 'stat.bat': 'Battery ± today', 'stat.batc': 'Battery charged', 'stat.batd': 'Battery discharged', 'stat.aut': 'Energy independence today',
   'mix.pv': 'Solar', 'mix.bat': 'Battery', 'mix.grid': 'Grid',
   'tag.offline': 'Offline', 'tag.producing': 'Producing', 'tag.idle': 'Idle', 'tag.balanced': 'Balanced',
   'tag.import': 'Importing', 'tag.export': 'Exporting', 'tag.standby': 'Standby', 'tag.charging': 'Charging', 'tag.discharging': 'Discharging', 'tag.passthrough': 'Passing through',
@@ -9032,7 +9086,7 @@ WD.addTranslations('nl', {
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
   'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'fuel.cost': "Kosten vandaag", 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
   'pill.aut': 'Zelfvoorziening', 'pill.self': 'Zelfverbruik', 'pv.use.home': 'Huis', 'pv.use.bat': 'Batterij', 'pv.use.grid': 'Net', 'pv.use.store': 'Opslag',
-  'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.bat': 'Batterij ± vandaag', 'stat.batc': 'Batterij geladen', 'stat.batd': 'Batterij ontladen', 'stat.aut': 'Zelfvoorziening vandaag',
+  'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.expd': 'Teruglevering vandaag', 'stat.bat': 'Batterij ± vandaag', 'stat.batc': 'Batterij geladen', 'stat.batd': 'Batterij ontladen', 'stat.aut': 'Zelfvoorziening vandaag',
   'mix.pv': 'Zonne-energie', 'mix.bat': 'Batterij', 'mix.grid': 'Net',
   'tag.offline': 'Offline', 'tag.producing': 'Opwekking', 'tag.idle': 'Inactief', 'tag.balanced': 'In balans',
   'tag.import': 'Netafname', 'tag.export': 'Teruglevering', 'tag.standby': 'Stand-by', 'tag.charging': 'Laden', 'tag.discharging': 'Ontladen', 'tag.passthrough': 'Doorgifte',
@@ -9352,6 +9406,7 @@ WD.addTranslations('fr', {
   'stat.fc2': "PV après-demain", 'stat.fc0': "Prévision aujourd'hui", 'stat.fc1p': "Prévision demain", 'stat.fc2p': "Prévision après-demain",
   'stat.imp': "Soutirage aujourd'hui",
   'stat.exp': "Injection",
+  'stat.expd': "Injection aujourd'hui",
   'stat.bat': "Batterie ± aujourd'hui",
   'stat.batc': "Batterie chargée",
   'stat.batd': "Batterie déchargée",
@@ -9841,6 +9896,7 @@ WD.addTranslations('fi', {
   'stat.fc2': "Aurinko ylihuomenna", 'stat.fc0': "Ennuste tänään", 'stat.fc1p': "Ennuste huomenna", 'stat.fc2p': "Ennuste ylihuomenna",
   'stat.imp': "Ostettu tänään",
   'stat.exp': "Myyty tänään",
+  'stat.expd': "Myyty tänään",
   'stat.bat': "Akku ± tänään",
   'stat.batc': "Akku ladattu",
   'stat.batd': "Akku purettu",
@@ -10098,7 +10154,7 @@ WD.addTranslations('es', {
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'fuel.cost': "Coste hoy", 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
   'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
-  'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.bat': 'Batería ± hoy', 'stat.batc': 'Batería cargada', 'stat.batd': 'Batería descargada', 'stat.aut': 'Autonomía energética hoy',
+  'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.expd': 'Exportación a red hoy', 'stat.bat': 'Batería ± hoy', 'stat.batc': 'Batería cargada', 'stat.batd': 'Batería descargada', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
   'tag.offline': 'Sin conexión', 'tag.producing': 'Produciendo', 'tag.idle': 'Inactivo', 'tag.balanced': 'Equilibrado',
   'tag.import': 'Importando', 'tag.export': 'Exportando', 'tag.standby': 'En espera', 'tag.charging': 'Cargando', 'tag.discharging': 'Descargando', 'tag.passthrough': 'Solar paso directo',
@@ -10262,7 +10318,7 @@ WD.addTranslations('uk', {
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
   'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'fuel.cost': "Вартість сьогодні", 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
   'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
-  'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
+  'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.expd': 'Віддача сьогодні', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
   'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',
   'tag.offline': 'Офлайн', 'tag.producing': 'Генерація', 'tag.idle': 'Неактивно', 'tag.balanced': 'Баланс',
   'tag.import': 'Імпорт', 'tag.export': 'Віддача', 'tag.standby': 'Очікування', 'tag.charging': 'Заряд', 'tag.discharging': 'Розряд', 'tag.passthrough': 'Транзит',
@@ -10868,6 +10924,7 @@ WD.addTranslations('uk', {
     'Zweite Solaranlage (PV 2): Seite': 'Second solar array (PV 2): side',
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
+    'Bezug und Einspeisung heute in der Kachel zeigen': 'Show today\'s import and export in the tile',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
     'Wasser: Preis je m³ (€)': 'Water: price per m³ (€)',
     'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Optional. The water tile then also shows today’s cost (consumption today × price). A sensor as the price works in YAML with cost_per_m3_entity.',
@@ -11707,6 +11764,7 @@ WD.addTranslations('uk', {
     'Bereiche / Zähler (bis zu 8)': 'Зони / лічильники (до 8)',
     'Zweite Solaranlage (PV 2): Seite': 'Друга сонячна установка (PV 2): сторона',
     'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
+    'Bezug und Einspeisung heute in der Kachel zeigen': 'Показувати імпорт і віддачу за сьогодні в плитці',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Показувати розподіл (дім, батарея, мережа)',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Необов’язково, типово увімкнено. Вимкніть, якщо дім і батарея вже мають власні плитки: тоді з плитки сонця зникнуть рядки «Дім», «Батарея» та «Мережа». Стрінги та прогноз залишаються.',
     'Wasser: Preis je m³ (€)': 'Вода: ціна за м³ (€)',

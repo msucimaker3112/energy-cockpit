@@ -86,6 +86,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn-h b{color:var(--txt);font-weight:700}
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
 .ttip{position:absolute;bottom:calc(100% + 6px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.74rem*var(--ts,1));font-weight:600;line-height:1.35;text-align:center;width:max-content;max-width:100%;box-sizing:border-box;pointer-events:none}
+.ttip.ml{white-space:pre-line;text-align:left;bottom:auto;top:0}
 .sb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column-reverse}
 .sb i{display:block;background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45));flex:none}
 .sb i:last-child{border-radius:3px 3px 0 0}
@@ -1453,7 +1454,10 @@ footer .stat{container-type:inline-size}
       const box = bar.parentElement;
       if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
       const tip = document.createElement('span');
-      tip.className = 'ttip'; tip.textContent = bar.title; tip._bar = bar;
+      // #95 (PV-Joe): mehrere Werte (Verlauf: Netz · Solar · Batterie · Verbrauch) untereinander statt in einer Zeile
+      const many = bar.title.includes(' · '), i = bar.title.indexOf(': ');
+      tip.className = many ? 'ttip ml' : 'ttip'; tip._bar = bar;
+      tip.textContent = many ? (i > 0 ? bar.title.slice(0, i) + '\n' + bar.title.slice(i + 2) : bar.title).split(' · ').join('\n') : bar.title;
       box.appendChild(tip);
       // Mitte über dem Balken, am Rand des Diagramms gehalten (Maße ohne die Skalierung der Karte)
       const k = box.offsetWidth / (box.getBoundingClientRect().width || 1), br = bar.getBoundingClientRect(), bx = box.getBoundingClientRect();
@@ -1904,16 +1908,19 @@ footer .stat{container-type:inline-size}
         return 0.2126 * l(m[1]) + 0.7152 * l(m[2]) + 0.0722 * l(m[3]) > 0.33 ? '#0b1020' : '#fff';
       };
       const R = 46, C = 2 * Math.PI * R, n = seg.filter((s) => s.v > 0).length, gap = n > 1 ? 1.2 : 0;
-      let off = 0, arcs = '', pcs = '';
+      let off = 0, arcs = '', pcs = '', defs = '', gi = 0;
       seg.forEach((s) => {
         if (!(s.v > 0)) return;
         const f = s.v / tot, len = f * C;
         // #128 (PV-Joe): abgerundete Enden wie beim Verbrauchs-Ring im Energiefluss. Die Rundung ragt je Seite einen halben Strich über
         // das Ende der Linie hinaus, darum die Linie um die Strichbreite kürzen. Ein einziges Segment bleibt ein voller Ring. Ein Segment,
         // das für zwei runde Enden zu kurz ist, bleibt eckig, sonst wäre es breiter als sein Anteil
-        const W = 14, GV = 3, round = n > 1 && len >= W + GV + 3;
+        // #95 (PV-Joe): Ring etwas schmaler (12 statt 14) und mit demselben Verlauf wie die Stundenbalken: außen volle Farbe, innen blasser
+        const W = 12, GV = 3, round = n > 1 && len >= W + GV + 3;
         const d = round ? len - GV - W : Math.max(0, len - gap), st = round ? off + GV / 2 + W / 2 : off;
-        arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+        const gid = 'dng' + (gi++);
+        defs += `<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="${R + W / 2}"><stop offset="${((R - W / 2) / (R + W / 2)).toFixed(3)}" stop-color="rgb(var(${s.c}))" stop-opacity=".45"></stop><stop offset="1" stop-color="rgb(var(${s.c}))"></stop></radialGradient>`;
+        arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="url(#${gid})" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
         // Anteil auf dem Segment, nur wenn es breit genug ist
         // #95 (PV-Joe): Text entlang des Rings gedreht, damit er nicht an den Rand stößt; unten nicht auf dem Kopf
         if (f >= 0.08) {
@@ -1923,7 +1930,7 @@ footer .stat{container-type:inline-size}
         }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="14"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><defs>${defs}</defs><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="12"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);

@@ -477,6 +477,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .tr-leg i{width:11px;height:3px;border-radius:2px;background:rgb(var(--c))}
 .tr-leg i.a{width:8px;height:8px;background:rgba(var(--c),.5)}
 .tr-c{position:relative;height:calc(96px*var(--ts,1));margin-top:10px}
+/* #126 (Moosbueffel): Werte an der Mausposition bzw. beim Antippen */
+.tr-w{position:relative;touch-action:pan-y}
+.tr-cur{position:absolute;top:10px;bottom:0;width:1px;margin-left:-.5px;background:rgba(var(--ov),.45);pointer-events:none}
+.tr-tip{position:absolute;bottom:calc(100% - 4px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.72rem*var(--ts,1));font-weight:600;line-height:1.4;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.tr-tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:rgb(var(--c))}
+.tr-cur[hidden],.tr-tip[hidden]{display:none}
 .tr-c svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
 .tr-g{stroke:rgba(var(--ov),.07);stroke-width:1;vector-effect:non-scaling-stroke}.tr-g.b{stroke:rgba(var(--ov),.14)}
 .tr-l{fill:none;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -1350,7 +1356,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
       ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
-      ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><div class="tr-x"></div></div>` : ''}
+      ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-w"><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><span class="tr-cur" hidden></span><span class="tr-tip" hidden></span></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
         <div class="layout${hasPv2 && !pv2Right ? ' has-pv2' : ''}${pv2Right ? ' pv2r' : ''}${pv2Right && !batH && !util ? ' pv2r-nobat' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
@@ -2355,9 +2361,39 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._tr = pts.concat(this._tr);
     this._trDraw();
   }
+  // #126 (Moosbueffel): Werte der Live-Linie an der Mausposition, auf dem Handy beim Antippen (4 Sekunden)
+  _trTip(e) {
+    const w = e && e.composedPath ? e.composedPath().find((x) => x.classList && x.classList.contains('tr-w')) : null;
+    const box = this._$('.tr-w');
+    if (!box) return;
+    const cur = box.querySelector('.tr-cur'), tip = box.querySelector('.tr-tip'), a = this._tr;
+    const hide = () => { cur.hidden = true; tip.hidden = true; };
+    clearTimeout(this._trTipT);
+    if (!w || a.length < 2) { if (!tip.hidden) hide(); return; }
+    const r = box.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)));
+    const span = this._trM * 60000, t1 = Date.now(), t = t1 - span + f * span;
+    let p = a[0];
+    a.forEach((x) => { if (Math.abs(x.t - t) < Math.abs(p.t - t)) p = x; });
+    if (Math.abs(p.t - t) > Math.max(60000, span / 20)) { hide(); return; }
+    const x = Math.max(0, Math.min(1, (p.t - (t1 - span)) / span)) * box.offsetWidth, d = p.pv - p.home;
+    const ago = Math.round((t1 - p.t) / 60000), li = (col, l, v) => `<div><i style="--c:${col}"></i>${esc(l)} <b>${this._fW(v)}</b></div>`;
+    tip.innerHTML = `<div>${clock(p.t)}${ago > 0 ? ` (−${ago} min)` : ''}</div>` + li(PAL.pv, T('trend.pv'), p.pv) + li(PAL.home, T('trend.home'), p.home)
+      + (Math.abs(d) >= 1 ? li(d > 0 ? PAL.exp : PAL.imp, T(d > 0 ? 'trend.sur' : 'trend.def'), Math.abs(d)) : '');
+    cur.hidden = false; tip.hidden = false;
+    cur.style.left = x + 'px';
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(box.offsetWidth - tw, x - tw / 2)) + 'px';
+    if (e.pointerType && e.pointerType !== 'mouse') this._trTipT = setTimeout(hide, 4000);
+  }
   _trDraw() {
     const box = this._$('.trend');
     if (!box) return;
+    if (!this._trEv && this.shadowRoot) {
+      this._trEv = true;
+      this.shadowRoot.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') this._trTip(e); });
+      this.shadowRoot.addEventListener('pointerdown', (e) => this._trTip(e));
+      this.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this._trTip(null); });
+    }
     this._trDrawn = Date.now();
     const a = this._tr;
     box.hidden = a.length < 2;
@@ -2548,13 +2584,20 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
         this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
       }
+      // #126 (Moosbueffel): grid.show_daily zeigt Bezug und Einspeisung von heute in der Netz-Kachel, wie Solar und Batterie
+      if (c.grid.show_daily === true) {
+        const raw0 = rawUnits(c), enG = (id) => (c.daily_from_total && !this._dErr && id ? (this._dTot && id in this._dTot ? this._dTot[id] : null) : kwh(h, id, raw0));
+        const di = c.grid.daily_import ? enG(c.grid.daily_import) : null, de = c.grid.daily_export ? enG(c.grid.daily_export) : null;
+        if (di !== null) g.push(row(T('stat.imp'), `${this._fk(di)} kWh`));
+        if (de !== null) g.push(row(T('stat.expd'), `${this._fk(de)} kWh`));
+      }
       if (c.grid.co2_intensity || c.grid.co2_fossil) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
-      } else if (costOn) this._set('.grid .sub', g.join(''), true);
+      } else if (costOn || c.grid.show_daily === true) this._set('.grid .sub', g.join(''), true);
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);

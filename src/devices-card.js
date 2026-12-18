@@ -161,6 +161,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .narrow{padding:16px}
 .narrow .rooms{grid-template-columns:1fr 1fr}
 .narrow .rooms .room:only-child{grid-column:1/-1}
+.xs .rooms{grid-template-columns:1fr}
 .narrow .hero{flex-direction:column;align-items:stretch}
 .narrow .kpi{margin:0 0 12px}
 .dv.tvon.t-media .ic{animation:flick 3.2s ease-in-out infinite}
@@ -250,6 +251,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       wrap.classList.toggle('wide', w >= 1100);
       wrap.classList.toggle('mid', w >= 700 && w < 1100);
       wrap.classList.toggle('narrow', w < 700);
+      // Sehr schmale Karte (z. B. eine Spalte im Sections-Dashboard): Räume untereinander, damit die Gerätenamen lesbar bleiben
+      wrap.classList.toggle('xs', w < 500);
       this._fit();
     }
     // Füllt die sichtbare Höhe; zu viel Inhalt wird verkleinert, zu wenig leicht vergrößert
@@ -263,7 +266,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const avail = window.innerHeight - top - (this._c.fit_margin === undefined ? 8 : this._c.fit_margin);
       const cw = card.clientWidth;
       if (avail < 200 || !cw) return;
-      const cl = (v) => Math.max(0.55, Math.min(this._c.fit_grow === false ? 1 : 1.2, v));
+      // Höchstens auf 80 % verkleinern (Simon42-Forum: bei vielen Geräten war die Schrift kaum lesbar), der Rest scrollt
+      const cl = (v) => Math.max(0.8, Math.min(this._c.fit_grow === false ? 1 : 1.2, v));
       let s = 1;
       const h0 = wrap.offsetHeight;
       if (h0 > avail || h0 < avail * 0.95) {

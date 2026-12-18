@@ -2,6 +2,15 @@
 
 ## Noch nicht veröffentlicht
 
+## 0.53.0-beta.9 (Vorabversion)
+Darstellung und Lesbarkeit. Neue Funktionen sind Optionen, ohne sie bleibt die Karte wie bisher.
+- **Geräte & Verbrauch: schmale Karte und viele Geräte (Simon42-Forum):** Unter 500 px Kartenbreite (z. B. eine Spalte im Sections-Dashboard) stehen die Räume untereinander statt zu zweit, die Gerätenamen sind wieder lesbar. Mit „Auf Bildschirmhöhe skalieren“ verkleinert sich die Karte höchstens auf 80 % (bisher bis 55 %), mehr Inhalt wird gescrollt. Ab 500 px Breite und mit wenigen Geräten bleibt alles wie bisher.
+- **Energiefluss: Werte in der Live-Linie ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Moosbueffel):** Mit der Maus über der Linie, am Handy per Antippen, zeigt ein Hinweis Uhrzeit, Erzeugung, Verbrauch und Überschuss bzw. Bezug an dieser Stelle.
+- **Energiefluss: `grid.show_daily` ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Moosbueffel):** Optional zeigt die Netz-Kachel „Bezug heute“ und „Einspeisung heute“. Im Editor unter „Netz“.
+- **Statistik: Donut wie die Balken ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Der Ring ist etwas schmaler und hat denselben Verlauf wie die Stundenbalken, außen kräftig, innen blasser.
+- **Statistik: Werte im Verlauf untereinander ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe):** Beim Antippen eines Stundenbalkens stehen Netz, Solar, Batterie und Verbrauch untereinander statt in einer langen Zeile.
+- **Doku:** Geräte-Karte: Lage von „Textgröße“ und „Auf Bildschirmhöhe skalieren“ im Editor richtig beschrieben.
+
 ## 0.53.0-beta.8 (Vorabversion)
 Alles Neue ist eine Option, ohne sie bleibt die Karte wie bisher.
 - **Energiefluss: `pv.show_split` und `pv2.show_split` ([#195](https://github.com/msucimaker3112/energy-cockpit/issues/195), MacSnake, und [#197](https://github.com/msucimaker3112/energy-cockpit/issues/197), Oely99):** Mit `false` fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings, Prognose, `show_wkwp` und `extra` bleiben. Auch im Editor und im Assistenten.

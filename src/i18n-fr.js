@@ -164,6 +164,7 @@ WD.addTranslations('fr', {
   'stat.fc2': "PV après-demain", 'stat.fc0': "Prévision aujourd'hui", 'stat.fc1p': "Prévision demain", 'stat.fc2p': "Prévision après-demain",
   'stat.imp': "Soutirage aujourd'hui",
   'stat.exp': "Injection",
+  'stat.expd': "Injection aujourd'hui",
   'stat.bat': "Batterie ± aujourd'hui",
   'stat.batc': "Batterie chargée",
   'stat.batd': "Batterie déchargée",

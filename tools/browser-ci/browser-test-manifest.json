@@ -357,8 +357,8 @@
       "path": "test/devices-nav.html",
       "query": "test=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 13,
-      "januaryAssertions": 13,
+      "expectedAssertions": 15,
+      "januaryAssertions": 15,
       "resultFormat": "german",
       "fontMode": "inter"
     },
@@ -1201,8 +1201,8 @@
       "path": "test/flow-trend.html",
       "query": "test=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 14,
-      "januaryAssertions": 14,
+      "expectedAssertions": 18,
+      "januaryAssertions": 18,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2181,7 +2181,7 @@
         "wizard-stats",
         "wizard-room"
       ],
-      "nominalChecks": 405,
+      "nominalChecks": 409,
       "scenarios": 42
     },
     {
@@ -2238,7 +2238,7 @@
         "stats-timezone",
         "v0490"
       ],
-      "nominalChecks": 181,
+      "nominalChecks": 183,
       "scenarios": 12
     }
   ],
@@ -2362,7 +2362,7 @@
         "v0480-wishes",
         "wizard"
       ],
-      "nominalChecks": 93,
+      "nominalChecks": 97,
       "timeoutMs": 780000,
       "planningMs": 1180000
     },
@@ -2479,7 +2479,7 @@
         "stats-stable",
         "v0490"
       ],
-      "nominalChecks": 107,
+      "nominalChecks": 109,
       "timeoutMs": 540000,
       "planningMs": 780000
     }
@@ -2495,5 +2495,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 1887
+  "nominalChecks": 1893
 }

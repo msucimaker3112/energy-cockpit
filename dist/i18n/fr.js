@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.8 - MIT License */
+/*! energy-cockpit v0.53.0-beta.9 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fr.js ---- */
@@ -168,6 +168,7 @@ WD.addTranslations('fr', {
   'stat.fc2': "PV après-demain", 'stat.fc0': "Prévision aujourd'hui", 'stat.fc1p': "Prévision demain", 'stat.fc2p': "Prévision après-demain",
   'stat.imp': "Soutirage aujourd'hui",
   'stat.exp': "Injection",
+  'stat.expd': "Injection aujourd'hui",
   'stat.bat': "Batterie ± aujourd'hui",
   'stat.batc': "Batterie chargée",
   'stat.batd': "Batterie déchargée",

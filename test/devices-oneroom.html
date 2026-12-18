@@ -21,12 +21,12 @@ async function run(){
   let c=mount([room('Eins','a')],400);await wait(600);
   let g=wd(c,'.rooms'),r=wd(c,'.room');
   ok('ein Raum, 400 px: Kachel so breit wie der Raumbereich',g>0&&Math.abs(r-g)<2,Math.round(r)+' von '+Math.round(g)+' px');
-  c=mount([room('Eins','a'),room('Zwei','b')],400);await wait(600);
+  c=mount([room('Eins','a'),room('Zwei','b')],560);await wait(600);
   g=wd(c,'.rooms');const rs=[...c.shadowRoot.querySelectorAll('.room')].map(e=>e.getBoundingClientRect().width);
-  ok('zwei Räume, 400 px: weiter zwei Spalten, je etwa die Hälfte',rs.length===2&&rs.every(x=>Math.abs(x-(g-14)/2)<3),rs.map(Math.round).join('/')+' von '+Math.round(g));
-  c=mount([room('Eins','a'),room('Zwei','b'),room('Drei','c')],400);await wait(600);
+  ok('zwei Räume, 560 px: weiter zwei Spalten, je etwa die Hälfte',rs.length===2&&rs.every(x=>Math.abs(x-(g-14)/2)<3),rs.map(Math.round).join('/')+' von '+Math.round(g));
+  c=mount([room('Eins','a'),room('Zwei','b'),room('Drei','c')],560);await wait(600);
   const r3=[...c.shadowRoot.querySelectorAll('.room')].map(e=>e.getBoundingClientRect().width);
-  ok('drei Räume, 400 px: zwei Spalten, der dritte Raum nur halb breit',r3.length===3&&Math.abs(r3[2]-r3[0])<3,r3.map(Math.round).join('/'));
+  ok('drei Räume, 560 px: zwei Spalten, der dritte Raum nur halb breit',r3.length===3&&Math.abs(r3[2]-r3[0])<3,r3.map(Math.round).join('/'));
   c=mount([room('Eins','a')],900);await wait(600);
   g=wd(c,'.rooms');r=wd(c,'.room');
   ok('ein Raum, 900 px (mittel, drei Spalten): unverändert ein Drittel',r<g*0.4,Math.round(r)+' von '+Math.round(g));

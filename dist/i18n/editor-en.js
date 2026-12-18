@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.8 - MIT License */
+/*! energy-cockpit v0.53.0-beta.9 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -458,6 +458,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Zweite Solaranlage (PV 2): Seite': 'Second solar array (PV 2): side',
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
+    'Bezug und Einspeisung heute in der Kachel zeigen': 'Show today\'s import and export in the tile',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
     'Wasser: Preis je m³ (€)': 'Water: price per m³ (€)',
     'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Optional. The water tile then also shows today’s cost (consumption today × price). A sensor as the price works in YAML with cost_per_m3_entity.',

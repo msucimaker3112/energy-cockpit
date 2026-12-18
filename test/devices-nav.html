@@ -52,6 +52,12 @@ async function run(){
   e=mount({...cfg,period_nav:true});document.documentElement.style.setProperty('--w','380px');await wait(1200);
   const pn=q(e,'.pnav').getBoundingClientRect(),hb=q(e,'.hb').getBoundingClientRect();
   ok('Handy: Pfeile passen in die Breite',pn.right<=hb.right+1,Math.round(pn.right)+' / '+Math.round(hb.right));
+  // Simon42-Forum: sehr schmale Karte (eine Spalte im Sections-Dashboard): Räume untereinander statt zu zweit
+  {const h=document.getElementById('host'),mw=h.style.maxWidth,w=h.style.width;const cols=(e)=>getComputedStyle(q(e,'.rooms')).gridTemplateColumns.split(' ').length;
+   const two={...cfg,rooms:[cfg.rooms[0],{name:'Büro',devices:[{name:'Gerät',entity:'switch.a',power:'sensor.a_p'}]}]};
+   h.style.maxWidth='none';h.style.width='340px';e=mount(two);await wait(900);ok('340 px: Räume untereinander',cols(e)===1,cols(e));
+   h.style.width='600px';e=mount(two);await wait(900);ok('600 px: zwei Räume nebeneinander wie bisher',cols(e)===2,cols(e));
+   h.style.maxWidth=mw;h.style.width=w;}
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}

@@ -45,6 +45,21 @@ async function run(){
   ok('Zeitachse −60 … jetzt',xs.join('|')==='−60|−45|−30|−15|jetzt',xs.join('|'));
   ok('Legende mit vier Einträgen',e.shadowRoot.querySelectorAll('.tr-leg span').length===4,'');
   ok('PV in kW umgerechnet (Skala in kW, nicht 3 W)',/kW/.test(q(e,'.tr-y').textContent),q(e,'.tr-y').textContent);
+  // #126 (Moosbueffel): Antippen zeigt die Werte an der Stelle, Linie und Hinweis verschwinden wieder
+  {const c=q(e,'.tr-c').getBoundingClientRect();
+   q(e,'.tr-c').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,clientX:c.left+c.width*0.5,clientY:c.top+c.height/2,pointerType:'touch'}));await wait(50);
+   const tip=q(e,'.tr-tip'),cur=q(e,'.tr-cur');
+   ok('#126 Antippen: Hinweis mit Uhrzeit, Erzeugung und Verbrauch',!!tip&&!tip.hidden&&/\d\d:\d\d/.test(tip.textContent)&&/W/.test(tip.textContent)&&tip.querySelectorAll('i').length>=2,tip?tip.textContent:'fehlt');
+   const tb=tip.getBoundingClientRect(),cb=cur.getBoundingClientRect(),wb=q(e,'.tr-w').getBoundingClientRect();
+   ok('#126 Linie an der Stelle, Hinweis innerhalb des Bands',!cur.hidden&&Math.abs(cb.left-(c.left+c.width*0.5))<c.width*0.05&&tb.left>=wb.left-1&&tb.right<=wb.right+1,Math.round(cb.left)+' / '+Math.round(c.left+c.width*0.5));}
+  // #126: grid.show_daily zeigt Bezug und Einspeisung von heute in der Netz-Kachel, ohne die Option nicht
+  {hass.states['sensor.gi_d']=S('3.4','kWh');hass.states['sensor.ge_d']=S('7.25','kWh');
+   const gd={...base,grid:{entity:'sensor.grid',daily_import:'sensor.gi_d',daily_export:'sensor.ge_d'}};
+   let g=mount(gd,900);await wait(900);
+   ok('#126 ohne show_daily: Netz-Kachel ohne Tageswerte',!/heute/i.test(q(g,'.grid .sub')?q(g,'.grid .sub').textContent:''),q(g,'.grid .sub')?q(g,'.grid .sub').textContent:'');
+   g=mount({...gd,grid:{...gd.grid,show_daily:true}},900);await wait(900);
+   const t=q(g,'.grid .sub')?q(g,'.grid .sub').textContent:'';
+   ok('#126 show_daily: Bezug heute 3,4 kWh und Einspeisung heute 7,3 kWh',/Bezug heute\s*3,4\s*kWh/.test(t)&&/Einspeisung heute\s*7,(2|3)\d?\s*kWh/.test(t),t);}
   // live: neuer Wert kommt als Punkt dazu
   const before=e._tr.length; await wait(16000);
   hass.states['sensor.pv']=S('4.200','kW'); e.hass={...hass,states:{...hass.states}};await wait(3500);
