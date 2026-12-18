@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateCounts,countedResult,parseArgs,selectPages,countChangeHint } from './update-manifest.mjs';
+import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { updateCounts,countedResult,parseArgs,selectPages,countChangeHint,maintenanceChrome } from './update-manifest.mjs';
 // Frozen, small fixture with the real beta.7 battery and aggregate totals.
 // Do not tie maintenance unit tests to the live manifest that Flo edits.
 const c=(id,n,extra={})=>({id,path:'test/'+id+'.html',query:'test=1',timeoutMs:60000,expectedAssertions:n,januaryAssertions:n,resultFormat:'german',...extra});
@@ -116,4 +119,39 @@ test('fixed-time smoke count changes and functional failures cannot update the m
   const g=fixedClockFixture();g.rows[1].assertions.failed=1;g.rows[1].assertions.ok=2;g.rows[1].status='ASSERTION_FAILURE';g.report.passed=1;g.report.success=false;
   assert.equal(countChangeHint(g.manifest.cases[1],g.rows[1],'inter'),null);
   assert.throws(()=>g.run(),/Failed or missing assertions/);
+});
+
+// Local Chrome is an explicit path, not a way to relax the strict CI runner.
+test('maintenance keeps the Playwright browser by default',()=>{
+  assert.equal(maintenanceChrome({}),undefined);
+  assert.equal(maintenanceChrome({CHROME:'',GITHUB_ACTIONS:'true'}),undefined);
+});
+test('maintenance accepts an absolute executable path only in local mode',()=>{
+  assert.equal(maintenanceChrome({CHROME:process.execPath}),process.execPath);
+  assert.throws(()=>maintenanceChrome({CHROME:process.execPath,GITHUB_ACTIONS:'true'}),/manual only/);
+});
+test('maintenance rejects other runner overrides even with a valid Chrome path',()=>{
+  for(const key of ['PLAYWRIGHT','PORT','TO','EC_SOURCE_DIR','EC_EVIDENCE_DIR','EC_INTER_FONT']){
+    assert.throws(()=>maintenanceChrome({CHROME:process.execPath,[key]:'custom'}),new RegExp(key));
+  }
+});
+test('maintenance rejects relative paths, directories and missing executables',()=>{
+  const dir=fs.mkdtempSync(join(tmpdir(),'ec-chrome-path-'));
+  try{
+    assert.throws(()=>maintenanceChrome({CHROME:'chrome'}),/absolute path/);
+    assert.throws(()=>maintenanceChrome({CHROME:'   '}),/absolute path/);
+    assert.throws(()=>maintenanceChrome({CHROME:dir}),/existing executable file/);
+    assert.throws(()=>maintenanceChrome({CHROME:join(dir,'missing')}),/existing executable file/);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('maintenance preserves an executable path with spaces and rejects non-executable files on POSIX',()=>{
+  const dir=fs.mkdtempSync(join(tmpdir(),'ec chrome path ')),file=join(dir,'Chrome Browser.exe');
+  try{
+    fs.writeFileSync(file,'path validation only; this fixture is never executed',{mode:0o700});
+    assert.equal(maintenanceChrome({CHROME:file}),file);
+    if(process.platform!=='win32'&&process.getuid?.()!==0){
+      fs.chmodSync(file,0o600);
+      assert.throws(()=>maintenanceChrome({CHROME:file}),/existing executable file/);
+    }
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

@@ -1,7 +1,7 @@
 // Separate maintenance command. Normal browser CI remains strict.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inventory, sameInventory } from './ci-inventory.mjs';
@@ -128,10 +128,24 @@ export function parseArgs(args){
   requireThat(new Set(result.allowDecrease).size===result.allowDecrease.length,'Duplicate decrease approval');
   return result;
 }
+// The only allowed manual override is an explicitly selected installed browser.
+// Keep the locked Playwright runner, font, selection and all evidence checks.
+export function maintenanceChrome(env=process.env){
+  for(const key of ['PLAYWRIGHT','PORT','TO','EC_SOURCE_DIR','EC_EVIDENCE_DIR','EC_INTER_FONT'])requireThat(!env[key],'Unset custom browser override: '+key);
+  const chrome=env.CHROME;
+  if(!chrome)return undefined;
+  requireThat(env.GITHUB_ACTIONS!=='true','CHROME override is manual only');
+  requireThat(isAbsolute(chrome),'CHROME must be an absolute path to an installed browser executable');
+  try{
+    requireThat(fs.statSync(chrome).isFile(),'Not a file');
+    fs.accessSync(chrome,fs.constants.X_OK);
+  }catch{throw Error('CHROME must point to an existing executable file');}
+  return chrome;
+}
 async function main(){
   const options=parseArgs(process.argv.slice(2));
   requireThat(process.env.GITHUB_ACTIONS!=='true'||options.dryRun,'Only dry-run is permitted in GitHub Actions');
-  for(const key of ['CHROME','PLAYWRIGHT','PORT','TO','EC_SOURCE_DIR','EC_EVIDENCE_DIR','EC_INTER_FONT'])requireThat(!process.env[key],'Unset custom browser override: '+key);
+  const chrome=maintenanceChrome();
   const root=fileURLToPath(new URL('../../',import.meta.url));
   const manifestPath=join(root,'tools/browser-ci/browser-test-manifest.json');
   const original=fs.readFileSync(manifestPath,'utf8'),manifest=JSON.parse(original);
@@ -141,16 +155,20 @@ async function main(){
   console.log('Maintenance evidence: '+evidence);
   // Same strict reference runner. It may exit 1 only because old counts no longer match.
   const env={...process.env,EC_SOURCE_DIR:root,EC_EVIDENCE_DIR:evidence};
+  if(chrome)env.CHROME=chrome;
+  const browserSource=chrome?'installed-chrome':'playwright-chromium';
+  console.log('Maintenance browser: '+browserSource);
   const child=spawnSync(process.execPath,[join(root,'tools/browser-tests.mjs'),...selection.runnerArgs],{cwd:root,env,stdio:'inherit'});
   requireThat(!child.error&&!child.signal&&[0,1].includes(child.status),'Reference runner failed to finish');
   const report=readJSON(join(evidence,'browser-report.json')),inv=readJSON(join(evidence,'inventory-report.json'));
   const current=inventory(root,manifest);
   requireThat(current.sourceSha===initial.sourceSha&&sameInventory(current.files,initial.files)&&sameInventory(inv.files,initial.files)&&inv.sourceSha===initial.sourceSha&&inv.fontMode==='inter'&&equalIds(inv.selected,selection.ids),'Source or inventory changed');
   requireThat(report.runId===process.env.GITHUB_RUN_ID&&report.attempt===process.env.GITHUB_RUN_ATTEMPT&&report.harnessSha===process.env.GITHUB_SHA,'Run identity mismatch');
+  requireThat(typeof report.browser==='string'&&report.browser.trim(),'Missing browser version');
   const plan=updateCounts(manifest,report,id=>readJSON(join(evidence,id+'-report.json')),{sourceSha:initial.sourceSha,allowDecrease:options.allowDecrease,exitCode:child.status,pages:options.pages});
   const proposed=JSON.stringify(plan.manifest,null,2)+'\n';
   fs.writeFileSync(join(evidence,'proposed-manifest.json'),proposed,{flag:'wx'});
-  fs.writeFileSync(join(evidence,'changes.json'),JSON.stringify({sourceSha:initial.sourceSha,selection:selection.ids,changes:plan.changes,nominalBefore:manifest.nominalChecks,nominalAfter:plan.manifest.nominalChecks},null,2)+'\n',{flag:'wx'});
+  fs.writeFileSync(join(evidence,'changes.json'),JSON.stringify({sourceSha:initial.sourceSha,selection:selection.ids,browserSource,browserVersion:report.browser,changes:plan.changes,nominalBefore:manifest.nominalChecks,nominalAfter:plan.manifest.nominalChecks},null,2)+'\n',{flag:'wx'});
   console.log(JSON.stringify({changes:plan.changes,nominalBefore:manifest.nominalChecks,nominalAfter:plan.manifest.nominalChecks},null,2));
   if(options.dryRun||!plan.changes.length){console.log(options.dryRun?'Dry run: no repository files written':'Manifest already current');return;}
   requireThat(fs.readFileSync(manifestPath,'utf8')===original,'Manifest changed during run');
