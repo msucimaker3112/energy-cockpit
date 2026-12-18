@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Energy-Cockpit – AC/DC-System mit gemeinsamer DC-Schiene (#145)</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111c;--panel:#151e2f;--line:#33445d;--text:#e9eef8;--muted:#acbbcf;--ac:#83bafa;--dc:#f6c76b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:16px}h1{font-size:clamp(1.25rem,3vw,1.65rem);margin:0 0 8px}h2{font-size:1.05rem;margin:0 0 10px}
+p{margin:4px 0 12px}.muted{color:var(--muted);font-size:.92em}.notice{border-left:3px solid var(--dc);padding:8px 12px;background:var(--panel)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}.controls label{font-weight:600}select,button{font:inherit;background:#203049;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}button{cursor:pointer}
+section{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.side{border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.ac h2{color:var(--ac)}.dc h2{color:var(--dc)}dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}dl div:last-child{border:0}dt{overflow-wrap:anywhere}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.total{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--muted)}.total strong{color:var(--text)}
+#host{width:100%;margin:0 auto;min-height:120px}#res{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.4 ui-monospace,monospace;margin:8px 0 0}.quality{font-size:.92em;margin:8px 0 0;padding-left:22px}
+@media(max-width:600px){main{padding:10px}.columns{grid-template-columns:1fr}select{width:100%}.controls{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+<h1>AC/DC-System – gemeinsame DC-Schiene</h1>
+<p class="notice">Herstellerneutrale Testdaten für #145. MPPT und Wechselrichter können separat oder im selben Gerät integriert sein. Die Sollwertübersicht ist das Prüfmodell. Die Energy-Cockpit-Karte darunter zeigt ausschließlich eine <strong>AC-Projektion des heutigen Bestands</strong>, noch keine Hybridansicht.</p>
+<div class="controls">
+<label for="case">Betriebszustand</label><select id="case"></select>
+<button id="run" type="button">AC-Bestandsprüfungen starten</button>
+</div>
+<section aria-labelledby="selected">
+<h2 id="selected"></h2>
+<div class="columns">
+<div class="side ac"><h2>AC-Seite</h2><dl id="ac"></dl></div>
+<div class="side dc"><h2>DC-Seite</h2><dl id="dc"></dl></div>
+</div>
+<div class="total" id="totals"></div>
+<p class="muted">PV-Mischreferenz: AC-PV am Ausgang und DC-PV am MPPT-Eingang. Kein doppeltes Addieren des MPPT-Ausgangs. Die getrennten Differenzen sind im synthetischen Modell definierte Verluste, keine reale Wirkungsgradmessung.</p>
+</section>
+<section>
+<h2>Energy-Cockpit – AC-Bestand</h2>
+<p class="muted">Die bestehende Speicherkachel wird hier ausschließlich als Stellvertreter für den AC-Transfer des Wechselrichters verwendet. Bei AC-Abgabe kann der physische Akku auf der DC-Seite trotzdem laden. Der Hauswert wird von der Karte berechnet; kein Sollwert wird als Haus-Sensor eingespeist.</p>
+<div id="host"></div>
+<p id="observed" class="muted" role="status">Noch keine AC-Prüfung ausgeführt.</p>
+</section>
+<section>
+<h2>Prüfergebnis</h2>
+<p class="muted">15 Betriebszustände × 6 echte DOM-Prüfungen des AC-Bestands. Die numerische Sollwertkonsistenz wird separat vorab kontrolliert. Hybrid-UI, fehlende Sensorwerte und die Historie sind nicht Teil dieser Bestandstest-Freigabe.</p>
+<pre id="res" aria-live="polite">Nicht ausgeführt. Start über den Knopf oder ?test=1&amp;still=1.</pre>
+</section>
+<section>
+<h2>Datenqualität – Prüfkatalog für die spätere Hybridansicht</h2>
+<p class="muted">Geplant, nicht ausgeführt und nicht in der grünen Bestandsprüfung enthalten.</p>
+<ol id="quality" class="quality"></ol>
+</section>
+</main>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+'use strict';
+// Die numerischen Werte stammen aus EC-V003, L01–L15. Ausschließlich künstliche Sensoren.
+const fixture = {
+  "schema": 1,
+  "measurementConvention": {
+    "acPv": "AC-PV am Ausgang, positiv",
+    "grid": "positiv Bezug, negativ Einspeisung",
+    "dcPvInput": "PV am MPPT-Eingang, positiv",
+    "mpptOutput": "MPPT-Ausgang zur DC-Schiene, positiv",
+    "inverterAc": "positiv AC-Aufnahme, negativ AC-Abgabe",
+    "inverterDc": "positiv Abgabe an DC-Schiene, negativ Aufnahme",
+    "battery": "positiv Laden, negativ Entladen",
+    "dcResidual": "modellierter separater DC-Verbrauch oder unerklärter Rest",
+    "acHome": "AC-Hauslast außerhalb des Wandlers; unabhängiger synthetischer Sollwert",
+    "pvCombinedInputReference": "AC-PV am Ausgang plus DC-PV am Eingang; Anzeige-Messgrenze noch abzustimmen",
+    "differences": "nur im synthetischen Modell definierte Verluste; reale Messdifferenzen nicht ungeprüft gleichsetzen"
+  },
+  "syntheticEntityIds": {
+    "acPv": "sensor.ec_test_pv_ac_w",
+    "grid": "sensor.ec_test_grid_w",
+    "dcPvInput": "sensor.ec_test_pv_dc_in_w",
+    "mpptOutput": "sensor.ec_test_mppt_out_w",
+    "inverterAc": "sensor.ec_test_wr_ac_w",
+    "inverterDc": "sensor.ec_test_wr_dc_w",
+    "battery": "sensor.ec_test_battery_w",
+    "acHomeOptional": "sensor.ec_test_home_ac_w"
+  },
+  "cases": [
+    {
+      "id": "L01",
+      "description": "Nur AC-PV, AC-Ladung",
+      "priority": "core",
+      "inputW": {
+        "acPv": 2000,
+        "grid": 0,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 500,
+        "inverterDc": 450,
+        "battery": 450,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 1500,
+        "pvCombinedInputReference": 2000,
+        "mpptDifference": 0,
+        "inverterDifference": 50
+      }
+    },
+    {
+      "id": "L02",
+      "description": "Nur DC-PV lädt Akku, Haus aus Netz",
+      "priority": "core",
+      "inputW": {
+        "acPv": 0,
+        "grid": 600,
+        "dcPvInput": 1000,
+        "mpptOutput": 950,
+        "inverterAc": 0,
+        "inverterDc": 0,
+        "battery": 950,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 600,
+        "pvCombinedInputReference": 1000,
+        "mpptDifference": 50,
+        "inverterDifference": 0
+      }
+    },
+    {
+      "id": "L03",
+      "description": "Beide PV, AC-Ladung, Export",
+      "priority": "core",
+      "inputW": {
+        "acPv": 3000,
+        "grid": -500,
+        "dcPvInput": 1200,
+        "mpptOutput": 1140,
+        "inverterAc": 1000,
+        "inverterDc": 900,
+        "battery": 2040,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 1500,
+        "pvCombinedInputReference": 4200,
+        "mpptDifference": 60,
+        "inverterDifference": 100
+      }
+    },
+    {
+      "id": "L04",
+      "description": "MPPT liefert DC, WR liefert AC, Akku lädt netto",
+      "priority": "core",
+      "inputW": {
+        "acPv": 800,
+        "grid": 0,
+        "dcPvInput": 1200,
+        "mpptOutput": 1140,
+        "inverterAc": -900,
+        "inverterDc": -1000,
+        "battery": 140,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 1700,
+        "pvCombinedInputReference": 2000,
+        "mpptDifference": 60,
+        "inverterDifference": 100
+      }
+    },
+    {
+      "id": "L05",
+      "description": "MPPT plus Akku entladen, Netzbezug",
+      "priority": "core",
+      "inputW": {
+        "acPv": 0,
+        "grid": 100,
+        "dcPvInput": 600,
+        "mpptOutput": 570,
+        "inverterAc": -900,
+        "inverterDc": -1000,
+        "battery": -430,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 1000,
+        "pvCombinedInputReference": 600,
+        "mpptDifference": 30,
+        "inverterDifference": 100
+      }
+    },
+    {
+      "id": "L06",
+      "description": "Netzladung ohne PV",
+      "priority": "core",
+      "inputW": {
+        "acPv": 0,
+        "grid": 2000,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 1500,
+        "inverterDc": 1350,
+        "battery": 1350,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 500,
+        "pvCombinedInputReference": 0,
+        "mpptDifference": 0,
+        "inverterDifference": 150
+      }
+    },
+    {
+      "id": "L07",
+      "description": "Batterieentladung nachts mit Netzrest",
+      "priority": "core",
+      "inputW": {
+        "acPv": 0,
+        "grid": 100,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": -900,
+        "inverterDc": -1000,
+        "battery": -1000,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 1000,
+        "pvCombinedInputReference": 0,
+        "mpptDifference": 0,
+        "inverterDifference": 100
+      }
+    },
+    {
+      "id": "L08",
+      "description": "PV-Export, WR und Akku in Ruhe",
+      "priority": "core",
+      "inputW": {
+        "acPv": 2000,
+        "grid": -1300,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 0,
+        "inverterDc": 0,
+        "battery": 0,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 700,
+        "pvCombinedInputReference": 2000,
+        "mpptDifference": 0,
+        "inverterDifference": 0
+      }
+    },
+    {
+      "id": "L09",
+      "description": "Reiner Netzbezug",
+      "priority": "core",
+      "inputW": {
+        "acPv": 0,
+        "grid": 500,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 0,
+        "inverterDc": 0,
+        "battery": 0,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 500,
+        "pvCombinedInputReference": 0,
+        "mpptDifference": 0,
+        "inverterDifference": 0
+      }
+    },
+    {
+      "id": "L10",
+      "description": "Vollständiger Stillstand",
+      "priority": "core",
+      "inputW": {
+        "acPv": 0,
+        "grid": 0,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 0,
+        "inverterDc": 0,
+        "battery": 0,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 0,
+        "pvCombinedInputReference": 0,
+        "mpptDifference": 0,
+        "inverterDifference": 0
+      }
+    },
+    {
+      "id": "L11",
+      "description": "Separater DC-Verbrauch 50 W",
+      "priority": "extended",
+      "inputW": {
+        "acPv": 1000,
+        "grid": 0,
+        "dcPvInput": 1000,
+        "mpptOutput": 950,
+        "inverterAc": 500,
+        "inverterDc": 450,
+        "battery": 1350,
+        "dcResidual": 50
+      },
+      "expectedW": {
+        "acHome": 500,
+        "pvCombinedInputReference": 2000,
+        "mpptDifference": 50,
+        "inverterDifference": 50
+      }
+    },
+    {
+      "id": "L12",
+      "description": "Kleine AC-Ladung unter WG-Filterschwelle",
+      "priority": "extended",
+      "inputW": {
+        "acPv": 0,
+        "grid": 300,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 80,
+        "inverterDc": 60,
+        "battery": 60,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 220,
+        "pvCombinedInputReference": 0,
+        "mpptDifference": 0,
+        "inverterDifference": 20
+      }
+    },
+    {
+      "id": "L13",
+      "description": "Gegenläufige AC-Phasen, saldierter Transfer",
+      "priority": "extended",
+      "inputW": {
+        "acPv": 1000,
+        "grid": 0,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": 200,
+        "inverterDc": 100,
+        "battery": 100,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 800,
+        "pvCombinedInputReference": 1000,
+        "mpptDifference": 0,
+        "inverterDifference": 100
+      },
+      "inverterAcPhasesW": [
+        1000,
+        -600,
+        -200
+      ]
+    },
+    {
+      "id": "L14",
+      "description": "Reiner DC-Hybrid, Export und Akkuladung",
+      "priority": "extended",
+      "inputW": {
+        "acPv": 0,
+        "grid": -500,
+        "dcPvInput": 2000,
+        "mpptOutput": 1900,
+        "inverterAc": -1350,
+        "inverterDc": -1500,
+        "battery": 400,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 850,
+        "pvCombinedInputReference": 2000,
+        "mpptDifference": 100,
+        "inverterDifference": 150
+      }
+    },
+    {
+      "id": "L15",
+      "description": "AC-PV plus Akku, Export möglich",
+      "priority": "extended",
+      "inputW": {
+        "acPv": 500,
+        "grid": -100,
+        "dcPvInput": 0,
+        "mpptOutput": 0,
+        "inverterAc": -600,
+        "inverterDc": -650,
+        "battery": -650,
+        "dcResidual": 0
+      },
+      "expectedW": {
+        "acHome": 1000,
+        "pvCombinedInputReference": 500,
+        "mpptDifference": 0,
+        "inverterDifference": 50
+      }
+    }
+  ],
+  "qualityCases": [
+    {
+      "id": "F01",
+      "base": "L03",
+      "override": {
+        "grid": "unavailable"
+      },
+      "expectedKnownW": {
+        "pvCombinedInputReference": 4200
+      },
+      "expectedUnknown": [
+        "acHome"
+      ],
+      "note": "Kein unabhängiger Haussensor als Ersatz im Rechenmodus.",
+      "label": "Netzwert fehlt"
+    },
+    {
+      "id": "F02",
+      "base": "L04",
+      "override": {
+        "inverterAc": "unavailable"
+      },
+      "expectedKnownW": {
+        "battery": 140
+      },
+      "expectedUnknown": [
+        "acHome",
+        "inverterDifference"
+      ],
+      "label": "AC-Wechselrichterwert fehlt",
+      "note": "AC-Hausbilanz und WR-Differenz ohne AC-Wert nicht bestimmbar."
+    },
+    {
+      "id": "F03",
+      "base": "L03",
+      "override": {
+        "battery": "unavailable"
+      },
+      "expectedKnownW": {
+        "acHome": 1500,
+        "pvCombinedInputReference": 4200
+      },
+      "expectedUnknown": [
+        "battery"
+      ],
+      "note": "Abgeleiteter Akkuwert ist keine Messung; Fallback offen.",
+      "label": "Batteriewert fehlt"
+    },
+    {
+      "id": "F04",
+      "base": "L02",
+      "override": {
+        "mpptOutput": "unavailable"
+      },
+      "expectedKnownW": {
+        "acHome": 600,
+        "pvCombinedInputReference": 1000
+      },
+      "expectedUnknown": [
+        "mpptDifference"
+      ],
+      "label": "MPPT-Ausgang fehlt",
+      "note": "MPPT-Differenz ohne Ausgang nicht bestimmbar."
+    },
+    {
+      "id": "F05",
+      "base": "L02",
+      "override": {
+        "dcPvInput": "unavailable"
+      },
+      "expectedKnownW": {
+        "acHome": 600,
+        "mpptOutput": 950
+      },
+      "expectedUnknown": [
+        "pvCombinedInputReference",
+        "mpptDifference"
+      ],
+      "label": "PV-Eingang fehlt",
+      "note": "Eingangsreferenz unbekannt; Ausgang nicht als Eingang ausgeben."
+    },
+    {
+      "id": "F06",
+      "base": "L10",
+      "variants": [
+        0,
+        "unknown",
+        "unavailable",
+        "",
+        null,
+        "NaN",
+        "Infinity",
+        "invalid"
+      ],
+      "note": "Null von fehlenden oder ungültigen Werten unterscheiden; UI-Regel offen.",
+      "label": "Null und ungültige Werte unterscheiden"
+    },
+    {
+      "id": "F07",
+      "base": "L01",
+      "variant": "mixed W and kW; historical Wh and MWh",
+      "inputWithUnits": {
+        "acPv": {
+          "value": 2,
+          "unit": "kW"
+        },
+        "inverterAc": {
+          "value": 0.5,
+          "unit": "kW"
+        },
+        "inverterDc": {
+          "value": 450,
+          "unit": "W"
+        },
+        "battery": {
+          "value": 450,
+          "unit": "W"
+        },
+        "historicalAcPv": {
+          "value": 2000,
+          "unit": "Wh"
+        },
+        "historicalAcHome": {
+          "value": 0.0015,
+          "unit": "MWh"
+        }
+      },
+      "expectedKnownW": {
+        "acHome": 1500,
+        "acPv": 2000
+      },
+      "expectedKnownKWh": {
+        "historicalAcPv": 2,
+        "historicalAcHome": 1.5
+      },
+      "note": "Einheiten vor der Rechnung normalisieren; Historie separat.",
+      "label": "Einheiten W/kW und Wh/MWh"
+    },
+    {
+      "id": "F08",
+      "base": "L07",
+      "variant": "Reversed supplier signs for A,D,B with explicit normalization",
+      "rawOverride": {
+        "inverterAc": 900,
+        "inverterDc": 1000,
+        "battery": 1000
+      },
+      "normalizeSign": {
+        "inverterAc": -1,
+        "inverterDc": -1,
+        "battery": -1
+      },
+      "expectedKnownW": {
+        "acHome": 1000,
+        "inverterAc": -900,
+        "inverterDc": -1000,
+        "battery": -1000
+      },
+      "note": "Vorzeichen explizit normalisieren, nicht erraten.",
+      "label": "Umgekehrte Hersteller-Vorzeichen"
+    },
+    {
+      "id": "F09",
+      "base": "L01",
+      "override": {
+        "acPv": 1000,
+        "inverterAc": 500,
+        "inverterDc": 550,
+        "battery": 550
+      },
+      "expectedKnownW": {
+        "acHome": 500,
+        "inverterDifference": -50
+      },
+      "note": "110 Prozent wären inkonsistent; keinen Wirkungsgrad deckeln.",
+      "label": "Widersprüchliche Ein-/Ausgangswerte"
+    },
+    {
+      "id": "F10",
+      "base": "L03",
+      "variant": "asynchronous inverter AC and DC observations",
+      "expectedUnknown": [
+        "verifiedInverterLoss"
+      ],
+      "note": "Zeitversetzte Werte nicht als verifizierten Verlust anzeigen.",
+      "label": "Zeitversetzte Messwerte"
+    },
+    {
+      "id": "F11",
+      "base": "L12",
+      "variant": "filtered transfer helpers 0 while raw AC=80 W and DC=60 W",
+      "expectedKnownW": {
+        "acHome": 220
+      },
+      "note": "Gefilterte Null ist kein Nachweis echter Null.",
+      "label": "Gefilterte Null statt tatsächlicher Leistung"
+    },
+    {
+      "id": "F12",
+      "base": "L04",
+      "override": {
+        "reportedHome": 660
+      },
+      "expectedKnownW": {
+        "acHome": 1700
+      },
+      "note": "DC-abgeleiteter Hauswert ist nicht unabhängig; Priorität noch abzustimmen.",
+      "label": "Hauswert aus falscher Messgrenze"
+    }
+  ]
+};
+const $=id=>document.getElementById(id);
+const testMode=new URLSearchParams(location.search).get('test')==='1';
+const fmt=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
+const watts=n=>fmt.format(n)+' W';
+const signed=(n,pos,neg)=>n===0?'0 W · inaktiv':watts(Math.abs(n))+' · '+(n>0?pos:neg);
+function textNode(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
+function listRows(id,items){const dl=$(id);dl.replaceChildren();for(const [label,value] of items){const row=document.createElement('div');row.append(textNode('dt',label),textNode('dd',value));dl.append(row);}}
+function renderReference(c){
+  const v=c.inputW,w=c.expectedW;
+  $('selected').textContent=c.id+' – '+c.description;
+  listRows('ac',[
+    ['AC-PV',watts(v.acPv)],['Netz',signed(v.grid,'Bezug','Einspeisung')],
+    ['Wechselrichter AC',signed(v.inverterAc,'Aufnahme','Abgabe')],['AC-Haus (Soll)',watts(w.acHome)]
+  ]);
+  listRows('dc',[
+    ['DC-PV / MPPT-Eingang',watts(v.dcPvInput)],['MPPT-Ausgang',watts(v.mpptOutput)],
+    ['Wechselrichter DC',signed(v.inverterDc,'Abgabe an DC-Bus','Aufnahme vom DC-Bus')],
+    ['Batterie netto',signed(v.battery,'Laden','Entladen')],['DC-Rest (Modell)',watts(v.dcResidual)]
+  ]);
+  const totals=$('totals');totals.replaceChildren();
+  for(const [name,value] of [['PV-Mischreferenz',w.pvCombinedInputReference],['MPPT-Differenz',w.mpptDifference],['WR-Differenz',w.inverterDifference]]){
+    const p=textNode('span',name+': ');p.append(textNode('strong',watts(value)));totals.append(p);
+  }
+  $('case').value=c.id;
+}
+// Alle Sollwerte sind feste Eingaben aus dem Prüfvertrag, nicht aus Energy-Cockpit berechnet.
+function validateFixture(){
+  if(fixture.cases.length!==15||fixture.qualityCases.length!==12||new Set(fixture.cases.map(c=>c.id)).size!==15)throw Error('Unvollständiger Prüfkatalog');
+  for(const c of fixture.cases){
+    const {acPv:S,grid:G,dcPvInput:Q,mpptOutput:M,inverterAc:A,inverterDc:D,battery:B,dcResidual:R}=c.inputW;
+    const {acHome:H,pvCombinedInputReference:T,mpptDifference:Lm,inverterDifference:Lw}=c.expectedW;
+    if(![S,G,Q,M,A,D,B,R,H,T,Lm,Lw].every(Number.isFinite))throw Error(c.id+': ungültiger Sollwert');
+    if([S+G-A-H,D+M-B-R,S+Q-T,Q-M-Lm,A-D-Lw,S+Q+G-H-B-R-Lm-Lw].some(n=>Math.abs(n)>0.01))throw Error(c.id+': offene Soll-Bilanz');
+    if(c.inverterAcPhasesW&&c.inverterAcPhasesW.reduce((a,b)=>a+b,0)!==A)throw Error(c.id+': falsche Phasensumme');
+  }
+}
+const state=(v,u='W')=>({state:String(v),attributes:{unit_of_measurement:u,device_class:u==='W'?'power':'battery',state_class:'measurement'},last_updated:'2026-01-15T12:00:00Z'});
+const ids=fixture.syntheticEntityIds;
+function hassFor(c){
+  const states={};
+  for(const [key,id] of Object.entries(ids)){
+    // H absichtlich nicht in hass.states: der erwartete Hauswert darf nicht zum Eingang der Karte werden.
+    if(key!=='acHomeOptional'&&Object.hasOwn(c.inputW,key))states[id]=state(c.inputW[key]);
+  }
+  return {states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+}
+function config(){
+  // Nur bereits unterstützte Schlüssel. WR-AC ist ein Bilanz-Stellvertreter, nicht die tatsächliche Akkuleistung!
+  return {pv:{entity:ids.acPv,name:'AC-PV'},grid:{entity:ids.grid},battery:{name:'WR-Transfer (AC)',power:ids.inverterAc,icon:'mdi:swap-horizontal'},
+    style:'classic',language:'de',watt_only:true,animations:false};
+}
+function mount(c){
+  const card=document.createElement('energy-cockpit-flow-card');
+  if(typeof card.setConfig!=='function')throw Error('Energy-Cockpit-Karte nicht geladen (vorher node tools/build.mjs)');
+  card.setConfig(config());
+  $('host').replaceChildren(card);
+  card.hass=hassFor(c);
+  return card;
+}
+function readPower(root,sel){
+  const n=root.querySelector(sel+' .num')?.textContent.trim();
+  const unit=root.querySelector(sel+' .unit')?.textContent.trim();
+  if(!n||unit!=='W')return null;
+  if(!/^(?:\d+|\d{1,3}(?:[.\u00a0\u202f ]\d{3})+)$/.test(n))return null;
+  const normalized=n.replace(/[.\s\u00a0\u202f]/g,'');
+  return Number(normalized);
+}
+function readCard(card){
+  const r=card.shadowRoot;
+  if(!r)return null;
+  return {home:readPower(r,'.core'),pv:readPower(r,'[data-k="pv"]'),grid:readPower(r,'[data-k="grid"]'),wr:readPower(r,'[data-k="bat"]'),
+    gridTag:r.querySelector('[data-k="grid"] .tag')?.textContent.trim()||'',wrTag:r.querySelector('[data-k="bat"] .tag')?.textContent.trim()||''};
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitReady(card){
+  const deadline=performance.now()+2500;
+  do {
+    const read=readCard(card);
+    // Auf echte DOM-Werte/Tags warten, nicht auf die erwartete Zahl.
+    if(read&&[read.home,read.pv,read.grid,read.wr].every(Number.isFinite)&&read.gridTag&&read.wrTag)return read;
+    await sleep(25);
+  } while(performance.now()<deadline);
+  throw Error('AC-Referenzkarte lieferte keine vollständigen Wattwerte: '+JSON.stringify(readCard(card)));
+}
+const names=['Hauswert','AC-PV-Wert','Netzwert','AC-Transferwert','Netzrichtung','AC-Transferrichtung'];
+function compare(c,actual){
+  const v=c.inputW,w=c.expectedW;
+  const expected=[w.acHome,v.acPv,Math.abs(v.grid),Math.abs(v.inverterAc),v.grid===0?'Ausgeglichen':v.grid>0?'Bezug':'Einspeisung',v.inverterAc===0?'Inaktiv':v.inverterAc>0?'Ladung':'Entladung'];
+  const got=[actual.home,actual.pv,actual.grid,actual.wr,actual.gridTag,actual.wrTag];
+  return names.map((name,i)=>({name,ok:got[i]===expected[i],actual:got[i],expected:expected[i]}));
+}
+let running=false,previewToken=0;
+async function preview(c){
+  const token=++previewToken;
+  try{
+    renderReference(c);
+    const actual=await waitReady(mount(c));
+    if(token===previewToken){const results=compare(c,actual);$('observed').textContent='AC-Bestand: Haus '+watts(actual.home)+' (Soll '+watts(c.expectedW.acHome)+'), '+results.filter(x=>x.ok).length+'/6 Einzelkontrollen in diesem Betriebszustand.';}
+  }catch(e){if(token===previewToken)$('observed').textContent=String(e);}
+}
+async function run(){
+  if(running)return;
+  running=true;previewToken++;$('run').disabled=true;$('case').disabled=true;$('res').textContent='AC-Bestandsprüfungen laufen …';
+  const lines=[];let fail=0;
+  try{
+    validateFixture();
+    for(const c of fixture.cases){
+      renderReference(c);
+      let checks;
+      try{checks=compare(c,await waitReady(mount(c)));}
+      catch(e){checks=names.map(name=>({name,ok:false,actual:String(e),expected:'auswertbarer DOM-Wert'}));}
+      for(const check of checks){if(!check.ok)fail++;lines.push((check.ok?'OK   ':'FAIL ')+c.id+' '+check.name+' -> Ist '+String(check.actual)+' | Soll '+String(check.expected));}
+      $('res').textContent=lines.join('\n');
+    }
+    if(lines.length!==fixture.cases.length*names.length)throw Error('Unvollständiges Prüfprotokoll');
+    $('observed').textContent='AC-Bestand: '+(lines.length-fail)+'/'+lines.length+' Prüfungen bestanden. Keine Hybrid-UI-Abnahme.';
+    $('res').textContent=lines.join('\n')+'\n'+(fail?'FEHLER '+fail:'ALLE OK');
+  }catch(e){$('res').textContent=lines.join('\n')+'\nFAIL Prüfaufbau -> '+String(e)+'\nFEHLER 1';$('observed').textContent=String(e);}
+  finally{running=false;$('run').disabled=false;$('case').disabled=false;}
+}
+for(const c of fixture.cases){const option=textNode('option',c.id+' – '+c.description);option.value=c.id;$('case').append(option);}
+for(const c of fixture.qualityCases)$('quality').append(textNode('li',c.id+' – '+c.label+' (Basis '+c.base+')'));
+$('case').addEventListener('change',()=>{if(!running)preview(fixture.cases.find(c=>c.id===$('case').value));});
+$('run').addEventListener('click',run);
+if(testMode)run();
+else{try{validateFixture();preview(fixture.cases.find(c=>c.id==='L04'));}catch(e){$('observed').textContent=String(e);}}
+</script>
+</body>
+</html>
