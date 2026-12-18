@@ -3,6 +3,7 @@ if(process.env.GITHUB_ACTIONS==='true'&&(process.env.PLAYWRIGHT||process.env.CHR
 const pw=process.env.PLAYWRIGHT?await import(process.env.PLAYWRIGHT):await import('playwright-core');
 const {chromium}=pw.chromium?pw:pw.default;
 import { selectCases } from './ci-manifest.mjs';
+import { countChangeHint } from './update-manifest.mjs';
 import { registerReferenceFont, attachFontDiagnostics } from './font-diagnostics.mjs';
 import { observeLayout } from './layout-diagnostics.mjs';
 import { captureFit } from './fit-diagnostics.mjs';
@@ -208,6 +209,10 @@ finally {
   report.passed=report.cases.filter(c=>c.status==='PASS').length;
   report.success=!report.harnessError&&!report.cleanupError&&report.cases.length===report.expected&&report.passed===report.expected&&git('status','--porcelain')==='';
   await save();
+  // A hint does not change any status, count, evidence, or exit code.
+  if(!report.harnessError&&!report.cleanupError&&report.cases.length===report.expected&&git('status','--porcelain')===''){
+    for(const c of spec.cases){const row=report.cases.find(x=>x.id===c.id);const hint=row&&countChangeHint(c,row,fontMode);if(hint)console.log(hint);}
+  }
   // Keep nonzero for both profiles; caller separates advisory result from required CI gate.
   if(!report.success)process.exitCode=1;
 }

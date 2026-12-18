@@ -44,6 +44,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.23.5'
+      - name: Test manifest maintenance rules
+        if: matrix.part == 'S1-1'
+        working-directory: harness
+        run: node --test tools/browser-ci/update-manifest.test.mjs > "$EVIDENCE/manifest-updater-tests.log" 2>&1
       - name: Verify pinned source and run existing checks
         shell: bash
         working-directory: source
@@ -110,6 +114,8 @@ jobs:
           rc=0
           node harness/tools/browser-tests.mjs "$CI_MODE" > "$EVIDENCE/browser.log" 2>&1 || rc=$?
           printf '%s\t%s\n' browser "$rc" >> "$EVIDENCE/exit-codes.tsv"
+          # Show actionable maintenance hints in the GitHub job log, not only the artifact.
+          if [[ "$rc" != 0 && "$CI_PART" != system ]]; then grep '^Sollzahl geändert: ' "$EVIDENCE/browser.log" || true; fi
           if [[ "$CI_PART" == system && "$rc" == 1 ]]; then exit 0; fi
           exit "$rc"
       - name: Verify source integrity and hash evidence
