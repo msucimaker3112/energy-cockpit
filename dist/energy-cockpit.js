@@ -6822,8 +6822,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-bars,.pc-bars{display:flex;align-items:flex-end;gap:2px;height:150px;flex:1 1 auto;min-height:120px}
 .ttip{position:absolute;bottom:calc(100% + 6px);z-index:5;padding:5px 10px;border-radius:10px;background:var(--panel);border:1px solid rgba(var(--ov),.18);box-shadow:0 6px 18px rgba(0,0,0,.35);color:var(--txt);font-size:calc(.74rem*var(--ts,1));font-weight:600;line-height:1.35;text-align:center;width:max-content;max-width:100%;box-sizing:border-box;pointer-events:none}
 .ttip.ml{white-space:pre-line;text-align:left;bottom:auto;top:0}
-.ttip.rt{white-space:nowrap;min-width:150px}
-.ttip.rt .h{margin-bottom:3px}
+.ttip.rt{white-space:nowrap;min-width:160px;background:linear-gradient(160deg,rgba(var(--home),.16),rgba(var(--home),.04) 55%),var(--panel);border-color:rgba(var(--home),.35)}
+.ttip.rt .h{display:flex;justify-content:space-between;gap:12px;margin-bottom:3px}
 .ttip.rt .r{display:flex;align-items:center;gap:6px}
 .ttip.rt .r span{flex:1;font-weight:500}
 .ttip.rt .r b{margin-left:12px}
@@ -8191,7 +8191,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const old = this._ttEl;
       clearTimeout(this._ttT);
       if (old) { old.remove(); this._ttEl = null; }
-      if (!bar || !bar.title || old && old._bar === bar) return;
+      if (!bar || !bar.title || old && old._bar === bar) { this._ttRef = null; return; }
       const box = bar.parentElement;
       if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
       const tip = document.createElement('span');
@@ -8201,13 +8201,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       tip.textContent = many ? (i > 0 ? bar.title.slice(0, i) + '\n' + bar.title.slice(i + 2) : bar.title).split(' · ').join('\n') : bar.title;
       let tt = null;
       try { tt = bar.dataset.tt ? JSON.parse(bar.dataset.tt) : null; } catch (e) { tt = null; }
-      if (tt) { tip.className = 'ttip ml rt'; tip.innerHTML = `<div class="h">${esc(tt.h)}</div>` + tt.r.map((r) => `<div class="r">${r[0] ? `<i style="--c:var(${r[0]})"></i>` : '<i class="n"></i>'}<span>${esc(r[1])}</span><b>${esc(r[2])}</b></div>`).join(''); }
+      if (tt) { const hd = Array.isArray(tt.h) ? tt.h : [tt.h, '']; tip.className = 'ttip ml rt'; tip.innerHTML = `<div class="h"><span>${esc(hd[0])}</span><b>${esc(hd[1])}</b></div>` + tt.r.map((r) => `<div class="r">${r[0] ? `<i style="--c:var(${r[0]})"></i>` : '<i class="n"></i>'}<span>${esc(r[1])}</span><b>${esc(r[2])}</b></div>`).join(''); }
       box.appendChild(tip);
       // Mitte über dem Balken, am Rand des Diagramms gehalten (Maße ohne die Skalierung der Karte)
       const k = box.offsetWidth / (box.getBoundingClientRect().width || 1), br = bar.getBoundingClientRect(), bx = box.getBoundingClientRect();
       const mid = (br.left + br.width / 2 - bx.left) * k, w = tip.offsetWidth;
       tip.style.left = Math.max(0, Math.min(box.offsetWidth - w, mid - w / 2)) + 'px';
       this._ttEl = tip;
+      // #95 (PV-Joe): Die Karte zeichnet den Verlauf regelmäßig neu. Welcher Balken angetippt ist, merken, damit der Hinweis danach wieder erscheint
+      this._ttRef = tt && box.classList.contains('sc-bars') ? [...box.querySelectorAll('.sb')].indexOf(bar) : null;
+      this._ttCtx = `${this._period}|${this._scMode || ''}|${JSON.stringify(this._msel || '')}`;
       // #95 (PV-Joe): die Liste bleibt stehen, bis man erneut tippt; einzelne Werte (Grundlast) wie bisher 4 Sekunden
       if (!tt) this._ttT = setTimeout(() => { if (this._ttEl === tip) { tip.remove(); this._ttEl = null; } }, 4000);
     }
@@ -8324,7 +8327,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     }
     _sumKwh(h, list) { let t = null; (list || []).forEach((id) => { const v = WD.kwh(h, id, WD.rawUnits(this._c)); if (v !== null && v !== undefined) t = (t || 0) + v; }); return t; }
 
-    _render() {
+    _render() { const r = this._render0(); this._ttRestore(); return r; }
+    _ttRestore() {
+      if (this._ttRef === null || this._ttRef === undefined || (this._ttEl && this._ttEl.isConnected)) return;
+      if (this._ttCtx !== `${this._period}|${this._scMode || ''}|${JSON.stringify(this._msel || '')}`) { this._ttRef = null; return; }
+      const bars = this.shadowRoot.querySelectorAll('.sc-bars .sb'), bar = bars[this._ttRef];
+      if (bar && bar.dataset.tt) { this._ttEl = null; this._tapTip(bar); } else this._ttRef = null;
+    }
+    _render0() {
       const c = this._c, h = this._hass;
       if (!h) return;
       const price = WD.priceNow(h, c, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0), CUR = cur();
@@ -8572,10 +8582,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
       const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, h: x.h, cur: x.cur, o, v: o ? this._split(o) : null }; });
       // #95 (PV-Joe): Wochentag in der ersten Zeile des Hinweises
-      const wdS = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'short' });
+      const wdL = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'long' });
       if (P === 'day') {
         if (!this._srcH) return null;
-        return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 4 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, h: `${wdS(d)}, ${String(i).padStart(2, '0')}:00`, cur: i === now.getHours() }; })) };
+        return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 4 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, h: [wdL(d), `${String(i).padStart(2, '0')}:00`], cur: i === now.getHours() }; })) };
       }
       if (P === 'week') {
         if (!this._srcD) return null;
@@ -8587,7 +8597,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         let rows = isNow ? this._srcD : (this._srcMon || {})[mk];
         if (!rows) { if (!isNow) this._loadMon(sy, sm); return null; }
         const n = new Date(sy, sm + 1, 0).getDate();
-        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: d.toLocaleDateString(WD.state.loc, { weekday: 'short', day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
+        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: [wdL(d), d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' })], cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
       }
       if (!M) return null;
       const hv = this._hpV && !c._ac ? this._hpV.mon : null;
@@ -8624,7 +8634,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         const v = val(x), seg = v && mx > 0 ? v.map((w, j) => (w > 0 ? `<i style="--c:var(${S[j].c});height:${(w / mx * 100).toFixed(2)}%"></i>` : '')).join('') : '';
         const tip = `${x.t}: ${v ? v.map((w, j) => `${T(S[j].n)} ${this._fk(w)} kWh`).join(' · ') + (prod ? '' : ` · ${T('st.r.cons')} ${this._fk(v.reduce((a, b) => a + b, 0))} kWh`) : T('st.nodata')}`;
         // #95: Hinweis beim Antippen als Liste: Farbpunkt, Beschriftung links, Wert rechts
-        const tt = v ? { h: x.h || x.t, r: v.map((w, j) => [S[j].c, T(S[j].n), `${this._fk(w)} kWh`]).concat(prod ? [] : [['', T('st.r.cons'), `${this._fk(v.reduce((a, b) => a + b, 0))} kWh`]]) } : null;
+        const tt = v ? { h: x.h || [x.t, ''], r: v.map((w, j) => [S[j].c, T(S[j].n), `${this._fk(w)} kWh`]).concat(prod ? [] : [['--home', T('st.r.cons'), `${this._fk(v.reduce((a, b) => a + b, 0))} kWh`]]) } : null;
         return `<div class="sb${x.cur ? ' cur' : ''}" title="${esc(tip)}"${tt ? ` data-tt="${esc(JSON.stringify(tt))}"` : ''}>${seg}</div>`;
       }).join('');
       const lab = B.b.map((x) => `<span>${esc(String(x.l))}</span>`).join('');
