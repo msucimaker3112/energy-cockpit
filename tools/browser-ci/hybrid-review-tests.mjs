@@ -21,10 +21,10 @@ async function run(id,width,opts,aux){
   await page.goto(origin+'/tools/browser-ci/fixtures/flow-hybrid-native.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
   await page.evaluate(o=>window.mountNativeHybrid(o),opts);
-  await page.waitForFunction(()=>{
+  await page.waitForFunction(style=>{
    const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot;
-   return opts.style==='3d' ? !!r?.querySelector('.wrap.hy') : r?.querySelector('[data-hy-role="home"]')?.dataset.valueW!==undefined;
-  },{},{timeout:12000});
+   return style==='3d' ? !!r?.querySelector('.wrap.hy') : r?.querySelector('[data-hy-role="home"]')?.dataset.valueW!==undefined;
+  },opts.style||'',{timeout:12000});
   await page.waitForTimeout(300);
   const v=await page.evaluate(()=>{
    const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,q=s=>r.querySelector(s),text=s=>q(s)?.textContent.trim()||'',visible=s=>{const x=q(s);return !!x&&!x.hidden&&getComputedStyle(x).display!=='none'&&x.getBoundingClientRect().width>0},notDash=s=>{const t=text(s);return !!q(s)&&t!==''&&t!=='—'},boxes=s=>[...r.querySelectorAll(s)].map(x=>x.getBoundingClientRect()),overlap=(a,b)=>a&&b&&Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;
