@@ -171,7 +171,7 @@ WD.addTranslations('en', {
       'hy.calculated': 'Calculated',
       'hy.unavailable': 'Unavailable',
       'hy.mode.invalid': 'AC/DC configuration is incomplete or invalid. Please check the settings.',
-      'hy.mode.unsupported': 'This hybrid configuration is not supported yet. For the first beta, use the normal view with grid: home; 3D and compact views will follow.',
+      'hy.mode.unsupported': 'This hybrid configuration is not supported yet. Use the normal or 3D view with grid: home; compact view will follow.',
       'hy.mode.pending': 'Determining card width …',
       'hy.point.ac-pv-output': 'AC PV output',
       'hy.point.pv-input': 'PV input',

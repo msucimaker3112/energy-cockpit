@@ -23,8 +23,14 @@ const cases=[
  {id:'calculated',w:1100,h:1000,opts:{calculated:['pv2','ac','dc']},want:{pv:1800,dc:2400,grid:0,bat:1400,home:2700,mppt:2400,ac:900,wrDc:1000}},
  {id:'measured-home-zero',w:1100,h:1000,opts:{homeEntity:true,homeValue:0},want:{pv:1800,dc:2500,grid:0,bat:1400,home:0,mppt:2400,ac:900,wrDc:1000}}
 ];
+// Identische Messwertfälle nochmals im Original-3D-Renderer; flat ist bereits in der normalen Reihe enthalten.
+const threeD=cases.filter(c=>c.id!=='flat').map(c=>({...c,id:'3d-'+c.id,opts:{...c.opts,style:'3d'}}));
+threeD.push({...threeD[0],id:'3d-modern',w:1100,shot:false,opts:{style:'3d',houseStyle:'flach'}});
+threeD.find(c=>c.id==='3d-calculated').opts.calculated=['pv2','ac','dc','grid'];
+cases.push(...threeD);
 try{
  for(const c of cases){
+  const kind=c.id.replace(/^3d-/,'');
   const row={id:c.id,width:c.w,checks:[],errors:[]};report.cases.push(row);
   const context=await browser.newContext({locale:'de-DE',timezoneId:'Europe/Berlin',viewport:{width:c.w,height:c.h},deviceScaleFactor:1,hasTouch:c.w<600,isMobile:c.w<600,serviceWorkers:'block'});
   await registerReferenceFont(context,'inter',process.env.EC_INTER_FONT);
@@ -55,10 +61,15 @@ try{
     const labelCollisions=labels.flatMap((a,i)=>[...labels.slice(i+1).filter(b=>overlap(a.box,b.box)).map(b=>[a.key,b.key]),...obstacles.map((b,j)=>overlap(a.box,b)?[a.key,'layout-'+j]:null).filter(Boolean)]);
     const groupOverflow=[...r.querySelectorAll('.grp .it b')].filter(visible).filter(x=>{const b=box(x),p=box(x.closest('.grp'));return b.r>p.r+1||b.x<p.x-1;}).map(x=>({value:x.textContent,group:x.closest('.grp').dataset.k,box:box(x),parent:box(x.closest('.grp'))}));
     const washer=q('.grp[data-k="g3"] [data-i="3-0"] b')?.textContent;
-    return {font:document.fonts.check('16px Inter'),native:!!q('.layout.gr.gr-bat.has-pv2'),objects:r.querySelectorAll('.o3d svg').length,tree:!!q('[data-o="home"] svg radialGradient#homegr'),tiles:r.querySelectorAll('.layout>.node').length,slots,home,stage,labels,labelCollisions,groupOverflow,washer,amounts:{pv:num(byRole('pv')),dc:num(byRole('pv2')),grid:num(byRole('grid')),bat:num(byRole('battery')),home:num(byRole('home')),mppt:num(g('mppt')),ac:num(g('inverterAc')),wrDc:num(g('inverterDc'))},homeApprox:!byRole('home').querySelector('.hy-approx').hidden,ringUnknown:e._hyView.sourceMix===null,point:byRole('pv2').dataset.point,mpptText:g('mppt').querySelector('.hy-line-label').textContent,acDir:g('inverterAc').dataset.direction,dcDir:g('inverterDc').dataset.direction,missingGrid:byRole('grid').querySelector('.num').textContent,missingDc:byRole('pv2').querySelector('.num').textContent,linePaths:[...r.querySelectorAll('g.hy-line .track')].every(x=>!!x.getAttribute('d')),overflow:[...r.querySelectorAll('.layout>.node')].some(n=>[...n.querySelectorAll('.num,.unit,.tag')].some(x=>{const b=x.getBoundingClientRect(),p=n.getBoundingClientRect();return b.width&&b.right>p.right+1;}))};
+    return {font:document.fonts.check('16px Inter'),native:!!q('.layout.gr.gr-bat.has-pv2'),objects:r.querySelectorAll('.o3d svg').length,tree:!!q('[data-o="home"] svg radialGradient#homegr'),treeCount:r.querySelectorAll('[data-o="home"] svg circle[fill="url(#homegr)"]').length,sourceArcs:r.querySelectorAll('[data-o="home"] svg polyline[style*="stroke:rgb("][style*="stroke-width:8"]').length,tiles:r.querySelectorAll('.layout>.node').length,slots,home,stage,labels,labelCollisions,groupOverflow,washer,amounts:{pv:num(byRole('pv')),dc:num(byRole('pv2')),grid:num(byRole('grid')),bat:num(byRole('battery')),home:num(byRole('home')),mppt:num(g('mppt')),ac:num(g('inverterAc')),wrDc:num(g('inverterDc'))},homeApprox:!byRole('home').querySelector('.hy-approx').hidden,ringUnknown:e._hyView.sourceMix===null,point:byRole('pv2').dataset.point,mpptText:g('mppt').querySelector('.hy-line-label').textContent,acDir:g('inverterAc').dataset.direction,dcDir:g('inverterDc').dataset.direction,missingGrid:byRole('grid').querySelector('.num').textContent,missingDc:byRole('pv2').querySelector('.num').textContent,linePaths:[...r.querySelectorAll('g.hy-line .track')].every(x=>!!x.getAttribute('d')),overflow:[...r.querySelectorAll('.layout>.node')].some(n=>[...n.querySelectorAll('.num,.unit,.tag')].some(x=>{const b=x.getBoundingClientRect(),p=n.getBoundingClientRect();return b.width&&b.right>p.right+1;}))};
    });
    row.geometry=v;
-   check('Inter',v.font);check('natives Raster',v.native);check('vier Kacheln',v.tiles,4);check('normale Ansicht ohne 3D-Objekte',v.objects,0);check('keine 3D-Hausdefinition in normaler Ansicht',v.tree,false);
+   check('Inter',v.font);check('natives Raster',v.native);check('vier Kacheln',v.tiles,4);if(c.opts.style==='3d'){
+    check('Original-3D-Objekte',v.objects,5);
+    check('Original-Haus/Baum-Definition',v.tree);
+    check('Originale Baum-/Strauchgrafiken',v.treeCount,7);
+    check('keine erfundenen farbigen Herkunftsbögen',v.sourceArcs,0);
+   }else{check('normale Ansicht ohne 3D-Objekte',v.objects,0);check('keine 3D-Hausdefinition in normaler Ansicht',v.tree,false);}
    const [pv,dc,grid,bat]=v.slots;
    check('gleich hohe Kacheln',Math.max(...v.slots.map(b=>b.h))-Math.min(...v.slots.map(b=>b.h))<=1);
    check('gleich breite Kacheln',Math.max(...v.slots.map(b=>b.w))-Math.min(...v.slots.map(b=>b.w))<=1);
@@ -77,14 +88,17 @@ try{
    check('reale Anschluss-Pfade',v.linePaths);
    if(c.opts.outputOnly)check('MPPT Messpunkt',v.point,'mppt-output');
    if(c.opts.inputOnly)check('kein erfundener MPPT Ausgang',v.mpptText,'');
-   if(c.id==='missing'){check('fehlendes Netz statt Null',v.missingGrid,'—');check('fehlende DC-PV statt Null',v.missingDc,'—');}
+   if(kind==='missing'){check('fehlendes Netz statt Null',v.missingGrid,'—');check('fehlende DC-PV statt Null',v.missingDc,'—');
+    if(c.opts.style==='3d')check('fehlender Netzwert nicht als Null im 3D-Zähler',await page.evaluate(()=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelectorAll('[data-o="grid"] svg text').length),0);
+   }
    // Leitungsbeträge sind laut Rechenmodell nicht negativ; die Vorzeichen werden separat durch die Richtung geprüft.
-   if(c.id==='reverse'){check('WR AC Richtung',v.acDir,'ac-to-inverter');check('WR DC Richtung',v.dcDir,'inverter-to-dc');}
-   if(c.id==='direct-charge')check('keine direkte DC-Ladung als AC-Hausverbrauch',v.amounts.home,600);
-   if(c.id==='calculated'){
+   if(kind==='reverse'){check('WR AC Richtung',v.acDir,'ac-to-inverter');check('WR DC Richtung',v.dcDir,'inverter-to-dc');}
+   if(kind==='direct-charge')check('keine direkte DC-Ladung als AC-Hausverbrauch',v.amounts.home,600);
+   if(kind==='calculated'){
     check('gemessener MPPT-Ausgang hat Vorrang',v.point,'mppt-output');
     check('berechnete WR-AC-Anschlussleistung mit ≈',await page.evaluate(()=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('g[data-l="inverterAc"] .hy-line-label').textContent.startsWith('≈')));
     check('gemessene DC-Kachel ohne ≈',await page.evaluate(()=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('[data-hy-role="pv2"] .hy-approx').hidden));
+    if(c.opts.style==='3d')check('berechneter Netzwert auch im 3D-Zähler markiert',await page.evaluate(()=>[...document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelectorAll('[data-o="grid"] svg text')].some(t=>t.textContent.startsWith('≈'))));
    }
    if(c.shot)await page.locator('energy-cockpit-flow-card').screenshot({path:resolve(out,'hybrid-'+c.id+'.png'),timeout:10000});
    if(c.id==='desktop'){
@@ -93,7 +107,9 @@ try{
      await page.waitForFunction(mode=>document.querySelector('energy-cockpit-flow-card')?.shadowRoot.querySelector('.hy')?.dataset.hybridMode===mode,mode,{timeout:8000});
      return page.evaluate(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return !!r.querySelector('[role="status"]')&&!r.querySelector('.hy-layout,.hub,.hy-line');});
     };
-    check('3D Hybrid-Gate ohne AC-Ersatzbilanz',await gate({style:'3d'},'unsupported'));
+    await page.evaluate(()=>window.mountNativeHybrid({style:'3d'}));
+    await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return r.querySelector('.wrap.hy.s3d')&&r.querySelectorAll('.o3d svg').length===5&&r.querySelector('[data-hy-role="home"]')?.dataset.valueW==='2700'&&r.querySelector('g[data-l="inverterAc"] .track')?.getAttribute('d');},null,{timeout:8000});
+    check('3D Hybrid ohne AC-Ersatzbilanz',true);
     check('Kurzansicht Hybrid-Gate ohne AC-Ersatzbilanz',await gate({compact:true},'unsupported'));
     check('Info-Kurzansicht ohne AC-Ersatzbilanz',await gate({compact:'info'},'unsupported'));
     check('grid: inverter ohne AC-Ersatzbilanz',await gate({gridMode:'inverter'},'unsupported'));
@@ -116,6 +132,13 @@ try{
     await page.evaluate(()=>{const e=document.querySelector('energy-cockpit-flow-card'),h=e._hass,s={...h.states};for(const [k,v] of Object.entries({pv:3000,dc:1200,mppt:1140,grid:-500,bat:2040,ac:-1000,wrdc:-900}))s['sensor.'+k]={...s['sensor.'+k],state:String(v)};e.hass={...h,states:s};});
     await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return r.querySelector('[data-hy-role="home"]')?.dataset.valueW==='1500'&&r.querySelector('g[data-l="inverterAc"]')?.dataset.direction==='ac-to-inverter';},null,{timeout:8000});
     check('Live-Wechsel Hauswert und WR-Richtung',true);
+    const switchStyle=async style=>{
+     await page.evaluate(style=>{const e=document.querySelector('energy-cockpit-flow-card');e.setConfig({...e._hyConfig,style,compact:false});},style);
+     await page.waitForFunction(style=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return !!r.querySelector('.wrap.hy.s3d')===(style==='3d')&&r.querySelectorAll('.o3d svg').length===(style==='3d'?5:0)&&r.querySelector('[data-hy-role="home"]')?.dataset.valueW==='1500'&&r.querySelector('g[data-l="inverterAc"]')?.dataset.direction==='ac-to-inverter';},style,{timeout:8000});
+     return true;
+    };
+    check('Normal zu 3D auf derselben Karte ohne Sensorupdate',await switchStyle('3d'));
+    check('3D zu Normal auf derselben Karte ohne Sensorupdate',await switchStyle('flach'));
     await page.evaluate(()=>{const e=document.querySelector('energy-cockpit-flow-card');e.setConfig({...e._hyConfig,language:'en'});e.hass={...e._hass,language:'en',locale:{...e._hass.locale,language:'en'}};});
     await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return r.querySelector('.hy-bus-text')?.textContent==='DC bus';},null,{timeout:10000});
     check('Sprachwechsel echte hybride DC-Schienen-Beschriftung',true);

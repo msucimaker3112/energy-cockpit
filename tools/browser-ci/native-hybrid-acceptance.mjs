@@ -45,7 +45,7 @@ try {
     result.cases.push({id:c.id,checks:c.checks.length});
     result.checks+=c.checks.length;
   }
-  for(const name of ['hybrid-desktop.png','hybrid-phone.png']){
+  for(const name of ['hybrid-desktop.png','hybrid-phone.png','hybrid-3d-desktop.png','hybrid-3d-phone.png']){
     const b=bytes(name);
     ensure(b.length>100&&b.subarray(0,8).toString('hex')==='89504e470d0a1a0a','Invalid screenshot '+name);
   }

@@ -171,7 +171,7 @@ WD.addTranslations('nl', {
       'hy.calculated': 'Berekend',
       'hy.unavailable': 'Niet beschikbaar',
       'hy.mode.invalid': 'De AC/DC-configuratie is onvolledig of ongeldig. Controleer de instellingen.',
-      'hy.mode.unsupported': 'Deze hybride configuratie wordt nog niet ondersteund. Gebruik voor de eerste bèta de normale weergave met grid: home; 3D en de compacte weergave volgen later.',
+      'hy.mode.unsupported': 'Deze hybride configuratie wordt nog niet ondersteund. Gebruik de normale of 3D-weergave met grid: home; de compacte weergave volgt later.',
       'hy.mode.pending': 'Kaartbreedte bepalen …',
       'hy.point.ac-pv-output': 'AC-PV-uitgang',
       'hy.point.pv-input': 'PV-ingang',

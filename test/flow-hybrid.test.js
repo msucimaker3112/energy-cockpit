@@ -72,8 +72,11 @@ test('grid: inverter ist reserviert; unbekannter Wert ungültig', () => {
   assert.equal(normalize(c).mode, 'unsupported');
   c.inverter.grid = 'typo'; assert.equal(normalize(c).mode, 'invalid');
 });
-test('3D und Kurzansicht können nicht in den Hybrid-Rechenpfad gelangen', () => {
-  for (const options of [{style: '3d'}, {compact: true}, {compact: 'immer'}, {compact: 'info'}]) {
+test('3D nutzt dasselbe Leistungsmodell; Kurzansicht bleibt gesperrt', () => {
+  const normal = normalize(base()), threeD = normalize({ ...base(), style: '3d' });
+  assert.equal(threeD.mode, 'hybrid');
+  assert.deepEqual(calculate(threeD, states(values)), calculate(normal, states(values)));
+  for (const options of [{compact: true}, {compact: 'immer'}, {compact: 'info'}, {style: '3d', compact: true}]) {
     const n = normalize({ ...base(), ...options });
     assert.equal(n.mode, 'unsupported');
     assert.equal(calculate(n, states(values)).model, null);

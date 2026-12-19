@@ -175,8 +175,11 @@ test('compact:auto erst bei bekannter Kartenbreite aktivieren, unter 600 sicher 
   assert.equal(view(c, values, { width: 600 }).mode, 'hybrid');
   assert.equal(view({ ...c, compact: false }, values, { width: 304 }).mode, 'hybrid');
 });
-test('3D, kompakt, grid:inverter und ungültiger Block sind keine Altkarte', () => {
-  for (const c of [{ ...base(), style: '3d' }, { ...base(), compact: true },
+test('3D entspricht dem normalen Messpunktvertrag; kompakt, grid:inverter und ungültiger Block sind keine Altkarte', () => {
+  assert.deepEqual(view({ ...base(), style: '3d' }), view());
+  assert.equal(view({ ...base(), style: '3d', compact: 'auto' }, values, { width: 599 }).mode, 'unsupported');
+  assert.equal(view({ ...base(), style: '3d', compact: 'auto' }, values, { width: 600 }).mode, 'hybrid');
+  for (const c of [{ ...base(), compact: true },
     { ...base(), inverter: { ...base().inverter, grid: 'inverter' } }]) {
     const v = view(c);
     assert.equal(v.mode, 'unsupported');
