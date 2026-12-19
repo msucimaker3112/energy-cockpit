@@ -1,12 +1,14 @@
-name: EC-ACDC-007-B PR2 acceptance
+name: Browser tests
 on:
   push:
-    branches: ['ec/acdc-007-b-pr2']
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   reference:
-    if: github.repository == 'Benny1496/energy-cockpit' && github.ref == 'refs/heads/ec/acdc-007-b-pr2'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -148,7 +150,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   native-hybrid:
-    if: github.repository == 'Benny1496/energy-cockpit' && github.ref == 'refs/heads/ec/acdc-007-b-pr2'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -214,7 +215,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   acceptance:
-    if: ${{ always() && !cancelled() && github.repository == 'Benny1496/energy-cockpit' && github.ref == 'refs/heads/ec/acdc-007-b-pr2' }}
+    if: ${{ always() && !cancelled() }}
     needs: [reference, native-hybrid]
     env:
       REFERENCE_RESULT: ${{ needs.reference.result }}
