@@ -438,3 +438,32 @@ WD.addTranslations('fi', {
   "bat.io.pv": "Aurinko sisään <b>{in}</b> · ulos <b>{out}</b>",
   "st.cc.title": "Kustannus kuluttajaa kohti",
 });
+
+// AC/DC-Hybrid (#145)
+WD.addTranslations('fi', {
+      'hy.ac-pv': 'AC-PV',
+      'hy.dc-pv': 'DC-PV',
+      'hy.ac-bus': 'AC-jakelu',
+      'hy.dc-bus': 'DC-kisko',
+      'hy.converter': 'INV',
+      'hy.connections': 'AC/DC-liitäntöjen tehot',
+      'hy.measurements': 'Mittausarvot ja mittauspisteet',
+      'hy.no-mix': 'Arvot ovat liitäntöjen nettotehoja. Yksittäisten osavirtojen alkuperää ei voi määrittää yksiselitteisesti, joten lähteiden osuuksia ei lasketa.',
+      'hy.measured': 'Mitattu',
+      'hy.calculated': 'Laskettu',
+      'hy.unavailable': 'Ei saatavilla',
+      'hy.mode.invalid': 'AC/DC-määritys on puutteellinen tai virheellinen. Tarkista asetukset.',
+      'hy.mode.unsupported': 'Tätä hybridimääritystä ei vielä tueta. Käytä ensimmäisessä beetassa normaalinäkymää ja grid: home -asetusta; 3D- ja tiivis näkymä tulevat myöhemmin.',
+      'hy.mode.pending': 'Määritetään kortin leveyttä …',
+      'hy.point.ac-pv-output': 'AC-PV-lähtö',
+      'hy.point.pv-input': 'PV-tulo',
+      'hy.point.mppt-output': 'MPPT-lähtö',
+      'hy.point.grid-ac': 'Verkko (AC)',
+      'hy.point.battery-dc': 'Akku (DC)',
+      'hy.point.home-ac': 'Koti (AC)',
+      'hy.line.grid': 'Verkkoliitäntä',
+      'hy.line.battery': 'Akkuliitäntä',
+      'hy.line.mppt': 'MPPT DC-kiskoon',
+      'hy.line.inverterAc': 'Invertteri AC',
+      'hy.line.inverterDc': 'Invertteri DC',
+});

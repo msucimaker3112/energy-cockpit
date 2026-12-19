@@ -163,3 +163,32 @@ WD.addTranslations('es', {
   'room.loading_hist': 'cargando meses anteriores …',
 });
 
+// AC/DC-Hybrid (#145)
+WD.addTranslations('es', {
+      'hy.ac-pv': 'FV AC',
+      'hy.dc-pv': 'FV DC',
+      'hy.ac-bus': 'Distribución AC',
+      'hy.dc-bus': 'Bus DC',
+      'hy.converter': 'INV',
+      'hy.connections': 'Potencias de conexión AC/DC',
+      'hy.measurements': 'Mediciones y puntos de medida',
+      'hy.no-mix': 'Los valores son potencias netas de conexión. No se puede determinar de forma inequívoca el origen de cada flujo parcial; por eso no se calculan las proporciones de las fuentes.',
+      'hy.measured': 'Medido',
+      'hy.calculated': 'Calculado',
+      'hy.unavailable': 'No disponible',
+      'hy.mode.invalid': 'La configuración AC/DC está incompleta o no es válida. Revisa los ajustes.',
+      'hy.mode.unsupported': 'Esta configuración híbrida aún no es compatible. Para la primera beta, usa la vista normal con grid: home; las vistas 3D y compacta llegarán más adelante.',
+      'hy.mode.pending': 'Determinando el ancho de la tarjeta…',
+      'hy.point.ac-pv-output': 'Salida FV AC',
+      'hy.point.pv-input': 'Entrada FV',
+      'hy.point.mppt-output': 'Salida MPPT',
+      'hy.point.grid-ac': 'Red (AC)',
+      'hy.point.battery-dc': 'Batería (DC)',
+      'hy.point.home-ac': 'Casa (AC)',
+      'hy.line.grid': 'Conexión a red',
+      'hy.line.battery': 'Conexión de batería',
+      'hy.line.mppt': 'MPPT al bus DC',
+      'hy.line.inverterAc': 'Inversor AC',
+      'hy.line.inverterDc': 'Inversor DC',
+});
+

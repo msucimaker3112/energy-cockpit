@@ -153,3 +153,32 @@ WD.addTranslations('uk', {
   'bat.io.pv': 'Вхід сонця <b>{in}</b> · вихід <b>{out}</b>',
   'st.cc.title': 'Вартість за споживачем',
 });
+
+// AC/DC-Hybrid (#145)
+WD.addTranslations('uk', {
+      'hy.ac-pv': 'AC-СЕС',
+      'hy.dc-pv': 'DC-СЕС',
+      'hy.ac-bus': 'Розподіл AC',
+      'hy.dc-bus': 'Шина DC',
+      'hy.converter': 'ІНВ',
+      'hy.connections': 'Потужності підключень AC/DC',
+      'hy.measurements': 'Вимірювання та точки вимірювання',
+      'hy.no-mix': 'Значення показують чисті потужності підключень. Джерело окремих часткових потоків неможливо однозначно визначити, тому частки джерел не розраховуються.',
+      'hy.measured': 'Виміряно',
+      'hy.calculated': 'Розраховано',
+      'hy.unavailable': 'Недоступно',
+      'hy.mode.invalid': 'Конфігурація AC/DC неповна або недійсна. Перевірте налаштування.',
+      'hy.mode.unsupported': 'Ця гібридна конфігурація ще не підтримується. Для першої бета-версії використовуйте звичайний вигляд із grid: home; 3D і компактний вигляд будуть пізніше.',
+      'hy.mode.pending': 'Визначення ширини картки…',
+      'hy.point.ac-pv-output': 'Вихід AC-СЕС',
+      'hy.point.pv-input': 'Вхід СЕС',
+      'hy.point.mppt-output': 'Вихід MPPT',
+      'hy.point.grid-ac': 'Мережа (AC)',
+      'hy.point.battery-dc': 'Акумулятор (DC)',
+      'hy.point.home-ac': 'Будинок (AC)',
+      'hy.line.grid': 'Підключення мережі',
+      'hy.line.battery': 'Підключення акумулятора',
+      'hy.line.mppt': 'MPPT до шини DC',
+      'hy.line.inverterAc': 'Інвертор AC',
+      'hy.line.inverterDc': 'Інвертор DC',
+});

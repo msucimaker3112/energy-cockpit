@@ -156,3 +156,32 @@ WD.addTranslations('nl', {
   "bat.io.pv": "Zonne-ingang <b>{in}</b> · uitgang <b>{out}</b>",
   "st.cc.title": "Kosten per verbruiker",
 });
+
+// AC/DC-Hybrid (#145)
+WD.addTranslations('nl', {
+      'hy.ac-pv': 'AC-PV',
+      'hy.dc-pv': 'DC-PV',
+      'hy.ac-bus': 'AC-huisverdeling',
+      'hy.dc-bus': 'DC-bus',
+      'hy.converter': 'OMV',
+      'hy.connections': 'AC/DC-aansluitvermogen',
+      'hy.measurements': 'Meetwaarden en meetpunten',
+      'hy.no-mix': 'De waarden tonen netto aansluitvermogen. De herkomst van afzonderlijke deelstromen is niet eenduidig; daarom worden bronverdelingen niet berekend.',
+      'hy.measured': 'Gemeten',
+      'hy.calculated': 'Berekend',
+      'hy.unavailable': 'Niet beschikbaar',
+      'hy.mode.invalid': 'De AC/DC-configuratie is onvolledig of ongeldig. Controleer de instellingen.',
+      'hy.mode.unsupported': 'Deze hybride configuratie wordt nog niet ondersteund. Gebruik voor de eerste bèta de normale weergave met grid: home; 3D en de compacte weergave volgen later.',
+      'hy.mode.pending': 'Kaartbreedte bepalen …',
+      'hy.point.ac-pv-output': 'AC-PV-uitgang',
+      'hy.point.pv-input': 'PV-ingang',
+      'hy.point.mppt-output': 'MPPT-uitgang',
+      'hy.point.grid-ac': 'Net (AC)',
+      'hy.point.battery-dc': 'Accu (DC)',
+      'hy.point.home-ac': 'Huis (AC)',
+      'hy.line.grid': 'Netaansluiting',
+      'hy.line.battery': 'Accuaansluiting',
+      'hy.line.mppt': 'MPPT naar DC-bus',
+      'hy.line.inverterAc': 'Omvormer AC',
+      'hy.line.inverterDc': 'Omvormer DC',
+});

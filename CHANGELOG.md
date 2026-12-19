@@ -2,6 +2,8 @@
 
 ## Noch nicht veröffentlicht
 
+- AC/DC-Hybrid (#145): erste normale Live-Ansicht für AC-PV, DC-PV an gemeinsamer DC-Schiene, Akku, Netz und AC-Hausverbrauch. Optionaler `inverter`-Block; getrennte Messpunkte und Anschlussleistungen mit ≈ für berechnete Werte. Ohne Block bleibt die Bestandskarte unverändert. 3D, Kurzansicht und Netzanschluss am Wechselrichter folgen separat.
+
 ## 0.53.0-beta.11 (Vorabversion)
 Feinschliff nach den Rückmeldungen von PV-Joe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)). Neue Funktionen sind Optionen, ohne sie bleibt die Karte wie bisher.
 - **Fehler behoben, Statistik:** Der Hinweis im Stundenverlauf verschwand nach einigen Sekunden, weil die Karte den Verlauf neu zeichnete. Er bleibt jetzt stehen, bis man erneut tippt. Dazu: Wochentag ausgeschrieben links, Uhrzeit rechts, ein Punkt auch vor „Verbrauch“, leichte farbige Schattierung.

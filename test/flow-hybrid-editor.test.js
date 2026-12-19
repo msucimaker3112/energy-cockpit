@@ -1,0 +1,55 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const context = vm.createContext({ WD: { THEME_OPTIONS: [], LANG_OPTIONS: [], defineEditor() {} } });
+for (const name of ['src/flow-hybrid.js','src/flow-editor.js']) {
+  vm.runInContext(readFileSync(path.join(root,name),'utf8'),context,{filename:name});
+}
+const { flowForm, flowHybrid } = context.WD;
+const plain = x => JSON.parse(JSON.stringify(x));
+const field=(f,k)=>f.schema.find(x=>x.name===k);
+test('Hybridfelder optional, AC/DC-Kopplung je PV-Rolle',()=>{
+  const f=flowForm({});
+  for(const key of ['pv','pv2']) {
+    assert.deepEqual(plain(field(f,key).schema.find(s=>s.name==='coupling').selector.select.options.map(x=>x.value)),['ac','dc']);
+  }
+  const inv=field(f,'inverter').schema;
+  assert.deepEqual(plain(inv.map(x=>x.name)),['entity','grid','dc_entity','mppt_entity','invert','dc_invert','mppt_invert','calculated']);
+  assert.equal(inv.find(x=>x.name==='calculated').selector.select.multiple,true);
+  assert.equal(inv.some(x=>x.required),false);
+});
+test('AC-Bestandskonfiguration bleibt ohne inverter, auch bei leerem Formularblock',()=>{
+  const f=flowForm({});
+  const c={pv:{entity:'sensor.pv'},style:'3d',custom_key:'keep'};
+  assert.deepEqual(plain(f.fromData(c)),c);
+  assert.deepEqual(plain(f.fromData({...c,inverter:{entity:'',dc_entity:null,calculated:[],invert:false}})),c);
+  assert.equal(flowHybrid.normalize(f.fromData(c)).mode,'standard');
+});
+test('Nur inverter.entity aktiviert die vereinbarte Konfiguration, freie optionale Felder werden nicht erzwungen',()=>{
+  const f=flowForm({});
+  const result=f.fromData({inverter:{entity:'sensor.ac',grid:'',calculated:null,dc_entity:'',mppt_entity:null}});
+  assert.deepEqual(plain(result),{inverter:{entity:'sensor.ac'}});
+  assert.equal(flowHybrid.normalize(result).mode,'hybrid');
+});
+test('Nur MPPT-Ausgang und beide Messpunkte bleiben im Editor-Roundtrip erhalten',()=>{
+  const f=flowForm({});
+  const c={pv2:{coupling:'dc'},inverter:{entity:'sensor.ac',mppt_entity:'sensor.mppt',calculated:['mppt']},extra_key:'keep'};
+  assert.deepEqual(plain(f.fromData(c)),c);
+  assert.equal(flowHybrid.normalize(f.fromData(c)).mode,'hybrid');
+  c.pv2.entity='sensor.dc_pv';
+  assert.deepEqual(plain(f.fromData(c)),c);
+  assert.equal(flowHybrid.normalize(f.fromData(c)).mode,'hybrid');
+});
+test('optionale Angabe ohne WR-AC ist noch ungültig, kein heimlicher Standardmodus',()=>{
+  const c={inverter:{dc_entity:'sensor.dc'}};
+  assert.deepEqual(plain(flowForm(c).fromData(c)),c);
+  assert.equal(flowHybrid.normalize(flowForm(c).fromData(c)).mode,'invalid');
+});
+test('Entfernung des leeren Blocks lässt übrige YAML-Felder unberührt',()=>{
+  const c={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},inverter:null,custom_key:{a:true}};
+  assert.deepEqual(plain(flowForm(c).fromData(c)),{pv:c.pv,grid:c.grid,custom_key:c.custom_key});
+});

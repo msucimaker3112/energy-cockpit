@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "fixture": "tools/browser-ci/fixtures/flow-hybrid-native.html",
+  "profile": "inter",
+  "checks": 272,
+  "cases": {
+    "desktop": 33,
+    "phone": 21,
+    "phone-320": 21,
+    "phone-high": 21,
+    "flat": 20,
+    "output-only": 22,
+    "input-only": 22,
+    "missing": 23,
+    "direct-charge": 22,
+    "reverse": 23,
+    "calculated": 23,
+    "measured-home-zero": 20,
+    "legacy-gate": 1
+  }
+}

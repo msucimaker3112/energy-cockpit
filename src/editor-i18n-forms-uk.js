@@ -442,3 +442,29 @@
     'nein': 'ні',
   });
 })();
+
+// AC/DC-Hybrid (#145)
+WD.edAdd('uk', {
+      'AC: Einspeisung in die Hausverteilung (Standard)': 'AC: подача в домашню мережу (стандартно)',
+      'DC: PV am MPPT-Eingang oder nur MPPT-Ausgang': 'DC: СЕС на вході MPPT або лише вихід MPPT',
+      'Netzzähler an der Hausverteilung (Standard)': 'Лічильник мережі в домашньому розподілі (стандартно)',
+      'Netz am Wechselrichter (noch nicht unterstützt)': 'Мережа на інверторі (поки не підтримується)',
+      'Wechselrichter AC': 'Інвертор AC',
+      'Wechselrichter DC': 'Інвертор DC',
+      'MPPT-Ausgang': 'Вихід MPPT',
+      'PV-Kopplung (nur mit AC/DC-Hybrid)': 'З’єднання СЕС (лише з гібридом AC/DC)',
+      'AC-Leistung des Wechselrichters (positiv: Abgabe an Hausverteilung)': 'Потужність інвертора AC (плюс: подача в домашній розподіл)',
+      'Anschluss des Netzzählers': 'Підключення лічильника мережі',
+      'DC-Leistung des Wechselrichters (positiv: Aufnahme aus DC-Schiene)': 'Потужність інвертора DC (плюс: споживання з шини DC)',
+      'MPPT-Ausgangsleistung zur DC-Schiene (optional)': 'Вихідна потужність MPPT до шини DC (необов’язково)',
+      'Vorzeichen Wechselrichter AC umkehren': 'Змінити знак інвертора AC',
+      'Vorzeichen Wechselrichter DC umkehren': 'Змінити знак інвертора DC',
+      'Vorzeichen MPPT-Ausgang umkehren': 'Змінити знак виходу MPPT',
+      'Berechnete Messwerte (optional)': 'Розраховані вимірювання (необов’язково)',
+      'AC/DC-Hybrid (optional, normale Ansicht)': 'Гібрид AC/DC (необов’язково, звичайний вигляд)',
+      'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
+      'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
+      'AC/DC-Hybrid entfernen': 'Видалити гібрид AC/DC',
+      'PV-Anlage 1': 'СЕС 1',
+      'PV-Anlage 2': 'СЕС 2',
+});

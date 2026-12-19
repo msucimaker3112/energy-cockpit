@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Energy-Cockpit – native AC/DC-Hybridansicht</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font:14px/1.4 system-ui,sans-serif}#host{width:100%;margin:0 auto}</style></head>
+<body><div id="host"></div><script src="/test/_icons.js"></script><script src="/dist/energy-cockpit.js"></script><script src="/test/_theme.js"></script>
+<script>
+'use strict';
+const S=(v,u='W')=>({state:String(v),attributes:{unit_of_measurement:u,device_class:u==='W'?'power':'battery',state_class:'measurement'},last_updated:'2026-01-15T12:00:00Z'});
+const defaults={pv:1800,dc:2500,mppt:2400,grid:0,bat:1400,ac:900,wrDc:1000,soc:61,heat:560,pump:98,frost:105,kettle:1200,light:35,tv:74,washer:43};
+const base={title:'Energy Cockpit – Energiefluss',style:'flach',compact:false,fit_screen:false,
+ pv:{entity:'sensor.pv',coupling:'ac',name:'AC-PV'},
+ pv2:{entity:'sensor.dc',coupling:'dc',name:'DC-PV'},
+ grid:{entity:'sensor.grid',name:'Stromnetz'},
+ battery:{power:'sensor.bat',soc:'sensor.soc',name:'Victron – Akku',capacity_kwh:43},
+ inverter:{entity:'sensor.ac',dc_entity:'sensor.wrdc',mppt_entity:'sensor.mppt'},
+ home:{name:'Verbrauch'},language:'de',show_soc:true,animations:false,groups_lines:'sammel',groups_columns:3,
+ consumer_groups:[{name:'Heizung & Pumpen',icon:'mdi:radiator',items:[{name:'Heizung',entity:'sensor.heat'},{name:'Pumpe',entity:'sensor.pump'}]},
+ {name:'Küche',icon:'mdi:silverware-fork-knife',items:[{name:'Kühlschrank',entity:'sensor.frost'},{name:'Wasserkocher',entity:'sensor.kettle'}]},
+ {name:'Wohnzimmer',icon:'mdi:sofa-outline',items:[{name:'Licht',entity:'sensor.light'},{name:'TV',entity:'sensor.tv'}]},
+ {name:'Hauswirtschaft',icon:'mdi:washing-machine',items:[{name:'Waschmaschine',entity:'sensor.washer'}]}]};
+function mount(opts={}){
+ const c=structuredClone(base),values={...defaults,...opts.values};
+ if(opts.style)c.style=opts.style;
+ if(opts.compact!==undefined)c.compact=opts.compact;
+ if(opts.gridMode)c.inverter.grid=opts.gridMode;
+ if(opts.calculated)c.inverter.calculated=opts.calculated;
+ if(opts.homeEntity){c.home.entity='sensor.home';values.home=opts.homeValue;}
+ if(opts.invalid)c.inverter={};
+ if(opts.outputOnly)delete c.pv2.entity;
+ if(opts.inputOnly)delete c.inverter.mppt_entity;
+ if(opts.legacy){c.style='3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
+ for(const k of (opts.missing||[]))delete values[k];
+ const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,k==='soc'?'%':'W')]));
+ const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);
+ document.getElementById('host').replaceChildren(e);
+ e.hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+ return e;
+}
+window.mountNativeHybrid=mount;mount();
+</script></body></html>

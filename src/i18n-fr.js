@@ -459,3 +459,32 @@ WD.addTranslations('fr', {
   "bat.io.pv": "Entrée solaire <b>{in}</b> · Sortie <b>{out}</b>",
   "st.cc.title": "Coût par consommateur",
 });
+
+// AC/DC-Hybrid (#145)
+WD.addTranslations('fr', {
+      'hy.ac-pv': 'PV AC',
+      'hy.dc-pv': 'PV DC',
+      'hy.ac-bus': 'Distribution AC',
+      'hy.dc-bus': 'Bus DC',
+      'hy.converter': 'OND',
+      'hy.connections': 'Puissances aux connexions AC/DC',
+      'hy.measurements': 'Mesures et points de mesure',
+      'hy.no-mix': 'Les valeurs sont les puissances nettes aux connexions. L’origine des flux partiels ne peut pas être identifiée avec certitude ; les parts par source ne sont donc pas calculées.',
+      'hy.measured': 'Mesuré',
+      'hy.calculated': 'Calculé',
+      'hy.unavailable': 'Indisponible',
+      'hy.mode.invalid': 'La configuration AC/DC est incomplète ou incorrecte. Vérifiez les paramètres.',
+      'hy.mode.unsupported': 'Cette configuration hybride n’est pas encore prise en charge. Pour la première bêta, utilisez la vue normale avec grid: home ; les vues 3D et compacte suivront.',
+      'hy.mode.pending': 'Mesure de la largeur de la carte…',
+      'hy.point.ac-pv-output': 'Sortie PV AC',
+      'hy.point.pv-input': 'Entrée PV',
+      'hy.point.mppt-output': 'Sortie MPPT',
+      'hy.point.grid-ac': 'Réseau (AC)',
+      'hy.point.battery-dc': 'Batterie (DC)',
+      'hy.point.home-ac': 'Maison (AC)',
+      'hy.line.grid': 'Connexion réseau',
+      'hy.line.battery': 'Connexion batterie',
+      'hy.line.mppt': 'MPPT vers bus DC',
+      'hy.line.inverterAc': 'Onduleur AC',
+      'hy.line.inverterDc': 'Onduleur DC',
+});
