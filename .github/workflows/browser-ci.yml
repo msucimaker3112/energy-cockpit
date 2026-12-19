@@ -214,6 +214,39 @@ jobs:
           path: ${{ runner.temp }}/native-hybrid-evidence
           if-no-files-found: error
           retention-days: 7
+  hybrid-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Build and install pinned browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          cd tools/browser-ci
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium
+          printf 'EC_INTER_FONT=%s\n' "$PWD/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" >> "$GITHUB_ENV"
+      - name: Run targeted hybrid review checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hybrid-review"
+          node tools/browser-ci/hybrid-review-tests.mjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hybrid-review"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-review-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hybrid-review
+          if-no-files-found: error
+          retention-days: 7
   acceptance:
     if: ${{ always() && !cancelled() }}
     needs: [reference, native-hybrid]
