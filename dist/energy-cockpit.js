@@ -2156,7 +2156,13 @@ WD.flowHybridUI = (() => {
     const v=card._hyView,narrow=card._mode==='narrow',xc=cx-(narrow?17:Math.min(45,R*.32));
     const nodes=Object.fromEntries(v.tiles.map(t=>[t.key,box(nodeOf(card,t))]));
     // Die Akku-Leitung endet oberhalb der optionalen Gas-/Wasserkacheln.
-    const mainBottom=Math.max(G.t,...Object.values(nodes).filter(Boolean).map(n=>n.b)),bus=mainBottom+24;
+    const mainBottom=Math.max(G.t,...Object.values(nodes).filter(Boolean).map(n=>n.b));
+    const utilityBoxes=[...card.shadowRoot.querySelectorAll('.side-bat .util')].map(box);
+    // Die Akku-Leitung darf nicht durch Gas-/Wasserkacheln laufen. Wenn die
+    // native Seiten-Spalte wegen ihrer Höhe enger steht, wird die Schiene
+    // knapp oberhalb der ersten Zusatzkachel geführt.
+    const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
+    const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
     const rail=svg.querySelector('.hy-rail'),mark=svg.querySelector('.hy-boundary');
