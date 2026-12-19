@@ -21,7 +21,10 @@ async function run(id,width,opts,aux){
   await page.goto(origin+'/tools/browser-ci/fixtures/flow-hybrid-native.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
   await page.evaluate(o=>window.mountNativeHybrid(o),opts);
-  await page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card')?.shadowRoot?.querySelector('[data-hy-role="home"]')?.dataset.valueW!==undefined,{},{timeout:12000});
+  await page.waitForFunction(()=>{
+   const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot;
+   return opts.style==='3d' ? !!r?.querySelector('.wrap.hy') : r?.querySelector('[data-hy-role="home"]')?.dataset.valueW!==undefined;
+  },{},{timeout:12000});
   await page.waitForTimeout(300);
   const v=await page.evaluate(()=>{
    const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,q=s=>r.querySelector(s),text=s=>q(s)?.textContent.trim()||'',visible=s=>{const x=q(s);return !!x&&!x.hidden&&getComputedStyle(x).display!=='none'&&x.getBoundingClientRect().width>0},notDash=s=>{const t=text(s);return !!q(s)&&t!==''&&t!=='—'},boxes=s=>[...r.querySelectorAll(s)].map(x=>x.getBoundingClientRect()),overlap=(a,b)=>a&&b&&Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;
@@ -30,11 +33,14 @@ async function run(id,width,opts,aux){
   });
   if(v.mode==='hybrid'&&aux){check(row,'kWp berechnet',v.aux.kwp1&&v.aux.kwp2);check(row,'PV Zusatzwert gefüllt',v.aux.extra);check(row,'Batterietemperatur gefüllt',v.aux.temp);check(row,'Gaswert gefüllt',v.aux.gas);check(row,'Wasserwert gefüllt',v.aux.water);check(row,'direkte Tageswerte gefüllt',v.aux.daily);check(row,'Autarkie ausgeblendet',v.aux.autHidden);check(row,'nicht unterstützte Headerwerte ausgeblendet',v.aux.pillHidden);check(row,'Akku-Leitung oberhalb der Nutzkacheln',v.aux.batteryClear);}
   else if(opts.style==='3d')check(row,'3D bleibt im 2D-PR getrennt',v.mode,'unsupported');
-  check(row,'kleine negative Ruhesensorwerte werden 0 W',v.noise,{pv:'0',dc:'0',home:'0',cons:'0'});
-  await page.evaluate(o=>window.mountNativeHybrid({...o,values:{...(o.values||{}),pv:-20,dc:-20,mppt:-20,home:-20,consumer:-20},homeEntity:true,homeValue:-20,consumerValue:-20}),opts);
-  await page.waitForTimeout(300);
-  const clear=await page.evaluate(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return {pv:r.querySelector('[data-hy-role="pv"]')?.dataset.valueW||'',dc:r.querySelector('[data-hy-role="pv2"]')?.dataset.valueW||'',home:r.querySelector('[data-hy-role="home"]')?.dataset.valueW||'',cons:r.querySelector('[data-k="c0"]')?.dataset.valueW||''};});
-  check(row,'deutliche negative Ruhesensorwerte bleiben ungültig',clear,{pv:'',dc:'',home:'',cons:''});check(row,'keine Browser-/Ressourcenfehler',row.errors,[]);
+  if(id==='sensor-noise'){
+   check(row,'kleine negative Ruhesensorwerte werden 0 W',v.noise,{pv:'0',dc:'0',home:'0',cons:'0'});
+   await page.evaluate(o=>window.mountNativeHybrid({...o,values:{...(o.values||{}),pv:-20,dc:-20,mppt:-20,home:-20,consumer:-20},homeEntity:true,homeValue:-20,consumerValue:-20}),opts);
+   await page.waitForTimeout(300);
+   const clear=await page.evaluate(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return {pv:r.querySelector('[data-hy-role="pv"]')?.dataset.valueW||'',dc:r.querySelector('[data-hy-role="pv2"]')?.dataset.valueW||'',home:r.querySelector('[data-hy-role="home"]')?.dataset.valueW||'',cons:r.querySelector('[data-k="c0"]')?.dataset.valueW||''};});
+   check(row,'deutliche negative Ruhesensorwerte bleiben ungültig',clear,{pv:'',dc:'',home:'',cons:''});
+  }
+  check(row,'keine Browser-/Ressourcenfehler',row.errors,[]);
  }catch(e){row.errors.push(e.stack||String(e));check(row,'Ausführung vollständig',false);}finally{await context.close();}
 }
 try{await run('aux-2d',1100,{aux:true},true);await run('aux-3d',1100,{aux:true,style:'3d'},true);await run('sensor-noise',1100,{values:{pv:-1,dc:-2,mppt:-3,grid:0,bat:0,ac:0,wrDc:0,home:-1,consumer:-1},homeEntity:true,homeValue:-1,consumerValue:-1},false);}finally{await browser.close();await new Promise(r=>server.close(r));await writeFile(resolve(out,'hybrid-review-report.json'),JSON.stringify(report,null,2));}
