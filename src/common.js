@@ -385,8 +385,42 @@ const WD = (() => {
   };
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
+  // #211: Namen in der Kartenauswahl und der Hinweis vor der Einrichtung. Sie stehen im Kern und nicht in den nachladbaren
+  // Sprachdateien, weil Home Assistant sie braucht, bevor eine Karte ihre Sprache laden kann.
+  const SETUP = {
+    de: { flow: ['Energiefluss', 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)'], devices: ['Geräte & Verbrauch', 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik'], stats: ['Statistik', 'Geld, Amortisation, Grundlast, Monatsvergleich, Batterie'], room: ['Raum-Abrechnung', 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)'], hint: 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.' },
+    en: { flow: ['Energy flow', 'Animated energy flow (solar, grid, battery, consumers)'], devices: ['Devices & consumption', 'Room tiles with live power, switching, standby detective and statistics'], stats: ['Statistics', 'Money, payback, base load, monthly comparison, battery'], room: ['Room billing', 'Consumption and cost of a room per week, month, year and previous year, per area and by source: grid, battery and solar (e.g. for subletting)'], hint: 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select the sensors.' },
+    nl: { flow: ['Energiestroom', 'Geanimeerde energiestroom (zon, net, batterij, verbruikers)'], devices: ['Apparaten en verbruik', 'Kamertegels met actueel vermogen, schakelen, stand-bydetective en statistieken'], stats: ['Statistieken', 'Geld, terugverdientijd, basislast, maandvergelijking, batterij'], room: ['Ruimteafrekening', 'Verbruik en kosten van een ruimte per week, maand, jaar en vorig jaar, per zone en naar herkomst: net, batterij en zon'], hint: 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de sensoren te selecteren.' },
+    fr: { flow: ['Flux énergétique', 'Flux énergétique animé (solaire, réseau, batterie, consommateurs)'], devices: ['Appareils & Consommation', 'Tuiles par pièce avec puissance en direct, commande, détective de veille et statistiques'], stats: ['Statistiques', 'Argent, amortissement, charge de base, comparaison mensuelle, batterie'], room: ['Facturation par pièce', 'Consommation et coûts d’une pièce par semaine, mois, année et année précédente, par zone et par origine : réseau, batterie et solaire'], hint: 'Pas encore configuré. Modifiez la carte (crayon) : l’<b>assistant</b> vous aidera à sélectionner les capteurs.' },
+    fi: { flow: ['Energiavirta', 'Animoitu energiavirta (aurinko, verkko, akku, kuluttajat)'], devices: ['Laitteet ja kulutus', 'Huonelaatat: reaaliaikainen teho, kytkentä, valmiustilan valvonta ja tilastot'], stats: ['Tilastot', 'Raha, takaisinmaksu, pohjakuorma, kuukausivertailu, akku'], room: ['Huonekohtainen kulutus', 'Huoneen kulutus ja kustannukset viikoittain, kuukausittain, vuosittain ja edellisvuonna, alueittain ja lähteittäin: verkko, akku ja aurinko'], hint: 'Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan anturit.' },
+    es: { flow: ['Flujo de energía', 'Flujo de energía animado (solar, red, batería, consumidores)'], devices: ['Dispositivos y consumo', 'Mosaicos por estancia con potencia en vivo, control, detector de consumo en espera y estadísticas'], stats: ['Estadísticas', 'Dinero, amortización, consumo base, comparación mensual, batería'], room: ['Consumo por estancias', 'Consumo y coste de una estancia por semana, mes, año y año anterior, por zona y por origen: red, batería y solar'], hint: 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los sensores.' },
+    uk: { flow: ['Потік енергії', 'Анімований потік енергії (сонце, мережа, батарея, споживачі)'], devices: ['Пристрої та споживання', 'Плитки кімнат із поточною потужністю, керуванням, контролем режиму очікування та статистикою'], stats: ['Статистика', 'Гроші, окупність, базове навантаження, порівняння місяців, батарея'], room: ['Розрахунок кімнати', 'Споживання та вартість кімнати за тиждень, місяць, рік і минулий рік, за зонами та джерелами: мережа, батарея і сонце'], hint: 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати сенсори.' },
+  };
+  const setupTexts = (lang) => SETUP[lang] || SETUP.de;
+  // Sprache von Home Assistant, auch wenn noch keine Karte hass bekommen hat (Kartenauswahl)
+  const haLang = () => {
+    let l = '';
+    try { const ha = document.querySelector('home-assistant'); l = (ha && ha.hass && ha.hass.language) || ''; } catch (e) { /* kein Dokument (Tests) */ }
+    l = String(l).split('-')[0].toLowerCase();
+    if (!l) return state.lang;
+    return l === 'ua' ? 'uk' : CARD_LANGS.includes(l) ? l : 'de';
+  };
+  // Eintrag in der Kartenauswahl. Getter: Home Assistant liest Name und Beschreibung beim Öffnen, dann steht die Sprache fest
+  const registerCard = (type, key, prefix, preview) => {
+    window.customCards = window.customCards || [];
+    window.customCards.push({ type, get name() { return prefix + ' ' + setupTexts(haLang())[key][0]; }, get description() { return setupTexts(haLang())[key][1]; }, preview });
+  };
+  // Hinweisfläche einer Karte ohne Sensoren. cfg nur beim Aufruf aus setConfig; aus set hass ohne cfg: nur bei Sprachwechsel neu zeichnen
+  const setupHint = (card, key, cfg) => {
+    if (cfg !== undefined) { card._shCfg = cfg && cfg.language ? { language: cfg.language } : null; card._shLang = null; }
+    if (card._hass) setLocale(card._hass, card._shCfg);
+    if (card._shLang === state.lang) return;
+    card._shLang = state.lang;
+    const t = setupTexts(state.lang);
+    card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
+  };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

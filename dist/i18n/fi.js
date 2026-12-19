@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fi.js ---- */
@@ -156,7 +156,6 @@ WD.addTranslations('fi', {
   'room.csv': "Kopioi CSV:nä",
   'room.copied': "Kopioitu",
   'room.since': "Tiedot alkaen",
-  'room.unconf': "Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan mittarit.",
   'flow.title': "Energiavirta",
   'flow.pv': "Aurinko",
   'flow.pv2': "Aurinko 2",

@@ -339,7 +339,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // #85: grid_export_total ist optional (Inselanlage ohne Einspeisung), fehlt er, zählt die Einspeisung als 0 kWh
       if (!c.pv_total || !c.grid_import_total) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Statistik</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+        WD.setupHint(this, 'stats', c || null);
         return;
       }
       this._c = Object.assign({ battery_capacity_kwh: 0 }, c);
@@ -427,7 +427,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     }
     set hass(h) {
       WD.applyTheme(this, null, h);
-      if (!this._c) { this._hass = h; return; }
+      if (!this._c) { this._hass = h; WD.setupHint(this, 'stats'); return; }
       const first = !this._hass;
       setLocale(h, this._c);
       const run = () => {
@@ -1989,7 +1989,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 
   if (!customElements.get('energy-cockpit-stats-card')) {
     customElements.define('energy-cockpit-stats-card', EnergyCockpitStatsCard);
-    window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-stats-card', name: 'energy-cockpit Statistik', description: 'Geld, Amortisation, Grundlast, Monatsvergleich, Batterie', preview: true });
+    WD.registerCard('energy-cockpit-stats-card', 'stats', 'energy-cockpit', true);
   }
 })();

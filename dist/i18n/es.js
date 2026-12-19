@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-es.js ---- */
@@ -88,7 +88,7 @@ WD.addTranslations('es', {
   'room.tab.week': 'Semana', 'room.tab.month': 'Mes', 'room.tab.year': 'Año', 'room.tab.prev': 'Año anterior',
   'room.sum': 'Total', 'room.loading': 'Cargando datos …',
   'room.noprice': 'Sin precio configurado, mostrando solo kWh.', 'room.csv': 'Copiar como CSV', 'room.copied': 'Copiado',
-  'room.since': 'Datos desde', 'room.unconf': 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los contadores.',
+  'room.since': 'Datos desde',
 });
 
 WD.addTranslations('es', {

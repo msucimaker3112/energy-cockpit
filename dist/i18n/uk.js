@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-uk.js ---- */
@@ -89,7 +89,7 @@ WD.addTranslations('uk', {
   'room.tab.week': 'Тиждень', 'room.tab.month': 'Місяць', 'room.tab.year': 'Рік', 'room.tab.prev': 'Попередній рік',
   'room.sum': 'Разом', 'room.loading': 'Завантаження даних …',
   'room.noprice': 'Ціну не задано: показано лише кВт·год.', 'room.csv': 'Копіювати як CSV', 'room.copied': 'Скопійовано',
-  'room.since': 'Дані від', 'room.unconf': 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати лічильники.',
+  'room.since': 'Дані від',
 });
 
 WD.addTranslations('uk', {

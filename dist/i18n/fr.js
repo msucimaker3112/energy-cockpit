@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fr.js ---- */
@@ -352,7 +352,6 @@ WD.addTranslations('fr', {
   'room.csv': "Copier en CSV",
   'room.copied': "Copié",
   'room.since': "Données depuis",
-  'room.unconf': "Pas encore configuré. Modifiez la carte (crayon) : l'<b>assistant</b> vous aidera à sélectionner les compteurs.",
   'room.grid': "Réseau",
   'room.battery': "Batterie",
   'room.pv': "Solaire",

@@ -249,10 +249,11 @@ jobs:
           retention-days: 7
   acceptance:
     if: ${{ always() && !cancelled() }}
-    needs: [reference, native-hybrid]
+    needs: [reference, native-hybrid, hybrid-review]
     env:
       REFERENCE_RESULT: ${{ needs.reference.result }}
       HYBRID_RESULT: ${{ needs.native-hybrid.result }}
+      REVIEW_RESULT: ${{ needs.hybrid-review.result }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -294,7 +295,7 @@ jobs:
           rc=0
           node harness/tools/browser-ci/native-hybrid-acceptance.mjs "$GITHUB_WORKSPACE/hybrid-evidence" "$GITHUB_WORKSPACE/harness" "$O" > "$O/native-hybrid-acceptance.log" 2>&1 || rc=$?
           (cd "$O" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          if [[ "$HYBRID_RESULT" != success ]]; then rc=1; fi
+          if [[ "$HYBRID_RESULT" != success || "$REVIEW_RESULT" != success ]]; then rc=1; fi
           exit "$rc"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -387,8 +387,42 @@ const WD = (() => {
   };
   const edAdd = (lang, strings) => { ED[lang] = Object.assign(ED[lang] || {}, strings); };
 
+  // #211: Namen in der Kartenauswahl und der Hinweis vor der Einrichtung. Sie stehen im Kern und nicht in den nachladbaren
+  // Sprachdateien, weil Home Assistant sie braucht, bevor eine Karte ihre Sprache laden kann.
+  const SETUP = {
+    de: { flow: ['Energiefluss', 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)'], devices: ['Geräte & Verbrauch', 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik'], stats: ['Statistik', 'Geld, Amortisation, Grundlast, Monatsvergleich, Batterie'], room: ['Raum-Abrechnung', 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)'], hint: 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.' },
+    en: { flow: ['Energy flow', 'Animated energy flow (solar, grid, battery, consumers)'], devices: ['Devices & consumption', 'Room tiles with live power, switching, standby detective and statistics'], stats: ['Statistics', 'Money, payback, base load, monthly comparison, battery'], room: ['Room billing', 'Consumption and cost of a room per week, month, year and previous year, per area and by source: grid, battery and solar (e.g. for subletting)'], hint: 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select the sensors.' },
+    nl: { flow: ['Energiestroom', 'Geanimeerde energiestroom (zon, net, batterij, verbruikers)'], devices: ['Apparaten en verbruik', 'Kamertegels met actueel vermogen, schakelen, stand-bydetective en statistieken'], stats: ['Statistieken', 'Geld, terugverdientijd, basislast, maandvergelijking, batterij'], room: ['Ruimteafrekening', 'Verbruik en kosten van een ruimte per week, maand, jaar en vorig jaar, per zone en naar herkomst: net, batterij en zon'], hint: 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de sensoren te selecteren.' },
+    fr: { flow: ['Flux énergétique', 'Flux énergétique animé (solaire, réseau, batterie, consommateurs)'], devices: ['Appareils & Consommation', 'Tuiles par pièce avec puissance en direct, commande, détective de veille et statistiques'], stats: ['Statistiques', 'Argent, amortissement, charge de base, comparaison mensuelle, batterie'], room: ['Facturation par pièce', 'Consommation et coûts d’une pièce par semaine, mois, année et année précédente, par zone et par origine : réseau, batterie et solaire'], hint: 'Pas encore configuré. Modifiez la carte (crayon) : l’<b>assistant</b> vous aidera à sélectionner les capteurs.' },
+    fi: { flow: ['Energiavirta', 'Animoitu energiavirta (aurinko, verkko, akku, kuluttajat)'], devices: ['Laitteet ja kulutus', 'Huonelaatat: reaaliaikainen teho, kytkentä, valmiustilan valvonta ja tilastot'], stats: ['Tilastot', 'Raha, takaisinmaksu, pohjakuorma, kuukausivertailu, akku'], room: ['Huonekohtainen kulutus', 'Huoneen kulutus ja kustannukset viikoittain, kuukausittain, vuosittain ja edellisvuonna, alueittain ja lähteittäin: verkko, akku ja aurinko'], hint: 'Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan anturit.' },
+    es: { flow: ['Flujo de energía', 'Flujo de energía animado (solar, red, batería, consumidores)'], devices: ['Dispositivos y consumo', 'Mosaicos por estancia con potencia en vivo, control, detector de consumo en espera y estadísticas'], stats: ['Estadísticas', 'Dinero, amortización, consumo base, comparación mensual, batería'], room: ['Consumo por estancias', 'Consumo y coste de una estancia por semana, mes, año y año anterior, por zona y por origen: red, batería y solar'], hint: 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los sensores.' },
+    uk: { flow: ['Потік енергії', 'Анімований потік енергії (сонце, мережа, батарея, споживачі)'], devices: ['Пристрої та споживання', 'Плитки кімнат із поточною потужністю, керуванням, контролем режиму очікування та статистикою'], stats: ['Статистика', 'Гроші, окупність, базове навантаження, порівняння місяців, батарея'], room: ['Розрахунок кімнати', 'Споживання та вартість кімнати за тиждень, місяць, рік і минулий рік, за зонами та джерелами: мережа, батарея і сонце'], hint: 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати сенсори.' },
+  };
+  const setupTexts = (lang) => SETUP[lang] || SETUP.de;
+  // Sprache von Home Assistant, auch wenn noch keine Karte hass bekommen hat (Kartenauswahl)
+  const haLang = () => {
+    let l = '';
+    try { const ha = document.querySelector('home-assistant'); l = (ha && ha.hass && ha.hass.language) || ''; } catch (e) { /* kein Dokument (Tests) */ }
+    l = String(l).split('-')[0].toLowerCase();
+    if (!l) return state.lang;
+    return l === 'ua' ? 'uk' : CARD_LANGS.includes(l) ? l : 'de';
+  };
+  // Eintrag in der Kartenauswahl. Getter: Home Assistant liest Name und Beschreibung beim Öffnen, dann steht die Sprache fest
+  const registerCard = (type, key, prefix, preview) => {
+    window.customCards = window.customCards || [];
+    window.customCards.push({ type, get name() { return prefix + ' ' + setupTexts(haLang())[key][0]; }, get description() { return setupTexts(haLang())[key][1]; }, preview });
+  };
+  // Hinweisfläche einer Karte ohne Sensoren. cfg nur beim Aufruf aus setConfig; aus set hass ohne cfg: nur bei Sprachwechsel neu zeichnen
+  const setupHint = (card, key, cfg) => {
+    if (cfg !== undefined) { card._shCfg = cfg && cfg.language ? { language: cfg.language } : null; card._shLang = null; }
+    if (card._hass) setLocale(card._hass, card._shCfg);
+    if (card._shLang === state.lang) return;
+    card._shLang = state.lang;
+    const t = setupTexts(state.lang);
+    card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
+  };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -478,7 +512,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.11';
+  const V = '0.53.0-beta.12';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -2816,7 +2850,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (!config || (!hybrid && ((!config.pv || !config.pv.entity) && !gridSet(config.grid)))) {
       // Noch nicht eingerichtet: Hinweisfläche statt Fehlermeldung, der Assistent im Editor hilft weiter
       this._c = null;
-      this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Energiefluss</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+      WD.setupHint(this, 'flow', config || null);
       return;
     }
     this._c = JSON.parse(JSON.stringify(config));
@@ -2927,6 +2961,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
       if (this._c && this._bl !== WD.state.lang) this._build();
       this._hass = h;
+      if (!this._c) { WD.setupHint(this, 'flow'); return; }
       // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
       if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
       this._clock();
@@ -5180,8 +5215,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
 
 if (!customElements.get('energy-cockpit-flow-card')) {
   customElements.define('energy-cockpit-flow-card', EnergyCockpitFlowCard);
-  window.customCards = window.customCards || [];
-  window.customCards.push({ type: 'energy-cockpit-flow-card', name: 'energy-cockpit Energiefluss', description: 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)', preview: true });
+  WD.registerCard('energy-cockpit-flow-card', 'flow', 'energy-cockpit', true);
 }
 })();
 
@@ -5802,7 +5836,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       WD.applyTheme(this, c, this._hass);
       if (!c.rooms || !c.rooms.some((r) => r && r.devices && r.devices.length)) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Geräte &amp; Verbrauch</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+        WD.setupHint(this, 'devices', c || null);
         return;
       }
       this._c = Object.assign({ standby_w: 15 }, c);
@@ -5812,7 +5846,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     set hass(h) {
       WD.applyTheme(this, null, h);
       setLocale(h, this._c);
-      if (!this._c) { this._hass = h; return; }
+      if (!this._c) { this._hass = h; WD.setupHint(this, 'devices'); return; }
       const run = () => {
         // Sprache erst jetzt bekannt: statische Texte neu aufbauen
         if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
@@ -6289,8 +6323,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 
   if (!customElements.get('energy-cockpit-devices-card')) {
     customElements.define('energy-cockpit-devices-card', DevicesCard);
-    window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-devices-card', name: 'energy-cockpit Geräte & Verbrauch', description: 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik', preview: true });
+    WD.registerCard('energy-cockpit-devices-card', 'devices', 'energy-cockpit', true);
   }
 })();
 
@@ -6615,7 +6648,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.11:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.12:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6724,7 +6757,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     'room.tab.week': 'Woche', 'room.tab.month': 'Monat', 'room.tab.year': 'Jahr', 'room.tab.prev': 'Vorjahr',
     'room.sum': 'Summe', 'room.loading': 'Daten werden geladen …', 'room.loading_hist': 'ältere Monate werden geladen …',
     'room.noprice': 'Kein Preis eingestellt: Es werden nur kWh angezeigt.', 'room.csv': 'Als CSV kopieren', 'room.copied': 'Kopiert',
-    'room.since': 'Daten seit', 'room.unconf': 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Zähler auszuwählen.',
+    'room.since': 'Daten seit',
     'room.grid': 'Netz', 'room.battery': 'Batterie', 'room.pv': 'PV', 'room.csv.period': 'Zeitraum', 'room.csv.total': 'Summe kWh', 'room.csv.grid': 'Netz kWh', 'room.csv.battery': 'Batterie kWh', 'room.csv.pv': 'PV kWh', 'room.csv.cost': 'Kosten', 'room.csv.import_cost': 'bei Bezugspreis',
     'room.credit': 'Guthaben {amount} {cur}', 'room.payment': 'Nachzahlung {amount} {cur}', 'room.year_summary': 'Jahr {year}: {cost} {cur} verbraucht, {count} × {advance} {cur} = {total} {cur} Abschlag, aktuell {balance}',
     'room.invoice': 'Abrechnung', 'room.advance': 'Abschlag', 'room.no_advance': 'ohne Abschlag', 'room.month_forecast': 'Hochrechnung Monatsende', 'room.from_day2': 'ab dem 2. Messtag', 'room.previous_month': 'Vormonat', 'room.no_data': 'keine Daten',
@@ -6770,7 +6803,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       const devs = arr(c && c.devices).filter((d) => d && d.energy);
       if (!devs.length) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + T('room.title') + '</b><div style="margin-top:8px;opacity:.8">' + T('room.unconf') + '</div></ha-card>';
+        WD.setupHint(this, 'room', c || null);
         return;
       }
       // Unterposten (devices[].items): eigener Zähler innerhalb eines Bereichs, zählt nicht doppelt zur Summe
@@ -6791,7 +6824,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         this._localeSignature = localeSignature;
         this._hass = h;
         if (localeChanged && this._c) this._render();
-        if (!this._c) return;
+        if (!this._c) { WD.setupHint(this, 'room'); return; }
         if (!this._loading && Date.now() - this._loadedAt > 15 * 60 * 1000) this._load();
         this._liveUpd();
       };
@@ -7326,8 +7359,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
 
   if (!customElements.get('energy-cockpit-room-card')) {
     customElements.define('energy-cockpit-room-card', EnergyCockpitRoomCard);
-    window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-room-card', name: 'Energy-Cockpit Raum-Abrechnung', description: 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)', preview: false });
+    WD.registerCard('energy-cockpit-room-card', 'room', 'Energy-Cockpit', false);
   }
 })();
 
@@ -7770,7 +7802,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.11:';
+  const CACHE = 'ecs:0.53.0-beta.12:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -7816,7 +7848,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // #85: grid_export_total ist optional (Inselanlage ohne Einspeisung), fehlt er, zählt die Einspeisung als 0 kWh
       if (!c.pv_total || !c.grid_import_total) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Statistik</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+        WD.setupHint(this, 'stats', c || null);
         return;
       }
       this._c = Object.assign({ battery_capacity_kwh: 0 }, c);
@@ -7904,7 +7936,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     }
     set hass(h) {
       WD.applyTheme(this, null, h);
-      if (!this._c) { this._hass = h; return; }
+      if (!this._c) { this._hass = h; WD.setupHint(this, 'stats'); return; }
       const first = !this._hass;
       setLocale(h, this._c);
       const run = () => {
@@ -9466,8 +9498,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 
   if (!customElements.get('energy-cockpit-stats-card')) {
     customElements.define('energy-cockpit-stats-card', EnergyCockpitStatsCard);
-    window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-stats-card', name: 'energy-cockpit Statistik', description: 'Geld, Amortisation, Grundlast, Monatsvergleich, Batterie', preview: true });
+    WD.registerCard('energy-cockpit-stats-card', 'stats', 'energy-cockpit', true);
   }
 })();
 
@@ -9779,7 +9810,7 @@ WD.addTranslations('en', {
   'room.tab.week': 'Week', 'room.tab.month': 'Month', 'room.tab.year': 'Year', 'room.tab.prev': 'Previous year',
   'room.sum': 'Total', 'room.loading': 'Loading data …', 'room.loading_hist': 'loading older months …',
   'room.noprice': 'No price configured: showing kWh only.', 'room.csv': 'Copy as CSV', 'room.copied': 'Copied',
-  'room.since': 'Data since', 'room.unconf': 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select meters.',
+  'room.since': 'Data since',
 });
 
 WD.addTranslations('en', {
@@ -9969,7 +10000,7 @@ WD.addTranslations('nl', {
   'room.tab.week': 'Week', 'room.tab.month': 'Maand', 'room.tab.year': 'Jaar', 'room.tab.prev': 'Vorig jaar',
   'room.sum': 'Totaal', 'room.loading': 'Gegevens laden …', 'room.loading_hist': 'oudere maanden worden geladen …',
   'room.noprice': 'Geen prijs ingesteld: alleen kWh worden getoond.', 'room.csv': 'Kopiëren als CSV', 'room.copied': 'Gekopieerd',
-  'room.since': 'Gegevens sinds', 'room.unconf': 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de meters te selecteren.',
+  'room.since': 'Gegevens sinds',
 });
 
 WD.addTranslations('nl', {
@@ -10419,7 +10450,6 @@ WD.addTranslations('fr', {
   'room.csv': "Copier en CSV",
   'room.copied': "Copié",
   'room.since': "Données depuis",
-  'room.unconf': "Pas encore configuré. Modifiez la carte (crayon) : l'<b>assistant</b> vous aidera à sélectionner les compteurs.",
   'room.grid': "Réseau",
   'room.battery': "Batterie",
   'room.pv': "Solaire",
@@ -10716,7 +10746,6 @@ WD.addTranslations('fi', {
   'room.csv': "Kopioi CSV:nä",
   'room.copied': "Kopioitu",
   'room.since': "Tiedot alkaen",
-  'room.unconf': "Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan mittarit.",
   'flow.title': "Energiavirta",
   'flow.pv': "Aurinko",
   'flow.pv2': "Aurinko 2",
@@ -11120,7 +11149,7 @@ WD.addTranslations('es', {
   'room.tab.week': 'Semana', 'room.tab.month': 'Mes', 'room.tab.year': 'Año', 'room.tab.prev': 'Año anterior',
   'room.sum': 'Total', 'room.loading': 'Cargando datos …',
   'room.noprice': 'Sin precio configurado, mostrando solo kWh.', 'room.csv': 'Copiar como CSV', 'room.copied': 'Copiado',
-  'room.since': 'Datos desde', 'room.unconf': 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los contadores.',
+  'room.since': 'Datos desde',
 });
 
 WD.addTranslations('es', {
@@ -11313,7 +11342,7 @@ WD.addTranslations('uk', {
   'room.tab.week': 'Тиждень', 'room.tab.month': 'Місяць', 'room.tab.year': 'Рік', 'room.tab.prev': 'Попередній рік',
   'room.sum': 'Разом', 'room.loading': 'Завантаження даних …',
   'room.noprice': 'Ціну не задано: показано лише кВт·год.', 'room.csv': 'Копіювати як CSV', 'room.copied': 'Скопійовано',
-  'room.since': 'Дані від', 'room.unconf': 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати лічильники.',
+  'room.since': 'Дані від',
 });
 
 WD.addTranslations('uk', {
