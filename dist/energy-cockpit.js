@@ -1588,6 +1588,7 @@ WD.flowHybrid = (() => {
   const provided = (v) => v !== undefined && v !== null && v !== '';
   const yes = (v) => v === true || String(v).toLowerCase() === 'true';
   const roles = ['pv', 'pv2', 'grid', 'battery', 'home', 'ac', 'dc', 'mppt'];
+  const IDLE_NOISE_W = 10;
   const missing = (status = 'unconfigured') => ({ valueW: null, status, timing: 'unverified', times: [] });
   const result = (valueW, status, timing, times) => ({ valueW: valueW === 0 ? 0 : valueW, status, timing, times });
 
@@ -1674,8 +1675,13 @@ WD.flowHybrid = (() => {
     const factors = { W: 1, w: 1, kW: 1000, kw: 1000, MW: 1e6 };
     const factor = factors[unit];
     if (!owns(factors, unit) || (a.device_class && a.device_class !== 'power')) return missing('invalid');
-    const value = Number(raw) * factor * (invert ? -1 : 1);
-    if (!Number.isFinite(value) || (nonnegative && value < 0)) return missing('invalid');
+    let value = Number(raw) * factor * (invert ? -1 : 1);
+    if (!Number.isFinite(value)) return missing('invalid');
+    // Kleine negative Ruhesensorwerte entstehen durch Messrauschen; echte negative PV-/MPPT-/Hauswerte bleiben ungültig.
+    if (nonnegative && value < 0) {
+      if (value > -IDLE_NOISE_W) value = 0;
+      else return missing('invalid');
+    }
     const t = policy.sampleTimes && owns(policy.sampleTimes, id) ? policy.sampleTimes[id] : null;
     const timed = Number.isFinite(t) && t >= 0 && Number.isFinite(policy.nowMs);
     if (timed && t > policy.nowMs) return missing('future_time');
@@ -1856,6 +1862,7 @@ WD.flowHybridUI = (() => {
 .wrap.hy .layout>.hub-wrap{grid-area:hub;align-self:center;min-width:0}
 .wrap.hy .layout .val{min-width:0;flex-wrap:wrap}
 .wrap.hy .seg{visibility:hidden}
+.wrap.hy .pill.pd{display:none}
 .wrap.hy .hy-approx{font-size:.7em;color:rgb(var(--mut))}
 .wrap.hy .hy-line-label,.wrap.hy .hy-rail-label{fill:var(--txt);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--bg0);stroke-width:3px;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle}
 .wrap.hy .hy-rail-label{fill:rgb(var(--mut));font-weight:500;font-size:10px}
@@ -1893,6 +1900,7 @@ WD.flowHybridUI = (() => {
   const entity = (id) => typeof id === 'string' && /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/.test(id) ? id : '';
   const src = (card, id) => entity(id) && card._hass?.states?.[id] ? id : '';
   const good = (p) => p !== null && Number.isFinite(p);
+  const IDLE_NOISE_W = 10;
   const numberOf = (state) => {
     const raw = state?.state;
     if (typeof raw !== 'number' && !(typeof raw === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim()))) return null;
@@ -1916,6 +1924,7 @@ WD.flowHybridUI = (() => {
     if (x.invert === true || String(x.invert).toLowerCase() === 'true') v = -v;
     for (const id of minus) { const p = powerOf(states, id); if (!good(p)) return reading(null); v -= p; }
     for (const id of plus) { const p = powerOf(states, id); if (!good(p)) return reading(null); v += p; }
+    if (v < 0 && v > -IDLE_NOISE_W) v = 0;
     return reading(v >= 0 && good(v) ? v : null, minus.length + plus.length > 0);
   };
   const status = (p) => T(p.valueW === null ? 'hy.unavailable' : p.approximate ? 'hy.calculated' : 'hy.measured');
@@ -2048,6 +2057,23 @@ WD.flowHybridUI = (() => {
     for(const l of v.lines)if(l.key.startsWith('inverter')&&l.showValue)out+=row(lineName(l),l,l.key==='inverterAc'?raw.inverter.entity:raw.inverter.dc_entity);
     return out;
   }
+  const kwhOf=(card,id,c)=>{if(!id||!card._hass)return null;try{return typeof WD.kwh==='function'?WD.kwh(card._hass,id,typeof WD.rawUnits==='function'&&WD.rawUnits(c)):null;}catch(e){return null;}};
+  const kwhSum=(card,ids,c)=>{const a=ids.filter(Boolean);if(!a.length)return null;const v=a.map(id=>kwhOf(card,id,c));return v.some(x=>x===null||!Number.isFinite(x))?null:v.reduce((s,x)=>s+x,0);};
+  function updateAuxiliary(card,raw){
+    if(typeof card._xtUpdate==='function')card._xtUpdate();
+    const c=card._c||{},set=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(!el)return;if(v===null)card._set('b','—',false,el);else card._set('b',card._fk(v)+'<small>kWh</small>',true,el);};
+    const html=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(el)card._set('b',v,false,el);};
+    set('pv',kwhSum(card,[c.pv&&c.pv.daily,c.pv2&&c.pv2.daily],c));
+    set('fc1',kwhOf(card,(c.pv&&c.pv.forecast_tomorrow)||(c.pv2&&c.pv2.forecast_tomorrow),c));
+    set('fc2',kwhOf(card,(c.pv&&c.pv.forecast_day_after)||(c.pv2&&c.pv2.forecast_day_after),c));
+    set('imp',kwhOf(card,c.grid&&c.grid.daily_import,c));
+    set('exp',kwhOf(card,c.grid&&c.grid.daily_export,c));
+    const ch=kwhOf(card,c.battery&&c.battery.daily_charge,c),dis=kwhOf(card,c.battery&&c.battery.daily_discharge,c);
+    if(ch!==null&&dis!==null)html('bat','+'+card._fk(ch)+'<small>/</small> −'+card._fk(dis)+'<small>kWh</small>');else if(card._$('[data-s="bat"]'))set('bat',null);
+    set('batc',ch);set('batd',dis);set('home',kwhOf(card,c.home&&c.home.daily,c));
+    (c.consumers||[]).forEach((x,i)=>set('cd'+i,kwhOf(card,x&&x.daily,c)));
+    card.shadowRoot.querySelectorAll('.pill.pd,[data-s="aut"]').forEach(el=>{el.hidden=true;el.style.display='none';});
+  }
   function update(card,nativeCSS,force=false){
     if(!card._hybrid||!card._hyConfig)return;
     const c=card._c, raw=card._hyConfig,h=card._hass||{states:{}},states=h.states||{},width=card.getBoundingClientRect().width;
@@ -2065,6 +2091,10 @@ WD.flowHybridUI = (() => {
       card._set('.hy-point',t.coupling==='dc'&&t.key!=='battery'?pointName(t.point):'',false,el);
       const co=tileConf(raw,t);
       tap(card,el,t.key==='battery'&&co.tap==='soc'?co.soc:t.entity);
+      if(t.key!=='battery'){
+        const kw=card._kwp(co);
+        if(kw>0)card._set('.kwp-big .num',t.valueW===null?'—':String(Math.min(999,Math.round(Math.max(0,t.valueW)/(kw*1000)*100))),false,el);
+      }
       if(t.key==='battery'){
         const n=numberOf(states[co.soc]);soc=good(n)&&n>=0&&n<=100?n:null;
         const fill=el.querySelector('.soc-fill');
@@ -2074,9 +2104,12 @@ WD.flowHybridUI = (() => {
         if(h.states&&t.valueW!==null)card._set('.sub',card._batForecast(t.valueW,soc,co,0),true,el);
         else card._set('.sub','',false,el);
         tap(card,el.querySelector('.socbox'),co.soc);
+        if(co.temp)card._set('.temp-txt',card._temp(co.temp),false,el);
       }
     }
     const home=card._$('.hub');value(card,home,v.home);tap(card,home,v.home.entity);
+    updateAuxiliary(card,raw);
+    const util=typeof card._utilUpdate==='function'?card._utilUpdate():{};
     for(const l of v.lines){
       const g=card._$('g.hy-line[data-l="'+l.key+'"]');if(!g)continue;
       g.dataset.valueW=l.valueW===null?'':String(l.valueW);g.dataset.status=l.status;g.dataset.direction=l.direction;
@@ -2120,8 +2153,10 @@ WD.flowHybridUI = (() => {
     const box=el=>{const r=el.getBoundingClientRect();return {l:(r.left-sr.left)/k,r:(r.right-sr.left)/k,t:(r.top-sr.top)/k,b:(r.bottom-sr.top)/k,x:(r.left+r.width/2-sr.left)/k,y:(r.top+r.height/2-sr.top)/k,w:r.width/k};};
     const H=box(h),G=box(grid),cx=H.x;
     const cy=H.y,R=H.w*.465,Ry=R;
-    const v=card._hyView,narrow=card._mode==='narrow',bus=G.b+24,xc=cx-(narrow?17:Math.min(45,R*.32));
+    const v=card._hyView,narrow=card._mode==='narrow',xc=cx-(narrow?17:Math.min(45,R*.32));
     const nodes=Object.fromEntries(v.tiles.map(t=>[t.key,box(nodeOf(card,t))]));
+    // Die Akku-Leitung endet oberhalb der optionalen Gas-/Wasserkacheln.
+    const mainBottom=Math.max(G.t,...Object.values(nodes).filter(Boolean).map(n=>n.b)),bus=mainBottom+24;
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
     const rail=svg.querySelector('.hy-rail'),mark=svg.querySelector('.hy-boundary');

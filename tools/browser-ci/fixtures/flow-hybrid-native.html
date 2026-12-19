@@ -32,9 +32,10 @@ function mount(opts={}){
  for(const k of (opts.missing||[]))delete values[k];
  const unitFor=k=>k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
  const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));
- const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);
- document.getElementById('host').replaceChildren(e);
+ const e=document.createElement('energy-cockpit-flow-card');
  e.hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+ e.setConfig(c);
+ document.getElementById('host').replaceChildren(e);
  return e;
 }
 window.mountNativeHybrid=mount;mount();
