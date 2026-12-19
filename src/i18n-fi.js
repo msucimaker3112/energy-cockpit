@@ -152,7 +152,6 @@ WD.addTranslations('fi', {
   'room.csv': "Kopioi CSV:nä",
   'room.copied': "Kopioitu",
   'room.since': "Tiedot alkaen",
-  'room.unconf': "Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan mittarit.",
   'flow.title': "Energiavirta",
   'flow.pv': "Aurinko",
   'flow.pv2': "Aurinko 2",

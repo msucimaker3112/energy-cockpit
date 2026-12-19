@@ -88,7 +88,7 @@ WD.addTranslations('en', {
   'room.tab.week': 'Week', 'room.tab.month': 'Month', 'room.tab.year': 'Year', 'room.tab.prev': 'Previous year',
   'room.sum': 'Total', 'room.loading': 'Loading data …', 'room.loading_hist': 'loading older months …',
   'room.noprice': 'No price configured: showing kWh only.', 'room.csv': 'Copy as CSV', 'room.copied': 'Copied',
-  'room.since': 'Data since', 'room.unconf': 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select meters.',
+  'room.since': 'Data since',
 });
 
 WD.addTranslations('en', {

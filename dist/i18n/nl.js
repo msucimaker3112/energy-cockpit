@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-nl.js ---- */
@@ -92,7 +92,7 @@ WD.addTranslations('nl', {
   'room.tab.week': 'Week', 'room.tab.month': 'Maand', 'room.tab.year': 'Jaar', 'room.tab.prev': 'Vorig jaar',
   'room.sum': 'Totaal', 'room.loading': 'Gegevens laden …', 'room.loading_hist': 'oudere maanden worden geladen …',
   'room.noprice': 'Geen prijs ingesteld: alleen kWh worden getoond.', 'room.csv': 'Kopiëren als CSV', 'room.copied': 'Gekopieerd',
-  'room.since': 'Gegevens sinds', 'room.unconf': 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de meters te selecteren.',
+  'room.since': 'Gegevens sinds',
 });
 
 WD.addTranslations('nl', {

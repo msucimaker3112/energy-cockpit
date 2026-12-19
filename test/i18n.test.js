@@ -339,7 +339,8 @@ test('translates every editor field into Ukrainian and English', () => {
   const files = ['src/flow-editor.js', 'src/stats-editor.js', 'src/room-editor.js', 'src/devices-editor.js', 'src/common.js'];
   const strings = new Set();
   for (const file of files) {
-    const src = readFileSync(path.join(root, file), 'utf8');
+    // Die Tabelle SETUP (#211) enthält schon alle Sprachen und läuft nicht über WD.ed
+    const src = readFileSync(path.join(root, file), 'utf8').replace(/const SETUP = \{[\s\S]*?\n {2}\};/, '');
     for (let i = 0; i < src.length; i++) {
       if (src[i] !== "'") continue;
       let j = i + 1, s = '';
@@ -369,4 +370,35 @@ test('translates every editor field into Ukrainian and English', () => {
   assert.equal(WD.ed('Räume und Geräte aus Bereichen vorschlagen'), 'Запропонувати кімнати й пристрої з зон');
   WD.setLocale({ language: 'de' });
   assert.equal(WD.ed('Gesamtzähler'), 'Gesamtzähler');
+});
+
+// #211: Kartenauswahl und Hinweis vor der Einrichtung in der Sprache von Home Assistant
+test('names the cards in the card picker in the Home Assistant language', () => {
+  const pick = (lang) => {
+    context.document.querySelector = () => ({ hass: { language: lang } });
+    return Object.fromEntries(context.window.customCards.map((c) => [c.type, c]));
+  };
+  assert.equal(pick('en-GB')['energy-cockpit-flow-card'].name, 'energy-cockpit Energy flow');
+  assert.equal(pick('en')['energy-cockpit-stats-card'].name, 'energy-cockpit Statistics');
+  assert.match(pick('en')['energy-cockpit-room-card'].description, /^Consumption and cost/);
+  assert.equal(pick('de')['energy-cockpit-flow-card'].name, 'energy-cockpit Energiefluss');
+  assert.equal(pick('de')['energy-cockpit-room-card'].name, 'Energy-Cockpit Raum-Abrechnung');
+  assert.equal(pick('pt-BR')['energy-cockpit-flow-card'].name, 'energy-cockpit Energiefluss');
+  for (const lang of ['en', 'nl', 'fr', 'fi', 'es', 'uk']) for (const c of Object.values(pick(lang))) assert.doesNotMatch(c.name + c.description, /Verbrauch\b|Raum-|Amortisation,|Statistik\b/);
+  delete context.document.querySelector;
+});
+
+test('shows the setup hint in the Home Assistant language once hass is known', () => {
+  for (const type of ['energy-cockpit-stats-card', 'energy-cockpit-room-card', 'energy-cockpit-flow-card']) {
+    const card = new (elements.get(type))();
+    WD.setLocale({ language: 'de' });
+    card.setConfig({});
+    assert.match(card.shadowRoot.innerHTML, /Noch nicht eingerichtet/, type);
+    card.hass = { language: 'en', states: {} };
+    assert.match(card.shadowRoot.innerHTML, /Not set up yet/, type);
+    assert.doesNotMatch(card.shadowRoot.innerHTML, /Noch nicht/, type);
+    card.setConfig({ language: 'fr' });
+    assert.match(card.shadowRoot.innerHTML, /Pas encore/, type);
+  }
+  WD.setLocale({ language: 'de' });
 });

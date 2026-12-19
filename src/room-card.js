@@ -127,7 +127,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     'room.tab.week': 'Woche', 'room.tab.month': 'Monat', 'room.tab.year': 'Jahr', 'room.tab.prev': 'Vorjahr',
     'room.sum': 'Summe', 'room.loading': 'Daten werden geladen …', 'room.loading_hist': 'ältere Monate werden geladen …',
     'room.noprice': 'Kein Preis eingestellt: Es werden nur kWh angezeigt.', 'room.csv': 'Als CSV kopieren', 'room.copied': 'Kopiert',
-    'room.since': 'Daten seit', 'room.unconf': 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Zähler auszuwählen.',
+    'room.since': 'Daten seit',
     'room.grid': 'Netz', 'room.battery': 'Batterie', 'room.pv': 'PV', 'room.csv.period': 'Zeitraum', 'room.csv.total': 'Summe kWh', 'room.csv.grid': 'Netz kWh', 'room.csv.battery': 'Batterie kWh', 'room.csv.pv': 'PV kWh', 'room.csv.cost': 'Kosten', 'room.csv.import_cost': 'bei Bezugspreis',
     'room.credit': 'Guthaben {amount} {cur}', 'room.payment': 'Nachzahlung {amount} {cur}', 'room.year_summary': 'Jahr {year}: {cost} {cur} verbraucht, {count} × {advance} {cur} = {total} {cur} Abschlag, aktuell {balance}',
     'room.invoice': 'Abrechnung', 'room.advance': 'Abschlag', 'room.no_advance': 'ohne Abschlag', 'room.month_forecast': 'Hochrechnung Monatsende', 'room.from_day2': 'ab dem 2. Messtag', 'room.previous_month': 'Vormonat', 'room.no_data': 'keine Daten',
@@ -173,7 +173,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       const devs = arr(c && c.devices).filter((d) => d && d.energy);
       if (!devs.length) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + T('room.title') + '</b><div style="margin-top:8px;opacity:.8">' + T('room.unconf') + '</div></ha-card>';
+        WD.setupHint(this, 'room', c || null);
         return;
       }
       // Unterposten (devices[].items): eigener Zähler innerhalb eines Bereichs, zählt nicht doppelt zur Summe
@@ -194,7 +194,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         this._localeSignature = localeSignature;
         this._hass = h;
         if (localeChanged && this._c) this._render();
-        if (!this._c) return;
+        if (!this._c) { WD.setupHint(this, 'room'); return; }
         if (!this._loading && Date.now() - this._loadedAt > 15 * 60 * 1000) this._load();
         this._liveUpd();
       };
@@ -729,7 +729,6 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
 
   if (!customElements.get('energy-cockpit-room-card')) {
     customElements.define('energy-cockpit-room-card', EnergyCockpitRoomCard);
-    window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-room-card', name: 'Energy-Cockpit Raum-Abrechnung', description: 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)', preview: false });
+    WD.registerCard('energy-cockpit-room-card', 'room', 'Energy-Cockpit', false);
   }
 })();

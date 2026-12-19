@@ -348,7 +348,6 @@ WD.addTranslations('fr', {
   'room.csv': "Copier en CSV",
   'room.copied': "Copié",
   'room.since': "Données depuis",
-  'room.unconf': "Pas encore configuré. Modifiez la carte (crayon) : l'<b>assistant</b> vous aidera à sélectionner les compteurs.",
   'room.grid': "Réseau",
   'room.battery': "Batterie",
   'room.pv': "Solaire",

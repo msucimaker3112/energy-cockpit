@@ -192,7 +192,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       WD.applyTheme(this, c, this._hass);
       if (!c.rooms || !c.rooms.some((r) => r && r.devices && r.devices.length)) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Geräte &amp; Verbrauch</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+        WD.setupHint(this, 'devices', c || null);
         return;
       }
       this._c = Object.assign({ standby_w: 15 }, c);
@@ -202,7 +202,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     set hass(h) {
       WD.applyTheme(this, null, h);
       setLocale(h, this._c);
-      if (!this._c) { this._hass = h; return; }
+      if (!this._c) { this._hass = h; WD.setupHint(this, 'devices'); return; }
       const run = () => {
         // Sprache erst jetzt bekannt: statische Texte neu aufbauen
         if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
@@ -679,7 +679,6 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 
   if (!customElements.get('energy-cockpit-devices-card')) {
     customElements.define('energy-cockpit-devices-card', DevicesCard);
-    window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-devices-card', name: 'energy-cockpit Geräte & Verbrauch', description: 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik', preview: true });
+    WD.registerCard('energy-cockpit-devices-card', 'devices', 'energy-cockpit', true);
   }
 })();
