@@ -354,7 +354,11 @@ test('kein MPPT-Wert wird aus der AC-WR-Leistung oder Akku-Leistung abgeleitet',
 test('kleine negative Ruhesensorwerte werden zu 0 W, echte negative PV-Werte bleiben ungültig', () => {
   const c=base(); c.home={entity:ids.home};
   const tiny=model(c,{...values,pv:-1,pv2:-2,mppt:-3,home:-1});
-  assert.equal(w(tiny,'pv'),0); assert.equal(w(tiny,'pv2'),0); assert.equal(w(tiny,'mppt'),0); assert.equal(w(tiny,'home'),0);
+  for (const role of ['pv', 'pv2', 'mppt', 'home']) {
+    assert.equal(tiny.measurements[role].valueW, 0);
+    assert.equal(tiny.measurements[role].status, 'measured');
+  }
+  assert.equal(w(tiny,'home'),0);
   const clear=model(c,{...values,pv:-11,pv2:-11,mppt:-11,home:-11});
   assert.equal(clear.measurements.pv.valueW,null); assert.equal(clear.measurements.pv2.valueW,null); assert.equal(clear.measurements.mppt.valueW,null); assert.equal(clear.measurements.home.valueW,null);
 });

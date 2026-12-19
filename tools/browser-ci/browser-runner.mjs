@@ -88,9 +88,9 @@ try {
         });
       }
       page=await context.newPage();
-      // Freeze Date only for explicitly declared stats-charts fixtures; browser timers remain real.
+      // Date nur für ausdrücklich deklarierte, zeitabhängige Testfälle fixieren; Browser-Timer laufen weiter.
       if(c.fixedTime){
-        if(!['stats-charts','stats-charts-night'].includes(c.id)||c.path!=='test/stats-charts.html')throw Error('Unexpected fixed-clock case '+c.id);
+        if(!((['stats-charts','stats-charts-night'].includes(c.id)&&c.path==='test/stats-charts.html')||(c.id==='v0470-big'&&c.path==='test/v0470-big.html')))throw Error('Unexpected fixed-clock case '+c.id);
         row.fixedTime=c.fixedTime;
         await page.clock.setFixedTime(new Date(c.fixedTime));
       }
