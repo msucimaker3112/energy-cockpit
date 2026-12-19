@@ -457,7 +457,7 @@ WD.addTranslations('fi', {
       'hy.calculated': 'Laskettu',
       'hy.unavailable': 'Ei saatavilla',
       'hy.mode.invalid': 'AC/DC-määritys on puutteellinen tai virheellinen. Tarkista asetukset.',
-      'hy.mode.unsupported': 'Tätä hybridimääritystä ei vielä tueta. Käytä ensimmäisessä beetassa normaalinäkymää ja grid: home -asetusta; 3D- ja tiivis näkymä tulevat myöhemmin.',
+      'hy.mode.unsupported': 'Tätä hybridimääritystä ei vielä tueta. Käytä normaalia tai 3D-näkymää ja grid: home -asetusta; tiivis näkymä tulee myöhemmin.',
       'hy.mode.pending': 'Määritetään kortin leveyttä …',
       'hy.point.ac-pv-output': 'AC-PV-lähtö',
       'hy.point.pv-input': 'PV-tulo',

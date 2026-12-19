@@ -478,7 +478,7 @@ WD.addTranslations('fr', {
       'hy.calculated': 'Calculé',
       'hy.unavailable': 'Indisponible',
       'hy.mode.invalid': 'La configuration AC/DC est incomplète ou incorrecte. Vérifiez les paramètres.',
-      'hy.mode.unsupported': 'Cette configuration hybride n’est pas encore prise en charge. Pour la première bêta, utilisez la vue normale avec grid: home ; les vues 3D et compacte suivront.',
+      'hy.mode.unsupported': 'Cette configuration hybride n’est pas encore prise en charge. Utilisez la vue normale ou 3D avec grid: home ; la vue compacte suivra.',
       'hy.mode.pending': 'Mesure de la largeur de la carte…',
       'hy.point.ac-pv-output': 'Sortie PV AC',
       'hy.point.pv-input': 'Entrée PV',

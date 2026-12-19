@@ -1,12 +1,155 @@
-name: EC-ACDC-008-A 3D hybrid pilot
+name: Browser tests
 on:
   push:
-    branches: ['ec/acdc-008-a-3d']
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  visual:
-    if: github.repository == 'Benny1496/energy-cockpit' && github.ref == 'refs/heads/ec/acdc-008-a-3d'
+  reference:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: [S1-1, S1-2, S2-1, S2-2, S3-1, S3-2, S3-3, S3-4, S4-1, S4-2, S5-1, S6-1, S6-2, system]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+      CI_PART: ${{ matrix.part }}
+    steps:
+      - name: Initialize evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          EVIDENCE="$RUNNER_TEMP/ec-playwright-evidence"
+          mkdir -p "$EVIDENCE"
+          printf 'EVIDENCE=%s\n' "$EVIDENCE" >> "$GITHUB_ENV"
+          printf 'EC_SOURCE_DIR=%s/source\nEC_EVIDENCE_DIR=%s\n' "$GITHUB_WORKSPACE" "$EVIDENCE" >> "$GITHUB_ENV"
+          if [[ "$CI_PART" == system ]]; then mode=--system; else mode="--part=$CI_PART"; fi
+          printf 'CI_MODE=%s\n' "$mode" >> "$GITHUB_ENV"
+          printf '%s\n' "source_sha=$SOURCE_SHA" "harness_sha=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" "part=$CI_PART" "ref=$GITHUB_REF" > "$EVIDENCE/manifest.txt"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Test manifest maintenance rules
+        if: matrix.part == 'S1-1'
+        working-directory: harness
+        run: node --test tools/browser-ci/update-manifest.test.mjs > "$EVIDENCE/manifest-updater-tests.log" 2>&1
+      - name: Verify pinned source and run existing checks
+        shell: bash
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test ! -n "$(git status --porcelain)"
+          git ls-files -z -- 'test/*.html' tools/browser-tests.mjs | xargs -0 sha256sum > "$EVIDENCE/original-sha256.txt"
+          test -s "$EVIDENCE/original-sha256.txt"
+          sha256sum -c "$EVIDENCE/original-sha256.txt" > "$EVIDENCE/original-preflight.log" 2>&1
+          printf '%s\n' "node=$(node --version)" "npm=$(npm --version)" >> "$EVIDENCE/manifest.txt"
+          failure=0
+          step() {
+            local name="$1"; shift
+            local rc=0
+            "$@" > "$EVIDENCE/$name.log" 2>&1 || rc=$?
+            printf '%s\t%s\n' "$name" "$rc" >> "$EVIDENCE/exit-codes.tsv"
+            if [[ "$rc" != 0 ]]; then failure=1; fi
+          }
+          step build npm run build
+          step syntax npm run check
+          if [[ "$CI_PART" == S1-1 ]]; then
+            step node-tests npm test
+            step node-count node -e 'const fs=require("fs"),s=fs.readFileSync(process.argv[1],"utf8"),count=JSON.parse(fs.readFileSync(process.argv[2],"utf8")).nodeTests,expected={tests:count,pass:count,fail:0,cancelled:0,skipped:0,todo:0};for(const [k,v] of Object.entries(expected)){const m=[...s.matchAll(new RegExp("^# "+k+" (\\d+)\\s*$","gm"))];if(m.length!==1||Number(m[0][1])!==v)throw Error("Unexpected Node summary "+k+": "+m.map(x=>x[1]).join(","));}console.log(JSON.stringify(expected))' "$EVIDENCE/node-tests.log" "$GITHUB_WORKSPACE/harness/tools/browser-ci/browser-test-manifest.json"
+          else
+            printf '%s\n' 'Node suite executed in S1-1 only; no duplicate counted' > "$EVIDENCE/node-scope.txt"
+          fi
+          exit "$failure"
+      - name: Install pinned browser dependency
+        shell: bash
+        working-directory: harness/tools/browser-ci
+        run: |
+          set -euo pipefail
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund > "$EVIDENCE/npm-ci.log" 2>&1
+          node node_modules/playwright-core/cli.js install --with-deps chromium > "$EVIDENCE/chromium-install.log" 2>&1
+      - name: Record shared font and runner environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            uname -a
+            cat /etc/os-release
+            fc-match Inter
+            fc-match system-ui
+            fc-match sans-serif
+            fc-list | sort
+          } > "$EVIDENCE/runner-fonts.txt"
+      - name: Record locked reference font
+        shell: bash
+        working-directory: harness/tools/browser-ci
+        run: |
+          set -euo pipefail
+          node -e 'const fs=require("fs"),m=require("./browser-test-manifest.json"),p=require("./node_modules/@fontsource-variable/inter/package.json"),l=require("./package-lock.json").packages["node_modules/@fontsource-variable/inter"];if(p.version!==l.version||m.fontPolicy.package!=="@fontsource-variable/inter@"+p.version||l.integrity!==m.fontPolicy.integrity)throw Error("Font package mismatch");console.log(JSON.stringify({version:p.version,integrity:l.integrity}))' > "$EVIDENCE/font-package-integrity.txt"
+          font="$PWD/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+          test -s "$font"
+          cp node_modules/@fontsource-variable/inter/LICENSE "$EVIDENCE/font-license.txt"
+          cp node_modules/@fontsource-variable/inter/package.json "$EVIDENCE/font-package-metadata.json"
+          sha256sum "$font" > "$EVIDENCE/font-sha256.txt"
+          printf 'EC_INTER_FONT=%s\n' "$font" >> "$GITHUB_ENV"
+      - name: Run browser tests (Inter required; system advisory)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rc=0
+          node harness/tools/browser-tests.mjs "$CI_MODE" > "$EVIDENCE/browser.log" 2>&1 || rc=$?
+          printf '%s\t%s\n' browser "$rc" >> "$EVIDENCE/exit-codes.tsv"
+          # Show actionable maintenance hints in the GitHub job log, not only the artifact.
+          if [[ "$rc" != 0 && "$CI_PART" != system ]]; then grep '^Sollzahl geändert: ' "$EVIDENCE/browser.log" || true; fi
+          if [[ "$CI_PART" == system && "$rc" == 1 ]]; then exit 0; fi
+          exit "$rc"
+      - name: Verify source integrity and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          failure=0
+          if [[ -d source/.git ]]; then
+            git -C source status --porcelain > "$EVIDENCE/source-status.txt"
+            git -C source diff --binary HEAD > "$EVIDENCE/source-diff.patch"
+            [[ "$(git -C source rev-parse HEAD)" == "$SOURCE_SHA" ]] || failure=1
+            [[ ! -s "$EVIDENCE/source-status.txt" && ! -s "$EVIDENCE/source-diff.patch" ]] || failure=1
+            (cd source && git ls-files -z -- dist/energy-cockpit.js dist/i18n/ | xargs -0 -r sha256sum) > "$EVIDENCE/dist-sha256.txt"
+            (cd source && sha256sum -c "$EVIDENCE/original-sha256.txt") > "$EVIDENCE/original-postflight.log" 2>&1 || failure=1
+          else
+            printf '%s\n' 'Source checkout unavailable' > "$EVIDENCE/source-status.txt"
+            failure=1
+          fi
+          node harness/tools/browser-ci/ci-completeness.mjs harness/tools/browser-ci/browser-test-manifest.json "$EVIDENCE" "$CI_MODE" "$GITHUB_WORKSPACE/source" > "$EVIDENCE/browser-completeness.log" 2>&1 || failure=1
+          if [[ "$CI_PART" == system ]]; then
+            node -e 'const fs=require("fs"),s=JSON.parse(fs.readFileSync(process.argv[1])),r=JSON.parse(fs.readFileSync(process.argv[2])),e=fs.readFileSync(process.argv[3],"utf8").split("\n").filter(x=>x.startsWith("browser\t"));if(s.profile!=="system"||s.invalid!==0||s.ok+s.failed!==s.expected||r.harnessError||r.cleanupError||e.length!==1||e[0]!=="browser\t"+(s.failed?1:0)||r.success!==(s.failed===0))throw Error("Incomplete system evidence");console.log(JSON.stringify({advisory:true,passed:s.ok,failed:s.failed}))' "$EVIDENCE/ci-summary.json" "$EVIDENCE/browser-report.json" "$EVIDENCE/exit-codes.tsv" > "$EVIDENCE/system-advisory.log" 2>&1 || failure=1
+          fi
+          printf '%s\t%s\n' source-and-evidence "$failure" >> "$EVIDENCE/exit-codes.tsv"
+          (cd "$EVIDENCE" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          exit "$failure"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-ci-${{ matrix.part }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ env.EVIDENCE }}
+          if-no-files-found: error
+          retention-days: 7
+  native-hybrid:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -17,30 +160,22 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.23.5'
-      - name: Build candidate and check
+      - name: Verify source and build native hybrid card
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/native-hybrid-evidence"
           E="$RUNNER_TEMP/native-hybrid-evidence"
+          mkdir -p "$E"
           printf '%s\n' "source_sha=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" > "$E/manifest.txt"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          git ls-files -z -- .github/workflows/browser-ci.yml src test tools package.json docs CHANGELOG.md | xargs -0 sha256sum > "$E/source-sha256.txt"
+          git ls-files -z -- .github/workflows/browser-ci.yml src test tools dist package.json | xargs -0 sha256sum > "$E/source-sha256.txt"
           npm run build > "$E/build.log" 2>&1
           npm run check > "$E/syntax.log" 2>&1
-          npm test > "$E/node-tests.log" 2>&1
-          node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");for (const [k,v] of Object.entries({tests:155,pass:155,fail:0,cancelled:0,skipped:0,todo:0})) {const m=[...s.matchAll(new RegExp("^# "+k+" (\\d+)\\s*$","gm"))];if(m.length!==1||Number(m[0][1])!==v)throw Error("Unexpected Node summary: "+k+" "+m)}' "$E/node-tests.log"
-          git diff --name-only | sort > "$E/generated-dist-paths.txt"
-          printf '%s\n' dist/energy-cockpit.js dist/i18n/editor-en.js dist/i18n/editor-uk.js dist/i18n/en.js dist/i18n/es.js dist/i18n/fi.js dist/i18n/fr.js dist/i18n/nl.js dist/i18n/uk.js | sort > "$E/expected-dist-paths.txt"
-          cmp "$E/generated-dist-paths.txt" "$E/expected-dist-paths.txt"
-          while IFS= read -r f; do cp "$f" "$E/generated-${f//\//_}"; done < "$E/generated-dist-paths.txt"
-          xargs sha256sum < "$E/generated-dist-paths.txt" > "$E/generated-dist-sha256.txt"
-          npm run build > "$E/rebuild.log" 2>&1
-          sha256sum -c "$E/generated-dist-sha256.txt" > "$E/rebuild-integrity.log"
-      - name: Install pinned browser
-        working-directory: tools/browser-ci
+          test -z "$(git status --porcelain)"
+      - name: Install pinned browser and verify reference font
         shell: bash
+        working-directory: tools/browser-ci
         run: |
           set -euo pipefail
           E="$RUNNER_TEMP/native-hybrid-evidence"
@@ -51,23 +186,13 @@ jobs:
           test -s "$font"
           sha256sum "$font" > "$E/font-sha256.txt"
           printf 'EC_INTER_FONT=%s\n' "$font" >> "$GITHUB_ENV"
-      - name: Test real native card and capture desktop and phone
+      - name: Test native hybrid view and capture screenshots
         shell: bash
         run: |
           set -euo pipefail
           E="$RUNNER_TEMP/native-hybrid-evidence"
           node tools/browser-ci/native-hybrid-tests.mjs "$GITHUB_WORKSPACE" "$E" | tee "$E/browser.log"
-      - name: Verify complete targeted browser evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          E="$RUNNER_TEMP/native-hybrid-evidence"
-          node -e 'const fs=require("fs"),r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")),m=JSON.parse(fs.readFileSync("tools/browser-ci/native-hybrid-manifest.json","utf8")),e=m.cases;if(m.checks!==558||Object.keys(e).length!==25||Object.values(e).reduce((a,b)=>a+b,0)!==m.checks||r.sourceSha!==process.env.GITHUB_SHA||r.runId!==process.env.GITHUB_RUN_ID||r.attempt!==process.env.GITHUB_RUN_ATTEMPT||r.cases.length!==Object.keys(e).length||new Set(r.cases.map(c=>c.id)).size!==Object.keys(e).length||r.checks!==m.checks||r.failed!==0||r.cases.some(c=>c.checks.length!==e[c.id]||new Set(c.checks.map(x=>x.name)).size!==c.checks.length||c.checks.some(x=>x.ok!==true)||(c.errors||[]).length||c.id!=="legacy-gate"&&!c.checks.some(x=>x.name==="Inter"&&x.got===true&&x.want===true)))throw Error("Incomplete or failed hybrid evidence");console.log(m.checks+"/"+m.checks+" checks across "+r.cases.length+" cases")' "$E/native-hybrid-report.json" > "$E/complete.log"
-          test -s "$E/hybrid-desktop.png"
-          test -s "$E/hybrid-phone.png"
-          test -s "$E/hybrid-3d-desktop.png"
-          test -s "$E/hybrid-3d-phone.png"
-      - name: Verify source hashes and archive evidence
+      - name: Verify source integrity and archive hybrid evidence
         if: always()
         shell: bash
         run: |
@@ -76,20 +201,79 @@ jobs:
           test -d "$E"
           failure=0
           git rev-parse HEAD > "$E/head.txt"
-          test "$(cat "$E/head.txt")" = "$GITHUB_SHA" || failure=1
+          [[ "$(cat "$E/head.txt")" == "$GITHUB_SHA" ]] || failure=1
           sha256sum -c "$E/source-sha256.txt" > "$E/source-integrity.log" 2>&1 || failure=1
           git status --porcelain > "$E/source-status.txt"
-          git diff --name-only | grep -v '^dist/' > "$E/unexpected-changes.txt" || true
-          test ! -s "$E/unexpected-changes.txt" || failure=1
-          test -z "$(git ls-files --others --exclude-standard)" || failure=1
-          git diff --name-only | sort | cmp - "$E/expected-dist-paths.txt" || failure=1
-          sha256sum -c "$E/generated-dist-sha256.txt" > "$E/final-dist-integrity.log" 2>&1 || failure=1
-          (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS) || failure=1
+          [[ ! -s "$E/source-status.txt" ]] || failure=1
+          (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           exit "$failure"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ec-acdc-008-a-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          name: hybrid-ci-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/native-hybrid-evidence
+          if-no-files-found: error
+          retention-days: 7
+  acceptance:
+    if: ${{ always() && !cancelled() }}
+    needs: [reference, native-hybrid]
+    env:
+      REFERENCE_RESULT: ${{ needs.reference.result }}
+      HYBRID_RESULT: ${{ needs.native-hybrid.result }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: browser-ci-*-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: evidence
+          merge-multiple: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hybrid-ci-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: hybrid-evidence
+      - name: Independently verify all required and advisory evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/full-acceptance"
+          rc=0
+          node harness/tools/browser-ci/ci-full-acceptance.mjs harness/tools/browser-ci/browser-test-manifest.json "$GITHUB_WORKSPACE/evidence" "$RUNNER_TEMP/full-acceptance" "$GITHUB_WORKSPACE/harness" > "$RUNNER_TEMP/full-acceptance/full-acceptance.log" 2>&1 || rc=$?
+          (cd "$RUNNER_TEMP/full-acceptance" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          if [[ "$REFERENCE_RESULT" != success ]]; then rc=1; fi
+          exit "$rc"
+      - name: Independently verify native hybrid evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/hybrid-acceptance"
+          mkdir -p "$O"
+          rc=0
+          node harness/tools/browser-ci/native-hybrid-acceptance.mjs "$GITHUB_WORKSPACE/hybrid-evidence" "$GITHUB_WORKSPACE/harness" "$O" > "$O/native-hybrid-acceptance.log" 2>&1 || rc=$?
+          (cd "$O" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          if [[ "$HYBRID_RESULT" != success ]]; then rc=1; fi
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-ci-acceptance-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hybrid-acceptance
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-ci-acceptance-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/full-acceptance
           if-no-files-found: error
           retention-days: 7

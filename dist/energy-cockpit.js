@@ -411,7 +411,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       'hy.calculated': 'Berechnet',
       'hy.unavailable': 'Nicht verfügbar',
       'hy.mode.invalid': 'AC/DC-Konfiguration unvollständig oder ungültig. Bitte die Einstellungen prüfen.',
-      'hy.mode.unsupported': 'Diese Hybridkonfiguration wird noch nicht unterstützt. Für die erste Beta die normale Ansicht mit grid: home verwenden; 3D und Kurzansicht folgen später.',
+      'hy.mode.unsupported': 'Diese Hybridkonfiguration wird noch nicht unterstützt. Normale Ansicht oder 3D mit grid: home verwenden; Kurzansicht folgt später.',
       'hy.mode.pending': 'Kartenbreite wird ermittelt …',
       'hy.point.ac-pv-output': 'AC-PV-Ausgang',
       'hy.point.pv-input': 'PV-Eingang',
@@ -1598,7 +1598,7 @@ WD.flowHybrid = (() => {
     if (!object(inv) || !entity(inv.entity)) return { mode: 'invalid', issues: ['inverter.entity'] };
     const grid = inv.grid === undefined ? 'home' : inv.grid;
     if (!['home', 'inverter'].includes(grid)) return { mode: 'invalid', issues: ['inverter.grid'] };
-    if (grid !== 'home' || view !== 'normal' || config.style === '3d' || yes(config.compact) || ['immer', 'info'].includes(config.compact)) {
+    if (grid !== 'home' || view !== 'normal' || yes(config.compact) || ['immer', 'info'].includes(config.compact)) {
       return { mode: 'unsupported', issues: [grid !== 'home' ? 'inverter.grid' : 'view'] };
     }
     const extra = Array.isArray(config.batteries) ? config.batteries : object(config.batteries) ? Object.values(config.batteries) : [];
@@ -1753,7 +1753,7 @@ WD.flowHybrid = (() => {
 
 
 /* ---- flow-hybrid-view.js ---- */
-/* Darstellungsvertrag für die normale AC/DC-Ansicht (#145).
+/* Darstellungsvertrag für die normale und 3D-AC/DC-Ansicht (#145).
  * Keine zweite Leistungsbilanz: nur WD.flowHybrid auswerten, Messgrenzen beibehalten.
  * Für die spätere native DOM-/SVG-Einbindung; unabhängig von Layout und Übersetzungen. */
 WD.flowHybridView = (() => {
@@ -1845,7 +1845,7 @@ WD.flowHybridView = (() => {
 
 
 /* ---- flow-hybrid-ui.js ---- */
-/* AC/DC-Hybrid: normale native Kartenstruktur (#145).
+/* AC/DC-Hybrid: native Kartenstruktur und Original-3D-Renderer (#145).
  * Messwerte ausschliesslich aus flowHybridView. */
 WD.flowHybridUI = (() => {
   const { esc, T, PAL, rgb } = WD;
@@ -1875,6 +1875,7 @@ WD.flowHybridUI = (() => {
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
+.wrap.hy.narrow.s3d .node.d3tall>.o3d svg{height:60px;margin-bottom:4px}
 .wrap.hy.narrow .layout>.node{padding:9px 7px;border-radius:17px}
 .wrap.hy.narrow .layout .num{font-size:calc(1.20rem*var(--vs,1))}
 .wrap.hy.narrow .layout .core .num{font-size:calc(1.15rem*var(--vs,1)*var(--hs,1))}
@@ -2003,7 +2004,7 @@ WD.flowHybridUI = (() => {
       card.shadowRoot.innerHTML='<style>'+nativeCSS+CSS+'</style><ha-card><div class="wrap hy" data-hybrid-mode="'+esc(v.mode)+'"><header><div class="title">'+esc(c.title||T('flow.title'))+'</div></header><div role="status">'+esc(T('hy.mode.'+v.mode))+'</div><div class="hy-note">'+esc((v.issues||[]).join(', '))+'</div></div></ha-card>';
       card._hyMode=v.mode;card._hyLang=WD.state.lang;card._observe();return;
     }
-    // Einziger Kartenaufbau: der normale native Renderer inkl. Verbraucher und Gruppen.
+    // Einziger Kartenaufbau: der native Renderer inkl. Original-3D-Objekten, Verbraucher und Gruppen.
     card._withPal(()=>card._build0());
     const wrap=card._$('.wrap'), layout=card._$('.layout');
     wrap.classList.add('hy');wrap.dataset.hybridMode='hybrid';
@@ -2077,6 +2078,12 @@ WD.flowHybridUI = (() => {
       }
     }
     const home=card._$('.hub');value(card,home,v.home);tap(card,home,v.home.entity);
+    if(card._s3d){
+      const get=slot=>v.tiles.find(t=>t.slot===slot)?.valueW??null;
+      // Originale SVGs für Module, Netz, Speicher, Haus und Bäume. Ring ohne
+      // Herkunftsanteile: neutrale Grundellipse statt erfundener PV-/Akku-Prozente.
+      card._withPal(()=>card._draw3d({pv1:get('pv-top'),pv2:get('pv-bottom'),grid:get('grid-top'),home:v.home.valueW??0,bats:c.battery?[{b:c.battery,i:0,p:get('battery-bottom'),soc}]:[],src:{pv:0,bat:0,imp:0},util:{}}));
+    }
     for(const l of v.lines){
       const g=card._$('g.hy-line[data-l="'+l.key+'"]');if(!g)continue;
       g.dataset.valueW=l.valueW===null?'':String(l.valueW);g.dataset.status=l.status;g.dataset.direction=l.direction;
@@ -2114,12 +2121,12 @@ WD.flowHybridUI = (() => {
     if(card._hyMode!=='hybrid'||!card._hyView)return;
     // Native Skalierung, SVG-Koordinaten und Verbraucherpfade zuerst.
     card._layoutNative();
-    const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$('.hub'),grid=card._$('.layout');
+    const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$(card._s3d?'.hub .o3d':'.hub'),grid=card._$('.layout');
     if(!st||!svg||!h||!grid)return;
     const k=card._scale||1,sr=st.getBoundingClientRect();
     const box=el=>{const r=el.getBoundingClientRect();return {l:(r.left-sr.left)/k,r:(r.right-sr.left)/k,t:(r.top-sr.top)/k,b:(r.bottom-sr.top)/k,x:(r.left+r.width/2-sr.left)/k,y:(r.top+r.height/2-sr.top)/k,w:r.width/k};};
-    const H=box(h),G=box(grid),cx=H.x;
-    const cy=H.y,R=H.w*.465,Ry=R;
+    const H=box(h),G=box(grid),cx=H.x,rs=card._s3d?H.w/WD.D3.ring.w:0;
+    const cy=card._s3d?H.b-WD.D3.ring.bottom*rs:H.y,R=card._s3d?WD.D3.ring.rx*rs:H.w*.465,Ry=card._s3d?WD.D3.ring.ry*rs:R;
     const v=card._hyView,narrow=card._mode==='narrow',bus=G.b+24,xc=cx-(narrow?17:Math.min(45,R*.32));
     const nodes=Object.fromEntries(v.tiles.map(t=>[t.key,box(nodeOf(card,t))]));
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
@@ -4237,7 +4244,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     };
     if (c.pv) solar('pv', c.pv, Math.max(0, v.pv1 || 0));
     if (c.pv2 && c.pv2.entity) solar('pv2', c.pv2, Math.max(0, v.pv2 || 0));
-    if (c.grid) { const g = v.grid || 0; put('grid', [q(g), large].join(), () => D3.meter(g, 'grid', large, this._fW(g), c.grid.name || T('flow.grid'))); }
+    if (c.grid) { const g = v.grid || 0, approx = this._hybrid && !!this._hyView?.tiles.find(t => t.key === 'grid')?.approximate, show = large && !(this._hybrid && v.grid === null); put('grid', [q(this._hybrid ? v.grid : g), show, ...(this._hybrid ? [approx] : [])].join(), () => D3.meter(g, 'grid', show, (approx ? '≈ ' : '') + this._fW(g), c.grid.name || T('flow.grid'))); }
     v.bats.filter((x) => !x.lead).forEach((x) => {
       const k = this._bk(x.i), p = x.p || 0, grp = [x].concat(x.shared || []);
       const socs = grp.map((o) => (o.soc === null ? null : Math.round(o.soc)));
@@ -5248,7 +5255,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       txt('title'),
       sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
-      sec('inverter', 'AC/DC-Hybrid (optional, normale Ansicht)', inverterFields()),
+      sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
       sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
@@ -9821,7 +9828,7 @@ WD.addTranslations('en', {
       'hy.calculated': 'Calculated',
       'hy.unavailable': 'Unavailable',
       'hy.mode.invalid': 'AC/DC configuration is incomplete or invalid. Please check the settings.',
-      'hy.mode.unsupported': 'This hybrid configuration is not supported yet. For the first beta, use the normal view with grid: home; 3D and compact views will follow.',
+      'hy.mode.unsupported': 'This hybrid configuration is not supported yet. Use the normal or 3D view with grid: home; compact view will follow.',
       'hy.mode.pending': 'Determining card width …',
       'hy.point.ac-pv-output': 'AC PV output',
       'hy.point.pv-input': 'PV input',
@@ -10011,7 +10018,7 @@ WD.addTranslations('nl', {
       'hy.calculated': 'Berekend',
       'hy.unavailable': 'Niet beschikbaar',
       'hy.mode.invalid': 'De AC/DC-configuratie is onvolledig of ongeldig. Controleer de instellingen.',
-      'hy.mode.unsupported': 'Deze hybride configuratie wordt nog niet ondersteund. Gebruik voor de eerste bèta de normale weergave met grid: home; 3D en de compacte weergave volgen later.',
+      'hy.mode.unsupported': 'Deze hybride configuratie wordt nog niet ondersteund. Gebruik de normale of 3D-weergave met grid: home; de compacte weergave volgt later.',
       'hy.mode.pending': 'Kaartbreedte bepalen …',
       'hy.point.ac-pv-output': 'AC-PV-uitgang',
       'hy.point.pv-input': 'PV-ingang',
@@ -10504,7 +10511,7 @@ WD.addTranslations('fr', {
       'hy.calculated': 'Calculé',
       'hy.unavailable': 'Indisponible',
       'hy.mode.invalid': 'La configuration AC/DC est incomplète ou incorrecte. Vérifiez les paramètres.',
-      'hy.mode.unsupported': 'Cette configuration hybride n’est pas encore prise en charge. Pour la première bêta, utilisez la vue normale avec grid: home ; les vues 3D et compacte suivront.',
+      'hy.mode.unsupported': 'Cette configuration hybride n’est pas encore prise en charge. Utilisez la vue normale ou 3D avec grid: home ; la vue compacte suivra.',
       'hy.mode.pending': 'Mesure de la largeur de la carte…',
       'hy.point.ac-pv-output': 'Sortie PV AC',
       'hy.point.pv-input': 'Entrée PV',
@@ -10976,7 +10983,7 @@ WD.addTranslations('fi', {
       'hy.calculated': 'Laskettu',
       'hy.unavailable': 'Ei saatavilla',
       'hy.mode.invalid': 'AC/DC-määritys on puutteellinen tai virheellinen. Tarkista asetukset.',
-      'hy.mode.unsupported': 'Tätä hybridimääritystä ei vielä tueta. Käytä ensimmäisessä beetassa normaalinäkymää ja grid: home -asetusta; 3D- ja tiivis näkymä tulevat myöhemmin.',
+      'hy.mode.unsupported': 'Tätä hybridimääritystä ei vielä tueta. Käytä normaalia tai 3D-näkymää ja grid: home -asetusta; tiivis näkymä tulee myöhemmin.',
       'hy.mode.pending': 'Määritetään kortin leveyttä …',
       'hy.point.ac-pv-output': 'AC-PV-lähtö',
       'hy.point.pv-input': 'PV-tulo',
@@ -11168,7 +11175,7 @@ WD.addTranslations('es', {
       'hy.calculated': 'Calculado',
       'hy.unavailable': 'No disponible',
       'hy.mode.invalid': 'La configuración AC/DC está incompleta o no es válida. Revisa los ajustes.',
-      'hy.mode.unsupported': 'Esta configuración híbrida aún no es compatible. Para la primera beta, usa la vista normal con grid: home; las vistas 3D y compacta llegarán más adelante.',
+      'hy.mode.unsupported': 'Esta configuración híbrida aún no es compatible. Usa la vista normal o 3D con grid: home; la vista compacta llegará más adelante.',
       'hy.mode.pending': 'Determinando el ancho de la tarjeta…',
       'hy.point.ac-pv-output': 'Salida FV AC',
       'hy.point.pv-input': 'Entrada FV',
@@ -11355,7 +11362,7 @@ WD.addTranslations('uk', {
       'hy.calculated': 'Розраховано',
       'hy.unavailable': 'Недоступно',
       'hy.mode.invalid': 'Конфігурація AC/DC неповна або недійсна. Перевірте налаштування.',
-      'hy.mode.unsupported': 'Ця гібридна конфігурація ще не підтримується. Для першої бета-версії використовуйте звичайний вигляд із grid: home; 3D і компактний вигляд будуть пізніше.',
+      'hy.mode.unsupported': 'Ця гібридна конфігурація ще не підтримується. Використовуйте звичайний або 3D-вигляд із grid: home; компактний вигляд буде пізніше.',
       'hy.mode.pending': 'Визначення ширини картки…',
       'hy.point.ac-pv-output': 'Вихід AC-СЕС',
       'hy.point.pv-input': 'Вхід СЕС',
@@ -12232,7 +12239,7 @@ WD.edAdd('en', {
       'Vorzeichen Wechselrichter DC umkehren': 'Invert DC inverter sign',
       'Vorzeichen MPPT-Ausgang umkehren': 'Invert MPPT output sign',
       'Berechnete Messwerte (optional)': 'Calculated measurements (optional)',
-      'AC/DC-Hybrid (optional, normale Ansicht)': 'AC/DC hybrid (optional, normal view)',
+      'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
       'AC/DC-Hybrid entfernen': 'Remove AC/DC hybrid',
@@ -13102,7 +13109,7 @@ WD.edAdd('uk', {
       'Vorzeichen Wechselrichter DC umkehren': 'Змінити знак інвертора DC',
       'Vorzeichen MPPT-Ausgang umkehren': 'Змінити знак виходу MPPT',
       'Berechnete Messwerte (optional)': 'Розраховані вимірювання (необов’язково)',
-      'AC/DC-Hybrid (optional, normale Ansicht)': 'Гібрид AC/DC (необов’язково, звичайний вигляд)',
+      'AC/DC-Hybrid (optional)': 'Гібрид AC/DC (необов’язково)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
       'AC/DC-Hybrid entfernen': 'Видалити гібрид AC/DC',

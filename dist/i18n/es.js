@@ -177,7 +177,7 @@ WD.addTranslations('es', {
       'hy.calculated': 'Calculado',
       'hy.unavailable': 'No disponible',
       'hy.mode.invalid': 'La configuración AC/DC está incompleta o no es válida. Revisa los ajustes.',
-      'hy.mode.unsupported': 'Esta configuración híbrida aún no es compatible. Para la primera beta, usa la vista normal con grid: home; las vistas 3D y compacta llegarán más adelante.',
+      'hy.mode.unsupported': 'Esta configuración híbrida aún no es compatible. Usa la vista normal o 3D con grid: home; la vista compacta llegará más adelante.',
       'hy.mode.pending': 'Determinando el ancho de la tarjeta…',
       'hy.point.ac-pv-output': 'Salida FV AC',
       'hy.point.pv-input': 'Entrada FV',
