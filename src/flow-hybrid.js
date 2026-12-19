@@ -6,6 +6,7 @@ WD.flowHybrid = (() => {
   const provided = (v) => v !== undefined && v !== null && v !== '';
   const yes = (v) => v === true || String(v).toLowerCase() === 'true';
   const roles = ['pv', 'pv2', 'grid', 'battery', 'home', 'ac', 'dc', 'mppt'];
+  const IDLE_NOISE_W = 10;
   const missing = (status = 'unconfigured') => ({ valueW: null, status, timing: 'unverified', times: [] });
   const result = (valueW, status, timing, times) => ({ valueW: valueW === 0 ? 0 : valueW, status, timing, times });
 
@@ -92,8 +93,13 @@ WD.flowHybrid = (() => {
     const factors = { W: 1, w: 1, kW: 1000, kw: 1000, MW: 1e6 };
     const factor = factors[unit];
     if (!owns(factors, unit) || (a.device_class && a.device_class !== 'power')) return missing('invalid');
-    const value = Number(raw) * factor * (invert ? -1 : 1);
-    if (!Number.isFinite(value) || (nonnegative && value < 0)) return missing('invalid');
+    let value = Number(raw) * factor * (invert ? -1 : 1);
+    if (!Number.isFinite(value)) return missing('invalid');
+    // Kleine negative Ruhesensorwerte entstehen durch Messrauschen; echte negative PV-/MPPT-/Hauswerte bleiben ungültig.
+    if (nonnegative && value < 0) {
+      if (value > -IDLE_NOISE_W) value = 0;
+      else return missing('invalid');
+    }
     const t = policy.sampleTimes && owns(policy.sampleTimes, id) ? policy.sampleTimes[id] : null;
     const timed = Number.isFinite(t) && t >= 0 && Number.isFinite(policy.nowMs);
     if (timed && t > policy.nowMs) return missing('future_time');

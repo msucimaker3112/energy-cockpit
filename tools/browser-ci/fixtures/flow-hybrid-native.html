@@ -5,7 +5,7 @@
 <script>
 'use strict';
 const S=(v,u='W')=>({state:String(v),attributes:{unit_of_measurement:u,device_class:u==='W'?'power':'battery',state_class:'measurement'},last_updated:'2026-01-15T12:00:00Z'});
-const defaults={pv:1800,dc:2500,mppt:2400,grid:0,bat:1400,ac:900,wrDc:1000,soc:61,heat:560,pump:98,frost:105,kettle:1200,light:35,tv:74,washer:43};
+const defaults={pv:1800,dc:2500,mppt:2400,grid:0,bat:1400,ac:900,wrDc:1000,soc:61,heat:560,pump:98,frost:105,kettle:1200,light:35,tv:74,washer:43,consumer:43,pv_extra:22,bat_temp:27.4,gas_flow:320,water_flow:4.5,pv_daily:12.3,dc_daily:8.7,grid_import_daily:4.1,grid_export_daily:2.2,bat_charge_daily:5.6,bat_discharge_daily:4.8,home_daily:14.5,consumer_daily:1.2};
 const base={title:'Energy Cockpit – Energiefluss',style:'flach',compact:false,fit_screen:false,
  pv:{entity:'sensor.pv',coupling:'ac',name:'AC-PV'},
  pv2:{entity:'sensor.dc',coupling:'dc',name:'DC-PV'},
@@ -27,9 +27,11 @@ function mount(opts={}){
  if(opts.invalid)c.inverter={};
  if(opts.outputOnly)delete c.pv2.entity;
  if(opts.inputOnly)delete c.inverter.mppt_entity;
- if(opts.legacy){c.style='3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
+ if(opts.aux){c.pv={...c.pv,kwp:10,daily:'sensor.pv_daily',extra:[{entity:'sensor.pv_extra',name:'PV Zusatz'}]};c.pv2={...c.pv2,kwp:5,daily:'sensor.dc_daily'};c.grid={...c.grid,show_daily:true,daily_import:'sensor.grid_import_daily',daily_export:'sensor.grid_export_daily'};c.battery={...c.battery,temp:'sensor.bat_temp',daily_charge:'sensor.bat_charge_daily',daily_discharge:'sensor.bat_discharge_daily'};c.home={...c.home,daily:'sensor.home_daily'};c.gas={entity:'sensor.gas_flow',name:'Gas'};c.water={entity:'sensor.water_flow',name:'Wasser'};c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];}
+ if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style='3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
  for(const k of (opts.missing||[]))delete values[k];
- const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,k==='soc'?'%':'W')]));
+ const unitFor=k=>k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
+ const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));
  const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);
  document.getElementById('host').replaceChildren(e);
  e.hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
