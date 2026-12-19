@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.11 - MIT License */
+/*! energy-cockpit v0.53.0-beta.12 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */

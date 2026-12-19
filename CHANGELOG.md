@@ -2,6 +2,10 @@
 
 ## Noch nicht veröffentlicht
 
+## 0.53.0-beta.12 (Vorabversion)
+Fehlerkorrektur, keine neuen Optionen.
+- **Kartenauswahl und Hinweis vor der Einrichtung in der Sprache von Home Assistant ([#211](https://github.com/msucimaker3112/energy-cockpit/issues/211), gemeldet von mx1m3):** Namen und Beschreibungen der vier Karten unter „Karte hinzufügen“ und der Text „Noch nicht eingerichtet“ waren immer deutsch. Jetzt erscheinen sie in allen sieben Kartensprachen, bei anderen Sprachen wie bisher auf Deutsch. Der Editor selbst ist seit 0.53.0-beta.2 auf Englisch und Ukrainisch übersetzt.
+
 ## 0.53.0-beta.11 (Vorabversion)
 Feinschliff nach den Rückmeldungen von PV-Joe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)). Neue Funktionen sind Optionen, ohne sie bleibt die Karte wie bisher.
 - **Fehler behoben, Statistik:** Der Hinweis im Stundenverlauf verschwand nach einigen Sekunden, weil die Karte den Verlauf neu zeichnete. Er bleibt jetzt stehen, bis man erneut tippt. Dazu: Wochentag ausgeschrieben links, Uhrzeit rechts, ein Punkt auch vor „Verbrauch“, leichte farbige Schattierung.

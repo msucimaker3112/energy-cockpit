@@ -586,7 +586,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (!config || ((!config.pv || !config.pv.entity) && !gridSet(config.grid))) {
       // Noch nicht eingerichtet: Hinweisfläche statt Fehlermeldung, der Assistent im Editor hilft weiter
       this._c = null;
-      this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Energiefluss</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+      WD.setupHint(this, 'flow', config || null);
       return;
     }
     this._c = JSON.parse(JSON.stringify(config));
@@ -683,6 +683,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
       if (this._c && this._bl !== WD.state.lang) this._build();
       this._hass = h;
+      if (!this._c) { WD.setupHint(this, 'flow'); return; }
       // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
       if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
       this._clock();
@@ -2929,7 +2930,6 @@ class EnergyCockpitFlowCard extends HTMLElement {
 
 if (!customElements.get('energy-cockpit-flow-card')) {
   customElements.define('energy-cockpit-flow-card', EnergyCockpitFlowCard);
-  window.customCards = window.customCards || [];
-  window.customCards.push({ type: 'energy-cockpit-flow-card', name: 'energy-cockpit Energiefluss', description: 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)', preview: true });
+  WD.registerCard('energy-cockpit-flow-card', 'flow', 'energy-cockpit', true);
 }
 })();

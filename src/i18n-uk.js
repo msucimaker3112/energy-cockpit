@@ -85,7 +85,7 @@ WD.addTranslations('uk', {
   'room.tab.week': 'Тиждень', 'room.tab.month': 'Місяць', 'room.tab.year': 'Рік', 'room.tab.prev': 'Попередній рік',
   'room.sum': 'Разом', 'room.loading': 'Завантаження даних …',
   'room.noprice': 'Ціну не задано: показано лише кВт·год.', 'room.csv': 'Копіювати як CSV', 'room.copied': 'Скопійовано',
-  'room.since': 'Дані від', 'room.unconf': 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати лічильники.',
+  'room.since': 'Дані від',
 });
 
 WD.addTranslations('uk', {
