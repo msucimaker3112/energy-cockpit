@@ -1,5 +1,16 @@
 name: Hybrid flow animations
 on:
+  push:
+    branches: ['**']
+    paths:
+      - 'src/flow*.js'
+      - 'src/common.js'
+      - 'src/i18n*.js'
+      - 'package.json'
+      - 'tools/build.mjs'
+      - 'tools/browser-ci/**'
+      - 'test/flow-hybrid*.test.js'
+      - '.github/workflows/hybrid-animation.yml'
   pull_request:
     branches: [main]
     paths:
