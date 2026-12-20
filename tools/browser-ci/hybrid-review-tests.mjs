@@ -33,8 +33,9 @@ async function run(id,width,opts,aux){
    const line=q('g[data-l="battery"] path.track')?.getBoundingClientRect(),utils=boxes('.side-bat .util');
    return {mode:r.querySelector('.hy')?.dataset.hybridMode,aux:{kwp1:notDash('.node.pv .kwp-big .num'),kwp2:notDash('.node.pv2 .kwp-big .num'),extra:notDash('.node.pv .xt .xv'),temp:notDash('.node.bat .temp-txt'),gas:notDash('[data-k="gas"] .num'),water:notDash('[data-k="water"] .num'),daily:['pv','imp','exp','bat','home'].every(k=>notDash('[data-s="'+k+'"] b')),autHidden:!visible('[data-s="aut"]'),pillHidden:![...r.querySelectorAll('.pill.pd')].some(x=>!x.hidden&&getComputedStyle(x).display!=='none'),batteryClear:!!line&&utils.length===2&&utils.every(u=>!overlap(line,u))},noise:{pv:q('[data-hy-role="pv"]')?.dataset.valueW,dc:q('[data-hy-role="pv2"]')?.dataset.valueW,home:q('[data-hy-role="home"]')?.dataset.valueW,cons:q('[data-k="c0"]')?.dataset.valueW}};
   });
+  if(aux)check(row,'Hybridmodus aktiv',v.mode,'hybrid');
   if(v.mode==='hybrid'&&aux){check(row,'kWp berechnet',v.aux.kwp1&&v.aux.kwp2);check(row,'PV Zusatzwert gefüllt',v.aux.extra);check(row,'Batterietemperatur gefüllt',v.aux.temp);check(row,'Gaswert gefüllt',v.aux.gas);check(row,'Wasserwert gefüllt',v.aux.water);check(row,'direkte Tageswerte gefüllt',v.aux.daily);check(row,'Autarkie ausgeblendet',v.aux.autHidden);check(row,'nicht unterstützte Headerwerte ausgeblendet',v.aux.pillHidden);check(row,'Akku-Leitung oberhalb der Nutzkacheln',v.aux.batteryClear);}
-  else if(opts.style==='3d')check(row,'3D bleibt im 2D-PR getrennt',v.mode,'unsupported');
+  else if(opts.style==='3d')check(row,'3D Hybridmodus aktiv',v.mode,'hybrid');
   if(id==='sensor-noise'){
    check(row,'kleine negative Ruhesensorwerte werden 0 W',v.noise,{pv:'0',dc:'0',home:'0',cons:'0'});
    await page.evaluate(o=>window.mountNativeHybrid({...o,values:{...(o.values||{}),pv:-20,dc:-20,mppt:-20,home:-20,consumer:-20},homeEntity:true,homeValue:-20,consumerValue:-20}),opts);
@@ -65,17 +66,18 @@ const snapshot=page=>page.evaluate(()=>{
  const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,q=s=>r.querySelector(s),t=s=>q(s)?.textContent.trim()??null;
  const hidden=s=>{const x=q(s);return !!x&&(x.hidden||getComputedStyle(x).display==='none'||x.getBoundingClientRect().width===0)};
  const bat=q('[data-s="bat"] b'),small=[...(bat?.querySelectorAll('small')||[])].map(x=>x.textContent);
- return {hasHass:!!e._hass?.states,mode:r.querySelector('.hy')?.dataset.hybridMode,home:q('[data-hy-role="home"]')?.dataset.valueW,temp:t('.temp-txt'),gas:t('[data-k="gas"] .num'),water:t('[data-k="water"] .num'),extra:t('.node.pv .xt .xv'),bat:bat?.textContent??null,small,expectedBat:'+'+e._fk(5.6)+'/ −'+e._fk(4.8)+'kWh',splitCharge:t('[data-s="batc"] b'),splitDischarge:t('[data-s="batd"] b'),expectedCharge:e._fk(5.6)+'kWh',expectedDischarge:e._fk(4.8)+'kWh',mixHidden:hidden('.mix'),autHidden:hidden('[data-s="aut"]')};
+ return {objects:r.querySelectorAll('.o3d svg').length,treeCount:r.querySelectorAll('[data-o="home"] svg circle[fill="url(#homegr)"]').length,sourceArcs:r.querySelectorAll('[data-o="home"] svg polyline[style*="stroke:rgb("][style*="stroke-width:8"]').length,hasHass:!!e._hass?.states,mode:r.querySelector('.hy')?.dataset.hybridMode,home:q('[data-hy-role="home"]')?.dataset.valueW,temp:t('.temp-txt'),gas:t('[data-k="gas"] .num'),water:t('[data-k="water"] .num'),extra:t('.node.pv .xt .xv'),bat:bat?.textContent??null,small,expectedBat:'+'+e._fk(5.6)+'/ −'+e._fk(4.8)+'kWh',splitCharge:t('[data-s="batc"] b'),splitDischarge:t('[data-s="batd"] b'),expectedCharge:e._fk(5.6)+'kWh',expectedDischarge:e._fk(4.8)+'kWh',mixHidden:hidden('.mix'),autHidden:hidden('[data-s="aut"]')};
 });
 const mount=(page,o)=>page.evaluate(opts=>{window.mountNativeHybrid(opts);},o);
 const waitData=page=>page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card')?.shadowRoot?.querySelector('[data-hy-role="home"]')?.dataset.valueW==='2700',null,{timeout:10000});
-async function lifecycle(id,width,utilities,noTemp){
+async function lifecycle(id,width,utilities,noTemp,style='flach'){
  await probe(id,width,async(page,row)=>{
-  await mount(page,{aux:true,utilities,noTemp,configFirst:true,deferHass:true});
+  await mount(page,{aux:true,utilities,noTemp,style,configFirst:true,deferHass:true});
   await page.waitForTimeout(400);
   const before=await snapshot(page);
   check(row,'setConfig ohne erstes hass erfolgreich',before.mode==='hybrid'&&!before.hasHass);
   check(row,'Hausleistung vor hass nicht erfunden',before.home,'');
+  if(style==='3d')check(row,'3D wartet mit dem Zeichnen auf hass',before.objects,0);
   check(row,'Temperatur/Gas/Wasser vor hass ohne Messwert', [before.temp,before.gas,before.water],[noTemp?null:'—',utilities.includes('gas')?'—':null,utilities.includes('water')?'—':null]);
   check(row,'Nicht unterstützte Herkunftsanzeige bereits vor hass verborgen',before.mixHidden&&before.autHidden);
   await page.evaluate(()=>window.applyNativeHybridHass());
@@ -84,24 +86,25 @@ async function lifecycle(id,width,utilities,noTemp){
   check(row,'erstes hass liefert Hausleistung',after.home,'2700');
   check(row,'erstes hass füllt Zusatzsensoren',[after.temp,after.gas,after.water],[noTemp?null:'27,4 °C',utilities.includes('gas')?'320':null,utilities.includes('water')?'4,5':null]);
   check(row,'erstes hass füllt Batterietageswert korrekt',after.bat,after.expectedBat);
+  if(style==='3d'){check(row,'3D-Objekte nach erstem hass',after.objects,5+utilities.length);check(row,'Originale Baum-/Strauchgrafiken',after.treeCount,7);check(row,'keine unbelegten 3D-Herkunftsanteile',after.sourceArcs,0);}
   await page.screenshot({path:resolve(out,id+'.png'),fullPage:true});
  });
 }
-async function auxiliary(){
- await probe('daily-markup',1100,async(page,row)=>{
-  await mount(page,{aux:true,values:{bat_charge_daily:5.6,bat_discharge_daily:4.8}});await waitData(page);
+async function auxiliary(style='flach'){
+ await probe('daily-markup-'+style,1100,async(page,row)=>{
+  await mount(page,{aux:true,style,values:{bat_charge_daily:5.6,bat_discharge_daily:4.8}});await waitData(page);
   const v=await snapshot(page);
   check(row,'kombinierte Tageskachel mit richtigen Zahlen',v.bat,v.expectedBat);
   check(row,'Trennzeichen und Einheit sind echte HTML-Elemente',v.small,['/','kWh']);
   check(row,'keine sichtbaren HTML-Tags',!/[<>]/.test(v.bat||''));
   check(row,'Herkunftslegende vollständig ausgeblendet',v.mixHidden);
-  await mount(page,{aux:true,batteryToday:'split'});await waitData(page);
+  await mount(page,{aux:true,style,batteryToday:'split'});await waitData(page);
   const split=await snapshot(page);
   check(row,'geteilte Tageskacheln bleiben korrekt',[split.splitCharge,split.splitDischarge],[split.expectedCharge,split.expectedDischarge]);
-  await mount(page,{aux:true,missing:['bat_charge_daily','bat_temp','gas_flow','water_flow']});await waitData(page);
+  await mount(page,{aux:true,style,missing:['bat_charge_daily','bat_temp','gas_flow','water_flow']});await waitData(page);
   const missing=await snapshot(page);
   check(row,'fehlende Zusatzsensoren nicht als Nullwert ausgeben',[missing.bat,missing.temp,missing.gas,missing.water],['—','—','—','—']);
-  await mount(page,{aux:true,legacy:true,style:'flach'});
+  await mount(page,{aux:true,legacy:true,style});
   await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot;return !!r?.querySelector('.mix b[data-m="pv"]')&&!r?.querySelector('.hy')&&r.querySelector('.mix').getBoundingClientRect().height>0;},null,{timeout:10000});
   check(row,'AC-Originallegende bleibt sichtbar',true);
  });
@@ -115,16 +118,16 @@ const geometry=page=>page.evaluate(()=>{
  const overlap=(a,b)=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>1&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1;
  const intersections=paths.flatMap(p=>{const m=p.getScreenCTM(),len=p.getTotalLength();if(!m||len<=0)return ['missing'];return utilities.flatMap((u,i)=>{for(let n=0;n<=Math.ceil(len);n++){const a=p.getPointAtLength(Math.min(n,len)),b=new DOMPoint(a.x,a.y).matrixTransform(m);if(inside(b,u))return [i];}return [];});});
  const overflow=[...r.querySelectorAll('.node')].some(n=>[...n.querySelectorAll('.num,.unit,.tag')].some(x=>{const a=box(x),b=box(n);return a.w>0&&(a.r>b.r+2||a.l<b.l-2);}));
- return {main,utilities,intersections,paths:paths.length,labelsClear:utilities.every(u=>labels.every(l=>!overlap(l,u))),overflow};
+ return {objects:r.querySelectorAll('.o3d svg').length,treeCount:r.querySelectorAll('[data-o="home"] svg circle[fill="url(#homegr)"]').length,main,utilities,intersections,paths:paths.length,labelsClear:utilities.every(u=>labels.every(l=>!overlap(l,u))),overflow};
 });
 const waitPaths=async page=>{await waitData(page);await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot;return !!r?.querySelector('g.hy-line[data-l="battery"] .track')?.getAttribute('d')&&!!r?.querySelector('.hy-rail')?.getAttribute('d');},null,{timeout:10000});await page.waitForTimeout(500);};
-async function layoutReview(width,variants){
- await probe('layout-'+width,width,async(page,row)=>{
-  await mount(page,{aux:true,utilities:[]});await waitPaths(page);
+async function layoutReview(width,variants,style='flach'){
+ await probe('layout-'+style+'-'+width,width,async(page,row)=>{
+  await mount(page,{aux:true,style,utilities:[]});await waitPaths(page);
   const base=await geometry(page);
   for(const utilities of variants){
    const label=utilities.join('-');
-   await mount(page,{aux:true,utilities});await waitPaths(page);
+   await mount(page,{aux:true,style,utilities});await waitPaths(page);
    const v=await geometry(page);
    check(row,label+' alle Medienkacheln vorhanden',v.utilities.length,utilities.length);
    check(row,label+' vier Hauptkacheln nicht vergrössert',v.main.every((n,i)=>Math.abs(n.h-base.main[i].h)<=2));
@@ -134,7 +137,8 @@ async function layoutReview(width,variants){
    check(row,label+' DC-Pfade ohne Medienkollision',v.intersections,[]);
    check(row,label+' DC-Beschriftungen ohne Medienkollision',v.labelsClear);
    check(row,label+' keine abgeschnittenen Kachelwerte',!v.overflow);
-   await page.screenshot({path:resolve(out,'layout-'+width+'-'+label+'.png'),fullPage:true});
+   if(style==='3d'){check(row,label+' alle 3D-Objekte vorhanden',v.objects,5+utilities.length);check(row,label+' Original-Haus mit Bäumen',v.treeCount,7);}
+   await page.screenshot({path:resolve(out,'layout-'+style+'-'+width+'-'+label+'.png'),fullPage:true});
   }
  });
 }
@@ -145,18 +149,28 @@ try{
   await lifecycle('ha-start-temp-only',1100,[],false);
   await lifecycle('ha-start-gas-only',1100,['gas'],true);
   await lifecycle('ha-start-water-only',1100,['water'],true);
+  await lifecycle('ha-start-3d-both',1100,['gas','water'],false,'3d');
+  await lifecycle('ha-start-3d-phone',393,['gas','water'],false,'3d');
+  await lifecycle('ha-start-3d-temp-only',1100,[],false,'3d');
+  await lifecycle('ha-start-3d-gas-only',1100,['gas'],true,'3d');
+  await lifecycle('ha-start-3d-water-only',1100,['water'],true,'3d');
  }
  if(part==='all'||part==='auxiliary'){
   await run('aux-2d',1100,{aux:true},true);
   await run('aux-3d',1100,{aux:true,style:'3d'},true);
   await run('sensor-noise',1100,{values:{pv:-1,dc:-2,mppt:-3,grid:0,bat:0,ac:0,wrDc:0,home:-1,consumer:-1},homeEntity:true,homeValue:-1,consumerValue:-1},false);
   await auxiliary();
+  await auxiliary('3d');
  }
  if(part==='all'||part==='layout'){
   await layoutReview(1100,[['gas'],['water'],['gas','water']]);
   await layoutReview(600,[['gas','water']]);
   await layoutReview(393,[['gas','water']]);
   await layoutReview(320,[['gas','water']]);
+  await layoutReview(1100,[['gas'],['water'],['gas','water']],'3d');
+  await layoutReview(600,[['gas','water']],'3d');
+  await layoutReview(393,[['gas','water']],'3d');
+  await layoutReview(320,[['gas','water']],'3d');
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));await writeFile(resolve(out,'hybrid-review-report.json'),JSON.stringify(report,null,2));}
 console.log(JSON.stringify({part,checks:report.checks,failed:report.failed,cases:report.cases.length}));if(report.failed||!report.checks)process.exitCode=1;

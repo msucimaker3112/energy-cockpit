@@ -462,7 +462,7 @@ WD.edAdd('en', {
       'Vorzeichen Wechselrichter DC umkehren': 'Invert DC inverter sign',
       'Vorzeichen MPPT-Ausgang umkehren': 'Invert MPPT output sign',
       'Berechnete Messwerte (optional)': 'Calculated measurements (optional)',
-      'AC/DC-Hybrid (optional, normale Ansicht)': 'AC/DC hybrid (optional, normal view)',
+      'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
       'AC/DC-Hybrid entfernen': 'Remove AC/DC hybrid',

@@ -14,7 +14,7 @@
       'hy.calculated': 'Berechnet',
       'hy.unavailable': 'Nicht verfügbar',
       'hy.mode.invalid': 'AC/DC-Konfiguration unvollständig oder ungültig. Bitte die Einstellungen prüfen.',
-      'hy.mode.unsupported': 'Diese Hybridkonfiguration wird noch nicht unterstützt. Für die erste Beta die normale Ansicht mit grid: home verwenden; 3D und Kurzansicht folgen später.',
+      'hy.mode.unsupported': 'Diese Hybridkonfiguration wird noch nicht unterstützt. Normale Ansicht oder 3D mit grid: home verwenden; Kurzansicht folgt später.',
       'hy.mode.pending': 'Kartenbreite wird ermittelt …',
       'hy.point.ac-pv-output': 'AC-PV-Ausgang',
       'hy.point.pv-input': 'PV-Eingang',

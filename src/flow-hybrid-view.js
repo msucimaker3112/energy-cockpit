@@ -1,4 +1,4 @@
-/* Darstellungsvertrag für die normale AC/DC-Ansicht (#145).
+/* Darstellungsvertrag für die normale und 3D-AC/DC-Ansicht (#145).
  * Keine zweite Leistungsbilanz: nur WD.flowHybrid auswerten, Messgrenzen beibehalten.
  * Für die spätere native DOM-/SVG-Einbindung; unabhängig von Layout und Übersetzungen. */
 WD.flowHybridView = (() => {

@@ -17,7 +17,7 @@ WD.flowHybrid = (() => {
     if (!object(inv) || !entity(inv.entity)) return { mode: 'invalid', issues: ['inverter.entity'] };
     const grid = inv.grid === undefined ? 'home' : inv.grid;
     if (!['home', 'inverter'].includes(grid)) return { mode: 'invalid', issues: ['inverter.grid'] };
-    if (grid !== 'home' || view !== 'normal' || config.style === '3d' || yes(config.compact) || ['immer', 'info'].includes(config.compact)) {
+    if (grid !== 'home' || view !== 'normal' || yes(config.compact) || ['immer', 'info'].includes(config.compact)) {
       return { mode: 'unsupported', issues: [grid !== 'home' ? 'inverter.grid' : 'view'] };
     }
     const extra = Array.isArray(config.batteries) ? config.batteries : object(config.batteries) ? Object.values(config.batteries) : [];

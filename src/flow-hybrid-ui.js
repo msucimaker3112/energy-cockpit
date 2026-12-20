@@ -1,4 +1,4 @@
-/* AC/DC-Hybrid: normale native Kartenstruktur (#145).
+/* AC/DC-Hybrid: native Kartenstruktur und Original-3D-Renderer (#145).
  * Messwerte ausschliesslich aus flowHybridView. */
 WD.flowHybridUI = (() => {
   const { esc, T, PAL, rgb } = WD;
@@ -33,6 +33,7 @@ WD.flowHybridUI = (() => {
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
+.wrap.hy.narrow.s3d .node.d3tall>.o3d svg{height:60px;margin-bottom:4px}
 .wrap.hy.narrow .layout>.node{padding:9px 7px;border-radius:17px}
 .wrap.hy.narrow .layout .num{font-size:calc(1.20rem*var(--vs,1))}
 .wrap.hy.narrow .layout .core .num{font-size:calc(1.15rem*var(--vs,1)*var(--hs,1))}
@@ -163,7 +164,7 @@ WD.flowHybridUI = (() => {
       card.shadowRoot.innerHTML='<style>'+nativeCSS+CSS+'</style><ha-card><div class="wrap hy" data-hybrid-mode="'+esc(v.mode)+'"><header><div class="title">'+esc(c.title||T('flow.title'))+'</div></header><div role="status">'+esc(T('hy.mode.'+v.mode))+'</div><div class="hy-note">'+esc((v.issues||[]).join(', '))+'</div></div></ha-card>';
       card._hyMode=v.mode;card._hyLang=WD.state.lang;card._observe();return;
     }
-    // Einziger Kartenaufbau: der normale native Renderer inkl. Verbraucher und Gruppen.
+    // Einziger Kartenaufbau: der native Renderer inkl. Original-3D-Objekten, Verbraucher und Gruppen.
     card._withPal(()=>card._build0());
     const wrap=card._$('.wrap'), layout=card._$('.layout');
     wrap.classList.add('hy');wrap.dataset.hybridMode='hybrid';
@@ -270,6 +271,13 @@ WD.flowHybridUI = (() => {
     // setConfig kann vor dem ersten hass laufen. Native Sensorhelfer erst mit echten Zuständen aufrufen.
     if(ready)updateAuxiliary(card,raw);
     const util=ready&&typeof card._utilUpdate==='function'?card._utilUpdate():{};
+    // 3D greift u. a. für PV-Strings auf hass zu; erst nach dem ersten Sensorzustand zeichnen.
+    if(card._s3d&&ready){
+      const get=slot=>v.tiles.find(t=>t.slot===slot)?.valueW??null;
+      // Originale SVGs für Module, Netz, Speicher, Haus und Bäume. Ring ohne
+      // Herkunftsanteile: neutrale Grundellipse statt erfundener PV-/Akku-Prozente.
+      card._withPal(()=>card._draw3d({pv1:get('pv-top'),pv2:get('pv-bottom'),grid:get('grid-top'),home:v.home.valueW??0,bats:c.battery?[{b:c.battery,i:0,p:get('battery-bottom'),soc}]:[],src:{pv:0,bat:0,imp:0},util}));
+    }
     for(const l of v.lines){
       const g=card._$('g.hy-line[data-l="'+l.key+'"]');if(!g)continue;
       g.dataset.valueW=l.valueW===null?'':String(l.valueW);g.dataset.status=l.status;g.dataset.direction=l.direction;
@@ -307,12 +315,12 @@ WD.flowHybridUI = (() => {
     if(card._hyMode!=='hybrid'||!card._hyView)return;
     // Native Skalierung, SVG-Koordinaten und Verbraucherpfade zuerst.
     card._layoutNative();
-    const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$('.hub'),grid=card._$('.layout');
+    const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$(card._s3d?'.hub .o3d':'.hub'),grid=card._$('.layout');
     if(!st||!svg||!h||!grid)return;
     const k=card._scale||1,sr=st.getBoundingClientRect();
     const box=el=>{const r=el.getBoundingClientRect();return {l:(r.left-sr.left)/k,r:(r.right-sr.left)/k,t:(r.top-sr.top)/k,b:(r.bottom-sr.top)/k,x:(r.left+r.width/2-sr.left)/k,y:(r.top+r.height/2-sr.top)/k,w:r.width/k};};
-    const H=box(h),G=box(grid),cx=H.x;
-    const cy=H.y,R=H.w*.465,Ry=R;
+    const H=box(h),G=box(grid),cx=H.x,rs=card._s3d?H.w/WD.D3.ring.w:0;
+    const cy=card._s3d?H.b-WD.D3.ring.bottom*rs:H.y,R=card._s3d?WD.D3.ring.rx*rs:H.w*.465,Ry=card._s3d?WD.D3.ring.ry*rs:R;
     const v=card._hyView,narrow=card._mode==='narrow',xc=cx-(narrow?17:Math.min(45,R*.32));
     const nodes=Object.fromEntries(v.tiles.map(t=>[t.key,box(nodeOf(card,t))]));
     // Die Akku-Leitung endet oberhalb der optionalen Gas-/Wasserkacheln.

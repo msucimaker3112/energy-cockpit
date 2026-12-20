@@ -1,6 +1,6 @@
 # AC/DC-Leistungsmodell (#145) – interner Vertrag für die erste Beta
 
-Der erste Entwicklungsschritt lieferte Konfigurationsnormalisierung und Rechenlogik. Der zweite bindet das Modell in die normale Live-Ansicht ein. Die Anwenderkonfiguration steht in [KONFIGURATION.md](KONFIGURATION.md#acdc-hybrid-erste-beta-normale-ansicht). Ohne Opt-in bleibt der bisherige Pfad unverändert; Trend, Tagesbilanz, Herkunftsprozente und weitere Ansichten sind nicht Teil der ersten Hybrid-Beta.
+Der erste Entwicklungsschritt lieferte Konfigurationsnormalisierung und Rechenlogik. Der zweite bindet das Modell in die normale Live-Ansicht ein, der dritte ergänzt die ursprüngliche 3D-Darstellung. Die Anwenderkonfiguration steht in [KONFIGURATION.md](KONFIGURATION.md#acdc-hybrid-erste-beta-normale-und-3d-ansicht). Ohne Opt-in bleibt der bisherige Pfad unverändert; Trend, Tagesbilanz, Herkunftsprozente und weitere Ansichten sind nicht Teil der ersten Hybrid-Beta.
 
 ## Konfiguration
 
@@ -54,4 +54,4 @@ Alle Größen in W, nach optionaler Invertierung:
 
 ## Abgrenzung
 
-PR 1: reine neue Quelllogik, Normalisierung und Tests; keine aktive YAML-/Editor-Option. PR 2: Einbindung in gewöhnliche Live-Ansicht, Konfigurations-UI unter Alle Felder, Hinweis bei nicht unterstützter Ansicht (effektive Kurzansicht), Linien, Kennzeichnung und Übersetzungen, Bundle sowie Anwenderdokumentation/Changelog. Kurzansicht, 3D mit gleichen Originalgrafiken, `grid: inverter`, kWh/Statistik #144 jeweils getrennt. Keine Änderungen an EMS oder Home Assistant.
+PR 1: reine neue Quelllogik, Normalisierung und Tests; keine aktive YAML-/Editor-Option. PR 2: Einbindung in gewöhnliche Live-Ansicht, Konfigurations-UI unter Alle Felder, Hinweis bei nicht unterstützter Ansicht (effektive Kurzansicht), Linien, Kennzeichnung und Übersetzungen, Bundle sowie Anwenderdokumentation/Changelog. PR 3: 3D mit denselben Messpunkten, ursprünglichen SVG-Grafiken und neutralem Herkunftsring. Kurzansicht, `grid: inverter`, kWh/Statistik #144 bleiben getrennt. Keine Änderungen an EMS oder Home Assistant.

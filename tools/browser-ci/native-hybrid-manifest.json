@@ -2,9 +2,9 @@
   "schema": 1,
   "fixture": "tools/browser-ci/fixtures/flow-hybrid-native.html",
   "profile": "inter",
-  "checks": 272,
+  "checks": 558,
   "cases": {
-    "desktop": 33,
+    "desktop": 35,
     "phone": 21,
     "phone-320": 21,
     "phone-high": 21,
@@ -16,6 +16,18 @@
     "reverse": 23,
     "calculated": 23,
     "measured-home-zero": 20,
-    "legacy-gate": 1
+    "legacy-gate": 1,
+    "3d-desktop": 22,
+    "3d-phone": 23,
+    "3d-phone-320": 23,
+    "3d-phone-high": 23,
+    "3d-output-only": 24,
+    "3d-input-only": 24,
+    "3d-missing": 26,
+    "3d-direct-charge": 24,
+    "3d-reverse": 25,
+    "3d-calculated": 26,
+    "3d-measured-home-zero": 22,
+    "3d-modern": 22
   }
 }

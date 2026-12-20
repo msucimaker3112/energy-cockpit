@@ -2070,7 +2070,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     };
     if (c.pv) solar('pv', c.pv, Math.max(0, v.pv1 || 0));
     if (c.pv2 && c.pv2.entity) solar('pv2', c.pv2, Math.max(0, v.pv2 || 0));
-    if (c.grid) { const g = v.grid || 0; put('grid', [q(g), large].join(), () => D3.meter(g, 'grid', large, this._fW(g), c.grid.name || T('flow.grid'))); }
+    if (c.grid) { const g = v.grid || 0, approx = this._hybrid && !!this._hyView?.tiles.find(t => t.key === 'grid')?.approximate, show = large && !(this._hybrid && v.grid === null); put('grid', [q(this._hybrid ? v.grid : g), show, ...(this._hybrid ? [approx] : [])].join(), () => D3.meter(g, 'grid', show, (approx ? '≈ ' : '') + this._fW(g), c.grid.name || T('flow.grid'))); }
     v.bats.filter((x) => !x.lead).forEach((x) => {
       const k = this._bk(x.i), p = x.p || 0, grp = [x].concat(x.shared || []);
       const socs = grp.map((o) => (o.soc === null ? null : Math.round(o.soc)));

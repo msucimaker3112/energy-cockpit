@@ -2,7 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
-- AC/DC-Hybrid (#145): erste normale Live-Ansicht für AC-PV, DC-PV an gemeinsamer DC-Schiene, Akku, Netz und AC-Hausverbrauch. Optionaler `inverter`-Block; getrennte Messpunkte und Anschlussleistungen mit ≈ für berechnete Werte. Ohne Block bleibt die Bestandskarte unverändert. 3D, Kurzansicht und Netzanschluss am Wechselrichter folgen separat.
+- AC/DC-Hybrid (#145): erste normale Live-Ansicht für AC-PV, DC-PV an gemeinsamer DC-Schiene, Akku, Netz und AC-Hausverbrauch. Optionaler `inverter`-Block; getrennte Messpunkte und Anschlussleistungen mit ≈ für berechnete Werte. Ohne Block bleibt die Bestandskarte unverändert. Die 3D-Hybridansicht verwendet die bisherigen Grafiken und denselben Messpunktvertrag. Kurzansicht und Netzanschluss am Wechselrichter folgen separat.
 
 ## 0.53.0-beta.12 (Vorabversion)
 Fehlerkorrektur, keine neuen Optionen.
