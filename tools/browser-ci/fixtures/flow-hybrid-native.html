@@ -20,6 +20,7 @@ const base={title:'Energy Cockpit – Energiefluss',style:'flach',compact:false,
 function mount(opts={}){
  const c=structuredClone(base),values={...defaults,...opts.values};
  if(opts.style)c.style=opts.style;
+ if(opts.animations!==undefined)c.animations=opts.animations;
  if(opts.houseStyle)c.house_style=opts.houseStyle;
  if(opts.compact!==undefined)c.compact=opts.compact;
  if(opts.gridMode)c.inverter.grid=opts.gridMode;
@@ -43,6 +44,14 @@ function mount(opts={}){
  e.setConfig(c);
  document.getElementById('host').replaceChildren(e);
  window.applyNativeHybridHass=()=>{e.hass=hass;};
+ window.updateNativeHybridValues=(updates)=>{
+  const next={...e._hass.states};
+  for(const [k,v] of Object.entries(updates)){
+   const id='sensor.'+k.toLowerCase();
+   if(v===null)delete next[id];else next[id]=S(v,unitFor(k));
+  }
+  e.hass={...e._hass,states:next};
+ };
  if(opts.configFirst&&!opts.deferHass)window.applyNativeHybridHass();
  return e;
 }
