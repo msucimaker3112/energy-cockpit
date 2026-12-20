@@ -844,3 +844,29 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
   WD.edAdd('en', en);
 })();
 
+// AC/DC-Hybrid (#145)
+WD.edAdd('en', {
+      'AC: Einspeisung in die Hausverteilung (Standard)': 'AC: feed into the home distribution (default)',
+      'DC: PV am MPPT-Eingang oder nur MPPT-Ausgang': 'DC: PV at MPPT input or MPPT output only',
+      'Netzzähler an der Hausverteilung (Standard)': 'Grid meter at the home distribution (default)',
+      'Netz am Wechselrichter (noch nicht unterstützt)': 'Grid at inverter (not supported yet)',
+      'Wechselrichter AC': 'Inverter AC',
+      'Wechselrichter DC': 'Inverter DC',
+      'MPPT-Ausgang': 'MPPT output',
+      'PV-Kopplung (nur mit AC/DC-Hybrid)': 'PV coupling (only with AC/DC hybrid)',
+      'AC-Leistung des Wechselrichters (positiv: Abgabe an Hausverteilung)': 'Inverter AC power (positive: output to home distribution)',
+      'Anschluss des Netzzählers': 'Grid meter connection',
+      'DC-Leistung des Wechselrichters (positiv: Aufnahme aus DC-Schiene)': 'Inverter DC power (positive: intake from DC bus)',
+      'MPPT-Ausgangsleistung zur DC-Schiene (optional)': 'MPPT output power to DC bus (optional)',
+      'Vorzeichen Wechselrichter AC umkehren': 'Invert AC inverter sign',
+      'Vorzeichen Wechselrichter DC umkehren': 'Invert DC inverter sign',
+      'Vorzeichen MPPT-Ausgang umkehren': 'Invert MPPT output sign',
+      'Berechnete Messwerte (optional)': 'Calculated measurements (optional)',
+      'AC/DC-Hybrid (optional, normale Ansicht)': 'AC/DC hybrid (optional, normal view)',
+      'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
+      'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
+      'AC/DC-Hybrid entfernen': 'Remove AC/DC hybrid',
+      'PV-Anlage 1': 'PV system 1',
+      'PV-Anlage 2': 'PV system 2',
+});
+

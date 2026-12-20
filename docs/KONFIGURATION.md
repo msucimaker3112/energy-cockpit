@@ -12,6 +12,51 @@ Konventionen: `entity` = Sensor-ID (z. B. `sensor.pv_leistung`). Leistung in W, 
 
 Mindestens `pv` **oder** `grid` ist nötig.
 
+
+### AC/DC-Hybrid (erste Beta, normale Ansicht)
+
+Für Anlagen mit AC-seitiger PV und DC-PV an einer gemeinsamen Akku-DC-Schiene. Der optionale Block `inverter:` aktiviert die getrennte Live-Bilanz. Ohne Block bleibt die Karte wie bisher. Im Editor unter **Alle Felder → AC/DC-Hybrid**; an jeder PV-Anlage zusätzlich die Kopplung auswählen.
+
+```yaml
+type: custom:energy-cockpit-flow-card
+style: flach
+compact: false
+pv:
+  entity: sensor.ac_pv_power
+  coupling: ac
+pv2:
+  entity: sensor.dc_pv_input_power   # optional, PV-Eingang vor dem MPPT
+  coupling: dc
+grid:
+  entity: sensor.grid_power
+battery:
+  power: sensor.battery_dc_power
+  soc: sensor.battery_soc
+inverter:
+  entity: sensor.inverter_ac_power  # einziges Pflichtfeld im Block
+  grid: home                        # optional, Standard
+  dc_entity: sensor.inverter_dc_power
+  mppt_entity: sensor.mppt_output_power
+  calculated: [dc]                  # optional, nur berechnete Quellen
+```
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `pv.coupling`, `pv2.coupling` | `ac` (Standard) oder `dc`; bei DC beschreibt `entity` den PV-Eingang vor dem MPPT. |
+| `inverter.entity` | AC-Nettoleistung des Wechselrichters. Positiv: Abgabe an die AC-Hausverteilung; negativ: Aufnahme. |
+| `inverter.grid` | `home` (Standard): Netzzähler an der AC-Hausverteilung. `inverter` folgt später. |
+| `inverter.dc_entity` | Optionaler DC-Nettoleistungssensor am Wechselrichter. Positiv: Aufnahme aus der DC-Schiene; negativ: Abgabe in die DC-Schiene. |
+| `inverter.mppt_entity` | Optionaler MPPT-Ausgang zur DC-Schiene (positiv). |
+| `inverter.invert`, `inverter.dc_invert`, `inverter.mppt_invert` | Optional das jeweilige Sensorvorzeichen umkehren. |
+| `inverter.calculated` | Optional Liste mit berechneten Quellen: `pv`, `pv2`, `grid`, `battery`, `home`, `ac`, `dc`, `mppt`. |
+
+Batterie bleibt positiv beim Laden, negativ beim Entladen. Netz bleibt positiv bei Bezug, negativ bei Einspeisung. PV und MPPT-Ausgang sind positiv. Ein einziger DC-PV-Messpunkt genügt: Wenn nur die MPPT-Ausgangsleistung vorhanden ist, bei der DC-Anlage `entity` weglassen und `inverter.mppt_entity` setzen (`pv2: { coupling: dc }`). Wenn beide Sensoren vorhanden sind, werden beide Messpunkte getrennt ausgewertet und **nie addiert**. Die Kachel bevorzugt gültige gemessene Leistung; der Messpunkt steht unter dem Wert.
+
+Die Linien zeigen die Anschlussleistungen an der AC-Verteilung und DC-Schiene mit Richtung. Die Wechselrichterabgabe an die AC-Verteilung ist nicht automatisch Hausverbrauch. Wenn kein unabhängiger Haus-Sensor vorhanden ist, gilt die AC-Bilanz (AC-PV + Netz + WR-AC), nicht DC-PV plus Akku. Berechnete Werte erhalten ≈. Ein nicht verfügbarer Messwert wird als — angezeigt, nicht als 0 W; unbekannte Flüsse werden nicht animiert. Unter „Messwerte und Messpunkte“ stehen Messgrenze, Messwert und Herkunftskennzeichnung. Ein einzelner saldierter Nettoanschluss liefert noch keine exakte Herkunft eines PV-Teilflusses.
+
+**Grenzen der ersten Beta:** normale Ansicht mit `grid: home`, maximal eine DC-PV-Rolle und ein saldierter Akku (oder getrennte Lade-/Entladesensoren, beide erforderlich, falls kein Netto-Sensor vorhanden ist). Ein zusätzlicher Netzanschluss oder inkompatible alte Topologieoptionen werden nicht mit dem Hybridpfad gemischt. Bei 3D, Kurzansicht und `compact: auto` unter 600 px erscheint ein Hinweis statt einer falschen AC-Bilanz. Für den normalen Hybridmodus am Handy `compact: false` verwenden. Die Hybridansicht zeigt die Live-Leistungen, den Ladestand, unabhängige Verbraucher und Gruppen. Die bisherigen Herkunftsprozente, "Warum?"-Erklärungen, Überschuss-Tipps, abgeleitete Tagesbilanz, Live-Trend und weitere Spezialfunktionen des alten AC-Modus sind in dieser Beta nicht aktiv. Historie und PV-Ertragsstatistik bleiben separat (#144). Das Entfernen des `inverter`-Blocks kehrt zur bisherigen AC-Ansicht zurück; die übrigen Sensoren müssen dann zur AC-Bilanz passen.
+
+
 ### Quellen
 
 | Schlüssel | Typ | Beschreibung |

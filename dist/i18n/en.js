@@ -161,3 +161,32 @@ WD.addTranslations('en', {
   "st.cc.title": "Cost per consumer",
 });
 
+// AC/DC-Hybrid (#145)
+WD.addTranslations('en', {
+      'hy.ac-pv': 'AC PV',
+      'hy.dc-pv': 'DC PV',
+      'hy.ac-bus': 'AC distribution',
+      'hy.dc-bus': 'DC bus',
+      'hy.converter': 'INV',
+      'hy.connections': 'AC/DC connection power',
+      'hy.measurements': 'Measurements and measurement points',
+      'hy.no-mix': 'Values show net connection power. The source of individual partial flows cannot be identified uniquely, so source shares are not calculated.',
+      'hy.measured': 'Measured',
+      'hy.calculated': 'Calculated',
+      'hy.unavailable': 'Unavailable',
+      'hy.mode.invalid': 'AC/DC configuration is incomplete or invalid. Please check the settings.',
+      'hy.mode.unsupported': 'This hybrid configuration is not supported yet. For the first beta, use the normal view with grid: home; 3D and compact views will follow.',
+      'hy.mode.pending': 'Determining card width …',
+      'hy.point.ac-pv-output': 'AC PV output',
+      'hy.point.pv-input': 'PV input',
+      'hy.point.mppt-output': 'MPPT output',
+      'hy.point.grid-ac': 'Grid (AC)',
+      'hy.point.battery-dc': 'Battery (DC)',
+      'hy.point.home-ac': 'Home (AC)',
+      'hy.line.grid': 'Grid connection',
+      'hy.line.battery': 'Battery connection',
+      'hy.line.mppt': 'MPPT to DC bus',
+      'hy.line.inverterAc': 'Inverter AC',
+      'hy.line.inverterDc': 'Inverter DC',
+});
+

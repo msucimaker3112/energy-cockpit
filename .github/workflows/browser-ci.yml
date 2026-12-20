@@ -149,11 +149,115 @@ jobs:
           path: ${{ env.EVIDENCE }}
           if-no-files-found: error
           retention-days: 7
+  native-hybrid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify source and build native hybrid card
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/native-hybrid-evidence"
+          mkdir -p "$E"
+          printf '%s\n' "source_sha=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" > "$E/manifest.txt"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          git ls-files -z -- .github/workflows/browser-ci.yml src test tools dist package.json | xargs -0 sha256sum > "$E/source-sha256.txt"
+          npm run build > "$E/build.log" 2>&1
+          npm run check > "$E/syntax.log" 2>&1
+          test -z "$(git status --porcelain)"
+      - name: Install pinned browser and verify reference font
+        shell: bash
+        working-directory: tools/browser-ci
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/native-hybrid-evidence"
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund > "$E/npm-ci.log" 2>&1
+          node node_modules/playwright-core/cli.js install --with-deps chromium > "$E/chromium-install.log" 2>&1
+          node -e 'const fs=require("fs"),m=require("./browser-test-manifest.json"),p=require("./node_modules/@fontsource-variable/inter/package.json"),l=require("./package-lock.json").packages["node_modules/@fontsource-variable/inter"];if(p.version!==l.version||m.fontPolicy.package!=="@fontsource-variable/inter@"+p.version||l.integrity!==m.fontPolicy.integrity)throw Error("Font package mismatch");console.log(JSON.stringify({version:p.version,integrity:l.integrity}))' > "$E/font-package-integrity.txt"
+          font="$PWD/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+          test -s "$font"
+          sha256sum "$font" > "$E/font-sha256.txt"
+          printf 'EC_INTER_FONT=%s\n' "$font" >> "$GITHUB_ENV"
+      - name: Test native hybrid view and capture screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/native-hybrid-evidence"
+          node tools/browser-ci/native-hybrid-tests.mjs "$GITHUB_WORKSPACE" "$E" | tee "$E/browser.log"
+      - name: Verify source integrity and archive hybrid evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/native-hybrid-evidence"
+          test -d "$E"
+          failure=0
+          git rev-parse HEAD > "$E/head.txt"
+          [[ "$(cat "$E/head.txt")" == "$GITHUB_SHA" ]] || failure=1
+          sha256sum -c "$E/source-sha256.txt" > "$E/source-integrity.log" 2>&1 || failure=1
+          git status --porcelain > "$E/source-status.txt"
+          [[ ! -s "$E/source-status.txt" ]] || failure=1
+          (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          exit "$failure"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-ci-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-hybrid-evidence
+          if-no-files-found: error
+          retention-days: 7
+  hybrid-review:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [lifecycle, auxiliary, layout]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Build and install pinned browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          cd tools/browser-ci
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium
+          printf 'EC_INTER_FONT=%s\n' "$PWD/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" >> "$GITHUB_ENV"
+      - name: Run targeted hybrid review checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hybrid-review"
+          node tools/browser-ci/hybrid-review-tests.mjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hybrid-review" "${{ matrix.part }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-review-${{ matrix.part }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hybrid-review
+          if-no-files-found: error
+          retention-days: 7
   acceptance:
     if: ${{ always() && !cancelled() }}
-    needs: reference
+    needs: [reference, native-hybrid, hybrid-review]
     env:
       REFERENCE_RESULT: ${{ needs.reference.result }}
+      HYBRID_RESULT: ${{ needs.native-hybrid.result }}
+      REVIEW_RESULT: ${{ needs.hybrid-review.result }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -170,6 +274,10 @@ jobs:
           pattern: browser-ci-*-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: evidence
           merge-multiple: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hybrid-ci-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: hybrid-evidence
       - name: Independently verify all required and advisory evidence
         if: always()
         shell: bash
@@ -181,6 +289,25 @@ jobs:
           (cd "$RUNNER_TEMP/full-acceptance" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           if [[ "$REFERENCE_RESULT" != success ]]; then rc=1; fi
           exit "$rc"
+      - name: Independently verify native hybrid evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/hybrid-acceptance"
+          mkdir -p "$O"
+          rc=0
+          node harness/tools/browser-ci/native-hybrid-acceptance.mjs "$GITHUB_WORKSPACE/hybrid-evidence" "$GITHUB_WORKSPACE/harness" "$O" > "$O/native-hybrid-acceptance.log" 2>&1 || rc=$?
+          (cd "$O" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          if [[ "$HYBRID_RESULT" != success || "$REVIEW_RESULT" != success ]]; then rc=1; fi
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-ci-acceptance-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hybrid-acceptance
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

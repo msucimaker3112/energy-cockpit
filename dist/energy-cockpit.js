@@ -433,6 +433,31 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
 (() => {
   const L = {
     de: {
+      'hy.ac-pv': 'AC-PV',
+      'hy.dc-pv': 'DC-PV',
+      'hy.ac-bus': 'AC-Hausverteilung',
+      'hy.dc-bus': 'DC-Schiene',
+      'hy.converter': 'WR',
+      'hy.connections': 'AC/DC-Anschlussleistungen',
+      'hy.measurements': 'Messwerte und Messpunkte',
+      'hy.no-mix': 'Angezeigt werden Netto-Anschlussleistungen. Die Herkunft einzelner Teilflüsse ist nicht eindeutig bestimmbar; Quellanteile werden deshalb nicht berechnet.',
+      'hy.measured': 'Gemessen',
+      'hy.calculated': 'Berechnet',
+      'hy.unavailable': 'Nicht verfügbar',
+      'hy.mode.invalid': 'AC/DC-Konfiguration unvollständig oder ungültig. Bitte die Einstellungen prüfen.',
+      'hy.mode.unsupported': 'Diese Hybridkonfiguration wird noch nicht unterstützt. Für die erste Beta die normale Ansicht mit grid: home verwenden; 3D und Kurzansicht folgen später.',
+      'hy.mode.pending': 'Kartenbreite wird ermittelt …',
+      'hy.point.ac-pv-output': 'AC-PV-Ausgang',
+      'hy.point.pv-input': 'PV-Eingang',
+      'hy.point.mppt-output': 'MPPT-Ausgang',
+      'hy.point.grid-ac': 'Netz (AC)',
+      'hy.point.battery-dc': 'Akku (DC)',
+      'hy.point.home-ac': 'Haus (AC)',
+      'hy.line.grid': 'Netzanschluss',
+      'hy.line.battery': 'Akkuanschluss',
+      'hy.line.mppt': 'MPPT zur DC-Schiene',
+      'hy.line.inverterAc': 'Wechselrichter AC',
+      'hy.line.inverterDc': 'Wechselrichter DC',
       'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'an', 'ctl.off': 'aus', 'sth.title': 'Solarthermie', 'sth.collector': 'Kollektor', 'sth.tank': 'Speicher', 'sth.pump.on': 'Pumpe läuft', 'sth.pump.off': 'Pumpe aus', 'sth.on': 'Erwärmt', 'sth.today': 'Wärme heute', 'sth.saved': 'Strom gespart', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
       'flow.cons_total': 'Verbraucher', 'flow.rest': 'Nicht erfasst', 'flow.grest': 'Rest', 'flow.restpct': '{n} % gemessen', 'flow.soc': 'Ladestand', 'flow.temp': 'Temperatur',
       'flow.next': 'Weiter →', 'flow.error': 'Mindestens pv oder grid konfigurieren',
@@ -1588,6 +1613,646 @@ WD.D3 = { stack, solar, meter, house, boiler, wmeter, css, draw, ring, roof };
 })();
 
 
+/* ---- flow-hybrid.js ---- */
+/* AC/DC-Leistungsmodell (#145), getrennt von Darstellung und historischen Zählern. */
+WD.flowHybrid = (() => {
+  const owns = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const object = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+  const entity = (id) => typeof id === 'string' && /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/.test(id);
+  const provided = (v) => v !== undefined && v !== null && v !== '';
+  const yes = (v) => v === true || String(v).toLowerCase() === 'true';
+  const roles = ['pv', 'pv2', 'grid', 'battery', 'home', 'ac', 'dc', 'mppt'];
+  const IDLE_NOISE_W = 10;
+  const missing = (status = 'unconfigured') => ({ valueW: null, status, timing: 'unverified', times: [] });
+  const result = (valueW, status, timing, times) => ({ valueW: valueW === 0 ? 0 : valueW, status, timing, times });
+
+  // Ohne inverter-Block wird weder die Alt-Konfiguration verändert noch Hybrid aktiviert.
+  function normalize(config, view = 'normal') {
+    if (!object(config) || !owns(config, 'inverter')) return { mode: 'standard' };
+    const inv = config.inverter;
+    if (!object(inv) || !entity(inv.entity)) return { mode: 'invalid', issues: ['inverter.entity'] };
+    const grid = inv.grid === undefined ? 'home' : inv.grid;
+    if (!['home', 'inverter'].includes(grid)) return { mode: 'invalid', issues: ['inverter.grid'] };
+    if (grid !== 'home' || view !== 'normal' || config.style === '3d' || yes(config.compact) || ['immer', 'info'].includes(config.compact)) {
+      return { mode: 'unsupported', issues: [grid !== 'home' ? 'inverter.grid' : 'view'] };
+    }
+    const extra = Array.isArray(config.batteries) ? config.batteries : object(config.batteries) ? Object.values(config.batteries) : [];
+    if (yes(config.pv_to_battery) || config.pv_to_battery === 'direkt' ||
+        Number(config.pv2?.to_battery) >= 1 || yes(config.pv2?.add_to_home) ||
+        config.grid2?.entity || extra.some(b => b?.power || b?.power_charge || b?.power_discharge || b?.soc) ||
+        yes(config.battery?.behind_meter)) {
+      return { mode: 'unsupported', issues: ['legacy_topology'] };
+    }
+    const calculated = inv.calculated === undefined ? [] : inv.calculated;
+    if (!Array.isArray(calculated) || calculated.some(k => !roles.includes(k))) {
+      return { mode: 'invalid', issues: ['inverter.calculated'] };
+    }
+    const issues = [], sensors = {}, pvRoles = [];
+    // Je Rolle entweder ein Netto-Leistungssensor oder (Netz/Speicher) zwei Richtungssensoren.
+    const add = (role, id, invert, nonnegative, split = null) => {
+      if (id === undefined || id === null || id === '') {
+        if (!split) return;
+      } else if (!entity(id)) { issues.push(role + '.entity'); return; }
+      if (split && split.some(v => v !== null && !entity(v))) { issues.push(role + '.split'); return; }
+      sensors[role] = { id: id || null, invert: yes(invert), nonnegative, calculated: calculated.includes(role), split };
+    };
+    for (const role of ['pv', 'pv2']) {
+      const o = config[role];
+      if (o === undefined || o === null) continue;
+      if (!object(o)) { issues.push(role); continue; }
+      const coupling = o.coupling === undefined ? 'ac' : o.coupling;
+      if (!['ac', 'dc'].includes(coupling)) { issues.push(role + '.coupling'); continue; }
+      if (!provided(o.entity) && coupling === 'ac') continue;
+      pvRoles.push({ role, coupling });
+      add(role, o.entity, o.invert, true);
+    }
+    const dc = pvRoles.filter(p => p.coupling === 'dc');
+    // In Beta 1 gehört der gemeinsame MPPT-Ausgang zu höchstens einer DC-PV-Rolle.
+    if (dc.length > 1) return { mode: 'unsupported', issues: ['multiple_dc_pv'] };
+    if (inv.mppt_entity && dc.length !== 1) issues.push('mppt_without_dc_pv');
+    if (dc.length && !sensors[dc[0].role] && !inv.mppt_entity) issues.push('dc_pv_without_sensor');
+    add('ac', inv.entity, inv.invert, false);
+    add('dc', inv.dc_entity, inv.dc_invert, false);
+    add('mppt', inv.mppt_entity, inv.mppt_invert, true);
+    const addNet = (role, o, primary, positive, negative) => {
+      if (!o) return;
+      if (!object(o)) { issues.push(role); return; }
+      if (o[primary] !== undefined && o[primary] !== null && o[primary] !== '') add(role, o[primary], o.invert, false);
+      else if (o[positive] || o[negative]) add(role, null, o.invert, false, [o[positive] || null, o[negative] || null]);
+    };
+    addNet('grid', config.grid, 'entity', 'power_import', 'power_export');
+    addNet('battery', config.battery, 'power', 'power_charge', 'power_discharge');
+    add('home', config.home?.entity, false, true);
+    const ids = new Set();
+    for (const [role, s] of Object.entries(sensors)) {
+      for (const id of (s.split || [s.id]).filter(Boolean)) {
+        if (ids.has(id)) issues.push('duplicate_entity:' + role);
+        ids.add(id);
+      }
+    }
+    if (issues.length) return { mode: 'invalid', issues };
+    return { mode: 'hybrid', sensors, pvRoles, grid, dependencies: Array.from(ids) };
+  }
+
+  // Zeitangaben müssen vom Aufrufer ausdrücklich als vertrauenswürdige Messzeiten übergeben werden.
+  // last_changed / last_updated belegen keine synchrone physikalische Messung.
+  function read(states, id, invert, nonnegative, calculated, policy) {
+    if (!id) return missing();
+    const s = states && owns(states, id) ? states[id] : null;
+    if (!object(s)) return missing('unavailable');
+    const raw = s.state;
+    if (raw === null || raw === undefined || (typeof raw === 'string' && ['', 'unknown', 'unavailable'].includes(raw.trim()))) return missing('unavailable');
+    if (s.entity_id !== undefined && s.entity_id !== id) return missing('invalid');
+    if (typeof raw !== 'number' && !(typeof raw === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim()))) return missing('invalid');
+    const a = s.attributes || {};
+    const unit = String(a.unit_of_measurement ?? '').trim() || 'W';
+    const factors = { W: 1, w: 1, kW: 1000, kw: 1000, MW: 1e6 };
+    const factor = factors[unit];
+    if (!owns(factors, unit) || (a.device_class && a.device_class !== 'power')) return missing('invalid');
+    let value = Number(raw) * factor * (invert ? -1 : 1);
+    if (!Number.isFinite(value)) return missing('invalid');
+    // Kleine negative Ruhesensorwerte entstehen durch Messrauschen; echte negative PV-/MPPT-/Hauswerte bleiben ungültig.
+    if (nonnegative && value < 0) {
+      if (value > -IDLE_NOISE_W) value = 0;
+      else return missing('invalid');
+    }
+    const t = policy.sampleTimes && owns(policy.sampleTimes, id) ? policy.sampleTimes[id] : null;
+    const timed = Number.isFinite(t) && t >= 0 && Number.isFinite(policy.nowMs);
+    if (timed && t > policy.nowMs) return missing('future_time');
+    if (timed && Number.isFinite(policy.maxAgeMs) && policy.nowMs - t > policy.maxAgeMs) return missing('stale');
+    return result(value, calculated ? 'calculated' : 'measured', timed ? 'timed' : 'unverified', timed ? [t] : []);
+  }
+
+  function combine(parts, fn, policy) {
+    if (parts.some(p => p.valueW === null)) return missing('incomplete');
+    const times = parts.flatMap(p => p.times);
+    const skew = times.length > 1 ? Math.max(...times) - Math.min(...times) : 0;
+    if (Number.isFinite(policy.maxSkewMs) && skew > policy.maxSkewMs) return missing('time_mismatch');
+    const value = fn(parts.map(p => p.valueW));
+    if (!Number.isFinite(value)) return missing('invalid');
+    const coherent = parts.every(p => p.timing !== 'unverified') && (skew === 0 || Number.isFinite(policy.maxSkewMs));
+    return result(value, 'calculated', coherent ? 'coherent' : 'unverified', times);
+  }
+  function sum(parts, policy) {
+    return parts.length === 0 ? result(0, 'absent', 'not-applicable', []) :
+      parts.length === 1 ? parts[0] : combine(parts, v => v.reduce((a, b) => a + b, 0), policy);
+  }
+  function line(p, positive, negative) {
+    return { valueW: p.valueW === null ? null : Math.abs(p.valueW),
+      status: p.status, timing: p.timing,
+      direction: p.valueW === null ? 'unknown' : p.valueW === 0 ? 'idle' : p.valueW > 0 ? positive : negative };
+  }
+
+  function calculate(normalized, states, policy = {}) {
+    if (normalized.mode !== 'hybrid') return { mode: normalized.mode, model: null };
+    const { sensors, pvRoles } = normalized;
+    const m = Object.fromEntries(roles.map(role => {
+      const s = sensors[role];
+      if (!s) return [role, missing()];
+      if (!s.split) return [role, read(states, s.id, s.invert, s.nonnegative, s.calculated, policy)];
+      // Ein nicht eingetragener Richtungssensor ist keine nachgewiesene Null.
+      const parts = s.split.map(id => read(states, id, false, true, s.calculated, policy));
+      return [role, combine(parts, ([p, n]) => (p - n) * (s.invert ? -1 : 1), policy)];
+    }));
+    const acPv = sum(pvRoles.filter(p => p.coupling === 'ac').map(p => m[p.role]), policy);
+    const dcRole = pvRoles.find(p => p.coupling === 'dc');
+    const q = dcRole ? m[dcRole.role] : missing();
+    const mppt = m.mppt;
+    // Eingang und Ausgang desselben MPPT sind keine zusätzlichen Erzeuger.
+    // Bei zwei Messwerten hat der Eingang Vorrang; ein gemessener Ausgang hat Vorrang vor geschätztem Eingang.
+    const useInput = q.valueW !== null && (q.status === 'measured' || mppt.valueW === null || mppt.status !== 'measured');
+    const dcGeneration = dcRole ? (useInput || (mppt.status === 'unconfigured' && q.status !== 'unconfigured') ? q : mppt) : missing();
+    const dcMeasurement = dcGeneration.valueW === null ? null : useInput ? 'pv-input' : 'mppt-output';
+    const pvCombined = sum([
+      ...pvRoles.filter(p => p.coupling === 'ac').map(p => m[p.role]),
+      ...(dcRole ? [dcGeneration] : [])
+    ], policy);
+
+    // AC-Hausbilanz: die DC-PV und Batterieleistung werden hier ausdrücklich nicht addiert.
+    let houseCalculated = combine([acPv, m.grid, m.ac], ([s, g, a]) => s + g + a, policy);
+    if (houseCalculated.valueW !== null && houseCalculated.valueW < 0) houseCalculated = missing('implausible');
+    const home = m.home.valueW !== null && (m.home.status === 'measured' || houseCalculated.valueW === null) ? m.home : houseCalculated;
+    const mpptDifference = combine([q, mppt], ([input, output]) => input - output, policy);
+    const inverterDifference = combine([m.dc, m.ac], ([d, a]) => d - a, policy);
+    const dcResidual = combine([mppt, m.dc, m.battery], ([p, d, b]) => p - d - b, policy);
+    // Differenzen sind Diagnosen; ohne belegte Messgrenzen keine Verlust- oder Herkunftsaussage.
+    return { mode: 'hybrid', model: { measurements: m, acPv, dcGeneration, dcMeasurement, pvCombined,
+      home, houseCalculated, mpptDifference, inverterDifference, dcResidual,
+      sourceAttribution: missing('not_proven'), verifiedInverterLoss: missing('not_proven'),
+      lines: {
+        grid: line(m.grid, 'grid-to-ac', 'ac-to-grid'),
+        mppt: line(mppt, 'pv-to-dc', 'invalid'),
+        battery: line(m.battery, 'dc-to-battery', 'battery-to-dc'),
+        inverterAc: line(m.ac, 'inverter-to-ac', 'ac-to-inverter'),
+        inverterDc: line(m.dc, 'dc-to-inverter', 'inverter-to-dc')
+      }
+    } };
+  }
+  return { normalize, calculate };
+})();
+
+
+/* ---- flow-hybrid-view.js ---- */
+/* Darstellungsvertrag für die normale AC/DC-Ansicht (#145).
+ * Keine zweite Leistungsbilanz: nur WD.flowHybrid auswerten, Messgrenzen beibehalten.
+ * Für die spätere native DOM-/SVG-Einbindung; unabhängig von Layout und Übersetzungen. */
+WD.flowHybridView = (() => {
+  const reading = (p) => ({
+    valueW: p.valueW, displayW: p.valueW === null ? null : Math.abs(p.valueW),
+    status: p.status, timing: p.timing, approximate: p.valueW !== null && p.status === 'calculated'
+  });
+  const direction = (value, positive, negative) =>
+    value === null ? 'unknown' : value === 0 ? 'idle' : value > 0 ? positive : negative;
+  const line = (key, from, to, p, positive, negative) => {
+    const d = p.direction || direction(p.valueW, positive, negative);
+    const valid = p.valueW !== null && d !== 'unknown' && d !== 'invalid';
+    return {
+      key, from, to, ...reading(p), direction: d,
+      // „forward“ bezieht sich nur auf die angegebenen Anschlussknoten, nicht auf PV-Herkunft.
+      forward: valid && d !== 'idle' ? d === positive : null,
+      showValue: p.status !== 'unconfigured' && p.status !== 'absent',
+      active: valid && p.valueW !== 0,
+      animate: valid && p.valueW !== 0 && (p.status === 'measured' || p.timing === 'coherent'),
+    };
+  };
+  const idOf = (s) => s?.id || null;
+  const sourcesOf = (s) => s ? (s.split || [s.id]).filter(Boolean) : [];
+  const detail = (key, id, point, value, sources = id ? [id] : []) => ({ key, entity: id, sources, point, ...reading(value) });
+  const tile = (key, slot, coupling, value, entity, point, details, d) => ({
+    key, slot, coupling, entity, point, details, ...reading(value), direction: d
+  });
+  function project(config, states, options = {}) {
+    // Der Aufrufer liefert die echte Kartenbreite, nicht die Bildschirmbreite.
+    const normalized = WD.flowHybrid.normalize(config,
+      config?.compact === 'auto' && Number.isFinite(options.width) && options.width > 0 && options.width < 600 ? 'compact' : 'normal');
+    if (normalized.mode !== 'hybrid') return { mode: normalized.mode, issues: normalized.issues || [] };
+    if (config.compact === 'auto' && !(Number.isFinite(options.width) && options.width > 0)) {
+      return { mode: 'pending', issues: ['view'] };
+    }
+    const { model: m } = WD.flowHybrid.calculate(normalized, states, options.policy);
+    const s = normalized.sensors;
+    const tiles = [], lines = [];
+    let acCount = 0;
+    for (const pv of normalized.pvRoles.filter(p => p.coupling === 'ac')) {
+      const v = m.measurements[pv.role], slot = acCount++ === 0 ? 'pv-top' : 'pv-bottom';
+      tiles.push(tile(pv.role, slot, 'ac', v, idOf(s[pv.role]), 'ac-pv-output',
+        [detail(pv.role, idOf(s[pv.role]), 'ac-pv-output', v)], direction(v.valueW, 'producing', 'invalid')));
+      lines.push(line('ac-' + pv.role, pv.role, 'ac-bus', v, 'pv-to-ac', 'invalid'));
+    }
+    const dc = normalized.pvRoles.find(p => p.coupling === 'dc');
+    if (dc) {
+      const v = m.dcGeneration;
+      const details = [];
+      if (s[dc.role]) details.push(detail(dc.role, idOf(s[dc.role]), 'pv-input', m.measurements[dc.role]));
+      if (s.mppt) details.push(detail('mppt', idOf(s.mppt), 'mppt-output', m.measurements.mppt));
+      const entity = m.dcMeasurement === 'mppt-output' ? idOf(s.mppt) : idOf(s[dc.role]) || idOf(s.mppt);
+      tiles.push(tile(dc.role, 'pv-bottom', 'dc', v, entity, m.dcMeasurement,
+        details, direction(v.valueW, 'producing', 'invalid')));
+      // Nur MPPT-Ausgang belegt Leistung auf der Schiene, nicht PV-Eingang.
+      lines.push(line('mppt', dc.role, 'dc-bus', m.lines.mppt, 'pv-to-dc', 'invalid'));
+    }
+    if (s.grid) {
+      tiles.push(tile('grid', 'grid-top', 'ac', m.measurements.grid, idOf(s.grid), 'grid-ac',
+        [detail('grid', idOf(s.grid), 'grid-ac', m.measurements.grid, sourcesOf(s.grid))],
+        direction(m.measurements.grid.valueW, 'import', 'export')));
+      lines.push(line('grid', 'grid', 'ac-bus', m.lines.grid, 'grid-to-ac', 'ac-to-grid'));
+    }
+    if (s.battery || config.battery?.soc) {
+      tiles.push(tile('battery', 'battery-bottom', 'dc', m.measurements.battery, idOf(s.battery), 'battery-dc',
+        s.battery ? [detail('battery', idOf(s.battery), 'battery-dc', m.measurements.battery, sourcesOf(s.battery))] : [],
+        direction(m.measurements.battery.valueW, 'charging', 'discharging')));
+      lines.push(line('battery', 'dc-bus', 'battery', m.lines.battery, 'dc-to-battery', 'battery-to-dc'));
+    }
+    // Der WR ist eine Trennung zwischen den Schienen, keine fünfte Kachel.
+    lines.push(line('inverterDc', 'dc-bus', 'converter', m.lines.inverterDc, 'dc-to-inverter', 'inverter-to-dc'));
+    lines.push(line('inverterAc', 'converter', 'ac-bus', m.lines.inverterAc, 'inverter-to-ac', 'ac-to-inverter'));
+    const home = tile('home', 'center', 'ac', m.home,
+      m.home === m.measurements.home ? idOf(s.home) : null, 'home-ac',
+      s.home ? [detail('home', idOf(s.home), 'home-ac', m.measurements.home)] : [], 'consumption');
+    return {
+      mode: 'hybrid', tiles, home, lines, nodes: ['ac-bus', 'dc-bus', 'converter'],
+      // Unbelegte Quellanteile/Ringprozente dürfen vom Renderer nicht errechnet werden.
+      sourceMix: null, pvTotal: reading(m.pvCombined), dependencies: normalized.dependencies.slice()
+    };
+  }
+
+  function label(value, formatW) {
+    if (value.displayW === null) return '—';
+    return (value.approximate ? '≈ ' : '') + formatW(value.displayW);
+  }
+  return { project, label };
+})();
+
+
+/* ---- flow-hybrid-ui.js ---- */
+/* AC/DC-Hybrid: normale native Kartenstruktur (#145).
+ * Messwerte ausschliesslich aus flowHybridView. */
+WD.flowHybridUI = (() => {
+  const { esc, T, PAL, rgb } = WD;
+  const CSS = `
+/* Nur Hybridkarten. Natives Vier-Kachel-Raster, zwei gleich hohe Rasterzeilen. */
+.wrap.hy .layout{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:stretch;margin-bottom:38px}
+.wrap.hy .layout>.node{align-self:stretch}
+/* Gas/Wasser haben eine eigene Rasterzeile und bestimmen nicht die Höhe der Hauptkacheln. */
+.wrap.hy .layout.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
+.wrap.hy .layout.hy-with-utils>.side-bat{grid-area:utils;align-self:start;margin-top:24px}
+.wrap.hy .layout>.hub-wrap{grid-area:hub;align-self:center;min-width:0}
+.wrap.hy .layout .val{min-width:0;flex-wrap:wrap}
+.wrap.hy .seg{visibility:hidden}
+.wrap.hy .pill.pd,.wrap.hy [data-s="aut"],.wrap.hy .mix{display:none}
+.wrap.hy .hy-approx{font-size:.7em;color:rgb(var(--mut))}
+.wrap.hy .hy-line-label,.wrap.hy .hy-rail-label{fill:var(--txt);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--bg0);stroke-width:3px;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle}
+.wrap.hy .hy-rail-label{fill:rgb(var(--mut));font-weight:500;font-size:10px}
+.wrap.hy .hy-rail{stroke:rgba(var(--mut),.6);stroke-width:1.5;fill:none;stroke-dasharray:3 3}
+.wrap.hy .hy-boundary{stroke:rgb(var(--mut));stroke-width:1.5}
+.wrap.hy .hy-arrow{fill:rgb(var(--c))}
+.wrap.hy .link.known .track{stroke:rgba(var(--c),.45)}
+.wrap.hy .link.unknown .track{stroke:rgba(var(--mut),.4);stroke-dasharray:3 5}
+.wrap.hy .hy-measurements{margin-top:8px;color:var(--txt);border-top:1px solid var(--stroke);padding-top:10px;font-size:.8rem}
+.wrap.hy .hy-measurements summary{cursor:pointer;color:rgb(var(--mut))}
+.wrap.hy .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke)}
+.wrap.hy .hy-detail-row b{font-variant-numeric:tabular-nums}
+.wrap.hy .hy-detail-row button{font:inherit;background:var(--glass);color:var(--txt);border:1px solid var(--stroke);border-radius:8px;padding:4px 7px;cursor:pointer;overflow-wrap:anywhere;text-align:left}
+.wrap.hy .hy-note{font-size:.76rem;line-height:1.4;color:rgb(var(--mut));margin-top:8px}
+.wrap.hy .hy-point{font-size:.68rem;color:rgb(var(--mut));line-height:1.3}
+.wrap.hy .hy-point:empty{display:none}
+/* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
+.wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+.wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
+.wrap.hy.narrow .layout.gr.gr-bat.has-pv2.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
+.wrap.hy.narrow .layout>.node{padding:9px 7px;border-radius:17px}
+.wrap.hy.narrow .layout .num{font-size:calc(1.20rem*var(--vs,1))}
+.wrap.hy.narrow .layout .core .num{font-size:calc(1.15rem*var(--vs,1)*var(--hs,1))}
+.wrap.hy.narrow .layout .unit{font-size:calc(.68rem*var(--vs,1));margin-left:3px}
+.wrap.hy.narrow .layout .tag{font-size:calc(.54rem*var(--ts,1));letter-spacing:.02em;padding:2px 5px;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
+.wrap.hy.narrow .layout .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.04em}
+.wrap.hy.narrow .layout .val{margin-top:7px;gap:1px}
+.wrap.hy.narrow .layout .sub,.wrap.hy.narrow .layout .soc-row{font-size:.64rem;line-height:1.3}
+.wrap.hy.narrow .layout .hy-point{font-size:.59rem}
+.wrap.hy.narrow .hub .core .hico{width:24px;height:24px;border-radius:8px;margin-bottom:2px}
+.wrap.hy.narrow .hub .core .hico ha-icon{--mdc-icon-size:16px}
+.wrap.hy.narrow .hy-line-label{font-size:9px}
+.wrap.hy.narrow .hy-rail-label{font-size:8px}
+`;
+  const list = (v) => Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a,b) => a-b).map(k => v[k]) : [];
+  const entity = (id) => typeof id === 'string' && /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/.test(id) ? id : '';
+  const src = (card, id) => entity(id) && card._hass?.states?.[id] ? id : '';
+  const good = (p) => p !== null && Number.isFinite(p);
+  const IDLE_NOISE_W = 10;
+  const numberOf = (state) => {
+    const raw = state?.state;
+    if (typeof raw !== 'number' && !(typeof raw === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim()))) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  };
+  const powerOf = (states, id) => {
+    const s = entity(id) && states[id], v = numberOf(s);
+    if (v === null || (s.attributes?.device_class && s.attributes.device_class !== 'power')) return null;
+    const unit = String(s.attributes?.unit_of_measurement ?? 'W').trim().toLowerCase() || 'w';
+    const factor = { w: 1, kw: 1000, mw: 1e6 }[unit];
+    return Number.isFinite(factor * v) ? factor * v : null;
+  };
+  const reading = (valueW, approximate = false) => ({ valueW, displayW: valueW === null ? null : Math.abs(valueW),
+    approximate, status: valueW === null ? 'unavailable' : approximate ? 'calculated' : 'measured' });
+  const consumer = (states, x) => {
+    let v = powerOf(states, x.entity);
+    const asIds = (v) => Array.isArray(v) ? v : v ? [v] : [];
+    const minus = asIds(x.minus), plus = asIds(x.plus);
+    if (!good(v)) return reading(null);
+    if (x.invert === true || String(x.invert).toLowerCase() === 'true') v = -v;
+    for (const id of minus) { const p = powerOf(states, id); if (!good(p)) return reading(null); v -= p; }
+    for (const id of plus) { const p = powerOf(states, id); if (!good(p)) return reading(null); v += p; }
+    if (v < 0 && v > -IDLE_NOISE_W) v = 0;
+    return reading(v >= 0 && good(v) ? v : null, minus.length + plus.length > 0);
+  };
+  const status = (p) => T(p.valueW === null ? 'hy.unavailable' : p.approximate ? 'hy.calculated' : 'hy.measured');
+  const label = (card, p) => WD.flowHybridView.label(p, n => card._fW(n).trim());
+  const pointName = (p) => p ? T('hy.point.'+p) : T('hy.unavailable');
+  const tileName = (c, t) => t.key === 'grid' ? c.grid?.name || T('flow.grid') :
+    t.key === 'battery' ? c.battery?.name || T('flow.battery') : c[t.key]?.name || T(t.coupling === 'dc' ? 'hy.dc-pv' : 'hy.ac-pv');
+  const lineName = (l) => T(l.key.startsWith('ac-') ? 'hy.point.ac-pv-output' :
+    'hy.line.' + l.key);
+  const tileConf = (c, t) => c[t.key] || {};
+  const tileColor = (p, t) => t.key === 'grid' ? (t.direction === 'export' ? p.exp : p.imp) :
+    t.key === 'battery' ? (t.direction === 'charging' ? p.chg : t.direction === 'discharging' ? p.dis : p.bat) : p.pv;
+  const lineColor = (pal, l) => l.key === 'grid' ? (l.forward === false ? pal.exp : pal.imp) :
+    l.key === 'battery' ? (l.forward === false ? pal.dis : pal.chg) :
+    l.key.startsWith('ac-') || l.key === 'mppt' ? pal.pv : pal.home;
+  const tileIcon = (t) => t.key === 'grid' ? 'mdi:transmission-tower' : t.key === 'battery' ? 'mdi:home-battery-outline' : 'mdi:solar-power-variant';
+  function value(card, root, p) {
+    if (!root) return;
+    const out = p.displayW === null ? ['—',''] : card._sw(p.displayW);
+    card._set('.num', out[0], false, root);
+    card._set('.unit', out[1], false, root);
+    const approx = root.querySelector('.hy-approx');
+    if (approx) approx.hidden = !p.approximate;
+    // Rohwert für DOM-Tests und Statuswechsel, immer leer statt 0 bei fehlendem Wert.
+    root.dataset.valueW = p.valueW === null ? '' : String(p.valueW);
+    root.dataset.status = p.status;
+  }
+  function tap(card, el, id) {
+    if (!el) return;
+    const e = src(card, id);
+    if (e) { el.dataset.hyE = e; if (el.tagName !== 'BUTTON') { el.tabIndex = 0; el.setAttribute('role','button'); } }
+    else { delete el.dataset.hyE; el.removeAttribute('tabindex'); if (el.tagName !== 'BUTTON') el.removeAttribute('role'); }
+  }
+  const val = '<div class="val"><span class="hy-approx" hidden>≈</span><span class="num">—</span><span class="unit"></span></div>';
+  function bind(card) {
+    if (card._hyBound) return;
+    card._hyBound = true;
+    const act = (e) => {
+      if (!card._hybrid || !e.target.closest) return;
+      const nav = e.target.closest('[data-nav]');
+      if (nav) { WD.haNavigate(nav.dataset.nav); return; }
+      const target = e.target.closest('[data-hy-e]');
+      if (!target || !src(card, target.dataset.hyE)) return;
+      card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: target.dataset.hyE }, bubbles: true, composed: true }));
+    };
+    card.shadowRoot.addEventListener('click', act);
+    card.shadowRoot.addEventListener('keydown', (e) => {
+      if (card._hybrid && (e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-hy-e]:not(button)')) {
+        e.preventDefault(); act(e);
+      }
+    });
+  }
+  const project = (config,states,width) => WD.flowHybridView.project(config,states,{width});
+  const autoWidth = (config,width) => config?.compact === 'auto' ? (!Number.isFinite(width)||width<=0 ? 'pending' : width<600 ? 'compact' : 'normal') : null;
+  // Die originale Kartenstruktur kennt pv und pv2 als visuelle Slots. Original-Sensorrollen
+  // bleiben in _hyConfig; kein Vertauschen von Messgrenzen in der Leistungsberechnung.
+  function nativeConfig(config) {
+    // Nur Slots vorbereiten; die Aktivierung von compact:auto erfolgt erst mit echter Kartenbreite.
+    const v = project(config,{},600);
+    if(v.mode !== 'hybrid') return null;
+    const c = JSON.parse(JSON.stringify(config));
+    delete c.pv; delete c.pv2;
+    for(const t of v.tiles) {
+      if(t.slot === 'pv-top' || t.slot === 'pv-bottom'){
+        const k=t.slot==='pv-top'?'pv':'pv2';
+        c[k]={...config[t.key],entity:t.entity,name:tileName(config,t)};
+      }
+    }
+    c.grid_side='right';c.pv2_side='left';
+    // Keine alte Kurzansicht innerhalb des Hybridrenderers. Das Breiten-Gate nutzt _hyConfig.
+    c.compact=false;
+    // Unbelegte historische Rest-/Quellanteile werden nicht als Legacy-AC-Ergebnis angezeigt.
+    c.rest=false;c.hide_rest=true;c.show_rest=false;c.show_share=false;
+    // Warum?-Dialog benutzt noch AC-Herkunftsberechnungen; Messpunkte werden stattdessen im Hybrid-Detail gezeigt.
+    c.why=false;
+    return c;
+  }
+  const keyOf=t=>t.slot==='pv-top'?'pv':t.slot==='pv-bottom'?'pv2':t.key==='battery'?'bat':t.key;
+  const nodeOf=(card,t)=>card._$('[data-k="'+keyOf(t)+'"]');
+  const svgNode=(name,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
+  function render(card,v,nativeCSS){
+    const c=card._c;
+    if(v.mode!=='hybrid'){
+      card._links=[];
+      card.shadowRoot.innerHTML='<style>'+nativeCSS+CSS+'</style><ha-card><div class="wrap hy" data-hybrid-mode="'+esc(v.mode)+'"><header><div class="title">'+esc(c.title||T('flow.title'))+'</div></header><div role="status">'+esc(T('hy.mode.'+v.mode))+'</div><div class="hy-note">'+esc((v.issues||[]).join(', '))+'</div></div></ha-card>';
+      card._hyMode=v.mode;card._hyLang=WD.state.lang;card._observe();return;
+    }
+    // Einziger Kartenaufbau: der normale native Renderer inkl. Verbraucher und Gruppen.
+    card._withPal(()=>card._build0());
+    const wrap=card._$('.wrap'), layout=card._$('.layout');
+    wrap.classList.add('hy');wrap.dataset.hybridMode='hybrid';
+    card._$('style').textContent+=CSS;
+    layout.classList.add('hy-layout');
+    // Die native Seiten-Spalte enthält sonst Akku und Medien gemeinsam in Rasterzeile 2.
+    // Nur im Hybridmodus den Akku in seine Hauptzelle zurücksetzen.
+    const side=layout.querySelector('.side-bat');
+    if(side&&side.querySelector('.util')){
+      for(const child of [...side.children])if(!child.classList.contains('util'))layout.insertBefore(child,side);
+      layout.classList.add('hy-with-utils');
+    }
+    // Nicht belegte Herkunftsanteile und Autarkie auch vor dem ersten hass ausblenden.
+    card.shadowRoot.querySelectorAll('.pill.pd,[data-s="aut"],.mix').forEach(el=>{el.hidden=true;el.style.display='none';});
+    // Die Legacy-Pfade werden vor dem ersten Paint ersetzt. Verbraucherpfade behalten
+    // den originären Layout- und Animationscode.
+    card._links=card._links.filter(x=>{
+      if(/^(c\d+|g\d+|bundle|gas|sth|water\d*)$/.test(x.k))return true;
+      x.g?.remove();return false;
+    });
+    const svg=card._$('svg.links');
+    svg.classList.add('hy-links');
+    svg.append(svgNode('path',{class:'hy-rail'}),svgNode('line',{class:'hy-boundary'}),svgNode('text',{class:'hy-rail-label hy-bus-text'}),svgNode('text',{class:'hy-rail-label hy-wr-text'}));
+    for(const l of v.lines){
+      const g=svgNode('g',{class:'link hy-line','data-l':l.key});
+      g.append(svgNode('title'),svgNode('path',{class:'track'}),svgNode('path',{class:'flow'}),svgNode('path',{class:'hy-arrow'}),svgNode('text',{class:'hy-line-label'}));svg.append(g);
+    }
+    for(const t of v.tiles){
+      const el=nodeOf(card,t);if(!el)continue;
+      el.dataset.slot=t.slot;el.dataset.hyRole=t.key;
+      el.querySelector('.val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
+      el.querySelector('.tag').insertAdjacentHTML('afterend','<div class="hy-point"></div>');
+    }
+    const home=card._$('.hub');home.dataset.hyRole='home';home.querySelector('.core .val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
+    // Der neutrale Ring bleibt erhalten; unbekannte Herkunftsanteile sind ausgeblendet.
+    const details=document.createElement('details');details.className='hy-measurements';
+    details.innerHTML='<summary>'+esc(T('hy.measurements'))+'</summary><div class="hy-detail-body"></div><div class="hy-note">'+esc(T('hy.no-mix'))+'</div>';
+    wrap.append(details);
+    card._hyMode=v.mode;card._hyLang=WD.state.lang;card._hyCSS=nativeCSS;card._hyDetails=null;
+    bind(card);card._observe();card._forceFit=true;
+  }
+  function detailMarkup(card,v){
+    const raw=card._hyConfig;
+    const row=(name,p,id,sources=[])=>{
+      const btn=(e,t)=>src(card,e)?'<button type="button" data-hy-e="'+esc(e)+'">'+esc(t)+'</button>':esc(t);
+      return '<div class="hy-detail-row"><span>'+(id?btn(id,name):esc(name))+(sources.length>1?' · '+sources.map(e=>btn(e,e)).join(' / '):'')+'</span><b>'+esc(label(card,p))+' · '+esc(status(p))+'</b></div>';
+    };
+    let out='';
+    for(const t of v.tiles)for(const d of t.details)out+=row(tileName(raw,t)+' · '+pointName(d.point),d,d.entity,d.sources);
+    out+=row(T('flow.home'),v.home,v.home.entity);
+    for(const l of v.lines)if(l.key.startsWith('inverter')&&l.showValue)out+=row(lineName(l),l,l.key==='inverterAc'?raw.inverter.entity:raw.inverter.dc_entity);
+    return out;
+  }
+  const kwhOf=(card,id,c)=>{if(!id||!card._hass)return null;try{return typeof WD.kwh==='function'?WD.kwh(card._hass,id,typeof WD.rawUnits==='function'&&WD.rawUnits(c)):null;}catch(e){return null;}};
+  const kwhSum=(card,ids,c)=>{const a=ids.filter(Boolean);if(!a.length)return null;const v=a.map(id=>kwhOf(card,id,c));return v.some(x=>x===null||!Number.isFinite(x))?null:v.reduce((s,x)=>s+x,0);};
+  function updateAuxiliary(card,raw){
+    if(typeof card._xtUpdate==='function')card._xtUpdate();
+    const c=card._c||{},set=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(!el)return;if(v===null)card._set('b','—',false,el);else card._set('b',card._fk(v)+'<small>kWh</small>',true,el);};
+    const html=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(el)card._set('b',v,true,el);};
+    set('pv',kwhSum(card,[c.pv&&c.pv.daily,c.pv2&&c.pv2.daily],c));
+    set('fc1',kwhOf(card,(c.pv&&c.pv.forecast_tomorrow)||(c.pv2&&c.pv2.forecast_tomorrow),c));
+    set('fc2',kwhOf(card,(c.pv&&c.pv.forecast_day_after)||(c.pv2&&c.pv2.forecast_day_after),c));
+    set('imp',kwhOf(card,c.grid&&c.grid.daily_import,c));
+    set('exp',kwhOf(card,c.grid&&c.grid.daily_export,c));
+    const ch=kwhOf(card,c.battery&&c.battery.daily_charge,c),dis=kwhOf(card,c.battery&&c.battery.daily_discharge,c);
+    if(ch!==null&&dis!==null)html('bat','+'+card._fk(ch)+'<small>/</small> −'+card._fk(dis)+'<small>kWh</small>');else if(card._$('[data-s="bat"]'))set('bat',null);
+    set('batc',ch);set('batd',dis);set('home',kwhOf(card,c.home&&c.home.daily,c));
+    (c.consumers||[]).forEach((x,i)=>set('cd'+i,kwhOf(card,x&&x.daily,c)));
+  }
+  function update(card,nativeCSS,force=false){
+    if(!card._hybrid||!card._hyConfig)return;
+    const c=card._c, raw=card._hyConfig,h=card._hass,ready=!!h?.states,states=h?.states||{},width=card.getBoundingClientRect().width;
+    const v=project(raw,states,width);card._hyView=v;card._hyAutoWidth=autoWidth(raw,width);
+    if(force||card._hyMode!==v.mode||card._hyLang!==WD.state.lang||!card._$('.hy'))render(card,v,nativeCSS);
+    if(v.mode!=='hybrid')return;
+    const p=card._pal||PAL;let soc=null;
+    for(const t of v.tiles){
+      const el=nodeOf(card,t);if(!el)continue;
+      value(card,el,t);el.dataset.point=t.point||'';el.dataset.direction=t.direction;
+      el.classList.toggle('on',t.valueW!==null&&t.valueW!==0);
+      el.style.setProperty('--c',tileColor(p,t));
+      const tag=t.direction==='unknown'?T('hy.unavailable'):t.key==='battery'&&t.direction==='idle'?T('tag.standby'):T('tag.'+t.direction);
+      card._set('.tag',tag,false,el);
+      card._set('.hy-point',t.coupling==='dc'&&t.key!=='battery'?pointName(t.point):'',false,el);
+      const co=tileConf(raw,t);
+      tap(card,el,t.key==='battery'&&co.tap==='soc'?co.soc:t.entity);
+      if(t.key!=='battery'){
+        const kw=card._kwp(co);
+        if(kw>0)card._set('.kwp-big .num',t.valueW===null?'—':String(Math.min(999,Math.round(Math.max(0,t.valueW)/(kw*1000)*100))),false,el);
+      }
+      if(t.key==='battery'){
+        const n=numberOf(states[co.soc]);soc=good(n)&&n>=0&&n<=100?n:null;
+        const fill=el.querySelector('.soc-fill');
+        if(fill){fill.style.width=(soc??0)+'%';fill.style.setProperty('--sc',tileColor(p,t));}
+        card._set('.soc-txt',soc===null?'—':Math.round(soc)+' %',false,el);
+        card._set('.soc-big .num',soc===null?'—':String(Math.round(soc)),false,el);
+        if(ready&&t.valueW!==null)card._set('.sub',card._batForecast(t.valueW,soc,co,0),true,el);
+        else card._set('.sub','',false,el);
+        tap(card,el.querySelector('.socbox'),co.soc);
+        if(co.temp)card._set('.temp-txt',ready?card._temp(co.temp):'—',false,el);
+      }
+    }
+    const home=card._$('.hub');value(card,home,v.home);tap(card,home,v.home.entity);
+    // setConfig kann vor dem ersten hass laufen. Native Sensorhelfer erst mit echten Zuständen aufrufen.
+    if(ready)updateAuxiliary(card,raw);
+    const util=ready&&typeof card._utilUpdate==='function'?card._utilUpdate():{};
+    for(const l of v.lines){
+      const g=card._$('g.hy-line[data-l="'+l.key+'"]');if(!g)continue;
+      g.dataset.valueW=l.valueW===null?'':String(l.valueW);g.dataset.status=l.status;g.dataset.direction=l.direction;
+      g.classList.toggle('known',l.valueW!==null);g.classList.toggle('unknown',l.valueW===null);
+      g.classList.toggle('on',l.animate);g.classList.toggle('rev',l.forward===false);
+      g.style.setProperty('--c',lineColor(p,l));
+      g.style.setProperty('--d',(18/(22+120*Math.min(1,Math.sqrt(Math.abs(l.valueW||0)/8000)))).toFixed(2)+'s');
+      card._set('title',lineName(l)+(l.showValue?': '+label(card,l)+' · '+status(l):''),false,g);
+      card._set('.hy-line-label',l.showValue?label(card,l):'',false,g);
+    }
+    let sum=0,allKnown=true;
+    const add=r=>{if(r.valueW===null)allKnown=false;else sum+=r.valueW;};
+    (c.consumers||[]).forEach((x,i)=>{
+      const el=card._$('[data-k="c'+i+'"]'),r=consumer(states,x);if(!el)return;
+      value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);tap(card,el,x.tap_entity||x.entity);
+      card._link('c'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
+    });
+    (c.consumer_groups||[]).forEach((x,i)=>{
+      const el=card._$('[data-k="g'+i+'"]'),items=list(x.items),parts=items.map(y=>consumer(states,y));if(!el)return;
+      const own=powerOf(states,x.entity),s=parts.length&&parts.every(y=>good(y.valueW))?parts.reduce((a,y)=>a+y.valueW,0):null;
+      const r=reading(x.entity?good(own)&&own>=0?own:null:s,!x.entity&&good(s));
+      if(!el.querySelector('.hy-approx'))el.querySelector('.val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
+      value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);tap(card,el,x.entity);
+      items.forEach((y,j)=>{const row=el.querySelector('[data-i="'+i+'-'+j+'"]');if(row){card._set('b',label(card,parts[j]),false,row);tap(card,row,y.entity);}});
+      card._link('g'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
+    });
+    if(card._sam){card._set('.sam-w',allKnown?'≈ '+card._fW(sum):'—');card._link('bundle',allKnown&&sum>0,false,p.home,sum);}
+    const details=detailMarkup(card,v);if(card._hyDetails!==details){card._set('.hy-detail-body',details,true);card._hyDetails=details;}
+    card._clock();card._schedLayout();
+  }
+  function layout(card){
+    // ResizeObserver muss auch vom Hinweis zurück in die normale Ansicht wechseln können.
+    const gate=autoWidth(card._hyConfig,card.getBoundingClientRect().width);
+    if(gate!==card._hyAutoWidth){card._update();return;}
+    if(card._hyMode!=='hybrid'||!card._hyView)return;
+    // Native Skalierung, SVG-Koordinaten und Verbraucherpfade zuerst.
+    card._layoutNative();
+    const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$('.hub'),grid=card._$('.layout');
+    if(!st||!svg||!h||!grid)return;
+    const k=card._scale||1,sr=st.getBoundingClientRect();
+    const box=el=>{const r=el.getBoundingClientRect();return {l:(r.left-sr.left)/k,r:(r.right-sr.left)/k,t:(r.top-sr.top)/k,b:(r.bottom-sr.top)/k,x:(r.left+r.width/2-sr.left)/k,y:(r.top+r.height/2-sr.top)/k,w:r.width/k};};
+    const H=box(h),G=box(grid),cx=H.x;
+    const cy=H.y,R=H.w*.465,Ry=R;
+    const v=card._hyView,narrow=card._mode==='narrow',xc=cx-(narrow?17:Math.min(45,R*.32));
+    const nodes=Object.fromEntries(v.tiles.map(t=>[t.key,box(nodeOf(card,t))]));
+    // Die Akku-Leitung endet oberhalb der optionalen Gas-/Wasserkacheln.
+    const mainBottom=Math.max(G.t,...Object.values(nodes).filter(Boolean).map(n=>n.b));
+    const utilityBoxes=[...card.shadowRoot.querySelectorAll('.side-bat .util')].map(box);
+    // Die Akku-Leitung darf nicht durch Gas-/Wasserkacheln laufen. Wenn die
+    // native Seiten-Spalte wegen ihrer Höhe enger steht, wird die Schiene
+    // knapp oberhalb der ersten Zusatzkachel geführt.
+    const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
+    const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
+    const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
+    const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
+    const rail=svg.querySelector('.hy-rail'),mark=svg.querySelector('.hy-boundary');
+    rail.setAttribute('d','M'+Math.min(dx,xc,bx)+','+bus+' H'+Math.max(dx,xc,bx));
+    mark.setAttribute('x1',xc-5);mark.setAttribute('x2',xc+5);mark.setAttribute('y1',conv);mark.setAttribute('y2',conv);
+    const pos=(el,x,y,t)=>{el.setAttribute('x',x);el.setAttribute('y',y);if(t!==undefined)el.textContent=t;};
+    // Beschriftung oberhalb der Schiene, neben dem WR statt unter dem Verbraucher-Badge.
+    pos(svg.querySelector('.hy-bus-text'),(cx+bx)/2,bus-9,T('hy.dc-bus'));
+    pos(svg.querySelector('.hy-wr-text'),xc-(narrow?11:20),conv,T('hy.converter'));
+    const draw=(l,d,lx,ly)=>{
+      const g=svg.querySelector('g.hy-line[data-l="'+l.key+'"]'),path=g.querySelector('.track'),flow=g.querySelector('.flow'),arrow=g.querySelector('.hy-arrow');
+      path.setAttribute('d',d);flow.setAttribute('d',d);pos(g.querySelector('.hy-line-label'),lx,ly);
+      arrow.setAttribute('d','');if(l.active&&l.forward!==null&&d){
+        const len=path.getTotalLength();if(len>12){const dist=len*(l.forward ? .72 : .28),a=path.getPointAtLength(Math.max(0,dist-1)),b=path.getPointAtLength(Math.min(len,dist+1)),q=path.getPointAtLength(dist),angle=Math.atan2(b.y-a.y,b.x-a.x)+(l.forward?0:Math.PI),ux=Math.cos(angle),uy=Math.sin(angle),z=narrow?3:4;arrow.setAttribute('d','M'+(q.x+z*ux)+','+(q.y+z*uy)+' L'+(q.x-z*ux-z*uy)+','+(q.y-z*uy+z*ux)+' L'+(q.x-z*ux+z*uy)+','+(q.y-z*uy-z*ux)+' Z');}
+      }
+    };
+    const acLabels=[];
+    for(const l of v.lines){
+      if(l.key==='inverterAc')draw(l,'M'+xc+','+(conv-3)+' V'+jointY,xc+(narrow?23:34),(conv+jointY)/2);
+      else if(l.key==='inverterDc')draw(l,'M'+xc+','+bus+' V'+(conv+3),xc+(narrow?23:34),(conv+bus)/2);
+      else if(l.key==='mppt'&&dc){const n=nodes[dc.key];draw(l,'M'+n.x+','+n.b+' V'+bus+' H'+xc,n.x,n.b+13);}
+      else if(l.key==='battery'&&bat){draw(l,'M'+xc+','+bus+' H'+bat.x+' V'+bat.b,bat.x,bat.b+13);}
+      else {const n=nodes[l.from];if(!n)continue;const left=n.x<cx,x=left?n.r:n.l,dir=left?1:-1,ang=Math.atan2(n.y-cy,x-cx),tx=cx+Math.cos(ang)*R,ty=cy+Math.sin(ang)*Ry,d=Math.min(25,Math.abs(tx-x)*.45);draw(l,'M'+x+','+n.y+' C'+(x+dir*d)+','+n.y+' '+(tx-dir*d)+','+ty+' '+tx+','+ty,(x+tx)/2,(n.y+ty)/2-(narrow?8:12));
+        if(narrow)acLabels.push({el:svg.querySelector('g.hy-line[data-l="'+l.key+'"] .hy-line-label'),n,dir,x});}
+    }
+    // Schmale Ansicht: Werte seitlich am Beginn ihrer Leitung, vor der Hauslegende.
+    // Die SVG-Textbreite wird gemessen; lange Werte werden auf zwei Höhen verteilt.
+    if(narrow){
+      const hw=box(card._$('.hub-wrap'));
+      const occupied=[];
+      for(const {el,n,dir,x} of acLabels){
+        if(!el.textContent.trim())continue;
+        const half=el.getComputedTextLength()/2, lx=x+dir*(half+4);
+        let ly=Math.max(G.t+8,Math.min(n.y-13,hw.t-10));
+        if(occupied.some(a=>Math.abs(a.y-ly)<14&&Math.abs(a.x-lx)<a.half+half+4))ly-=14;
+        pos(el,lx,ly);occupied.push({x:lx,y:ly,half});
+      }
+    }
+  }
+  return {nativeConfig,update,layout};
+})();
+
+
 /* ---- flow-card.js ---- */
 /* energy-cockpit-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
 (() => {
@@ -2173,8 +2838,29 @@ class EnergyCockpitFlowCard extends HTMLElement {
   static getConfigElement() { return document.createElement('energy-cockpit-flow-card-editor'); }
   setConfig(config) {
     WD.applyTheme(this, config, this._hass);
+    // Hybridmodus vor der Normalisierung der alten AC-Konfiguration erkennen.
+    const hybrid = !!config && Object.prototype.hasOwnProperty.call(config, 'inverter');
+    if (hybrid || this._hybrid) {
+      if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
+      clearTimeout(this._fitT); clearTimeout(this._bFit);
+      this._tw = {}; this._links = []; this._mode = null; this._cmp = false;
+      this._scale = null; this._forceFit = true; this._hyMode = null;
+    }
+    this._hybrid = hybrid;
+    this._hyConfig = hybrid ? JSON.parse(JSON.stringify(config)) : null;
+    if (hybrid) {
+      const native = WD.flowHybridUI.nativeConfig(this._hyConfig);
+      if (!native) {
+        this._c = this._hyConfig;
+        this._s3d = false;
+        this._dec = WD.decOf(this._c);
+        this._build();
+        return;
+      }
+      config = native;
+    }
     const gridSet = (g) => !!(g && (g.entity || g.power_import || g.power_export));
-    if (!config || ((!config.pv || !config.pv.entity) && !gridSet(config.grid))) {
+    if (!config || (!hybrid && ((!config.pv || !config.pv.entity) && !gridSet(config.grid)))) {
       // Noch nicht eingerichtet: Hinweisfläche statt Fehlermeldung, der Assistent im Editor hilft weiter
       this._c = null;
       WD.setupHint(this, 'flow', config || null);
@@ -2270,7 +2956,21 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._hLast = Date.now();
     WD.applyTheme(this, null, h);
     setLocale(h, this._c);
+    if (this._hybrid) {
+      this._hass = h;
+      const conf = this._c;
+      const ready = WD.ensureLang && WD.ensureLang(WD.state.lang);
+      this._update();
+      if (ready && typeof ready.then === 'function') ready.then((fresh) => {
+        if (fresh && this._hybrid && this._c === conf && this._hass === h) {
+          setLocale(h, conf);
+          this._build();
+        }
+      });
+      return;
+    }
     const run = () => {
+      if (this._hybrid) return;
       // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
       if (this._c && this._bl !== WD.state.lang) this._build();
       this._hass = h;
@@ -2701,7 +3401,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (!this._kaSub) this._kaSub = () => this._kaRender();
     KA.subs.add(this._kaSub);
     this._kaRender();
-    this._clockT = setInterval(() => { this._clock(); this._wasteChip(); this._sky(); }, 15000);
+    this._clockT = setInterval(() => { this._clock(); if (!this._hybrid) { this._wasteChip(); this._sky(); } }, 15000);
     this._clock();
     this._schedLayout();
     // Nicht sichtbar (weggescrollt, anderer Tab, Bildschirm aus): Animationen anhalten, das spart auf Wandtablets Rechenleistung und Akku
@@ -2738,6 +3438,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _observe() {
     if (!this._ro || !this.shadowRoot) return;
     this._ro.disconnect();
+    // Die Hybrid-Hinweisansicht hat keine stage/node/hub-Elemente. Auch dort die Kartenbreite beobachten.
+    if (this._hybrid) this._ro.observe(this);
     this.shadowRoot.querySelectorAll('.stage,.node,.hub,.cons,.grp,.banner,.sky').forEach((el) => this._ro.observe(el));
   }
   _$(s) { return this.shadowRoot.querySelector(s); }
@@ -2766,8 +3468,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     try { return fn(); } finally { Object.assign(PAL, keep); }
   }
   // Nach dem Neuaufbau (z. B. Wechsel in die Kurzansicht) das Himmelsband gleich wieder füllen, sonst bleibt es bis zum nächsten Takt leer
-  _build() { const r = this._withPal(() => this._build0()); if (this._hass && this._c && this._c.weather) this._sky(); return r; }
-  _update() { return this._withPal(() => { this._update0(); this._xtUpdate(); const w = this._$('.wdlg'); if (w && w.open) this._whyRender(); }); }
+  _build() { if (this._hybrid) return WD.flowHybridUI.update(this, CSS, true); const r = this._withPal(() => this._build0()); if (this._hass && this._c && this._c.weather) this._sky(); return r; }
+  _update() { if (this._hybrid) return WD.flowHybridUI.update(this, CSS); return this._withPal(() => { this._update0(); this._xtUpdate(); const w = this._$('.wdlg'); if (w && w.open) this._whyRender(); }); }
   _build0() {
     this._xtC = [];
     const c = this._c;
@@ -3001,8 +3703,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // Nur einmal registrieren: _build läuft bei jeder Konfigurationsänderung erneut
     if (!this._clk) {
       this._clk = true;
-      this.shadowRoot.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.why')) { e.preventDefault(); const b = e.target.closest('.why'); this._whyOpen(b.dataset.w, +b.dataset.i || 0); } });
+      this.shadowRoot.addEventListener('keydown', (e) => { if (this._hybrid) return; if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.why')) { e.preventDefault(); const b = e.target.closest('.why'); this._whyOpen(b.dataset.w, +b.dataset.i || 0); } });
       this.shadowRoot.addEventListener('click', (e) => {
+        if (this._hybrid) return;
         const dlg = this._$('.gdlg');
         if (dlg && dlg.open && (e.target === dlg || e.target.closest('.d-x'))) { dlg.close(); return; }
         const wy = e.target.closest('.why');
@@ -3150,6 +3853,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     });
   }
   _layout() {
+    if (this._hybrid) return WD.flowHybridUI.layout(this);
+    return this._layoutNative();
+  }
+  _layoutNative() {
     // 3D: Die Linien enden am Ring um das Haus, nicht an der ganzen Hub-Fläche mit der Zahl
     const wrap = this._$('.wrap'), st = this._$('.stage'), hub = this._$(this._s3d ? '.hub .o3d' : '.hub');
     if (!st || !hub) return;
@@ -4555,6 +5262,36 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     secondary: 'Zusatzwert (Sensor, z. B. Temperatur)', secondary_name: 'Name vor dem Zusatzwert (z. B. SoC eAuto)', rest_name: 'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)', color: 'Farbe (z. B. #a78bfa)', image: 'Logo (Bild-URL, ersetzt das Symbol)',
   };
 
+  const COUPLING = [{ value: 'ac', label: 'AC: Einspeisung in die Hausverteilung (Standard)' }, { value: 'dc', label: 'DC: PV am MPPT-Eingang oder nur MPPT-Ausgang' }];
+  const HYBRID_GRID = [{ value: 'home', label: 'Netzzähler an der Hausverteilung (Standard)' }, { value: 'inverter', label: 'Netz am Wechselrichter (noch nicht unterstützt)' }];
+  const HYBRID_ROLES = [
+    { value:'pv',label:'PV-Anlage 1' }, { value:'pv2',label:'PV-Anlage 2' }, { value:'grid',label:'Netz' }, { value:'battery',label:'Batterie' },
+    { value:'home',label:'Haus' }, { value:'ac',label:'Wechselrichter AC' }, { value:'dc',label:'Wechselrichter DC' }, { value:'mppt',label:'MPPT-Ausgang' }
+  ];
+  const couplingField = () => ({ name:'coupling', label:'PV-Kopplung (nur mit AC/DC-Hybrid)', selector:{ select:{ mode:'dropdown', options:COUPLING } } });
+  // Ohne eingetragene Hybrid-Einstellungen darf ha-form keinen leeren Opt-in-Block erzeugen.
+  const hybridFromData = (config) => {
+    if (!config || !Object.prototype.hasOwnProperty.call(config, 'inverter')) return config;
+    const inv = config.inverter;
+    if (inv != null && (typeof inv !== 'object' || Array.isArray(inv))) return config;
+    const next = Object.assign({}, inv);
+    ['entity','grid','dc_entity','mppt_entity','calculated'].forEach(k => { if (next[k] == null || next[k] === '') delete next[k]; });
+    const meaningful = Object.values(next).some(v => v !== null && v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && !v.length));
+    const c = Object.assign({}, config);
+    if (meaningful) c.inverter = next; else delete c.inverter;
+    return c;
+  };
+  const inverterFields = () => [
+    Object.assign(ent('entity', ['sensor']), { label:'AC-Leistung des Wechselrichters (positiv: Abgabe an Hausverteilung)' }),
+    { name:'grid',label:'Anschluss des Netzzählers',selector:{ select:{ mode:'dropdown',options:HYBRID_GRID } } },
+    Object.assign(ent('dc_entity',['sensor']),{label:'DC-Leistung des Wechselrichters (positiv: Aufnahme aus DC-Schiene)'}),
+    Object.assign(ent('mppt_entity',['sensor']),{label:'MPPT-Ausgangsleistung zur DC-Schiene (optional)'}),
+    Object.assign(bool('invert'),{label:'Vorzeichen Wechselrichter AC umkehren'}),
+    Object.assign(bool('dc_invert'),{label:'Vorzeichen Wechselrichter DC umkehren'}),
+    Object.assign(bool('mppt_invert'),{label:'Vorzeichen MPPT-Ausgang umkehren'}),
+    { name:'calculated',label:'Berechnete Messwerte (optional)',selector:{ select:{ multiple:true,mode:'dropdown',options:HYBRID_ROLES } } },
+  ];
+
   const BIGV = [{ value: 'auto', label: 'Akkuleistung (Standard)' }, { value: 'out', label: 'Ausgang ins Haus (bei Durchleitung und Entladung)' }];
   const PV_VIA = [{ value: 'aus', label: 'Aus: Solar speist das Haus (Standard)' }, { value: 'direkt', label: 'Direkt: Solar läuft durch den Speicher (braucht die Ausgangsleistung)' }];
   const PV2SIDE = [{ value: 'left', label: 'Links, unter Solar (Standard)' }, { value: 'right', label: 'Rechts über Netz / Batterie' }];
@@ -4597,8 +5334,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     dynamic: true,
     schema: [
       txt('title'),
-      sec('pv', 'Solar', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
-      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
+      sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
+      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
+      sec('inverter', 'AC/DC-Hybrid (optional, normale Ansicht)', inverterFields()),
       sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
@@ -4673,8 +5411,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       txt('nav_path'),
       txt('nav_label'),
     ],
+    fromData: hybridFromData,
     computeLabel: (s) => s.label || LABELS[s.name] || s.title || s.name,
-    computeHelper: (s) => (s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
+    computeHelper: (s) => (s.name === 'coupling' ? 'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.' : s.name === 'calculated' ? 'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.' : s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
   });
 
   // Assistent: Schritte mit Sensor-Vorschlägen
@@ -4884,7 +5623,14 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   ];
 
   WD.defineEditor('energy-cockpit-flow-card-editor', {
-    needsSetup: (c) => !(c.pv && c.pv.entity) && !(c.grid && (c.grid.entity || c.grid.power_import || c.grid.power_export)),
+    needsSetup: (c) => !c.inverter?.entity && !(c.pv && c.pv.entity) && !(c.grid && (c.grid.entity || c.grid.power_import || c.grid.power_export)),
+    extra: (root, api) => {
+      if (!Object.prototype.hasOwnProperty.call(api.config(), 'inverter')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = WD.ed('AC/DC-Hybrid entfernen');
+      b.style.cssText = 'font:inherit;margin:0 0 10px;padding:8px;cursor:pointer';
+      b.addEventListener('click', () => { const c = Object.assign({}, api.config()); delete c.inverter; api.emit(c); });
+      root.appendChild(b);
+    },
     steps,
     form: (c) => WD.flowForm(c || {}),
   });
@@ -9146,6 +9892,35 @@ WD.addTranslations('en', {
   "st.cc.title": "Cost per consumer",
 });
 
+// AC/DC-Hybrid (#145)
+WD.addTranslations('en', {
+      'hy.ac-pv': 'AC PV',
+      'hy.dc-pv': 'DC PV',
+      'hy.ac-bus': 'AC distribution',
+      'hy.dc-bus': 'DC bus',
+      'hy.converter': 'INV',
+      'hy.connections': 'AC/DC connection power',
+      'hy.measurements': 'Measurements and measurement points',
+      'hy.no-mix': 'Values show net connection power. The source of individual partial flows cannot be identified uniquely, so source shares are not calculated.',
+      'hy.measured': 'Measured',
+      'hy.calculated': 'Calculated',
+      'hy.unavailable': 'Unavailable',
+      'hy.mode.invalid': 'AC/DC configuration is incomplete or invalid. Please check the settings.',
+      'hy.mode.unsupported': 'This hybrid configuration is not supported yet. For the first beta, use the normal view with grid: home; 3D and compact views will follow.',
+      'hy.mode.pending': 'Determining card width …',
+      'hy.point.ac-pv-output': 'AC PV output',
+      'hy.point.pv-input': 'PV input',
+      'hy.point.mppt-output': 'MPPT output',
+      'hy.point.grid-ac': 'Grid (AC)',
+      'hy.point.battery-dc': 'Battery (DC)',
+      'hy.point.home-ac': 'Home (AC)',
+      'hy.line.grid': 'Grid connection',
+      'hy.line.battery': 'Battery connection',
+      'hy.line.mppt': 'MPPT to DC bus',
+      'hy.line.inverterAc': 'Inverter AC',
+      'hy.line.inverterDc': 'Inverter DC',
+});
+
 
 /* ---- i18n-nl.js ---- */
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
@@ -9305,6 +10080,35 @@ WD.addTranslations('nl', {
   "st.eta.d": "terugverdiend rond <b>{yr}</b>",
   "bat.io.pv": "Zonne-ingang <b>{in}</b> · uitgang <b>{out}</b>",
   "st.cc.title": "Kosten per verbruiker",
+});
+
+// AC/DC-Hybrid (#145)
+WD.addTranslations('nl', {
+      'hy.ac-pv': 'AC-PV',
+      'hy.dc-pv': 'DC-PV',
+      'hy.ac-bus': 'AC-huisverdeling',
+      'hy.dc-bus': 'DC-bus',
+      'hy.converter': 'OMV',
+      'hy.connections': 'AC/DC-aansluitvermogen',
+      'hy.measurements': 'Meetwaarden en meetpunten',
+      'hy.no-mix': 'De waarden tonen netto aansluitvermogen. De herkomst van afzonderlijke deelstromen is niet eenduidig; daarom worden bronverdelingen niet berekend.',
+      'hy.measured': 'Gemeten',
+      'hy.calculated': 'Berekend',
+      'hy.unavailable': 'Niet beschikbaar',
+      'hy.mode.invalid': 'De AC/DC-configuratie is onvolledig of ongeldig. Controleer de instellingen.',
+      'hy.mode.unsupported': 'Deze hybride configuratie wordt nog niet ondersteund. Gebruik voor de eerste bèta de normale weergave met grid: home; 3D en de compacte weergave volgen later.',
+      'hy.mode.pending': 'Kaartbreedte bepalen …',
+      'hy.point.ac-pv-output': 'AC-PV-uitgang',
+      'hy.point.pv-input': 'PV-ingang',
+      'hy.point.mppt-output': 'MPPT-uitgang',
+      'hy.point.grid-ac': 'Net (AC)',
+      'hy.point.battery-dc': 'Accu (DC)',
+      'hy.point.home-ac': 'Huis (AC)',
+      'hy.line.grid': 'Netaansluiting',
+      'hy.line.battery': 'Accuaansluiting',
+      'hy.line.mppt': 'MPPT naar DC-bus',
+      'hy.line.inverterAc': 'Omvormer AC',
+      'hy.line.inverterDc': 'Omvormer DC',
 });
 
 
@@ -9770,6 +10574,35 @@ WD.addTranslations('fr', {
   "st.cc.title": "Coût par consommateur",
 });
 
+// AC/DC-Hybrid (#145)
+WD.addTranslations('fr', {
+      'hy.ac-pv': 'PV AC',
+      'hy.dc-pv': 'PV DC',
+      'hy.ac-bus': 'Distribution AC',
+      'hy.dc-bus': 'Bus DC',
+      'hy.converter': 'OND',
+      'hy.connections': 'Puissances aux connexions AC/DC',
+      'hy.measurements': 'Mesures et points de mesure',
+      'hy.no-mix': 'Les valeurs sont les puissances nettes aux connexions. L’origine des flux partiels ne peut pas être identifiée avec certitude ; les parts par source ne sont donc pas calculées.',
+      'hy.measured': 'Mesuré',
+      'hy.calculated': 'Calculé',
+      'hy.unavailable': 'Indisponible',
+      'hy.mode.invalid': 'La configuration AC/DC est incomplète ou incorrecte. Vérifiez les paramètres.',
+      'hy.mode.unsupported': 'Cette configuration hybride n’est pas encore prise en charge. Pour la première bêta, utilisez la vue normale avec grid: home ; les vues 3D et compacte suivront.',
+      'hy.mode.pending': 'Mesure de la largeur de la carte…',
+      'hy.point.ac-pv-output': 'Sortie PV AC',
+      'hy.point.pv-input': 'Entrée PV',
+      'hy.point.mppt-output': 'Sortie MPPT',
+      'hy.point.grid-ac': 'Réseau (AC)',
+      'hy.point.battery-dc': 'Batterie (DC)',
+      'hy.point.home-ac': 'Maison (AC)',
+      'hy.line.grid': 'Connexion réseau',
+      'hy.line.battery': 'Connexion batterie',
+      'hy.line.mppt': 'MPPT vers bus DC',
+      'hy.line.inverterAc': 'Onduleur AC',
+      'hy.line.inverterDc': 'Onduleur DC',
+});
+
 
 /* ---- i18n-fi.js ---- */
 /* Finnische Übersetzungen für Kartentexte während der Laufzeit. Beitrag von omcberry, Issue #30.
@@ -10212,6 +11045,35 @@ WD.addTranslations('fi', {
   "st.cc.title": "Kustannus kuluttajaa kohti",
 });
 
+// AC/DC-Hybrid (#145)
+WD.addTranslations('fi', {
+      'hy.ac-pv': 'AC-PV',
+      'hy.dc-pv': 'DC-PV',
+      'hy.ac-bus': 'AC-jakelu',
+      'hy.dc-bus': 'DC-kisko',
+      'hy.converter': 'INV',
+      'hy.connections': 'AC/DC-liitäntöjen tehot',
+      'hy.measurements': 'Mittausarvot ja mittauspisteet',
+      'hy.no-mix': 'Arvot ovat liitäntöjen nettotehoja. Yksittäisten osavirtojen alkuperää ei voi määrittää yksiselitteisesti, joten lähteiden osuuksia ei lasketa.',
+      'hy.measured': 'Mitattu',
+      'hy.calculated': 'Laskettu',
+      'hy.unavailable': 'Ei saatavilla',
+      'hy.mode.invalid': 'AC/DC-määritys on puutteellinen tai virheellinen. Tarkista asetukset.',
+      'hy.mode.unsupported': 'Tätä hybridimääritystä ei vielä tueta. Käytä ensimmäisessä beetassa normaalinäkymää ja grid: home -asetusta; 3D- ja tiivis näkymä tulevat myöhemmin.',
+      'hy.mode.pending': 'Määritetään kortin leveyttä …',
+      'hy.point.ac-pv-output': 'AC-PV-lähtö',
+      'hy.point.pv-input': 'PV-tulo',
+      'hy.point.mppt-output': 'MPPT-lähtö',
+      'hy.point.grid-ac': 'Verkko (AC)',
+      'hy.point.battery-dc': 'Akku (DC)',
+      'hy.point.home-ac': 'Koti (AC)',
+      'hy.line.grid': 'Verkkoliitäntä',
+      'hy.line.battery': 'Akkuliitäntä',
+      'hy.line.mppt': 'MPPT DC-kiskoon',
+      'hy.line.inverterAc': 'Invertteri AC',
+      'hy.line.inverterDc': 'Invertteri DC',
+});
+
 
 /* ---- i18n-es.js ---- */
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
@@ -10375,6 +11237,35 @@ WD.addTranslations('es', {
   'room.loading_hist': 'cargando meses anteriores …',
 });
 
+// AC/DC-Hybrid (#145)
+WD.addTranslations('es', {
+      'hy.ac-pv': 'FV AC',
+      'hy.dc-pv': 'FV DC',
+      'hy.ac-bus': 'Distribución AC',
+      'hy.dc-bus': 'Bus DC',
+      'hy.converter': 'INV',
+      'hy.connections': 'Potencias de conexión AC/DC',
+      'hy.measurements': 'Mediciones y puntos de medida',
+      'hy.no-mix': 'Los valores son potencias netas de conexión. No se puede determinar de forma inequívoca el origen de cada flujo parcial; por eso no se calculan las proporciones de las fuentes.',
+      'hy.measured': 'Medido',
+      'hy.calculated': 'Calculado',
+      'hy.unavailable': 'No disponible',
+      'hy.mode.invalid': 'La configuración AC/DC está incompleta o no es válida. Revisa los ajustes.',
+      'hy.mode.unsupported': 'Esta configuración híbrida aún no es compatible. Para la primera beta, usa la vista normal con grid: home; las vistas 3D y compacta llegarán más adelante.',
+      'hy.mode.pending': 'Determinando el ancho de la tarjeta…',
+      'hy.point.ac-pv-output': 'Salida FV AC',
+      'hy.point.pv-input': 'Entrada FV',
+      'hy.point.mppt-output': 'Salida MPPT',
+      'hy.point.grid-ac': 'Red (AC)',
+      'hy.point.battery-dc': 'Batería (DC)',
+      'hy.point.home-ac': 'Casa (AC)',
+      'hy.line.grid': 'Conexión a red',
+      'hy.line.battery': 'Conexión de batería',
+      'hy.line.mppt': 'MPPT al bus DC',
+      'hy.line.inverterAc': 'Inversor AC',
+      'hy.line.inverterDc': 'Inversor DC',
+});
+
 
 /* ---- i18n-uk.js ---- */
 /* Українські переклади текстів карток. Неперекладені ключі лишаються німецькими.
@@ -10531,6 +11422,35 @@ WD.addTranslations('uk', {
   'st.eta.d': 'окупиться близько <b>{yr}</b>',
   'bat.io.pv': 'Вхід сонця <b>{in}</b> · вихід <b>{out}</b>',
   'st.cc.title': 'Вартість за споживачем',
+});
+
+// AC/DC-Hybrid (#145)
+WD.addTranslations('uk', {
+      'hy.ac-pv': 'AC-СЕС',
+      'hy.dc-pv': 'DC-СЕС',
+      'hy.ac-bus': 'Розподіл AC',
+      'hy.dc-bus': 'Шина DC',
+      'hy.converter': 'ІНВ',
+      'hy.connections': 'Потужності підключень AC/DC',
+      'hy.measurements': 'Вимірювання та точки вимірювання',
+      'hy.no-mix': 'Значення показують чисті потужності підключень. Джерело окремих часткових потоків неможливо однозначно визначити, тому частки джерел не розраховуються.',
+      'hy.measured': 'Виміряно',
+      'hy.calculated': 'Розраховано',
+      'hy.unavailable': 'Недоступно',
+      'hy.mode.invalid': 'Конфігурація AC/DC неповна або недійсна. Перевірте налаштування.',
+      'hy.mode.unsupported': 'Ця гібридна конфігурація ще не підтримується. Для першої бета-версії використовуйте звичайний вигляд із grid: home; 3D і компактний вигляд будуть пізніше.',
+      'hy.mode.pending': 'Визначення ширини картки…',
+      'hy.point.ac-pv-output': 'Вихід AC-СЕС',
+      'hy.point.pv-input': 'Вхід СЕС',
+      'hy.point.mppt-output': 'Вихід MPPT',
+      'hy.point.grid-ac': 'Мережа (AC)',
+      'hy.point.battery-dc': 'Акумулятор (DC)',
+      'hy.point.home-ac': 'Будинок (AC)',
+      'hy.line.grid': 'Підключення мережі',
+      'hy.line.battery': 'Підключення акумулятора',
+      'hy.line.mppt': 'MPPT до шини DC',
+      'hy.line.inverterAc': 'Інвертор AC',
+      'hy.line.inverterDc': 'Інвертор DC',
 });
 
 
@@ -11377,6 +12297,32 @@ WD.addTranslations('uk', {
   WD.edAdd('en', en);
 })();
 
+// AC/DC-Hybrid (#145)
+WD.edAdd('en', {
+      'AC: Einspeisung in die Hausverteilung (Standard)': 'AC: feed into the home distribution (default)',
+      'DC: PV am MPPT-Eingang oder nur MPPT-Ausgang': 'DC: PV at MPPT input or MPPT output only',
+      'Netzzähler an der Hausverteilung (Standard)': 'Grid meter at the home distribution (default)',
+      'Netz am Wechselrichter (noch nicht unterstützt)': 'Grid at inverter (not supported yet)',
+      'Wechselrichter AC': 'Inverter AC',
+      'Wechselrichter DC': 'Inverter DC',
+      'MPPT-Ausgang': 'MPPT output',
+      'PV-Kopplung (nur mit AC/DC-Hybrid)': 'PV coupling (only with AC/DC hybrid)',
+      'AC-Leistung des Wechselrichters (positiv: Abgabe an Hausverteilung)': 'Inverter AC power (positive: output to home distribution)',
+      'Anschluss des Netzzählers': 'Grid meter connection',
+      'DC-Leistung des Wechselrichters (positiv: Aufnahme aus DC-Schiene)': 'Inverter DC power (positive: intake from DC bus)',
+      'MPPT-Ausgangsleistung zur DC-Schiene (optional)': 'MPPT output power to DC bus (optional)',
+      'Vorzeichen Wechselrichter AC umkehren': 'Invert AC inverter sign',
+      'Vorzeichen Wechselrichter DC umkehren': 'Invert DC inverter sign',
+      'Vorzeichen MPPT-Ausgang umkehren': 'Invert MPPT output sign',
+      'Berechnete Messwerte (optional)': 'Calculated measurements (optional)',
+      'AC/DC-Hybrid (optional, normale Ansicht)': 'AC/DC hybrid (optional, normal view)',
+      'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
+      'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
+      'AC/DC-Hybrid entfernen': 'Remove AC/DC hybrid',
+      'PV-Anlage 1': 'PV system 1',
+      'PV-Anlage 2': 'PV system 2',
+});
+
 
 
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -12220,6 +13166,32 @@ WD.addTranslations('uk', {
     'nein': 'ні',
   });
 })();
+
+// AC/DC-Hybrid (#145)
+WD.edAdd('uk', {
+      'AC: Einspeisung in die Hausverteilung (Standard)': 'AC: подача в домашню мережу (стандартно)',
+      'DC: PV am MPPT-Eingang oder nur MPPT-Ausgang': 'DC: СЕС на вході MPPT або лише вихід MPPT',
+      'Netzzähler an der Hausverteilung (Standard)': 'Лічильник мережі в домашньому розподілі (стандартно)',
+      'Netz am Wechselrichter (noch nicht unterstützt)': 'Мережа на інверторі (поки не підтримується)',
+      'Wechselrichter AC': 'Інвертор AC',
+      'Wechselrichter DC': 'Інвертор DC',
+      'MPPT-Ausgang': 'Вихід MPPT',
+      'PV-Kopplung (nur mit AC/DC-Hybrid)': 'З’єднання СЕС (лише з гібридом AC/DC)',
+      'AC-Leistung des Wechselrichters (positiv: Abgabe an Hausverteilung)': 'Потужність інвертора AC (плюс: подача в домашній розподіл)',
+      'Anschluss des Netzzählers': 'Підключення лічильника мережі',
+      'DC-Leistung des Wechselrichters (positiv: Aufnahme aus DC-Schiene)': 'Потужність інвертора DC (плюс: споживання з шини DC)',
+      'MPPT-Ausgangsleistung zur DC-Schiene (optional)': 'Вихідна потужність MPPT до шини DC (необов’язково)',
+      'Vorzeichen Wechselrichter AC umkehren': 'Змінити знак інвертора AC',
+      'Vorzeichen Wechselrichter DC umkehren': 'Змінити знак інвертора DC',
+      'Vorzeichen MPPT-Ausgang umkehren': 'Змінити знак виходу MPPT',
+      'Berechnete Messwerte (optional)': 'Розраховані вимірювання (необов’язково)',
+      'AC/DC-Hybrid (optional, normale Ansicht)': 'Гібрид AC/DC (необов’язково, звичайний вигляд)',
+      'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
+      'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
+      'AC/DC-Hybrid entfernen': 'Видалити гібрид AC/DC',
+      'PV-Anlage 1': 'СЕС 1',
+      'PV-Anlage 2': 'СЕС 2',
+});
 
 
 

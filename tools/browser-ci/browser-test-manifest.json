@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "nodeTests": 117,
+  "nodeTests": 158,
   "files": [
     {
       "path": "test/devices-nav.html"
@@ -1977,7 +1977,8 @@
         "height": 1000
       },
       "resultFormat": "german",
-      "fontMode": "inter"
+      "fontMode": "inter",
+      "fixedTime": "2026-06-15T13:00:00.000Z"
     },
     {
       "id": "v0480-wishes",
