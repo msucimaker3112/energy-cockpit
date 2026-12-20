@@ -926,8 +926,8 @@
       "path": "test/flow-joe95.html",
       "query": "test=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 5,
-      "januaryAssertions": 5,
+      "expectedAssertions": 16,
+      "januaryAssertions": 16,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -1666,8 +1666,8 @@
       "path": "test/stats-gridcharge.html",
       "query": "p=month",
       "timeoutMs": 60000,
-      "expectedAssertions": 7,
-      "januaryAssertions": 7,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -1886,8 +1886,8 @@
       "path": "test/stats-textsize.html",
       "query": "test=1&still=1",
       "timeoutMs": 120000,
-      "expectedAssertions": 17,
-      "januaryAssertions": 17,
+      "expectedAssertions": 22,
+      "januaryAssertions": 22,
       "viewport": {
         "width": 1280,
         "height": 800
@@ -2165,7 +2165,7 @@
         "flow-why",
         "flow-show-split"
       ],
-      "nominalChecks": 403,
+      "nominalChecks": 414,
       "scenarios": 21
     },
     {
@@ -2236,7 +2236,7 @@
         "stats-longterm",
         "stats-startdate"
       ],
-      "nominalChecks": 210,
+      "nominalChecks": 211,
       "scenarios": 11
     },
     {
@@ -2274,7 +2274,7 @@
         "stats-timezone",
         "v0490"
       ],
-      "nominalChecks": 183,
+      "nominalChecks": 188,
       "scenarios": 12
     }
   ],
@@ -2359,7 +2359,7 @@
         "flow-ring",
         "flow-why"
       ],
-      "nominalChecks": 284,
+      "nominalChecks": 295,
       "timeoutMs": 660000,
       "planningMs": 1060000
     },
@@ -2454,7 +2454,7 @@
         "stats-gridcharge",
         "stats-startdate"
       ],
-      "nominalChecks": 114,
+      "nominalChecks": 115,
       "timeoutMs": 540000,
       "planningMs": 780000
     },
@@ -2502,7 +2502,7 @@
         "stats-textsize",
         "stats-timezone"
       ],
-      "nominalChecks": 74,
+      "nominalChecks": 79,
       "timeoutMs": 540000,
       "planningMs": 780000
     },
@@ -2533,5 +2533,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 1993
+  "nominalChecks": 2010
 }

@@ -44,6 +44,12 @@ async function run(){
     const cells=Array.from(e.shadowRoot.querySelectorAll('.co2 .cg>div'));
     ok(`${w} px: drei CO2-Werte in einer Zeile ohne Überlappen`,cells.length===3&&new Set(cells.map(c=>Math.round(c.getBoundingClientRect().top))).size===1&&cells.every(c=>{const b=c.querySelector('b');return b.scrollWidth<=c.clientWidth+1;}),cells.map(c=>c.querySelector('b').textContent+' '+c.querySelector('b').scrollWidth+'/'+c.clientWidth).join(' | '));
   }
+  // beta.13 (#95): CO2-Titel unter dem Wert im Innenrahmen, Grundlast mit "?"
+  {const c0=q(e,'.co2 .cg>div'),b=c0.querySelector('b').getBoundingClientRect(),t=c0.querySelector(':scope>small').getBoundingClientRect();
+   ok('CO2: Titel steht unter dem Wert',t.top>=b.bottom-2,t.top+' / '+b.bottom);ok('CO2: Werte im Innenrahmen',getComputedStyle(c0).borderTopWidth!=='0px');
+   const tip=q(e,'.gl .tip'),qm=q(e,'.gl .qm');ok('Grundlast: Erklärung zuerst ausgeblendet',getComputedStyle(tip).display==='none');
+   qm.click();ok('Grundlast: "?" blendet die Erklärung ein',getComputedStyle(tip).display!=='none'&&qm.getAttribute('aria-expanded')==='true');
+   qm.click();ok('Grundlast: "?" blendet sie wieder aus',getComputedStyle(tip).display==='none'&&qm.getAttribute('aria-expanded')==='false');}
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 const P=new URLSearchParams(location.search);

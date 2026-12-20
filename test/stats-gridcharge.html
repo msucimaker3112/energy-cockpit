@@ -47,6 +47,7 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
   {const r=card.shadowRoot,bars=[...r.querySelectorAll('.sc-bars .sb[data-tt]')];const b=bars[bars.length-1];
    if(b){b.click();await wait(4500);const t=r.querySelector('.ttip.rt');
      chk('Verlauf: Hinweis als Liste mit Farbpunkten, nach 4,5 s noch da',!!t&&t.querySelectorAll('.r').length>=3&&t.querySelectorAll('i[style]').length>=2);
+     const hd=t&&t.querySelector('.h');chk('Verlauf: Kopf mit Wochentag links und Datum mit Jahr rechts',P==='day'||!!hd&&/^\S+[^,]$/.test(hd.children[0].textContent)&&/^\d{2}\.\d{2}\.\d{4}$/.test(hd.children[1].textContent));
      card._render();await wait(100);const t2=r.querySelector('.ttip.rt');chk('Verlauf: Hinweis bleibt auch nach dem Neuzeichnen der Karte (beta.10: verschwand nach ca. 10 s)',!!t2&&t2.querySelectorAll('.r').length>=3);
      r.querySelectorAll('.sc-bars .sb[data-tt]')[bars.length-1].click();await wait(100);chk('Verlauf: erneutes Tippen blendet den Hinweis aus',!r.querySelector('.ttip'));
      chk('Verlauf: Umschalter im Stil der Reiter',getComputedStyle(r.querySelector('.scm button[aria-pressed="true"]')).borderRadius!=='0px');}

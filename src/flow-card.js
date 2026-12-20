@@ -190,6 +190,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .sub{margin-top:9px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));line-height:1.55}
 .sub .sr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:12px;min-width:0}
 .sub .sr b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:auto;max-width:100%;text-align:right;overflow-wrap:anywhere}
+/* #95 (PV-Joe): Beschriftung und Wert bleiben in einer Zeile, eine zu lange Beschriftung endet mit … */
+.node.pv .sub .sr,.node.pv2 .sub .sr{flex-wrap:nowrap;column-gap:8px}.node.pv .sub .sr>span,.node.pv2 .sub .sr>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.node.pv .sub .sr b,.node.pv2 .sub .sr b{white-space:nowrap;flex:none}
 .sub:empty{display:none}
 .sub b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
 .soc{margin-top:13px;position:relative;height:9px;border-radius:999px;background:rgba(var(--ov),.07);overflow:hidden}
@@ -200,6 +202,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .soc-low{left:0;border-right:1px solid rgba(var(--ov),.5)}
 .soc-high{right:0;border-left:1px solid rgba(var(--ov),.5)}
 .soc-row{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;margin-top:7px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut))}
+/* #95 (PV-Joe): Mit show_soc steht der Ladestand schon neben der Leistung, die Zeile darunter entfällt (nicht bei soc_display: nutzbar und zusammengefassten Batterien) */
+.soc-row.dup{display:none}
 .soc-row b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:auto;text-align:right}
 .hub-wrap{grid-area:hub;display:flex;flex-direction:column;align-items:center}
 .hub{position:relative;width:100%;max-width:250px;cursor:pointer;transition:transform .25s}
@@ -324,12 +328,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap .sambox .consumers,.wrap .sambox .groups{margin-top:0}
 .wrap .sambox .consumers+.groups{margin-top:12px}
 .sam{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:9px;padding:7px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--stroke);white-space:nowrap;z-index:2;transition:border-color .5s,box-shadow .5s}
-.sam.on{border-color:rgba(var(--home),.6);box-shadow:0 0 0 1px rgba(var(--home),.3)}
+
+.sam.on{background:linear-gradient(150deg,rgba(var(--home),.2),rgba(var(--home),.05) 62%),var(--panel);border-color:rgba(var(--home),.6);box-shadow:0 0 0 1px rgba(var(--home),.3)}
 .sam-t{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--mut));font-weight:650}
 .sam-w{font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
 /* Verbraucher-Kacheln decken die Linien ab, die dahinter zum Haus laufen */
 .cons{background:linear-gradient(var(--glass),var(--glass)),var(--bg0)}
-.cons.on{background:linear-gradient(rgba(var(--c),.07),rgba(var(--c),.07)),linear-gradient(var(--glass),var(--glass)),var(--bg0)}
+/* #95 (PV-Joe): laufende Verbraucher farbig schattiert wie die Tageskacheln darunter */
+.cons.on{background:linear-gradient(150deg,rgba(var(--c),.16),rgba(var(--c),.03) 62%),linear-gradient(var(--glass),var(--glass)),var(--bg0)}
 /* size: gross (je Verbraucher): breite, hervorgehobene Kachel mit grosser Zahl, z. B. Waermepumpe oder Wallbox */
 .cons.big{grid-column:span 2;padding:18px 20px;border-radius:22px}
 .cons.big .ico{transform:scale(1.4);margin:0 20px 0 6px}
@@ -511,6 +517,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .s3d.cmp.narrow .node.d3tall .tag{letter-spacing:.02em;padding-left:5px;padding-right:5px;max-width:100%;box-sizing:border-box}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
+/* #95 (PV-Joe): die Prognosezeile (compact_forecast) so groß wie die Werte der anderen Kacheln */
+.cmp .sub.fco{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
 .cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
 /* compact: info (ab Tablet): Kurzansicht mit allen Zeilen in den Kacheln und groesseren Zahlen */
 .wrap.cmpd .num,.wrap.cmpd .core .num{font-size:calc(1.7rem*var(--vs,1))}
@@ -1438,7 +1446,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // pv.kwp / pv2.kwp (optional, #103): Anlagenleistung in kWp. Die Solar-Kachel zeigt rechts neben der Leistung, wie viel Prozent davon gerade erzeugt werden
     [['pv', 'pv'], ['pv2', 'pv2']].forEach(([k, cl]) => { if (this._kwp(c[k]) > 0) this.shadowRoot.querySelectorAll('.node.' + cl + ' .val').forEach((v) => { v.insertAdjacentHTML('beforeend', '<span class="shr kwp-big"><span class="num">—</span><span class="unit">%</span></span>'); }); });
     // show_soc (optional): Ladestand der Batterie (gesamt, nicht "nutzbar") rechts neben der Leistung
-    if (c.show_soc === true || String(c.show_soc).toLowerCase() === 'true') this.shadowRoot.querySelectorAll('.node.bat .val').forEach((v) => { v.insertAdjacentHTML('beforeend', '<span class="shr soc-big"><span class="num">—</span><span class="unit">%</span></span>'); });
+    if (c.show_soc === true || String(c.show_soc).toLowerCase() === 'true') this.shadowRoot.querySelectorAll('.node.bat .val').forEach((v) => {
+      v.insertAdjacentHTML('beforeend', '<span class="shr soc-big"><span class="num">—</span><span class="unit">%</span></span>');
+      const t = v.parentElement.querySelector('.soc-txt'), b = c.batteries[(+(v.parentElement.dataset.k || '').replace(/\D/g, "") || 1) - 1];
+      if (t && !(b && b.soc_display === 'nutzbar')) t.parentElement.classList.add('dup');
+    });
     this._links = links.map((k) => ({ k, g: this._$(`g[data-l="${k}"]`), el: this._$(`[data-k="${k}"]`) }));
     this._3k = {};
     this._dlg = null;
@@ -2079,6 +2091,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (grp.length > 1) {
         const el = this._$(`[data-k="${k}"]`);
         el.querySelector('.lbl').textContent = name;
+        el.querySelector('.soc-txt').parentElement.classList.remove('dup');
         el.querySelector('.soc-txt').textContent = socs.map((s) => (s === null ? '—' : s + ' %')).join(' / ');
         // Turm: Die zweite Kachel ist ausgeblendet, also stehen beide Temperaturen in der ersten. Ein Tipp öffnet den ersten Sensor.
         const withTemp = grp.filter((o) => o.b.temp);

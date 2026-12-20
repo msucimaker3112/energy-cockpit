@@ -165,9 +165,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .h-temp .stat-temp{display:none}
 .co2{margin-top:12px}
 .co2 .ch{display:flex;align-items:center;gap:8px}
-.co2 .qm{margin-left:auto;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgb(var(--home));background:transparent;color:rgb(var(--home));font:700 13px/1 inherit;cursor:pointer;padding:0}
+.gl .ch{display:flex;align-items:center;gap:8px}
+/* #95 (PV-Joe): Grundlast mit „?“ wie die CO₂-Kachel */
+.co2 .qm,.gl .qm{margin-left:auto;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgb(var(--home));background:transparent;color:rgb(var(--home));font:700 13px/1 inherit;cursor:pointer;padding:0}
 .co2 .cg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:8px}
-.co2 .cg>div{min-width:0}
+/* #95 (PV-Joe): Werte im schattierten Innenrahmen, Titel unter dem Wert, wie bei den Kosten pro Verbraucher */
+.co2 .cg>div{min-width:0;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:3px;padding:12px 14px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2)}
+.narrow .co2 .cg>div{padding:10px 9px}
 .co2 .cg small{display:block;color:rgb(var(--mut));font-size:calc(.72rem*var(--ts,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .co2 .cg b{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
 .co2 .cg b small{display:inline;font-size:calc(.95rem*var(--ts,1));letter-spacing:0;overflow:visible;color:inherit;opacity:.8}
@@ -175,7 +179,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .co2 .cg b.c-imp{color:rgb(var(--imp))}.co2 .cg b.c-sav{color:rgb(var(--sav))}.co2 .cg b.c-mid{color:rgb(var(--pv))}
 .co2 .hint,.co2 .expl{color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));margin-top:6px}
 .narrow .bgrid{grid-template-columns:1fr 1fr}
-.gl .big{display:flex;align-items:baseline;margin-top:10px}
+.gl .gin{margin-top:8px;padding:12px 14px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--home),.11),rgba(var(--home),.015) 62%);border:1px solid rgba(var(--home),.2)}
+.gl .big{display:flex;align-items:baseline}
 .gl .big{flex-wrap:wrap}
 .gl .big .num{font-size:calc(2.3rem*var(--vs,1));font-weight:800;color:rgb(var(--home));font-variant-numeric:tabular-nums}
 .gl .big .unit{font-size:calc(1rem*var(--ts,1));color:rgb(var(--home));font-weight:700;margin-left:6px;margin-right:12px}
@@ -563,7 +568,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         <div class="dhint" data-f="dHint" style="display:none"></div>
         ${c._row ? `<div class="panel dn" style="display:none"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.dn.title')} · <span data-f="dnP" style="margin-left:4px"></span></span><div class="dn-row">${c._dn ? '<div class="dn-body" data-f="dnB" data-p="dn" style="--c:var(--pv)"></div>' : ''}${c._sc ? '<div class="dn-c" data-p="sc" style="--c:var(--home)"><div class="dn-h" data-f="scH"></div><div data-f="scB"></div></div>' : ''}${c._pc ? '<div class="dn-c" data-p="pc" style="--c:var(--imp)"><div class="dn-h" data-f="pcH"></div><div data-f="pcB"></div></div>' : ''}</div></div>` : ''}
         ${c._co2 ? `<div class="panel co2" style="display:none;--c:var(--sav)"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
-          <div class="cg"><div><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
+          <div class="cg"><div style="--c:var(--imp)"><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div style="--c:var(--sav)"><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div style="--c:var(--pv)"><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
           <div class="expl" style="display:none">${T('st.co2.help')}${c._co2f ? ' ' + T('st.co2.help.f') : ''} ${T('st.co2.src')} <a href="https://www.home-assistant.io/integrations/co2signal" target="_blank" rel="noopener">Electricity Maps</a>.</div>
           <div class="hint" data-f="co2H"></div></div>` : ''}
         ${c._cc.length ? `<div class="panel cc" style="display:none">
@@ -581,10 +586,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
             <div class="pbar"><div class="pfill"></div></div>
             <div class="meta"><span data-f="amoEta">—</span><span data-f="amoDone"></span></div>
           </div>
-          <div class="panel gl"><span class="lbl" style="--c:var(--home)"><i></i>${T('st.base')}</span>
-            <div class="big"><span class="num" data-t="gl">—</span><span class="unit">W</span><span class="cost" data-f="glCost"></span></div>
-            <div class="nights"></div><div class="nl"></div>
-            <div class="tip" data-f="glTip"></div>
+          <div class="panel gl"><div class="ch"><span class="lbl" style="--c:var(--home)"><i></i>${T('st.base')}</span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
+            <div class="gin"><div class="big"><span class="num" data-t="gl">—</span><span class="unit">W</span><span class="cost" data-f="glCost"></span></div>
+            <div class="nights"></div><div class="nl"></div></div>
+            <div class="tip" data-f="glTip" style="display:none"></div>
           </div>
         </div>
         ${c._bud ? `<div class="panel bud s-ok" style="display:none">
@@ -643,13 +648,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         this._period = 'year';
         this._render();
       }));
-      const qm = this._$('.co2 .qm');
-      if (qm) qm.addEventListener('click', () => {
-        const x = this._$('.co2 .expl'), open = x.style.display === 'none';
+      [['.co2 .qm', '.co2 .expl'], ['.gl .qm', '.gl .tip']].forEach(([q, t]) => { const qm = this._$(q); if (qm) qm.addEventListener('click', () => {
+        const x = this._$(t), open = x.style.display === 'none';
         x.style.display = open ? '' : 'none';
         qm.setAttribute('aria-expanded', String(open));
         if (this._fs) this._fitH();
-      });
+      }); });
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       // #95 (PV-Joe): Auf iPhone und iPad gibt es keinen Tooltip beim Darüberfahren. Antippen eines Balkens (Grundlast, Verlauf) zeigt seinen Wert für 4 Sekunden in der Karte
@@ -1850,7 +1854,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
       const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, h: x.h, cur: x.cur, o, v: o ? this._split(o) : null }; });
       // #95 (PV-Joe): Wochentag in der ersten Zeile des Hinweises
-      const wdL = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'long' });
+      const wdL = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'long' }), dtL = (d) => d.toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (P === 'day') {
         if (!this._srcH) return null;
         return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 4 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, h: [wdL(d), `${String(i).padStart(2, '0')}:00`], cur: i === now.getHours() }; })) };
@@ -1858,14 +1862,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (P === 'week') {
         if (!this._srcD) return null;
         const w = dd - (now.getDay() + 6) % 7;
-        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), cur: i === (now.getDay() + 6) % 7 }; }), (k) => (this._gcD || {})[k]) };
+        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), h: [wdL(d), dtL(d)], cur: i === (now.getDay() + 6) % 7 }; }), (k) => (this._gcD || {})[k]) };
       }
       if (P === 'month') {
         const s = this._msel, sy = s ? s.y : y, sm = s ? s.i : mo, isNow = sy === y && sm === mo, mk = key(sy, sm);
         let rows = isNow ? this._srcD : (this._srcMon || {})[mk];
         if (!rows) { if (!isNow) this._loadMon(sy, sm); return null; }
         const n = new Date(sy, sm + 1, 0).getDate();
-        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: [wdL(d), d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' })], cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
+        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: [wdL(d), dtL(d)], cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
       }
       if (!M) return null;
       const hv = this._hpV && !c._ac ? this._hpV.mon : null;

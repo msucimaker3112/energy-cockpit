@@ -1,8 +1,14 @@
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
-
-- AC/DC-Hybrid (#145): erste normale Live-Ansicht für AC-PV, DC-PV an gemeinsamer DC-Schiene, Akku, Netz und AC-Hausverbrauch. Optionaler `inverter`-Block; getrennte Messpunkte und Anschlussleistungen mit ≈ für berechnete Werte. Ohne Block bleibt die Bestandskarte unverändert. Die 3D-Hybridansicht verwendet die bisherigen Grafiken und denselben Messpunktvertrag. Kurzansicht und Netzanschluss am Wechselrichter folgen separat.
+## 0.53.0-beta.13 (Vorabversion)
+Neue Ansicht für AC/DC-Hybrid-Anlagen und Korrekturen an den Kacheln.
+- **AC/DC-Hybrid ([#145](https://github.com/msucimaker3112/energy-cockpit/issues/145), von Benny1496):** erste normale Live-Ansicht für AC-PV, DC-PV an gemeinsamer DC-Schiene, Akku, Netz und AC-Hausverbrauch. Optionaler `inverter`-Block; getrennte Messpunkte und Anschlussleistungen mit ≈ für berechnete Werte. Ohne Block bleibt die Bestandskarte unverändert. Die 3D-Hybridansicht verwendet die bisherigen Grafiken und denselben Messpunktvertrag. Kurzansicht und Netzanschluss am Wechselrichter folgen separat.
+- **Energiefluss, Kurzansicht:** Die Zeile „Solar heute“ bzw. „Prognose heute“ war größer als die Werte der anderen Kacheln. Beschriftung und Wert stehen in den Solar-Kacheln jetzt immer in einer Zeile ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).
+- **Energiefluss, Batterie-Kachel:** Mit `show_soc` stand der Ladestand doppelt da. Die Zeile unter dem Balken entfällt jetzt (nicht bei `soc_display: nutzbar` und zusammengefassten Batterien).
+- **Energiefluss, Verbraucher:** Laufende Verbraucher und die Blase „Verbraucher“ sind farbig schattiert wie die Tageskacheln.
+- **Statistik, Tages- und Monatsverlauf:** Der Hinweis beim Antippen zeigt den Wochentag links und das Datum mit Jahr rechts.
+- **Statistik, CO₂:** Werte im schattierten Innenrahmen, die Titel stehen darunter.
+- **Statistik, Grundlast:** Werte im Innenrahmen, die Erklärung öffnet sich über das „?“.
 
 ## 0.53.0-beta.12 (Vorabversion)
 Fehlerkorrektur, keine neuen Optionen.

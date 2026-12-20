@@ -9,19 +9,22 @@
 const P=new URLSearchParams(location.search);
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
 const hass={states:{'sensor.pv':S(5),'sensor.s1':S(0),'sensor.s2':S(5),'sensor.grid':S(200),'sensor.bat':S(-16),'sensor.soc':S(15,'%'),'sensor.temp':S(13.6,'°C'),'sensor.fch':S(1.0,'kWh'),'sensor.dpv':S(0.4,'kWh'),
-  'sensor.bchg':S(0,'kWh'),'sensor.bdis':S(0,'kWh'),'sensor.soh':S(97.2,'%'),'sensor.cyc':S(829,'')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})};
+  'sensor.a':S(140),'sensor.b':S(0),'sensor.bchg':S(0,'kWh'),'sensor.bdis':S(0,'kWh'),'sensor.soh':S(97.2,'%'),'sensor.cyc':S(829,'')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})};
 const cfg={fit_screen:false,text_size:P.get('ts')||'sehr_gross',
   pv:{entity:'sensor.pv',kwp:9.9,daily:'sensor.dpv',forecast:'sensor.fch',strings:[{entity:'sensor.s1',name:'Dach'},{entity:'sensor.s2',name:'Garage'}]},
   grid:{entity:'sensor.grid'},
   battery:{power:'sensor.bat',soc:'sensor.soc',temp:'sensor.temp',capacity_kwh:10,reserve_pct:15,soc_display:'nutzbar',
     extra:[{entity:'sensor.bchg',name:'Ladung'},{entity:'sensor.bdis',name:'Entladung'},{entity:'sensor.soh',name:'SOH'},{entity:'sensor.cyc',name:'Zyklen'}]}};
+/* beta.13: Kurzansicht mit compact_forecast, show_soc und Verbraucher-Block: gleiche Schriftgrößen, eine Zeile, Schattierung */
+const cfg13=(x={},b={})=>({fit_screen:false,text_size:'gross',show_soc:true,compact:true,compact_forecast:true,forecast_swap:true,groups_lines:'sammel',pv:{entity:'sensor.pv',kwp:9.9,daily:'sensor.dpv',forecast:'sensor.fch'},grid:{entity:'sensor.grid'},
+  battery:Object.assign({power:'sensor.bat',soc:'sensor.soc',temp:'sensor.temp',capacity_kwh:10},b),consumers:[{entity:'sensor.a',name:'Fritz!Box'},{entity:'sensor.b',name:'Stereo & TV'}],...x});
 function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 // Zeile umgebrochen: der Wert (b) beginnt unter dem oberen Rand des Namens (span)
 const broken=(row)=>{const s=row.querySelector('span'),b=row.querySelector('b');if(!s||!b)return false;return b.getBoundingClientRect().top>s.getBoundingClientRect().top+s.getBoundingClientRect().height*0.6;};
 async function run(){
-  const e=mount(cfg,+(P.get('w')||390));await wait(1500);
+  let e=mount(cfg,+(P.get('w')||390));await wait(1500);
   const r=e.shadowRoot;
   // Bei "Sehr groß" ist eine Kachel am Handy nur ~137 px breit: lange Namen mit Wert ("Prognose heute 1,0 kWh") passen nicht in eine Zeile und brechen wie bisher um. Die kurze Zeile "Nutzbar 0 %" passt
   const sr=r.querySelector('.node.bat .soc-row');
@@ -35,6 +38,19 @@ async function run(){
   ok('Beide "Nutzbar" stehen direkt untereinander, Temperatur danach',iN>=0&&iK===iN+1&&iT>iK,all.join(' / '));
   const hub=r.querySelector('.hub-lbl');
   ok('Ring: "Verbrauch"',hub&&hub.textContent==='Verbrauch',hub&&hub.textContent);
+  {const vis=(x)=>!!x&&x.offsetHeight>0;e=mount(cfg13(),390);await wait(1500);const r=e.shadowRoot;
+  const row=[...r.querySelectorAll('.node.pv .sub .sr')].find(x=>/heute/.test(x.textContent));
+  const s=row&&row.querySelector('span'),b=row&&row.querySelector('b');
+  ok('Solar heute: Beschriftung und Wert in einer Zeile',s&&b&&Math.abs(s.getBoundingClientRect().bottom-b.getBoundingClientRect().bottom)<6,row&&row.textContent);
+  ok('Solar heute: Wert vollständig sichtbar',b&&b.scrollWidth<=b.clientWidth+1||b&&getComputedStyle(b).flexShrink==='0');
+  const soc=r.querySelector('.node.bat .soc-txt'),tmp=r.querySelector('.node.bat .temp-txt');
+  ok('show_soc: Zeile Ladestand ausgeblendet',soc&&!vis(soc));ok('show_soc: Balken bleibt',vis(r.querySelector('.node.bat .soc')));ok('Temperatur bleibt sichtbar',vis(tmp));
+  ok('gleiche Schriftgröße Solar heute und Temperatur',b&&tmp&&getComputedStyle(b).fontSize===getComputedStyle(tmp).fontSize,b&&tmp&&getComputedStyle(b).fontSize+' / '+getComputedStyle(tmp).fontSize);
+  const on=r.querySelector('.cons.on'),off=r.querySelector('.cons:not(.on)');
+  ok('laufender Verbraucher mit Farbverlauf',on&&/150deg/.test(getComputedStyle(on).backgroundImage));ok('ruhender Verbraucher ohne Farbverlauf',off&&!/150deg/.test(getComputedStyle(off).backgroundImage));
+  ok('Blase Verbraucher mit Farbverlauf',r.querySelector('.sam.on')&&/150deg/.test(getComputedStyle(r.querySelector('.sam.on')).backgroundImage));
+  e=mount(cfg13({show_soc:false}),390);await wait(900);ok('ohne show_soc: Zeile Ladestand sichtbar',vis(e.shadowRoot.querySelector('.node.bat .soc-txt')));
+  e=mount(cfg13({},{soc_display:'nutzbar',reserve_pct:15}),390);await wait(900);ok('nutzbar: Zeile bleibt auch mit show_soc',vis(e.shadowRoot.querySelector('.node.bat .soc-txt')));}
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}

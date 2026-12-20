@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.12 - MIT License */
+/*! energy-cockpit v0.53.0-beta.13 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -512,7 +512,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.12';
+  const V = '0.53.0-beta.13';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -2454,6 +2454,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .sub{margin-top:9px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));line-height:1.55}
 .sub .sr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:12px;min-width:0}
 .sub .sr b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:auto;max-width:100%;text-align:right;overflow-wrap:anywhere}
+/* #95 (PV-Joe): Beschriftung und Wert bleiben in einer Zeile, eine zu lange Beschriftung endet mit … */
+.node.pv .sub .sr,.node.pv2 .sub .sr{flex-wrap:nowrap;column-gap:8px}.node.pv .sub .sr>span,.node.pv2 .sub .sr>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.node.pv .sub .sr b,.node.pv2 .sub .sr b{white-space:nowrap;flex:none}
 .sub:empty{display:none}
 .sub b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
 .soc{margin-top:13px;position:relative;height:9px;border-radius:999px;background:rgba(var(--ov),.07);overflow:hidden}
@@ -2464,6 +2466,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .soc-low{left:0;border-right:1px solid rgba(var(--ov),.5)}
 .soc-high{right:0;border-left:1px solid rgba(var(--ov),.5)}
 .soc-row{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;margin-top:7px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut))}
+/* #95 (PV-Joe): Mit show_soc steht der Ladestand schon neben der Leistung, die Zeile darunter entfällt (nicht bei soc_display: nutzbar und zusammengefassten Batterien) */
+.soc-row.dup{display:none}
 .soc-row b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:auto;text-align:right}
 .hub-wrap{grid-area:hub;display:flex;flex-direction:column;align-items:center}
 .hub{position:relative;width:100%;max-width:250px;cursor:pointer;transition:transform .25s}
@@ -2588,12 +2592,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .wrap .sambox .consumers,.wrap .sambox .groups{margin-top:0}
 .wrap .sambox .consumers+.groups{margin-top:12px}
 .sam{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:9px;padding:7px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--stroke);white-space:nowrap;z-index:2;transition:border-color .5s,box-shadow .5s}
-.sam.on{border-color:rgba(var(--home),.6);box-shadow:0 0 0 1px rgba(var(--home),.3)}
+
+.sam.on{background:linear-gradient(150deg,rgba(var(--home),.2),rgba(var(--home),.05) 62%),var(--panel);border-color:rgba(var(--home),.6);box-shadow:0 0 0 1px rgba(var(--home),.3)}
 .sam-t{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--mut));font-weight:650}
 .sam-w{font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)}
 /* Verbraucher-Kacheln decken die Linien ab, die dahinter zum Haus laufen */
 .cons{background:linear-gradient(var(--glass),var(--glass)),var(--bg0)}
-.cons.on{background:linear-gradient(rgba(var(--c),.07),rgba(var(--c),.07)),linear-gradient(var(--glass),var(--glass)),var(--bg0)}
+/* #95 (PV-Joe): laufende Verbraucher farbig schattiert wie die Tageskacheln darunter */
+.cons.on{background:linear-gradient(150deg,rgba(var(--c),.16),rgba(var(--c),.03) 62%),linear-gradient(var(--glass),var(--glass)),var(--bg0)}
 /* size: gross (je Verbraucher): breite, hervorgehobene Kachel mit grosser Zahl, z. B. Waermepumpe oder Wallbox */
 .cons.big{grid-column:span 2;padding:18px 20px;border-radius:22px}
 .cons.big .ico{transform:scale(1.4);margin:0 20px 0 6px}
@@ -2775,6 +2781,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .s3d.cmp.narrow .node.d3tall .tag{letter-spacing:.02em;padding-left:5px;padding-right:5px;max-width:100%;box-sizing:border-box}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
+/* #95 (PV-Joe): die Prognosezeile (compact_forecast) so groß wie die Werte der anderen Kacheln */
+.cmp .sub.fco{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
 .cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
 /* compact: info (ab Tablet): Kurzansicht mit allen Zeilen in den Kacheln und groesseren Zahlen */
 .wrap.cmpd .num,.wrap.cmpd .core .num{font-size:calc(1.7rem*var(--vs,1))}
@@ -3702,7 +3710,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // pv.kwp / pv2.kwp (optional, #103): Anlagenleistung in kWp. Die Solar-Kachel zeigt rechts neben der Leistung, wie viel Prozent davon gerade erzeugt werden
     [['pv', 'pv'], ['pv2', 'pv2']].forEach(([k, cl]) => { if (this._kwp(c[k]) > 0) this.shadowRoot.querySelectorAll('.node.' + cl + ' .val').forEach((v) => { v.insertAdjacentHTML('beforeend', '<span class="shr kwp-big"><span class="num">—</span><span class="unit">%</span></span>'); }); });
     // show_soc (optional): Ladestand der Batterie (gesamt, nicht "nutzbar") rechts neben der Leistung
-    if (c.show_soc === true || String(c.show_soc).toLowerCase() === 'true') this.shadowRoot.querySelectorAll('.node.bat .val').forEach((v) => { v.insertAdjacentHTML('beforeend', '<span class="shr soc-big"><span class="num">—</span><span class="unit">%</span></span>'); });
+    if (c.show_soc === true || String(c.show_soc).toLowerCase() === 'true') this.shadowRoot.querySelectorAll('.node.bat .val').forEach((v) => {
+      v.insertAdjacentHTML('beforeend', '<span class="shr soc-big"><span class="num">—</span><span class="unit">%</span></span>');
+      const t = v.parentElement.querySelector('.soc-txt'), b = c.batteries[(+(v.parentElement.dataset.k || '').replace(/\D/g, "") || 1) - 1];
+      if (t && !(b && b.soc_display === 'nutzbar')) t.parentElement.classList.add('dup');
+    });
     this._links = links.map((k) => ({ k, g: this._$(`g[data-l="${k}"]`), el: this._$(`[data-k="${k}"]`) }));
     this._3k = {};
     this._dlg = null;
@@ -4343,6 +4355,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (grp.length > 1) {
         const el = this._$(`[data-k="${k}"]`);
         el.querySelector('.lbl').textContent = name;
+        el.querySelector('.soc-txt').parentElement.classList.remove('dup');
         el.querySelector('.soc-txt').textContent = socs.map((s) => (s === null ? '—' : s + ' %')).join(' / ');
         // Turm: Die zweite Kachel ist ausgeblendet, also stehen beide Temperaturen in der ersten. Ein Tipp öffnet den ersten Sensor.
         const withTemp = grp.filter((o) => o.b.temp);
@@ -5591,7 +5604,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'style', label: 'Darstellung', kind: 'choice', options: STYLE, help: 'Mit 3D zeigt die Karte Haus, Solar, Netz und Speicher als Objekte. Die Werte bleiben gleich.' },
       { path: 'house_style', label: 'Haus in der 3D-Ansicht', kind: 'choice', options: HOUSE },
       { path: 'show_share', label: 'Verbraucher: Anteil am Hausverbrauch in %', kind: 'bool', help: 'Optional. Zeigt bei jedem Verbraucher rechts neben der Leistung den Anteil am Hausverbrauch in Prozent, in derselben Farbe und Größe. Nicht in der Kurzansicht.' },
-      { path: 'show_soc', label: 'Batterie: Ladestand in % neben der Leistung', kind: 'bool', help: 'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe.' },
+      { path: 'show_soc', label: 'Batterie: Ladestand in % neben der Leistung', kind: 'bool', help: 'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe. Die Zeile "Ladestand" darunter entfällt dann.' },
       { path: 'grid_side', label: 'Netz-Kachel: Seite', kind: 'choice', options: GRIDSIDE, help: 'Optional. Mit "Rechts" steht die Netz-Kachel rechts neben dem Haus (mit Batterie darüber), links bleibt nur Solar. Das spart Höhe, besonders am Handy, in der Kurzansicht und ohne Batterie. Gilt auch in der 3D-Ansicht.' },
       { path: 'home_icon_color', label: 'Farbe des Haus-Symbols', kind: 'choice', options: HOMEICO, help: 'Optional. Mit "Nach Autarkie" färbt sich das Symbol im Ring: grün bei 100 % Autarkie (kein Netzbezug), gelb von 50 bis 99 %, rot darunter. Standard bleibt Türkis.' },
       { path: 'home_color', label: 'Farbe der Zahl beim Haus', kind: 'choice', options: HOMECOL, help: 'Mit "Farbe der größten Quelle" nimmt die Zahl über dem Haus die Farbe des größten Anteils im Ring an.' },
@@ -6669,7 +6682,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.12:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.13:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -7695,9 +7708,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .h-temp .stat-temp{display:none}
 .co2{margin-top:12px}
 .co2 .ch{display:flex;align-items:center;gap:8px}
-.co2 .qm{margin-left:auto;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgb(var(--home));background:transparent;color:rgb(var(--home));font:700 13px/1 inherit;cursor:pointer;padding:0}
+.gl .ch{display:flex;align-items:center;gap:8px}
+/* #95 (PV-Joe): Grundlast mit „?“ wie die CO₂-Kachel */
+.co2 .qm,.gl .qm{margin-left:auto;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgb(var(--home));background:transparent;color:rgb(var(--home));font:700 13px/1 inherit;cursor:pointer;padding:0}
 .co2 .cg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:8px}
-.co2 .cg>div{min-width:0}
+/* #95 (PV-Joe): Werte im schattierten Innenrahmen, Titel unter dem Wert, wie bei den Kosten pro Verbraucher */
+.co2 .cg>div{min-width:0;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:3px;padding:12px 14px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2)}
+.narrow .co2 .cg>div{padding:10px 9px}
 .co2 .cg small{display:block;color:rgb(var(--mut));font-size:calc(.72rem*var(--ts,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .co2 .cg b{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
 .co2 .cg b small{display:inline;font-size:calc(.95rem*var(--ts,1));letter-spacing:0;overflow:visible;color:inherit;opacity:.8}
@@ -7705,7 +7722,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .co2 .cg b.c-imp{color:rgb(var(--imp))}.co2 .cg b.c-sav{color:rgb(var(--sav))}.co2 .cg b.c-mid{color:rgb(var(--pv))}
 .co2 .hint,.co2 .expl{color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));margin-top:6px}
 .narrow .bgrid{grid-template-columns:1fr 1fr}
-.gl .big{display:flex;align-items:baseline;margin-top:10px}
+.gl .gin{margin-top:8px;padding:12px 14px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--home),.11),rgba(var(--home),.015) 62%);border:1px solid rgba(var(--home),.2)}
+.gl .big{display:flex;align-items:baseline}
 .gl .big{flex-wrap:wrap}
 .gl .big .num{font-size:calc(2.3rem*var(--vs,1));font-weight:800;color:rgb(var(--home));font-variant-numeric:tabular-nums}
 .gl .big .unit{font-size:calc(1rem*var(--ts,1));color:rgb(var(--home));font-weight:700;margin-left:6px;margin-right:12px}
@@ -7823,7 +7841,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.12:';
+  const CACHE = 'ecs:0.53.0-beta.13:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -8093,7 +8111,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         <div class="dhint" data-f="dHint" style="display:none"></div>
         ${c._row ? `<div class="panel dn" style="display:none"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.dn.title')} · <span data-f="dnP" style="margin-left:4px"></span></span><div class="dn-row">${c._dn ? '<div class="dn-body" data-f="dnB" data-p="dn" style="--c:var(--pv)"></div>' : ''}${c._sc ? '<div class="dn-c" data-p="sc" style="--c:var(--home)"><div class="dn-h" data-f="scH"></div><div data-f="scB"></div></div>' : ''}${c._pc ? '<div class="dn-c" data-p="pc" style="--c:var(--imp)"><div class="dn-h" data-f="pcH"></div><div data-f="pcB"></div></div>' : ''}</div></div>` : ''}
         ${c._co2 ? `<div class="panel co2" style="display:none;--c:var(--sav)"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
-          <div class="cg"><div><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
+          <div class="cg"><div style="--c:var(--imp)"><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div style="--c:var(--sav)"><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div style="--c:var(--pv)"><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
           <div class="expl" style="display:none">${T('st.co2.help')}${c._co2f ? ' ' + T('st.co2.help.f') : ''} ${T('st.co2.src')} <a href="https://www.home-assistant.io/integrations/co2signal" target="_blank" rel="noopener">Electricity Maps</a>.</div>
           <div class="hint" data-f="co2H"></div></div>` : ''}
         ${c._cc.length ? `<div class="panel cc" style="display:none">
@@ -8111,10 +8129,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
             <div class="pbar"><div class="pfill"></div></div>
             <div class="meta"><span data-f="amoEta">—</span><span data-f="amoDone"></span></div>
           </div>
-          <div class="panel gl"><span class="lbl" style="--c:var(--home)"><i></i>${T('st.base')}</span>
-            <div class="big"><span class="num" data-t="gl">—</span><span class="unit">W</span><span class="cost" data-f="glCost"></span></div>
-            <div class="nights"></div><div class="nl"></div>
-            <div class="tip" data-f="glTip"></div>
+          <div class="panel gl"><div class="ch"><span class="lbl" style="--c:var(--home)"><i></i>${T('st.base')}</span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
+            <div class="gin"><div class="big"><span class="num" data-t="gl">—</span><span class="unit">W</span><span class="cost" data-f="glCost"></span></div>
+            <div class="nights"></div><div class="nl"></div></div>
+            <div class="tip" data-f="glTip" style="display:none"></div>
           </div>
         </div>
         ${c._bud ? `<div class="panel bud s-ok" style="display:none">
@@ -8173,13 +8191,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         this._period = 'year';
         this._render();
       }));
-      const qm = this._$('.co2 .qm');
-      if (qm) qm.addEventListener('click', () => {
-        const x = this._$('.co2 .expl'), open = x.style.display === 'none';
+      [['.co2 .qm', '.co2 .expl'], ['.gl .qm', '.gl .tip']].forEach(([q, t]) => { const qm = this._$(q); if (qm) qm.addEventListener('click', () => {
+        const x = this._$(t), open = x.style.display === 'none';
         x.style.display = open ? '' : 'none';
         qm.setAttribute('aria-expanded', String(open));
         if (this._fs) this._fitH();
-      });
+      }); });
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       // #95 (PV-Joe): Auf iPhone und iPad gibt es keinen Tooltip beim Darüberfahren. Antippen eines Balkens (Grundlast, Verlauf) zeigt seinen Wert für 4 Sekunden in der Karte
@@ -9380,7 +9397,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
       const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, h: x.h, cur: x.cur, o, v: o ? this._split(o) : null }; });
       // #95 (PV-Joe): Wochentag in der ersten Zeile des Hinweises
-      const wdL = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'long' });
+      const wdL = (d) => d.toLocaleDateString(WD.state.loc, { weekday: 'long' }), dtL = (d) => d.toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (P === 'day') {
         if (!this._srcH) return null;
         return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 4 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, h: [wdL(d), `${String(i).padStart(2, '0')}:00`], cur: i === now.getHours() }; })) };
@@ -9388,14 +9405,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (P === 'week') {
         if (!this._srcD) return null;
         const w = dd - (now.getDay() + 6) % 7;
-        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), cur: i === (now.getDay() + 6) % 7 }; }), (k) => (this._gcD || {})[k]) };
+        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), h: [wdL(d), dtL(d)], cur: i === (now.getDay() + 6) % 7 }; }), (k) => (this._gcD || {})[k]) };
       }
       if (P === 'month') {
         const s = this._msel, sy = s ? s.y : y, sm = s ? s.i : mo, isNow = sy === y && sm === mo, mk = key(sy, sm);
         let rows = isNow ? this._srcD : (this._srcMon || {})[mk];
         if (!rows) { if (!isNow) this._loadMon(sy, sm); return null; }
         const n = new Date(sy, sm + 1, 0).getDate();
-        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: [wdL(d), d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' })], cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
+        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), h: [wdL(d), dtL(d)], cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
       }
       if (!M) return null;
       const hv = this._hpV && !c._ac ? this._hpV.mon : null;
@@ -11752,7 +11769,7 @@ WD.addTranslations('uk', {
     'Verbraucher: Anteil am Hausverbrauch in %': 'Consumers: share of house consumption in %',
     'Optional. Zeigt bei jedem Verbraucher rechts neben der Leistung den Anteil am Hausverbrauch in Prozent, in derselben Farbe und Größe. Nicht in der Kurzansicht.': 'Optional. Shows each consumer’s share of house consumption in percent, to the right of the power, in the same colour and size. Not in the compact view.',
     'Batterie: Ladestand in % neben der Leistung': 'Battery: charge level in % next to the power',
-    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe.': 'Optional. Shows the charge level in percent on the battery tile, to the right of the power (total, not “usable”), in the same colour and size.',
+    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe. Die Zeile "Ladestand" darunter entfällt dann.': 'Optional. Shows the charge level in percent on the battery tile, to the right of the power (total, not “usable”), in the same colour and size. The “Charge level” row below is then hidden.',
     'Netz-Kachel: Seite': 'Grid tile: side',
     'Optional. Mit "Rechts" steht die Netz-Kachel rechts neben dem Haus (mit Batterie darüber), links bleibt nur Solar. Das spart Höhe, besonders am Handy, in der Kurzansicht und ohne Batterie. Gilt auch in der 3D-Ansicht.': 'Optional. With “Right” the grid tile sits to the right of the house (battery above it), and only solar stays on the left. That saves height, especially on a phone, in the compact view and without a battery. Also applies to the 3D view.',
     'Farbe des Haus-Symbols': 'Colour of the house icon',
@@ -12623,7 +12640,7 @@ WD.edAdd('en', {
     'Verbraucher: Anteil am Hausverbrauch in %': 'Споживачі: частка споживання будинку в %',
     'Optional. Zeigt bei jedem Verbraucher rechts neben der Leistung den Anteil am Hausverbrauch in Prozent, in derselben Farbe und Größe. Nicht in der Kurzansicht.': 'Необов’язково. Показує в кожного споживача праворуч від потужності частку споживання будинку у відсотках, тим самим кольором і розміром. Не в стислому вигляді.',
     'Batterie: Ladestand in % neben der Leistung': 'Акумулятор: рівень заряду в % поруч із потужністю',
-    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe.': 'Необов’язково. На картці акумулятора праворуч від потужності показує рівень заряду у відсотках (загальний, не «корисний»), тим самим кольором і розміром.',
+    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe. Die Zeile "Ladestand" darunter entfällt dann.': 'Необов’язково. На картці акумулятора праворуч від потужності показує рівень заряду у відсотках (загальний, не «корисний»), тим самим кольором і розміром. Рядок «Рівень заряду» нижче тоді приховано.',
     'Netz-Kachel: Seite': 'Картка мережі: сторона',
     'Optional. Mit "Rechts" steht die Netz-Kachel rechts neben dem Haus (mit Batterie darüber), links bleibt nur Solar. Das spart Höhe, besonders am Handy, in der Kurzansicht und ohne Batterie. Gilt auch in der 3D-Ansicht.': 'Необов’язково. З «Праворуч» картка мережі стоїть праворуч від будинку (акумулятор над нею), ліворуч лишається лише сонце. Це економить висоту, особливо на телефоні, у стислому вигляді і без акумулятора. Працює і в 3D.',
     'Farbe des Haus-Symbols': 'Колір значка будинку',

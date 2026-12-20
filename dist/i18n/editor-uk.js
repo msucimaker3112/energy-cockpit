@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.12 - MIT License */
+/*! energy-cockpit v0.53.0-beta.13 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -291,7 +291,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Verbraucher: Anteil am Hausverbrauch in %': 'Споживачі: частка споживання будинку в %',
     'Optional. Zeigt bei jedem Verbraucher rechts neben der Leistung den Anteil am Hausverbrauch in Prozent, in derselben Farbe und Größe. Nicht in der Kurzansicht.': 'Необов’язково. Показує в кожного споживача праворуч від потужності частку споживання будинку у відсотках, тим самим кольором і розміром. Не в стислому вигляді.',
     'Batterie: Ladestand in % neben der Leistung': 'Акумулятор: рівень заряду в % поруч із потужністю',
-    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe.': 'Необов’язково. На картці акумулятора праворуч від потужності показує рівень заряду у відсотках (загальний, не «корисний»), тим самим кольором і розміром.',
+    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe. Die Zeile "Ladestand" darunter entfällt dann.': 'Необов’язково. На картці акумулятора праворуч від потужності показує рівень заряду у відсотках (загальний, не «корисний»), тим самим кольором і розміром. Рядок «Рівень заряду» нижче тоді приховано.',
     'Netz-Kachel: Seite': 'Картка мережі: сторона',
     'Optional. Mit "Rechts" steht die Netz-Kachel rechts neben dem Haus (mit Batterie darüber), links bleibt nur Solar. Das spart Höhe, besonders am Handy, in der Kurzansicht und ohne Batterie. Gilt auch in der 3D-Ansicht.': 'Необов’язково. З «Праворуч» картка мережі стоїть праворуч від будинку (акумулятор над нею), ліворуч лишається лише сонце. Це економить висоту, особливо на телефоні, у стислому вигляді і без акумулятора. Працює і в 3D.',
     'Farbe des Haus-Symbols': 'Колір значка будинку',

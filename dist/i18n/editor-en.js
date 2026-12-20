@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.12 - MIT License */
+/*! energy-cockpit v0.53.0-beta.13 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -291,7 +291,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Verbraucher: Anteil am Hausverbrauch in %': 'Consumers: share of house consumption in %',
     'Optional. Zeigt bei jedem Verbraucher rechts neben der Leistung den Anteil am Hausverbrauch in Prozent, in derselben Farbe und Größe. Nicht in der Kurzansicht.': 'Optional. Shows each consumer’s share of house consumption in percent, to the right of the power, in the same colour and size. Not in the compact view.',
     'Batterie: Ladestand in % neben der Leistung': 'Battery: charge level in % next to the power',
-    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe.': 'Optional. Shows the charge level in percent on the battery tile, to the right of the power (total, not “usable”), in the same colour and size.',
+    'Optional. Zeigt in der Batterie-Kachel rechts neben der Leistung den Ladestand in Prozent (gesamt, nicht "nutzbar"), in derselben Farbe und Größe. Die Zeile "Ladestand" darunter entfällt dann.': 'Optional. Shows the charge level in percent on the battery tile, to the right of the power (total, not “usable”), in the same colour and size. The “Charge level” row below is then hidden.',
     'Netz-Kachel: Seite': 'Grid tile: side',
     'Optional. Mit "Rechts" steht die Netz-Kachel rechts neben dem Haus (mit Batterie darüber), links bleibt nur Solar. Das spart Höhe, besonders am Handy, in der Kurzansicht und ohne Batterie. Gilt auch in der 3D-Ansicht.': 'Optional. With “Right” the grid tile sits to the right of the house (battery above it), and only solar stays on the left. That saves height, especially on a phone, in the compact view and without a battery. Also applies to the 3D view.',
     'Farbe des Haus-Symbols': 'Colour of the house icon',
