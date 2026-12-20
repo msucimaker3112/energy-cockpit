@@ -1893,10 +1893,13 @@ WD.flowHybridUI = (() => {
 /* Nur Hybridkarten. Natives Vier-Kachel-Raster, zwei gleich hohe Rasterzeilen. */
 .wrap.hy .layout{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:stretch;margin-bottom:38px}
 .wrap.hy .layout>.node{align-self:stretch}
+/* Gas/Wasser haben eine eigene Rasterzeile und bestimmen nicht die Höhe der Hauptkacheln. */
+.wrap.hy .layout.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
+.wrap.hy .layout.hy-with-utils>.side-bat{grid-area:utils;align-self:start;margin-top:24px}
 .wrap.hy .layout>.hub-wrap{grid-area:hub;align-self:center;min-width:0}
 .wrap.hy .layout .val{min-width:0;flex-wrap:wrap}
 .wrap.hy .seg{visibility:hidden}
-.wrap.hy .pill.pd{display:none}
+.wrap.hy .pill.pd,.wrap.hy [data-s="aut"],.wrap.hy .mix{display:none}
 .wrap.hy .hy-approx{font-size:.7em;color:rgb(var(--mut))}
 .wrap.hy .hy-line-label,.wrap.hy .hy-rail-label{fill:var(--txt);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--bg0);stroke-width:3px;stroke-linejoin:round;text-anchor:middle;dominant-baseline:middle}
 .wrap.hy .hy-rail-label{fill:rgb(var(--mut));font-weight:500;font-size:10px}
@@ -1916,6 +1919,7 @@ WD.flowHybridUI = (() => {
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
+.wrap.hy.narrow .layout.gr.gr-bat.has-pv2.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
 .wrap.hy.narrow.s3d .node.d3tall>.o3d svg{height:60px;margin-bottom:4px}
 .wrap.hy.narrow .layout>.node{padding:9px 7px;border-radius:17px}
 .wrap.hy.narrow .layout .num{font-size:calc(1.20rem*var(--vs,1))}
@@ -2053,6 +2057,15 @@ WD.flowHybridUI = (() => {
     wrap.classList.add('hy');wrap.dataset.hybridMode='hybrid';
     card._$('style').textContent+=CSS;
     layout.classList.add('hy-layout');
+    // Die native Seiten-Spalte enthält sonst Akku und Medien gemeinsam in Rasterzeile 2.
+    // Nur im Hybridmodus den Akku in seine Hauptzelle zurücksetzen.
+    const side=layout.querySelector('.side-bat');
+    if(side&&side.querySelector('.util')){
+      for(const child of [...side.children])if(!child.classList.contains('util'))layout.insertBefore(child,side);
+      layout.classList.add('hy-with-utils');
+    }
+    // Nicht belegte Herkunftsanteile und Autarkie auch vor dem ersten hass ausblenden.
+    card.shadowRoot.querySelectorAll('.pill.pd,[data-s="aut"],.mix').forEach(el=>{el.hidden=true;el.style.display='none';});
     // Die Legacy-Pfade werden vor dem ersten Paint ersetzt. Verbraucherpfade behalten
     // den originären Layout- und Animationscode.
     card._links=card._links.filter(x=>{
@@ -2073,7 +2086,7 @@ WD.flowHybridUI = (() => {
       el.querySelector('.tag').insertAdjacentHTML('afterend','<div class="hy-point"></div>');
     }
     const home=card._$('.hub');home.dataset.hyRole='home';home.querySelector('.core .val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
-    // Ring und Original-Legende bleiben erhalten, unbekannte Anteile werden nicht erfunden.
+    // Der neutrale Ring bleibt erhalten; unbekannte Herkunftsanteile sind ausgeblendet.
     const details=document.createElement('details');details.className='hy-measurements';
     details.innerHTML='<summary>'+esc(T('hy.measurements'))+'</summary><div class="hy-detail-body"></div><div class="hy-note">'+esc(T('hy.no-mix'))+'</div>';
     wrap.append(details);
@@ -2097,7 +2110,7 @@ WD.flowHybridUI = (() => {
   function updateAuxiliary(card,raw){
     if(typeof card._xtUpdate==='function')card._xtUpdate();
     const c=card._c||{},set=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(!el)return;if(v===null)card._set('b','—',false,el);else card._set('b',card._fk(v)+'<small>kWh</small>',true,el);};
-    const html=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(el)card._set('b',v,false,el);};
+    const html=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(el)card._set('b',v,true,el);};
     set('pv',kwhSum(card,[c.pv&&c.pv.daily,c.pv2&&c.pv2.daily],c));
     set('fc1',kwhOf(card,(c.pv&&c.pv.forecast_tomorrow)||(c.pv2&&c.pv2.forecast_tomorrow),c));
     set('fc2',kwhOf(card,(c.pv&&c.pv.forecast_day_after)||(c.pv2&&c.pv2.forecast_day_after),c));
@@ -2107,11 +2120,10 @@ WD.flowHybridUI = (() => {
     if(ch!==null&&dis!==null)html('bat','+'+card._fk(ch)+'<small>/</small> −'+card._fk(dis)+'<small>kWh</small>');else if(card._$('[data-s="bat"]'))set('bat',null);
     set('batc',ch);set('batd',dis);set('home',kwhOf(card,c.home&&c.home.daily,c));
     (c.consumers||[]).forEach((x,i)=>set('cd'+i,kwhOf(card,x&&x.daily,c)));
-    card.shadowRoot.querySelectorAll('.pill.pd,[data-s="aut"]').forEach(el=>{el.hidden=true;el.style.display='none';});
   }
   function update(card,nativeCSS,force=false){
     if(!card._hybrid||!card._hyConfig)return;
-    const c=card._c, raw=card._hyConfig,h=card._hass||{states:{}},states=h.states||{},width=card.getBoundingClientRect().width;
+    const c=card._c, raw=card._hyConfig,h=card._hass,ready=!!h?.states,states=h?.states||{},width=card.getBoundingClientRect().width;
     const v=project(raw,states,width);card._hyView=v;card._hyAutoWidth=autoWidth(raw,width);
     if(force||card._hyMode!==v.mode||card._hyLang!==WD.state.lang||!card._$('.hy'))render(card,v,nativeCSS);
     if(v.mode!=='hybrid')return;
@@ -2136,16 +2148,18 @@ WD.flowHybridUI = (() => {
         if(fill){fill.style.width=(soc??0)+'%';fill.style.setProperty('--sc',tileColor(p,t));}
         card._set('.soc-txt',soc===null?'—':Math.round(soc)+' %',false,el);
         card._set('.soc-big .num',soc===null?'—':String(Math.round(soc)),false,el);
-        if(h.states&&t.valueW!==null)card._set('.sub',card._batForecast(t.valueW,soc,co,0),true,el);
+        if(ready&&t.valueW!==null)card._set('.sub',card._batForecast(t.valueW,soc,co,0),true,el);
         else card._set('.sub','',false,el);
         tap(card,el.querySelector('.socbox'),co.soc);
-        if(co.temp)card._set('.temp-txt',card._temp(co.temp),false,el);
+        if(co.temp)card._set('.temp-txt',ready?card._temp(co.temp):'—',false,el);
       }
     }
     const home=card._$('.hub');value(card,home,v.home);tap(card,home,v.home.entity);
-    updateAuxiliary(card,raw);
-    const util=typeof card._utilUpdate==='function'?card._utilUpdate():{};
-    if(card._s3d){
+    // setConfig kann vor dem ersten hass laufen. Native Sensorhelfer erst mit echten Zuständen aufrufen.
+    if(ready)updateAuxiliary(card,raw);
+    const util=ready&&typeof card._utilUpdate==='function'?card._utilUpdate():{};
+    // 3D greift u. a. für PV-Strings auf hass zu; erst nach dem ersten Sensorzustand zeichnen.
+    if(card._s3d&&ready){
       const get=slot=>v.tiles.find(t=>t.slot===slot)?.valueW??null;
       // Originale SVGs für Module, Netz, Speicher, Haus und Bäume. Ring ohne
       // Herkunftsanteile: neutrale Grundellipse statt erfundener PV-/Akku-Prozente.
