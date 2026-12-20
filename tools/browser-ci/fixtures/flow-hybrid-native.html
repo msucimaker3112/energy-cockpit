@@ -28,14 +28,21 @@ function mount(opts={}){
  if(opts.outputOnly)delete c.pv2.entity;
  if(opts.inputOnly)delete c.inverter.mppt_entity;
  if(opts.aux){c.pv={...c.pv,kwp:10,daily:'sensor.pv_daily',extra:[{entity:'sensor.pv_extra',name:'PV Zusatz'}]};c.pv2={...c.pv2,kwp:5,daily:'sensor.dc_daily'};c.grid={...c.grid,show_daily:true,daily_import:'sensor.grid_import_daily',daily_export:'sensor.grid_export_daily'};c.battery={...c.battery,temp:'sensor.bat_temp',daily_charge:'sensor.bat_charge_daily',daily_discharge:'sensor.bat_discharge_daily'};c.home={...c.home,daily:'sensor.home_daily'};c.gas={entity:'sensor.gas_flow',name:'Gas'};c.water={entity:'sensor.water_flow',name:'Wasser'};c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];}
- if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style='3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
+ if(opts.utilities){if(!opts.utilities.includes('gas'))delete c.gas;if(!opts.utilities.includes('water'))delete c.water;}
+ if(opts.noTemp)delete c.battery.temp;
+ if(opts.batteryToday)c.battery_today=opts.batteryToday;
+ if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style=opts.style||'3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
  for(const k of (opts.missing||[]))delete values[k];
  const unitFor=k=>k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
  const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));
  const e=document.createElement('energy-cockpit-flow-card');
- e.hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+ const hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+ // Testet beide Reihenfolgen; Home Assistant setzt die Konfiguration vor dem ersten hass.
+ if(!opts.configFirst)e.hass=hass;
  e.setConfig(c);
  document.getElementById('host').replaceChildren(e);
+ window.applyNativeHybridHass=()=>{e.hass=hass;};
+ if(opts.configFirst&&!opts.deferHass)window.applyNativeHybridHass();
  return e;
 }
 window.mountNativeHybrid=mount;mount();

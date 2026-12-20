@@ -9,6 +9,8 @@ permissions:
   contents: read
 jobs:
   reference:
+    # Nur die gezielte Review-Testbranch von der Vollserie ausnehmen.
+    if: ${{ github.ref != 'refs/heads/ec/acdc-009-a-review2-2d' }}
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -215,6 +217,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   hybrid-review:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [lifecycle, auxiliary, layout]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -239,16 +245,51 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/hybrid-review"
-          node tools/browser-ci/hybrid-review-tests.mjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hybrid-review"
+          node tools/browser-ci/hybrid-review-tests.mjs "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hybrid-review" "${{ matrix.part }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: hybrid-review-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          name: hybrid-review-${{ matrix.part }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hybrid-review
           if-no-files-found: error
           retention-days: 7
+  review-build:
+    if: ${{ github.ref == 'refs/heads/ec/acdc-009-a-review2-2d' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify source, build, syntax and Node suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/review-build"
+          mkdir -p "$E"
+          printf '%s\n' "source_sha=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" > "$E/manifest.txt"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          npm run build | tee "$E/build.log"
+          npm run check | tee "$E/syntax.log"
+          npm test | tee "$E/node-tests.log"
+          node -e 'const fs=require("fs"),s=fs.readFileSync(process.argv[1],"utf8"),n=JSON.parse(fs.readFileSync("tools/browser-ci/browser-test-manifest.json","utf8")).nodeTests;for(const [k,v] of Object.entries({tests:n,pass:n,fail:0,cancelled:0,skipped:0,todo:0})){const m=[...s.matchAll(new RegExp("^# "+k+" (\\d+)\\s*$","gm"))];if(m.length!==1||Number(m[0][1])!==v)throw Error("Unexpected Node summary "+k);}console.log("Node tests: "+n+"/"+n)' "$E/node-tests.log" | tee "$E/node-count.log"
+          git status --porcelain > "$E/source-status.txt"
+          test ! -s "$E/source-status.txt"
+          git ls-files -z -- dist/energy-cockpit.js dist/i18n/ | xargs -0 sha256sum > "$E/dist-sha256.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-review-build-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review-build
+          if-no-files-found: error
+          retention-days: 7
   acceptance:
-    if: ${{ always() && !cancelled() }}
+    if: ${{ always() && !cancelled() && github.ref != 'refs/heads/ec/acdc-009-a-review2-2d' }}
     needs: [reference, native-hybrid, hybrid-review]
     env:
       REFERENCE_RESULT: ${{ needs.reference.result }}

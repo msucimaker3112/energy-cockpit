@@ -4,7 +4,9 @@ import { readFile,mkdir,writeFile } from 'node:fs/promises';
 import { resolve,extname,sep } from 'node:path';
 import { registerReferenceFont } from './font-diagnostics.mjs';
 const root=resolve(process.argv[2]||'.'),out=resolve(process.argv[3]||'review-out');
-const report={sourceSha:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,cases:[],checks:0,failed:0};
+const part=process.argv[4]||'all';
+if(!['all','lifecycle','auxiliary','layout'].includes(part))throw Error('Unbekannter Testbereich: '+part);
+const report={part,sourceSha:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,cases:[],checks:0,failed:0};
 await mkdir(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://x').pathname));if(!p.startsWith(root+sep))throw Error('path');res.writeHead(200,{'content-type':types[extname(p)]||'application/octet-stream'});res.end(await readFile(p));}catch(e){res.writeHead(404);res.end('not found');}});
@@ -29,7 +31,7 @@ async function run(id,width,opts,aux){
   const v=await page.evaluate(()=>{
    const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,q=s=>r.querySelector(s),text=s=>q(s)?.textContent.trim()||'',visible=s=>{const x=q(s);return !!x&&!x.hidden&&getComputedStyle(x).display!=='none'&&x.getBoundingClientRect().width>0},notDash=s=>{const t=text(s);return !!q(s)&&t!==''&&t!=='—'},boxes=s=>[...r.querySelectorAll(s)].map(x=>x.getBoundingClientRect()),overlap=(a,b)=>a&&b&&Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;
    const line=q('g[data-l="battery"] path.track')?.getBoundingClientRect(),utils=boxes('.side-bat .util');
-   return {mode:r.querySelector('.hy')?.dataset.hybridMode,aux:{kwp1:notDash('.node.pv .kwp-big .num'),kwp2:notDash('.node.pv2 .kwp-big .num'),extra:notDash('.node.pv .xt .xv'),temp:notDash('.node.bat .temp-txt'),gas:notDash('[data-k="gas"] .num'),water:notDash('[data-k="water"] .num'),daily:['pv','imp','exp','bat','home'].every(k=>notDash('[data-s="'+k+'"] b')),autHidden:!visible('[data-s="aut"]'),pillHidden:![...r.querySelectorAll('.pill.pd')].some(x=>!x.hidden&&getComputedStyle(x).display!=='none'),batteryClear:utils.every(u=>!overlap(line,u))},noise:{pv:q('[data-hy-role="pv"]')?.dataset.valueW,dc:q('[data-hy-role="pv2"]')?.dataset.valueW,home:q('[data-hy-role="home"]')?.dataset.valueW,cons:q('[data-k="c0"]')?.dataset.valueW}};
+   return {mode:r.querySelector('.hy')?.dataset.hybridMode,aux:{kwp1:notDash('.node.pv .kwp-big .num'),kwp2:notDash('.node.pv2 .kwp-big .num'),extra:notDash('.node.pv .xt .xv'),temp:notDash('.node.bat .temp-txt'),gas:notDash('[data-k="gas"] .num'),water:notDash('[data-k="water"] .num'),daily:['pv','imp','exp','bat','home'].every(k=>notDash('[data-s="'+k+'"] b')),autHidden:!visible('[data-s="aut"]'),pillHidden:![...r.querySelectorAll('.pill.pd')].some(x=>!x.hidden&&getComputedStyle(x).display!=='none'),batteryClear:!!line&&utils.length===2&&utils.every(u=>!overlap(line,u))},noise:{pv:q('[data-hy-role="pv"]')?.dataset.valueW,dc:q('[data-hy-role="pv2"]')?.dataset.valueW,home:q('[data-hy-role="home"]')?.dataset.valueW,cons:q('[data-k="c0"]')?.dataset.valueW}};
   });
   if(v.mode==='hybrid'&&aux){check(row,'kWp berechnet',v.aux.kwp1&&v.aux.kwp2);check(row,'PV Zusatzwert gefüllt',v.aux.extra);check(row,'Batterietemperatur gefüllt',v.aux.temp);check(row,'Gaswert gefüllt',v.aux.gas);check(row,'Wasserwert gefüllt',v.aux.water);check(row,'direkte Tageswerte gefüllt',v.aux.daily);check(row,'Autarkie ausgeblendet',v.aux.autHidden);check(row,'nicht unterstützte Headerwerte ausgeblendet',v.aux.pillHidden);check(row,'Akku-Leitung oberhalb der Nutzkacheln',v.aux.batteryClear);}
   else if(opts.style==='3d')check(row,'3D bleibt im 2D-PR getrennt',v.mode,'unsupported');
@@ -43,5 +45,118 @@ async function run(id,width,opts,aux){
   check(row,'keine Browser-/Ressourcenfehler',row.errors,[]);
  }catch(e){row.errors.push(e.stack||String(e));check(row,'Ausführung vollständig',false);}finally{await context.close();}
 }
-try{await run('aux-2d',1100,{aux:true},true);await run('aux-3d',1100,{aux:true,style:'3d'},true);await run('sensor-noise',1100,{values:{pv:-1,dc:-2,mppt:-3,grid:0,bat:0,ac:0,wrDc:0,home:-1,consumer:-1},homeEntity:true,homeValue:-1,consumerValue:-1},false);}finally{await browser.close();await new Promise(r=>server.close(r));await writeFile(resolve(out,'hybrid-review-report.json'),JSON.stringify(report,null,2));}
-console.log(JSON.stringify({checks:report.checks,failed:report.failed,cases:report.cases.length}));if(report.failed)process.exitCode=1;
+
+async function probe(id,width,fn){
+ const row={id,checks:[],errors:[]};report.cases.push(row);
+ const context=await browser.newContext({locale:'de-DE',timezoneId:'Europe/Berlin',viewport:{width:width,height:1000},deviceScaleFactor:1,isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+ await registerReferenceFont(context,'inter',process.env.EC_INTER_FONT);
+ await context.route('**/*',async route=>{const u=route.request().url();if(u.startsWith(origin+'/')||u.startsWith('data:')||u.startsWith('blob:'))return route.continue();const icon=/^https:\/\/cdn\.jsdelivr\.net\/npm\/@mdi\/svg@7\.4\.47\/svg\/([a-z0-9-]+)\.svg$/.exec(u);if(icon){try{return await route.fulfill({status:200,contentType:'image/svg+xml',headers:{'access-control-allow-origin':'*'},body:await readFile(new URL('./node_modules/@mdi/svg/svg/'+icon[1]+'.svg',import.meta.url))});}catch(e){row.errors.push(String(e));return route.abort();}}row.errors.push('external: '+u);return route.abort();});
+ const page=await context.newPage();page.on('pageerror',e=>row.errors.push(e.stack||String(e)));page.on('response',r=>{if(r.status()>=400)row.errors.push(r.status()+' '+r.url());});
+ try{
+  await page.clock.setFixedTime(new Date('2026-01-15T14:00:00Z'));
+  await page.goto(origin+'/tools/browser-ci/fixtures/flow-hybrid-native.html',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
+  await fn(page,row);
+  check(row,'keine Browser-/Ressourcenfehler',row.errors,[]);
+ }catch(e){row.errors.push(e.stack||String(e));check(row,'Ausführung vollständig',false);try{await page.screenshot({path:resolve(out,'failed-'+id+'.png'),timeout:3000});}catch{}}
+ finally{await context.close();}
+}
+const snapshot=page=>page.evaluate(()=>{
+ const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,q=s=>r.querySelector(s),t=s=>q(s)?.textContent.trim()??null;
+ const hidden=s=>{const x=q(s);return !!x&&(x.hidden||getComputedStyle(x).display==='none'||x.getBoundingClientRect().width===0)};
+ const bat=q('[data-s="bat"] b'),small=[...(bat?.querySelectorAll('small')||[])].map(x=>x.textContent);
+ return {hasHass:!!e._hass?.states,mode:r.querySelector('.hy')?.dataset.hybridMode,home:q('[data-hy-role="home"]')?.dataset.valueW,temp:t('.temp-txt'),gas:t('[data-k="gas"] .num'),water:t('[data-k="water"] .num'),extra:t('.node.pv .xt .xv'),bat:bat?.textContent??null,small,expectedBat:'+'+e._fk(5.6)+'/ −'+e._fk(4.8)+'kWh',splitCharge:t('[data-s="batc"] b'),splitDischarge:t('[data-s="batd"] b'),expectedCharge:e._fk(5.6)+'kWh',expectedDischarge:e._fk(4.8)+'kWh',mixHidden:hidden('.mix'),autHidden:hidden('[data-s="aut"]')};
+});
+const mount=(page,o)=>page.evaluate(opts=>{window.mountNativeHybrid(opts);},o);
+const waitData=page=>page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card')?.shadowRoot?.querySelector('[data-hy-role="home"]')?.dataset.valueW==='2700',null,{timeout:10000});
+async function lifecycle(id,width,utilities,noTemp){
+ await probe(id,width,async(page,row)=>{
+  await mount(page,{aux:true,utilities,noTemp,configFirst:true,deferHass:true});
+  await page.waitForTimeout(400);
+  const before=await snapshot(page);
+  check(row,'setConfig ohne erstes hass erfolgreich',before.mode==='hybrid'&&!before.hasHass);
+  check(row,'Hausleistung vor hass nicht erfunden',before.home,'');
+  check(row,'Temperatur/Gas/Wasser vor hass ohne Messwert', [before.temp,before.gas,before.water],[noTemp?null:'—',utilities.includes('gas')?'—':null,utilities.includes('water')?'—':null]);
+  check(row,'Nicht unterstützte Herkunftsanzeige bereits vor hass verborgen',before.mixHidden&&before.autHidden);
+  await page.evaluate(()=>window.applyNativeHybridHass());
+  await waitData(page);
+  const after=await snapshot(page);
+  check(row,'erstes hass liefert Hausleistung',after.home,'2700');
+  check(row,'erstes hass füllt Zusatzsensoren',[after.temp,after.gas,after.water],[noTemp?null:'27,4 °C',utilities.includes('gas')?'320':null,utilities.includes('water')?'4,5':null]);
+  check(row,'erstes hass füllt Batterietageswert korrekt',after.bat,after.expectedBat);
+  await page.screenshot({path:resolve(out,id+'.png'),fullPage:true});
+ });
+}
+async function auxiliary(){
+ await probe('daily-markup',1100,async(page,row)=>{
+  await mount(page,{aux:true,values:{bat_charge_daily:5.6,bat_discharge_daily:4.8}});await waitData(page);
+  const v=await snapshot(page);
+  check(row,'kombinierte Tageskachel mit richtigen Zahlen',v.bat,v.expectedBat);
+  check(row,'Trennzeichen und Einheit sind echte HTML-Elemente',v.small,['/','kWh']);
+  check(row,'keine sichtbaren HTML-Tags',!/[<>]/.test(v.bat||''));
+  check(row,'Herkunftslegende vollständig ausgeblendet',v.mixHidden);
+  await mount(page,{aux:true,batteryToday:'split'});await waitData(page);
+  const split=await snapshot(page);
+  check(row,'geteilte Tageskacheln bleiben korrekt',[split.splitCharge,split.splitDischarge],[split.expectedCharge,split.expectedDischarge]);
+  await mount(page,{aux:true,missing:['bat_charge_daily','bat_temp','gas_flow','water_flow']});await waitData(page);
+  const missing=await snapshot(page);
+  check(row,'fehlende Zusatzsensoren nicht als Nullwert ausgeben',[missing.bat,missing.temp,missing.gas,missing.water],['—','—','—','—']);
+  await mount(page,{aux:true,legacy:true,style:'flach'});
+  await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot;return !!r?.querySelector('.mix b[data-m="pv"]')&&!r?.querySelector('.hy')&&r.querySelector('.mix').getBoundingClientRect().height>0;},null,{timeout:10000});
+  check(row,'AC-Originallegende bleibt sichtbar',true);
+ });
+}
+const geometry=page=>page.evaluate(()=>{
+ const r=document.querySelector('energy-cockpit-flow-card').shadowRoot,q=s=>r.querySelector(s),box=e=>{const b=e.getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,h:b.height,w:b.width}};
+ const main=['pv','pv2','grid','bat'].map(k=>box(q('[data-k="'+k+'"]'))),utilities=[...r.querySelectorAll('.side-bat .util')].map(box);
+ const paths=[...r.querySelectorAll('g.hy-line[data-l="battery"] .track,g.hy-line[data-l="mppt"] .track,.hy-rail')];
+ const labels=[...r.querySelectorAll('g.hy-line[data-l="battery"] .hy-line-label,g.hy-line[data-l="mppt"] .hy-line-label,.hy-bus-text')].map(box);
+ const inside=(p,u)=>p.x>u.l-1&&p.x<u.r+1&&p.y>u.t-1&&p.y<u.b+1;
+ const overlap=(a,b)=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>1&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1;
+ const intersections=paths.flatMap(p=>{const m=p.getScreenCTM(),len=p.getTotalLength();if(!m||len<=0)return ['missing'];return utilities.flatMap((u,i)=>{for(let n=0;n<=Math.ceil(len);n++){const a=p.getPointAtLength(Math.min(n,len)),b=new DOMPoint(a.x,a.y).matrixTransform(m);if(inside(b,u))return [i];}return [];});});
+ const overflow=[...r.querySelectorAll('.node')].some(n=>[...n.querySelectorAll('.num,.unit,.tag')].some(x=>{const a=box(x),b=box(n);return a.w>0&&(a.r>b.r+2||a.l<b.l-2);}));
+ return {main,utilities,intersections,paths:paths.length,labelsClear:utilities.every(u=>labels.every(l=>!overlap(l,u))),overflow};
+});
+const waitPaths=async page=>{await waitData(page);await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot;return !!r?.querySelector('g.hy-line[data-l="battery"] .track')?.getAttribute('d')&&!!r?.querySelector('.hy-rail')?.getAttribute('d');},null,{timeout:10000});await page.waitForTimeout(500);};
+async function layoutReview(width,variants){
+ await probe('layout-'+width,width,async(page,row)=>{
+  await mount(page,{aux:true,utilities:[]});await waitPaths(page);
+  const base=await geometry(page);
+  for(const utilities of variants){
+   const label=utilities.join('-');
+   await mount(page,{aux:true,utilities});await waitPaths(page);
+   const v=await geometry(page);
+   check(row,label+' alle Medienkacheln vorhanden',v.utilities.length,utilities.length);
+   check(row,label+' vier Hauptkacheln nicht vergrössert',v.main.every((n,i)=>Math.abs(n.h-base.main[i].h)<=2));
+   row.geometry??={};row.geometry[label]={reference:base,actual:v};
+   check(row,label+' Medien unter den vier Hauptkacheln',v.utilities.every(u=>u.t>=Math.max(...v.main.map(n=>n.b))+25));
+   check(row,label+' DC-Schiene und Pfade vorhanden',v.paths,3);
+   check(row,label+' DC-Pfade ohne Medienkollision',v.intersections,[]);
+   check(row,label+' DC-Beschriftungen ohne Medienkollision',v.labelsClear);
+   check(row,label+' keine abgeschnittenen Kachelwerte',!v.overflow);
+   await page.screenshot({path:resolve(out,'layout-'+width+'-'+label+'.png'),fullPage:true});
+  }
+ });
+}
+try{
+ if(part==='all'||part==='lifecycle'){
+  await lifecycle('ha-start-both',1100,['gas','water'],false);
+  await lifecycle('ha-start-phone',393,['gas','water'],false);
+  await lifecycle('ha-start-temp-only',1100,[],false);
+  await lifecycle('ha-start-gas-only',1100,['gas'],true);
+  await lifecycle('ha-start-water-only',1100,['water'],true);
+ }
+ if(part==='all'||part==='auxiliary'){
+  await run('aux-2d',1100,{aux:true},true);
+  await run('aux-3d',1100,{aux:true,style:'3d'},true);
+  await run('sensor-noise',1100,{values:{pv:-1,dc:-2,mppt:-3,grid:0,bat:0,ac:0,wrDc:0,home:-1,consumer:-1},homeEntity:true,homeValue:-1,consumerValue:-1},false);
+  await auxiliary();
+ }
+ if(part==='all'||part==='layout'){
+  await layoutReview(1100,[['gas'],['water'],['gas','water']]);
+  await layoutReview(600,[['gas','water']]);
+  await layoutReview(393,[['gas','water']]);
+  await layoutReview(320,[['gas','water']]);
+ }
+}finally{await browser.close();await new Promise(r=>server.close(r));await writeFile(resolve(out,'hybrid-review-report.json'),JSON.stringify(report,null,2));}
+console.log(JSON.stringify({part,checks:report.checks,failed:report.failed,cases:report.cases.length}));if(report.failed||!report.checks)process.exitCode=1;
