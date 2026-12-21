@@ -3,8 +3,9 @@
 <h1>Energy-Cockpit</h1>
 
 <p><b>Deine Energie auf einen Blick, auch in 3D.</b><br>
-Energiefluss, Geräte, Statistik und Raum-Abrechnung für Home Assistant.<br>
+Energiefluss, Geräte, Statistik, Raum-Abrechnung und E-Auto für Home Assistant.<br>
 Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kein YAML.<br>
+<b>Neu: E-Auto &amp; Wallbox.</b> Eigene Karte mit Ladestand, Sonnenanteil, Kosten und Dienstwagen-Abrechnung, <a href="#neu-e-auto-und-wallbox">mehr dazu unten</a>.<br>
 <b>Neu: Gas und Wasser.</b> Eigene Kacheln für Therme und Wasserzähler, mit Linie zum Haus.<br>
 <b>Neu: Die Karte erklärt sich selbst.</b> Ein „?“ sagt dir, warum gerade Strom aus dem Netz kommt.<br>
 <b>Neu: Auch für ioBroker.</b> Als Community-Projekt von Andreas (<a href="https://github.com/Landixus">Landixus</a>), <a href="#auch-für-iobroker">mehr dazu unten</a>.</p>
@@ -31,7 +32,7 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Video](#im-video)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die vier Karten](#die-vier-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
+**[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
 
 </div>
 
@@ -45,6 +46,44 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 <td width="25%" valign="top"><b>Passt zu deiner Anlage</b><br>Balkonkraftwerk, mehrere Speicher, Hybrid-Wechselrichter, Handy oder Wandtablet: Vieles davon kam direkt von Nutzern.</td>
 </tr>
 </table>
+
+## Neu: E-Auto und Wallbox
+
+**Eine eigene Karte für dein E-Auto.** Sie zeigt, was gerade lädt, woher der Strom kommt und was das kostet, und rechnet auf Wunsch den Dienstwagen mit dem Arbeitgeber ab. Für jedes E-Auto, mit oder ohne Wallbox-Integration.
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-card.png" alt="E-Auto-Karte: Auto mit Wallbox, Ladestand, Herkunft des Ladestroms, Geldkacheln und Abrechnung" width="900">
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>Live beim Laden</b><br>Auto und Wallbox als Grafik: Der Akku füllt sich mit dem Ladestand, im Kabel fließt der Strom in der Farbe der Quelle. Dazu Leistung, Ziel, „fertig ca.“ und woher der Strom gerade kommt: Sonne, Speicher oder Netz.</td>
+<td width="33%" valign="top"><b>Was es kostet und spart</b><br>Herkunft je Woche, Monat und Jahr mit Sonnenanteil, Tagesbalken, Netzkosten und Ersparnis durch Sonne. Die Zahlen kommen aus der Langzeitstatistik von Home Assistant, rückwirkend.</td>
+<td width="33%" valign="top"><b>Wallbox bedienen</b><br>Optional Lademodus, Ladestrom und Laden starten/stoppen, dazu Ladeziel und Vorklimatisierung des Autos. Ohne diese Einträge bleibt die Karte eine reine Anzeige.</td>
+</tr>
+</table>
+
+### Dienstwagen-Abrechnung
+
+Lädst du einen Dienstwagen zu Hause, rechnet die Karte den Ladestrom zum Erstattungssatz deines Arbeitgebers ab, als Liste zum Kopieren oder als CSV-Datei für Excel.
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-abrechnung.png" alt="Letzte Ladungen und Abrechnung für den Arbeitgeber mit Liste kopieren und CSV-Datei" width="900">
+
+- **Nur was zu Hause geladen wird:** Mit der Leistung der Wallbox zählen Ladungen unterwegs nicht mit.
+- **Nur der Dienstwagen:** Als Bedingung dient am besten die Ladeleistung des Autos. Lädt das Auto in derselben Stunde, in der die Wallbox liefert, war es genau dieses Auto. Das gilt dauerhaft und auch für vergangene Monate.
+- **Unterm Strich:** Erstattung minus Netzkosten, und was der Sonnenstrom zur Amortisation der PV-Anlage beiträgt.
+
+### Mehrere Autos an einer Wallbox
+
+Zwei Autos, eine Wallbox? Trag beide unter `cars` ein. Die Karte erkennt aus Ladestatus, Stecker oder Ladeleistung der Autos, welches Auto geladen hat, und ordnet jede Ladung als Ganzes zu, auch wenn die Cloud-Daten der Autos verzögert kommen. Abrechnung und CSV-Datei zeigen dann die Summe je Auto und Monat.
+
+### Auch im Energiefluss
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-flow.png" alt="E-Auto-Kachel im Energiefluss mit Akku-Balken in den Farben der Herkunft" width="560" align="right">
+
+Ein Verbraucher im Energiefluss kann ein E-Auto sein. Seine Kachel zeigt dann einen Akku-Balken mit Ladestand und Ziel, gefärbt nach der Herkunft des Ladestroms. Mit `hide_zero: true` erscheint sie nur, solange geladen wird.
+
+Einrichten: „Karte hinzufügen“ → **Energy-Cockpit E-Auto**, der Assistent führt in sieben Schritten durch Auto, Wallbox, Herkunft, Preis und Dienstwagen. Alles Weitere steht in der [Anleitung E-Auto](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md). Wünsche und Rückmeldungen gern in [#205](https://github.com/msucimaker3112/energy-cockpit/issues/205).
+
+<br clear="right">
 
 ## Neu: Gas und Wasser
 
@@ -99,7 +138,7 @@ Die Energiefluss-Karte hört nicht beim Hausverbrauch auf. Fasse Geräte zu Räu
 
 ![Energiefluss mit sieben Räumen und ihren Geräten](https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/flow-haus.png)
 
-## Die vier Karten
+## Die fünf Karten
 
 <table>
 <tr>
@@ -109,6 +148,10 @@ Die Energiefluss-Karte hört nicht beim Hausverbrauch auf. Fasse Geräte zu Räu
 <tr>
 <td width="50%" valign="top"><b>Geräte &amp; Verbrauch</b><br>Raum-Kacheln mit Live-Leistung, Schalten, Kosten pro Gerät und Standby-Detektiv.<br><br><img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/devices.png" alt="Geräte und Verbrauch"></td>
 <td width="50%" valign="top"><b>Raum-Abrechnung</b><br>Verbrauch und Kosten eines Raums mit Abschlag, Hochrechnung, Herkunft des Stroms und Monatsarchiv.<br><br><img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/room-kpis.png" alt="Raum-Abrechnung"><br><br><img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/room-abrechnung.png" alt="Abrechnung und Hochrechnung"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>E-Auto</b> <sup>neu</sup><br>Laden live mit Herkunft des Stroms, Kosten und Ersparnis, letzte Ladungen, Wallbox-Bedienung und Dienstwagen-Abrechnung als Liste oder CSV.<br><br><img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-card.png" alt="E-Auto"></td>
+<td width="50%" valign="top"><b>Auf dem Handy</b><br>Alle Karten passen sich an: auf dem Handy untereinander, auf Tablet und PC nebeneinander.<br><br><img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-card-phone.png" alt="E-Auto-Karte auf dem Handy" width="260"></td>
 </tr>
 </table>
 
@@ -418,7 +461,7 @@ Einrichtung, Mitteilung am Monatsersten und Standby-Warnung: [Anleitung zur Abre
 
 ## Farbschemen
 
-Alle vier Karten gibt es in mehreren Farbschemen, einstellbar im Assistenten (Schritt *Aussehen*) oder mit `theme` im YAML. Die Farben der Quellen (Netz rot, Batterie blau, PV gelb) bleiben überall gleich.
+Alle fünf Karten gibt es in mehreren Farbschemen, einstellbar im Assistenten (Schritt *Aussehen*) oder mit `theme` im YAML. Die Farben der Quellen (Netz rot, Batterie blau, PV gelb) bleiben überall gleich.
 
 | `theme` | Aussehen |
 |---|---|
@@ -441,6 +484,7 @@ Alle vier Karten gibt es in mehreren Farbschemen, einstellbar im Assistenten (Sc
 | [Installation](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md) | Installation, Assistent, Aktualisieren und Fehlerbehebung |
 | [Konfiguration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) | Alle Optionen mit Beispielen |
 | [Abrechnung](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/ABRECHNUNG.md) | Raum-Karte, Mitteilung am Monatsersten, Standby-Warnung |
+| [E-Auto und Wallbox](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md) | E-Auto-Karte, Wallbox, Dienstwagen-Abrechnung, Hilfssensor für „Auto zu Hause“ |
 | [Zwei Zähler in Reihe](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/ZWEI-ZAEHLER.md) | Zum Beispiel Wärmepumpe oder Wallbox zwischen zwei Zählern |
 | [Handout (PDF)](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/Energy-Cockpit-Handout.pdf) | Zum Ausdrucken |
 | [Änderungsprotokoll](https://github.com/msucimaker3112/energy-cockpit/blob/main/CHANGELOG.md) | Was sich je Version geändert hat |
@@ -481,13 +525,14 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 
 ## English
 
-**Energy flow, devices, statistics and room billing cards for Home Assistant.** Free, MIT licensed, with a setup wizard that suggests matching sensors, so no YAML is needed.
+**Energy flow, devices, statistics, room billing and EV cards for Home Assistant.** Free, MIT licensed, with a setup wizard that suggests matching sensors, so no YAML is needed.
 
 **Video:** [Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!](https://youtu.be/7N2tMd_jk_s) by [Smart-Live](https://www.youtube.com/@smartlivenet) (in German).
 
 - **Energy flow:** animated solar, grid, one or more batteries (with discharge limit and forecast), home and consumers, surplus hint, second PV system (e.g. balcony solar). Optional 3D view with `style: 3d`.
 - **One card, two views:** with `compact: auto` the card shows a compact overview on phones and the full view on tablets and PCs. Tap a room on the phone to see all its devices.
 - **Full screen on a wall tablet or TV:** the cards cannot hide the sidebar and header themselves, but the community add-on **Kiosk Mode** can. Append `?kiosk` to the dashboard address (`?hide_sidebar` or `?hide_header` for only one of them). See [docs/INSTALLATION.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
+- **New: EV & wallbox card.** A card of its own for your electric car (or several cars sharing one wallbox, each charge is assigned to the right car): live charging with car and wallbox as a picture, where the power comes from (solar, battery, grid), cost and savings per week, month and year from Home Assistant's long-term statistics, latest charges, optional wallbox controls (mode, current, start/stop) and a **company car statement** at your employer's rate, as a list to copy or a CSV file. It counts only what the wallbox delivers at home, and with the car's own charging power as condition only your company car, permanently and for past months too. An energy flow consumer can show an EV battery bar as well (`ev:`). See [docs/E-AUTO.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md) (German).
 - **New: gas and water.** Own tiles for a gas boiler (heating and hot water, kWh or m³) and water (flow and daily use), each with a line to the house. They do not count towards electricity. In 3D: a boiler with a flame and a water meter (`gas`, `water`).
 - **New: the card explains itself.** A "?" on the grid, solar and battery tiles tells you in plain language why power is coming from the grid or going to it, why solar is producing so little and what the battery is doing: which consumers use it, why the battery is not delivering, why there is no solar (night, weather, forecast). Rule-based, no AI, no cloud. Turn it on with `why: true`.
 - **Optional extras:** a weather band under the header (`weather`), extra values and an alarm on the solar, grid and battery tiles (`extra`, `alarm`), your own colors (`colors`), large consumer tiles (`size: gross`), separate label size (`label_size`) and a storage with its own solar modules such as the Anker SOLIX Solarbank (`pv2.to_battery`). See the [configuration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (German).
@@ -515,6 +560,7 @@ Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https:
 - **Потік енергії:** анімовані сонце, мережа, один або кілька накопичувачів (з лімітом розряду і прогнозом), будинок і споживачі, підказка надлишку, друга СЕС (наприклад балконна). За бажанням 3D з `style: 3d`.
 - **Одна картка, два вигляди:** з `compact: auto` на телефоні короткий огляд, на планшеті й ПК — повний. Торкніться кімнати, щоб побачити її пристрої.
 - **Повний екран на настінному планшеті чи ТВ:** самі картки не ховають бічну панель і заголовок, але це вміє розширення **Kiosk Mode**. Додайте `?kiosk` до адреси панелі (`?hide_sidebar` або `?hide_header` — лише одне з них). Див. [docs/INSTALLATION.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
+- **Нове: картка електромобіля й зарядної станції.** Заряджання наживо, звідки береться енергія (сонце, акумулятор, мережа), витрати й заощадження, останні заряджання, за бажанням керування станцією та **розрахунок за службове авто** за ставкою роботодавця (список або CSV). Див. [docs/E-AUTO.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md) (німецькою).
 - **Нове: газ і вода.** Окремі плитки для газової термо (опалення й гаряча вода, кВт·год або м³) і води (потік і денне споживання), кожна з лінією до будинку. До електрики не входять. У 3D: термо з полум’ям і лічильник води (`gas`, `water`).
 - **Нове: картка пояснює себе.** «?» на плитці мережі, сонця й акумулятора простою мовою каже, чому струм іде з мережі чи в мережу, чому сонце дає мало і що робить акумулятор. За правилами, без ШІ і без хмари. Увімкнення: `why: true`.
 - **Додатково:** смуга погоди під заголовком (`weather`), додаткові значення й тривога на плитках сонця, мережі й акумулятора (`extra`, `alarm`), власні кольори (`colors`), великі плитки споживачів (`size: gross`), окремий розмір підписів (`label_size`) і накопичувач із власними модулями, наприклад Anker SOLIX Solarbank (`pv2.to_battery`). Див. [конфігурацію](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md) (німецькою).

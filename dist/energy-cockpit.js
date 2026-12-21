@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.13 - MIT License */
+/*! energy-cockpit v0.53.0-beta.14 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -390,13 +390,13 @@ const WD = (() => {
   // #211: Namen in der Kartenauswahl und der Hinweis vor der Einrichtung. Sie stehen im Kern und nicht in den nachladbaren
   // Sprachdateien, weil Home Assistant sie braucht, bevor eine Karte ihre Sprache laden kann.
   const SETUP = {
-    de: { flow: ['Energiefluss', 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)'], devices: ['Geräte & Verbrauch', 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik'], stats: ['Statistik', 'Geld, Amortisation, Grundlast, Monatsvergleich, Batterie'], room: ['Raum-Abrechnung', 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)'], hint: 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.' },
-    en: { flow: ['Energy flow', 'Animated energy flow (solar, grid, battery, consumers)'], devices: ['Devices & consumption', 'Room tiles with live power, switching, standby detective and statistics'], stats: ['Statistics', 'Money, payback, base load, monthly comparison, battery'], room: ['Room billing', 'Consumption and cost of a room per week, month, year and previous year, per area and by source: grid, battery and solar (e.g. for subletting)'], hint: 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select the sensors.' },
-    nl: { flow: ['Energiestroom', 'Geanimeerde energiestroom (zon, net, batterij, verbruikers)'], devices: ['Apparaten en verbruik', 'Kamertegels met actueel vermogen, schakelen, stand-bydetective en statistieken'], stats: ['Statistieken', 'Geld, terugverdientijd, basislast, maandvergelijking, batterij'], room: ['Ruimteafrekening', 'Verbruik en kosten van een ruimte per week, maand, jaar en vorig jaar, per zone en naar herkomst: net, batterij en zon'], hint: 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de sensoren te selecteren.' },
-    fr: { flow: ['Flux énergétique', 'Flux énergétique animé (solaire, réseau, batterie, consommateurs)'], devices: ['Appareils & Consommation', 'Tuiles par pièce avec puissance en direct, commande, détective de veille et statistiques'], stats: ['Statistiques', 'Argent, amortissement, charge de base, comparaison mensuelle, batterie'], room: ['Facturation par pièce', 'Consommation et coûts d’une pièce par semaine, mois, année et année précédente, par zone et par origine : réseau, batterie et solaire'], hint: 'Pas encore configuré. Modifiez la carte (crayon) : l’<b>assistant</b> vous aidera à sélectionner les capteurs.' },
-    fi: { flow: ['Energiavirta', 'Animoitu energiavirta (aurinko, verkko, akku, kuluttajat)'], devices: ['Laitteet ja kulutus', 'Huonelaatat: reaaliaikainen teho, kytkentä, valmiustilan valvonta ja tilastot'], stats: ['Tilastot', 'Raha, takaisinmaksu, pohjakuorma, kuukausivertailu, akku'], room: ['Huonekohtainen kulutus', 'Huoneen kulutus ja kustannukset viikoittain, kuukausittain, vuosittain ja edellisvuonna, alueittain ja lähteittäin: verkko, akku ja aurinko'], hint: 'Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan anturit.' },
-    es: { flow: ['Flujo de energía', 'Flujo de energía animado (solar, red, batería, consumidores)'], devices: ['Dispositivos y consumo', 'Mosaicos por estancia con potencia en vivo, control, detector de consumo en espera y estadísticas'], stats: ['Estadísticas', 'Dinero, amortización, consumo base, comparación mensual, batería'], room: ['Consumo por estancias', 'Consumo y coste de una estancia por semana, mes, año y año anterior, por zona y por origen: red, batería y solar'], hint: 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los sensores.' },
-    uk: { flow: ['Потік енергії', 'Анімований потік енергії (сонце, мережа, батарея, споживачі)'], devices: ['Пристрої та споживання', 'Плитки кімнат із поточною потужністю, керуванням, контролем режиму очікування та статистикою'], stats: ['Статистика', 'Гроші, окупність, базове навантаження, порівняння місяців, батарея'], room: ['Розрахунок кімнати', 'Споживання та вартість кімнати за тиждень, місяць, рік і минулий рік, за зонами та джерелами: мережа, батарея і сонце'], hint: 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати сенсори.' },
+    de: { ev: ['E-Auto', 'E-Auto und Wallbox: Ladestand, Herkunft des Ladestroms, Kosten, Ladungen und Dienstwagen-Abrechnung'], flow: ['Energiefluss', 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)'], devices: ['Geräte & Verbrauch', 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik'], stats: ['Statistik', 'Geld, Amortisation, Grundlast, Monatsvergleich, Batterie'], room: ['Raum-Abrechnung', 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)'], hint: 'Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.' },
+    en: { ev: ['EV', 'Electric car and wallbox: charge level, origin of the charging power, costs, charges and company car statement'], flow: ['Energy flow', 'Animated energy flow (solar, grid, battery, consumers)'], devices: ['Devices & consumption', 'Room tiles with live power, switching, standby detective and statistics'], stats: ['Statistics', 'Money, payback, base load, monthly comparison, battery'], room: ['Room billing', 'Consumption and cost of a room per week, month, year and previous year, per area and by source: grid, battery and solar (e.g. for subletting)'], hint: 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select the sensors.' },
+    nl: { ev: ['Elektrische auto', 'Elektrische auto en laadpaal: laadniveau, herkomst van de laadstroom, kosten, laadbeurten en afrekening zakelijke auto'], flow: ['Energiestroom', 'Geanimeerde energiestroom (zon, net, batterij, verbruikers)'], devices: ['Apparaten en verbruik', 'Kamertegels met actueel vermogen, schakelen, stand-bydetective en statistieken'], stats: ['Statistieken', 'Geld, terugverdientijd, basislast, maandvergelijking, batterij'], room: ['Ruimteafrekening', 'Verbruik en kosten van een ruimte per week, maand, jaar en vorig jaar, per zone en naar herkomst: net, batterij en zon'], hint: 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de sensoren te selecteren.' },
+    fr: { ev: ['Voiture électrique', 'Voiture électrique et borne : niveau de charge, origine du courant, coûts, charges et décompte voiture de fonction'], flow: ['Flux énergétique', 'Flux énergétique animé (solaire, réseau, batterie, consommateurs)'], devices: ['Appareils & Consommation', 'Tuiles par pièce avec puissance en direct, commande, détective de veille et statistiques'], stats: ['Statistiques', 'Argent, amortissement, charge de base, comparaison mensuelle, batterie'], room: ['Facturation par pièce', 'Consommation et coûts d’une pièce par semaine, mois, année et année précédente, par zone et par origine : réseau, batterie et solaire'], hint: 'Pas encore configuré. Modifiez la carte (crayon) : l’<b>assistant</b> vous aidera à sélectionner les capteurs.' },
+    fi: { ev: ['Sähköauto', 'Sähköauto ja latausasema: varaus, latausvirran alkuperä, kulut, lataukset ja työsuhdeauton tilitys'], flow: ['Energiavirta', 'Animoitu energiavirta (aurinko, verkko, akku, kuluttajat)'], devices: ['Laitteet ja kulutus', 'Huonelaatat: reaaliaikainen teho, kytkentä, valmiustilan valvonta ja tilastot'], stats: ['Tilastot', 'Raha, takaisinmaksu, pohjakuorma, kuukausivertailu, akku'], room: ['Huonekohtainen kulutus', 'Huoneen kulutus ja kustannukset viikoittain, kuukausittain, vuosittain ja edellisvuonna, alueittain ja lähteittäin: verkko, akku ja aurinko'], hint: 'Ei vielä määritetty. Muokkaa korttia (kynä): <b>Avustaja</b> auttaa valitsemaan anturit.' },
+    es: { ev: ['Coche eléctrico', 'Coche eléctrico y wallbox: nivel de carga, origen de la energía, costes, cargas y liquidación del coche de empresa'], flow: ['Flujo de energía', 'Flujo de energía animado (solar, red, batería, consumidores)'], devices: ['Dispositivos y consumo', 'Mosaicos por estancia con potencia en vivo, control, detector de consumo en espera y estadísticas'], stats: ['Estadísticas', 'Dinero, amortización, consumo base, comparación mensual, batería'], room: ['Consumo por estancias', 'Consumo y coste de una estancia por semana, mes, año y año anterior, por zona y por origen: red, batería y solar'], hint: 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los sensores.' },
+    uk: { ev: ['Електромобіль', 'Електромобіль і зарядна станція: заряд, походження енергії, витрати, заряджання та розрахунок за службове авто'], flow: ['Потік енергії', 'Анімований потік енергії (сонце, мережа, батарея, споживачі)'], devices: ['Пристрої та споживання', 'Плитки кімнат із поточною потужністю, керуванням, контролем режиму очікування та статистикою'], stats: ['Статистика', 'Гроші, окупність, базове навантаження, порівняння місяців, батарея'], room: ['Розрахунок кімнати', 'Споживання та вартість кімнати за тиждень, місяць, рік і минулий рік, за зонами та джерелами: мережа, батарея і сонце'], hint: 'Ще не налаштовано. Відкрийте картку (олівець): <b>майстер</b> допоможе обрати сенсори.' },
   };
   const setupTexts = (lang) => SETUP[lang] || SETUP.de;
   // Sprache von Home Assistant, auch wenn noch keine Karte hass bekommen hat (Kartenauswahl)
@@ -512,7 +512,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.13';
+  const V = '0.53.0-beta.14';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -638,7 +638,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       else if (kind === 'energy') ok = dom === 'sensor' && (ENERGY_UNITS.indexOf(u) >= 0 || dc === 'energy');
       // Prognose: Leistung in W/kW oder Tagesprognose in kWh (zum Beispiel Forecast.Solar "Energie Produktion heute")
       else if (kind === 'forecast') ok = dom === 'sensor' && (POWER_UNITS.indexOf(u) >= 0 || ENERGY_UNITS.indexOf(u) >= 0 || dc === 'power' || dc === 'energy');
-      else if (kind === 'percent') ok = (dom === 'sensor' || dom === 'number') && (u === '%' || dc === 'battery');
+      else if (kind === 'percent') ok = (dom === 'sensor' || dom === 'number' || dom === 'input_number') && (u === '%' || dc === 'battery');
       // CO2-Intensitaet (#115), zum Beispiel Electricity Maps: g CO2eq/kWh
       else if (kind === 'co2') ok = dom === 'sensor' && /co2|co₂/i.test(u);
       else if (kind === 'temp') ok = dom === 'sensor' && (u === '°C' || dc === 'temperature');
@@ -652,6 +652,8 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       else if (kind === 'switch') ok = ['switch', 'light', 'input_boolean'].indexOf(dom) >= 0;
       // Statuskachel (#108): Schalter und Binärsensoren ohne Leistungsmessung
       else if (kind === 'status') ok = ['input_boolean', 'binary_sensor', 'switch', 'light', 'fan', 'lock', 'cover'].indexOf(dom) >= 0;
+      // Bedingung für die Dienstwagen-Erstattung (E-Auto-Karte): Standort, Anwesenheit, Stecker
+      else if (kind === 'when') ok = ['device_tracker', 'person', 'binary_sensor', 'input_boolean', 'switch'].indexOf(dom) >= 0 || (dom === 'sensor' && (dc === 'power' || /^k?W$/i.test(u) || a.state_class === 'measurement'));
       else if (kind === 'state') ok = ['sensor', 'binary_sensor', 'input_select', 'select'].indexOf(dom) >= 0;
       if (ok) out.push({ id, name: a.friendly_name || id, state: s.state, unit: u });
     });
@@ -2521,6 +2523,16 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .node.on .shr .num{color:rgb(var(--c))}
 .cmp .cons .shr{padding-left:6px}
 .cons.on .num{color:rgb(var(--c))}
+.cons.ev{flex-wrap:wrap}
+.c-ev{flex-basis:100%;display:flex;align-items:center;gap:8px;margin-top:9px}
+.evb{position:relative;flex:1;height:10px;border-radius:5px;background:rgba(var(--ov),.08);box-shadow:inset 0 0 0 1px rgba(var(--ov),.1);overflow:visible}
+.evb:after{content:'';position:absolute;right:-4px;top:3px;width:3px;height:4px;border-radius:0 2px 2px 0;background:rgba(var(--ov),.25)}
+.evb .f{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width 1s ease}
+.cons.evon .evb .f:after{content:'';position:absolute;inset:0;border-radius:5px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:evsh 1.8s linear infinite}
+@keyframes evsh{from{background-position:-40% 0}to{background-position:140% 0}}
+.evb .t{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--txt);opacity:.8}
+.evt{font-size:calc(.72rem*var(--ts,1));font-weight:650;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.cons.evon .evb .f:after{animation:none}}
 .c-sec{margin-left:auto;padding-left:6px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut));white-space:nowrap;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc(118px*var(--ts,1)))),1fr));grid-gap:10px;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--stroke);position:relative}
 .stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2)}
@@ -3600,10 +3612,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const cons = c.consumers.map((x, i) => {
       if (x.entity && !sam) links.push('c' + i);
       const ctl = this._ctl[i];
-      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
+      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
         <div class="c-txt"><span class="lbl">${esc(x.name || x.entity)}</span><span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
-        <span class="c-sec"></span>${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
+        <span class="c-sec"></span>${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
     }).join('');
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
@@ -4057,6 +4069,35 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // hide_zero_delay Sekunden (Standard 30) darunter bleiben, bevor er verschwindet. Er erscheint sofort, sobald er wieder läuft.
   // Beim Laden der Seite verschwinden ruhende Einträge gleich. Ausgeblendete zählen weiter zum Hausverbrauch und zu "Nicht erfasst"
   // #191: hide_zero_groups (Gruppen) und hide_zero_consumers (Einzelverbraucher und Geräte in Gruppen) überschreiben hide_zero je Art; ohne sie gilt hide_zero für alle
+  // E-Auto in der Verbraucherkachel (Vorschau): Ladestand als Akku-Balken mit Ziel-Marke. Die Füllung zeigt die Herkunft des Ladestroms (Sonne, Speicher, Netz)
+  _evTile(el, ev, on) {
+    const h = this._hass;
+    // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
+    let car = ev, nm = '';
+    if (Array.isArray(ev.cars) && ev.cars.length) {
+      const sc = (x) => { const st = (id) => (id && h.states[id] ? String(h.states[id].state) : ''); const a = st(x.charging) + ' ' + st(x.status), b = st(x.plugged) + ' ' + st(x.status);
+        return /\b(on|charging|true)\b/i.test(a) ? 2 : /\b(on|plugged|plugged_not_charging|connected|dc_connected|true)\b/i.test(b) ? 1 : 0; };
+      let bi = 0, bs = -1; ev.cars.forEach((x, i) => { const v = x && typeof x === 'object' ? sc(x) : -1; if (v > bs) { bs = v; bi = i; } });
+      car = ev.cars[bi] || {}; nm = car.name || '';
+    }
+    const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
+    const sp = ev.split && typeof ev.split === 'object' ? ev.split : {};
+    const pv = Math.max(0, WD.watt(h, sp.pv) || 0), bat = Math.max(0, WD.watt(h, sp.battery) || 0), gr = Math.max(0, WD.watt(h, sp.grid) || 0), tot = pv + bat + gr;
+    const f = el.querySelector('.c-ev .f'), t = el.querySelector('.c-ev .t'), tx = el.querySelector('.c-ev .evt');
+    if (!f) return;
+    const pct = soc === null ? 0 : Math.max(0, Math.min(100, soc));
+    f.style.width = pct + '%';
+    let bg = 'linear-gradient(90deg,rgba(34,197,94,.55),rgb(34,197,94))';
+    if (on && tot > 0) {
+      const a = pv / tot * 100, b = (pv + bat) / tot * 100;
+      bg = `linear-gradient(90deg,rgb(var(--pv)) 0 ${a}%,rgb(var(--bat)) ${a}% ${b}%,rgb(var(--imp)) ${b}% 100%)`;
+    }
+    f.style.background = bg;
+    t.style.display = tgt === null ? 'none' : '';
+    if (tgt !== null) t.style.left = Math.max(0, Math.min(100, tgt)) + '%';
+    el.classList.toggle('evon', !!on);
+    tx.textContent = (nm ? nm + ' ' : '') + (soc === null ? '' : `${nf(soc, 0)} %${tgt !== null ? ` → ${nf(tgt, 0)} %` : ''}`);
+  }
   _hzOn(kind) {
     const c = this._c; if (!c) return false;
     const b = (v) => v === true || String(v).toLowerCase() === 'true';
@@ -4077,11 +4118,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _topCons(pw) {
     const n = parseInt(this._c.consumers_top, 10);
     if (!pw.length) return;
-    const hzs = this._hzOn('c') ? (this._hzS || {}) : null;
+    // E-Auto (Vorschau): hide_zero je Verbraucher, z. B. die Wallbox nur beim Laden zeigen
+    const hzX = (this._c.consumers || []).some((x) => x && x.hide_zero === true);
+    const hzs = this._hzOn('c') || hzX ? (this._hzS || {}) : null;
     const hzHide = (i) => !!(hzs && hzs['c' + i] && hzs['c' + i].h);
     if (!(n > 0)) {
       // #99: nach einem Neuaufbau (_build setzt _topDirty, z. B. Wechsel in die Kurzansicht) die Ausblendung wieder anwenden
-      if (!this._hzOn('c') || (!this._hzDirty && !this._topDirty)) return;
+      if ((!this._hzOn('c') && !hzX) || (!this._hzDirty && !this._topDirty)) return;
       this._hzDirty = false; this._topDirty = false;
       pw.forEach((w, i) => { const el = this._$(`[data-k="c${i}"]`); if (el) el.style.display = hzHide(i) ? 'none' : ''; });
       this._schedLayout();
@@ -4098,7 +4141,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (!this._topPend) this._topPend = now;
       if (!cur || cur.some((i) => i >= pw.length) || jump || now - this._topPend >= dl) { this._topCur = want; this._topPend = 0; changed = true; }
     }
-    if (!changed && !this._topDirty && !(this._hzOn('c') && this._hzDirty)) return;
+    if (!changed && !this._topDirty && !((this._hzOn('c') || hzX) && this._hzDirty)) return;
     this._topDirty = false; this._hzDirty = false;
     pw.forEach((w, i) => {
       const el = this._$(`[data-k="c${i}"]`);
@@ -5077,7 +5120,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         sumAll += p || 0;
         pw[i] = p || 0;
-        if (this._hzOn('c')) this._hz('c' + i, p === null || p <= onW(x));
+        if (this._hzOn('c') || x.hide_zero === true) this._hz('c' + i, p === null || p <= onW(x));
+        if (x.ev && typeof x.ev === 'object') this._evTile(el, x.ev, on);
         this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);
         this._anim('c' + i, p, el);
@@ -6684,7 +6728,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.13:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.14:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -7843,7 +7887,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.13:';
+  const CACHE = 'ecs:0.53.0-beta.14:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -9757,6 +9801,842 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     form: (c) => WD.statsForm(c),
   });
 })();
+
+
+/* ---- ev-i18n.js ---- */
+/* Texte der E-Auto-Karte */
+WD.addStrings({
+  'ev.car': 'Auto', 'ev.car.unknown': 'Auto nicht erkannt',
+  'ev.title': 'E-Auto', 'ev.range': 'Reichweite', 'ev.current': 'Ladestrom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'Die E-Auto-Karte braucht eine Konfiguration', 'ev.unconf': 'Noch nicht eingerichtet. Öffne den Editor, der Assistent führt dich durch die Schritte.',
+  'ev.week': 'Woche', 'ev.soc': 'Ladestand', 'ev.goal': 'Ziel', 'ev.done': 'fertig ca.', 'ev.last7': 'Letzte 7 Tage', 'ev.badge': 'Dienstwagen',
+  'ev.cc.on': 'Dienstwagen lädt', 'ev.target': 'Ladeziel', 'ev.target.down': 'Ladeziel senken', 'ev.target.up': 'Ladeziel erhöhen', 'ev.pre': 'Vorklimatisierung', 'ev.pre.on': 'an',
+  'ev.src.now': 'Woher kommt der Strom jetzt', 'ev.solar': 'Solar', 'ev.store': 'Speicher', 'ev.grid': 'Netz',
+  'ev.surplus.now': 'Solarüberschuss jetzt', 'ev.surplus': 'Überschuss', 'ev.enough': 'reicht zum Laden',
+  'ev.st.charging': 'Lädt gerade', 'ev.st.connected': 'Angeschlossen', 'ev.st.parked': 'Geparkt',
+  'ev.note.plug': 'Schaltet automatisch ein, sobald der Dienstwagen angesteckt ist.', 'ev.note.plug.home': 'Schaltet automatisch ein, sobald der Dienstwagen angesteckt und zu Hause ist.', 'ev.note.home': 'Schaltet automatisch ein, sobald der Dienstwagen zu Hause lädt.',
+  'ev.origin': 'Herkunft', 'ev.origin.aria': 'Herkunft des Ladestroms', 'ev.fromsun': 'aus Sonne', 'ev.loss': 'Ladeverlust',
+  'ev.refund': 'Erstattung', 'ev.gridcost': 'Netzkosten', 'ev.fromgrid': 'aus dem Netz', 'ev.net': 'Unterm Strich', 'ev.net.sub': 'Erstattung minus Netzkosten', 'ev.amort': 'Für die Amortisation',
+  'ev.charged': 'Geladen', 'ev.charged.cc': 'Geladen (Dienstwagen)', 'ev.charges': 'Ladungen', 'ev.saved': 'Ersparnis durch Sonne', 'ev.fromsun.t': 'Aus Sonne', 'ev.share': 'Anteil am Ladestrom',
+  'ev.date': 'Datum', 'ev.open': 'offen', 'ev.none': 'Im gewählten Zeitraum gibt es keine Ladungen.', 'ev.last': 'Letzte Ladungen',
+  'ev.hist': 'Bedingungen geprüft ab {d}', 'ev.hist.tip': 'Dauerhaft prüfbar über die Ladeleistung des Autos als Bedingung (siehe Doku).', 'ev.hist.open': 'Ältere Ladungen stehen auf „offen“.',
+  'ev.bill': 'Abrechnung', 'ev.bill.cc': 'Abrechnung Arbeitgeber', 'ev.period': 'Zeitraum', 'ev.rate': 'Satz', 'ev.amount': 'Betrag', 'ev.copy': 'Liste kopieren', 'ev.csv': 'CSV-Datei herunterladen',
+});
+WD.addTranslations('en', {
+  'ev.car': 'Car', 'ev.car.unknown': 'Car not detected',
+  'ev.title': 'EV', 'ev.range': 'Range', 'ev.current': 'Current', 'ev.start': 'Start charging', 'ev.stop': 'Stop charging', 'ev.err': 'The EV card needs a configuration', 'ev.unconf': 'Not set up yet. Open the editor, the assistant guides you through the steps.',
+  'ev.week': 'Week', 'ev.soc': 'Charge', 'ev.goal': 'Goal', 'ev.done': 'done at', 'ev.last7': 'Last 7 days', 'ev.badge': 'Company car',
+  'ev.cc.on': 'Company car charging', 'ev.target': 'Charge limit', 'ev.target.down': 'Lower charge limit', 'ev.target.up': 'Raise charge limit', 'ev.pre': 'Preconditioning', 'ev.pre.on': 'on',
+  'ev.src.now': 'Where the power comes from right now', 'ev.solar': 'Solar', 'ev.store': 'Battery', 'ev.grid': 'Grid',
+  'ev.surplus.now': 'Solar surplus now', 'ev.surplus': 'Surplus', 'ev.enough': 'enough to charge',
+  'ev.st.charging': 'Charging now', 'ev.st.connected': 'Connected', 'ev.st.parked': 'Parked',
+  'ev.note.plug': 'Switches on automatically as soon as the company car is plugged in.', 'ev.note.plug.home': 'Switches on automatically as soon as the company car is plugged in and at home.', 'ev.note.home': 'Switches on automatically as soon as the company car charges at home.',
+  'ev.origin': 'Origin', 'ev.origin.aria': 'Origin of the charging power', 'ev.fromsun': 'from sun', 'ev.loss': 'Charging loss',
+  'ev.refund': 'Reimbursement', 'ev.gridcost': 'Grid cost', 'ev.fromgrid': 'from the grid', 'ev.net': 'Bottom line', 'ev.net.sub': 'Reimbursement minus grid cost', 'ev.amort': 'Towards payback',
+  'ev.charged': 'Charged', 'ev.charged.cc': 'Charged (company car)', 'ev.charges': 'Charges', 'ev.saved': 'Savings from sun', 'ev.fromsun.t': 'From sun', 'ev.share': 'Share of charging power',
+  'ev.date': 'Date', 'ev.open': 'open', 'ev.none': 'No charges in the selected period.', 'ev.last': 'Latest charges',
+  'ev.hist': 'Conditions checked since {d}', 'ev.hist.tip': 'Use the charging power of the car as condition to check them permanently (see docs).', 'ev.hist.open': 'Older charges are marked "open".',
+  'ev.bill': 'Statement', 'ev.bill.cc': 'Employer statement', 'ev.period': 'Period', 'ev.rate': 'Rate', 'ev.amount': 'Amount', 'ev.copy': 'Copy list', 'ev.csv': 'Download CSV file',
+});
+
+
+WD.addTranslations('uk', {
+  'ev.car': 'Авто', 'ev.car.unknown': 'Авто не визначено',
+  'ev.title': 'Електромобіль', 'ev.range': 'Запас ходу', 'ev.current': 'Струм заряджання', 'ev.start': 'Почати заряджання', 'ev.stop': 'Зупинити заряджання', 'ev.err': 'Картці електромобіля потрібна конфігурація', 'ev.unconf': 'Ще не налаштовано. Відкрийте редактор, помічник проведе вас крок за кроком.',
+  'ev.week': 'Тиждень', 'ev.soc': 'Заряд', 'ev.goal': 'Ціль', 'ev.done': 'готово близько', 'ev.last7': 'Останні 7 днів', 'ev.badge': 'Службове авто',
+  'ev.cc.on': 'Заряджається службове авто', 'ev.target': 'Ліміт заряду', 'ev.target.down': 'Зменшити ліміт заряду', 'ev.target.up': 'Збільшити ліміт заряду', 'ev.pre': 'Попередній клімат', 'ev.pre.on': 'увімк.',
+  'ev.src.now': 'Звідки зараз береться енергія', 'ev.solar': 'Сонце', 'ev.store': 'Акумулятор', 'ev.grid': 'Мережа',
+  'ev.surplus.now': 'Сонячний надлишок зараз', 'ev.surplus': 'Надлишок', 'ev.enough': 'досить для заряджання',
+  'ev.st.charging': 'Заряджається', 'ev.st.connected': 'Підключено', 'ev.st.parked': 'Припарковано',
+  'ev.note.plug': 'Вмикається автоматично, щойно службове авто підключено.', 'ev.note.plug.home': 'Вмикається автоматично, щойно службове авто підключено і воно вдома.', 'ev.note.home': 'Вмикається автоматично, щойно службове авто заряджається вдома.',
+  'ev.origin': 'Походження', 'ev.origin.aria': 'Походження енергії для заряджання', 'ev.fromsun': 'від сонця', 'ev.loss': 'Втрати при заряджанні',
+  'ev.refund': 'Відшкодування', 'ev.gridcost': 'Витрати на мережу', 'ev.fromgrid': 'з мережі', 'ev.net': 'Підсумок', 'ev.net.sub': 'Відшкодування мінус витрати на мережу', 'ev.amort': 'На окупність',
+  'ev.charged': 'Заряджено', 'ev.charged.cc': 'Заряджено (службове авто)', 'ev.charges': 'Заряджання', 'ev.saved': 'Заощаджено завдяки сонцю', 'ev.fromsun.t': 'Від сонця', 'ev.share': 'Частка енергії заряджання',
+  'ev.date': 'Дата', 'ev.open': 'відкрито', 'ev.none': 'У вибраному періоді заряджань немає.', 'ev.last': 'Останні заряджання',
+  'ev.hist': 'Умови перевірено з {d}', 'ev.hist.tip': 'Постійно перевіряється через потужність заряджання авто як умову (див. документацію).', 'ev.hist.open': 'Старіші заряджання позначено як «відкрито».',
+  'ev.bill': 'Розрахунок', 'ev.bill.cc': 'Розрахунок для роботодавця', 'ev.period': 'Період', 'ev.rate': 'Ставка', 'ev.amount': 'Сума', 'ev.copy': 'Копіювати список', 'ev.csv': 'Завантажити CSV-файл',
+});
+WD.addTranslations('es', {
+  'ev.car': 'Coche', 'ev.car.unknown': 'Coche no detectado',
+  'ev.title': 'Coche eléctrico', 'ev.range': 'Autonomía', 'ev.current': 'Corriente de carga', 'ev.start': 'Iniciar carga', 'ev.stop': 'Detener carga', 'ev.err': 'La tarjeta del coche eléctrico necesita una configuración', 'ev.unconf': 'Aún no configurada. Abre el editor, el asistente te guía paso a paso.',
+  'ev.week': 'Semana', 'ev.soc': 'Carga', 'ev.goal': 'Objetivo', 'ev.done': 'listo aprox.', 'ev.last7': 'Últimos 7 días', 'ev.badge': 'Coche de empresa',
+  'ev.cc.on': 'Carga el coche de empresa', 'ev.target': 'Límite de carga', 'ev.target.down': 'Bajar límite de carga', 'ev.target.up': 'Subir límite de carga', 'ev.pre': 'Preclimatización', 'ev.pre.on': 'on',
+  'ev.src.now': 'De dónde viene la energía ahora', 'ev.solar': 'Solar', 'ev.store': 'Batería', 'ev.grid': 'Red',
+  'ev.surplus.now': 'Excedente solar ahora', 'ev.surplus': 'Excedente', 'ev.enough': 'suficiente para cargar',
+  'ev.st.charging': 'Cargando', 'ev.st.connected': 'Conectado', 'ev.st.parked': 'Aparcado',
+  'ev.note.plug': 'Se activa automáticamente en cuanto se enchufa el coche de empresa.', 'ev.note.plug.home': 'Se activa automáticamente en cuanto el coche de empresa está enchufado y en casa.', 'ev.note.home': 'Se activa automáticamente en cuanto el coche de empresa carga en casa.',
+  'ev.origin': 'Origen', 'ev.origin.aria': 'Origen de la energía de carga', 'ev.fromsun': 'del sol', 'ev.loss': 'Pérdida de carga',
+  'ev.refund': 'Reembolso', 'ev.gridcost': 'Coste de red', 'ev.fromgrid': 'de la red', 'ev.net': 'Saldo', 'ev.net.sub': 'Reembolso menos coste de red', 'ev.amort': 'Para la amortización',
+  'ev.charged': 'Cargado', 'ev.charged.cc': 'Cargado (coche de empresa)', 'ev.charges': 'Cargas', 'ev.saved': 'Ahorro gracias al sol', 'ev.fromsun.t': 'Del sol', 'ev.share': 'Parte de la energía de carga',
+  'ev.date': 'Fecha', 'ev.open': 'abierta', 'ev.none': 'No hay cargas en el periodo elegido.', 'ev.last': 'Últimas cargas',
+  'ev.hist': 'Condiciones comprobadas desde {d}', 'ev.hist.tip': 'Comprobables siempre usando la potencia de carga del coche como condición (ver documentación).', 'ev.hist.open': 'Las cargas más antiguas aparecen como «abierta».',
+  'ev.bill': 'Liquidación', 'ev.bill.cc': 'Liquidación para la empresa', 'ev.period': 'Periodo', 'ev.rate': 'Tarifa', 'ev.amount': 'Importe', 'ev.copy': 'Copiar lista', 'ev.csv': 'Descargar archivo CSV',
+});
+WD.addTranslations('nl', {
+  'ev.car': 'Auto', 'ev.car.unknown': 'Auto niet herkend',
+  'ev.title': 'Elektrische auto', 'ev.range': 'Actieradius', 'ev.current': 'Laadstroom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'De EV-kaart heeft een configuratie nodig', 'ev.unconf': 'Nog niet ingesteld. Open de editor, de assistent leidt je door de stappen.',
+  'ev.week': 'Week', 'ev.soc': 'Laadniveau', 'ev.goal': 'Doel', 'ev.done': 'klaar ca.', 'ev.last7': 'Laatste 7 dagen', 'ev.badge': 'Zakelijke auto',
+  'ev.cc.on': 'Zakelijke auto laadt', 'ev.target': 'Laadlimiet', 'ev.target.down': 'Laadlimiet verlagen', 'ev.target.up': 'Laadlimiet verhogen', 'ev.pre': 'Voorklimatisering', 'ev.pre.on': 'aan',
+  'ev.src.now': 'Waar komt de stroom nu vandaan', 'ev.solar': 'Zon', 'ev.store': 'Accu', 'ev.grid': 'Net',
+  'ev.surplus.now': 'Zonne-overschot nu', 'ev.surplus': 'Overschot', 'ev.enough': 'genoeg om te laden',
+  'ev.st.charging': 'Laadt nu', 'ev.st.connected': 'Aangesloten', 'ev.st.parked': 'Geparkeerd',
+  'ev.note.plug': 'Schakelt automatisch in zodra de zakelijke auto is aangesloten.', 'ev.note.plug.home': 'Schakelt automatisch in zodra de zakelijke auto is aangesloten en thuis is.', 'ev.note.home': 'Schakelt automatisch in zodra de zakelijke auto thuis laadt.',
+  'ev.origin': 'Herkomst', 'ev.origin.aria': 'Herkomst van de laadstroom', 'ev.fromsun': 'van de zon', 'ev.loss': 'Laadverlies',
+  'ev.refund': 'Vergoeding', 'ev.gridcost': 'Netkosten', 'ev.fromgrid': 'van het net', 'ev.net': 'Onder de streep', 'ev.net.sub': 'Vergoeding min netkosten', 'ev.amort': 'Voor de terugverdientijd',
+  'ev.charged': 'Geladen', 'ev.charged.cc': 'Geladen (zakelijke auto)', 'ev.charges': 'Laadbeurten', 'ev.saved': 'Besparing door de zon', 'ev.fromsun.t': 'Van de zon', 'ev.share': 'Aandeel in de laadstroom',
+  'ev.date': 'Datum', 'ev.open': 'open', 'ev.none': 'Geen laadbeurten in de gekozen periode.', 'ev.last': 'Laatste laadbeurten',
+  'ev.hist': 'Voorwaarden gecontroleerd sinds {d}', 'ev.hist.tip': 'Blijvend controleerbaar met het laadvermogen van de auto als voorwaarde (zie documentatie).', 'ev.hist.open': 'Oudere laadbeurten staan op „open”.',
+  'ev.bill': 'Afrekening', 'ev.bill.cc': 'Afrekening werkgever', 'ev.period': 'Periode', 'ev.rate': 'Tarief', 'ev.amount': 'Bedrag', 'ev.copy': 'Lijst kopiëren', 'ev.csv': 'CSV-bestand downloaden',
+});
+WD.addTranslations('fr', {
+  'ev.car': 'Voiture', 'ev.car.unknown': 'Voiture non reconnue',
+  'ev.title': 'Voiture électrique', 'ev.range': 'Autonomie', 'ev.current': 'Courant de charge', 'ev.start': 'Démarrer la charge', 'ev.stop': 'Arrêter la charge', 'ev.err': 'La carte véhicule électrique a besoin d\'une configuration', 'ev.unconf': 'Pas encore configurée. Ouvre l\'éditeur, l\'assistant te guide pas à pas.',
+  'ev.week': 'Semaine', 'ev.soc': 'Charge', 'ev.goal': 'Objectif', 'ev.done': 'terminé vers', 'ev.last7': '7 derniers jours', 'ev.badge': 'Voiture de fonction',
+  'ev.cc.on': 'La voiture de fonction charge', 'ev.target': 'Limite de charge', 'ev.target.down': 'Baisser la limite de charge', 'ev.target.up': 'Augmenter la limite de charge', 'ev.pre': 'Préclimatisation', 'ev.pre.on': 'on',
+  'ev.src.now': 'D\'où vient le courant en ce moment', 'ev.solar': 'Solaire', 'ev.store': 'Batterie', 'ev.grid': 'Réseau',
+  'ev.surplus.now': 'Surplus solaire maintenant', 'ev.surplus': 'Surplus', 'ev.enough': 'suffit pour charger',
+  'ev.st.charging': 'En charge', 'ev.st.connected': 'Branchée', 'ev.st.parked': 'Garée',
+  'ev.note.plug': 'S\'active automatiquement dès que la voiture de fonction est branchée.', 'ev.note.plug.home': 'S\'active automatiquement dès que la voiture de fonction est branchée et à la maison.', 'ev.note.home': 'S\'active automatiquement dès que la voiture de fonction charge à la maison.',
+  'ev.origin': 'Origine', 'ev.origin.aria': 'Origine du courant de charge', 'ev.fromsun': 'du soleil', 'ev.loss': 'Pertes de charge',
+  'ev.refund': 'Remboursement', 'ev.gridcost': 'Coût réseau', 'ev.fromgrid': 'du réseau', 'ev.net': 'Bilan', 'ev.net.sub': 'Remboursement moins coût réseau', 'ev.amort': 'Pour l\'amortissement',
+  'ev.charged': 'Chargé', 'ev.charged.cc': 'Chargé (voiture de fonction)', 'ev.charges': 'Charges', 'ev.saved': 'Économie grâce au soleil', 'ev.fromsun.t': 'Du soleil', 'ev.share': 'Part du courant de charge',
+  'ev.date': 'Date', 'ev.open': 'ouverte', 'ev.none': 'Aucune charge sur la période choisie.', 'ev.last': 'Dernières charges',
+  'ev.hist': 'Conditions vérifiées depuis le {d}', 'ev.hist.tip': 'Vérifiables durablement avec la puissance de charge de la voiture comme condition (voir la documentation).', 'ev.hist.open': 'Les charges plus anciennes sont marquées « ouverte ».',
+  'ev.bill': 'Décompte', 'ev.bill.cc': 'Décompte employeur', 'ev.period': 'Période', 'ev.rate': 'Taux', 'ev.amount': 'Montant', 'ev.copy': 'Copier la liste', 'ev.csv': 'Télécharger le fichier CSV',
+});
+WD.addTranslations('fi', {
+  'ev.car': 'Auto', 'ev.car.unknown': 'Autoa ei tunnistettu',
+  'ev.title': 'Sähköauto', 'ev.range': 'Toimintamatka', 'ev.current': 'Latausvirta', 'ev.start': 'Aloita lataus', 'ev.stop': 'Lopeta lataus', 'ev.err': 'Sähköautokortti tarvitsee määrityksen', 'ev.unconf': 'Ei vielä määritetty. Avaa editori, avustaja opastaa vaihe vaiheelta.',
+  'ev.week': 'Viikko', 'ev.soc': 'Varaus', 'ev.goal': 'Tavoite', 'ev.done': 'valmis noin', 'ev.last7': 'Viimeiset 7 päivää', 'ev.badge': 'Työsuhdeauto',
+  'ev.cc.on': 'Työsuhdeauto latautuu', 'ev.target': 'Latausraja', 'ev.target.down': 'Laske latausrajaa', 'ev.target.up': 'Nosta latausrajaa', 'ev.pre': 'Esilämmitys', 'ev.pre.on': 'päällä',
+  'ev.src.now': 'Mistä sähkö tulee juuri nyt', 'ev.solar': 'Aurinko', 'ev.store': 'Akku', 'ev.grid': 'Verkko',
+  'ev.surplus.now': 'Aurinkoylijäämä nyt', 'ev.surplus': 'Ylijäämä', 'ev.enough': 'riittää lataukseen',
+  'ev.st.charging': 'Latautuu', 'ev.st.connected': 'Kytketty', 'ev.st.parked': 'Pysäköity',
+  'ev.note.plug': 'Kytkeytyy automaattisesti, kun työsuhdeauto on kytketty.', 'ev.note.plug.home': 'Kytkeytyy automaattisesti, kun työsuhdeauto on kytketty ja kotona.', 'ev.note.home': 'Kytkeytyy automaattisesti, kun työsuhdeauto latautuu kotona.',
+  'ev.origin': 'Alkuperä', 'ev.origin.aria': 'Latausvirran alkuperä', 'ev.fromsun': 'auringosta', 'ev.loss': 'Lataushäviö',
+  'ev.refund': 'Korvaus', 'ev.gridcost': 'Verkkokulut', 'ev.fromgrid': 'verkosta', 'ev.net': 'Lopputulos', 'ev.net.sub': 'Korvaus miinus verkkokulut', 'ev.amort': 'Takaisinmaksuun',
+  'ev.charged': 'Ladattu', 'ev.charged.cc': 'Ladattu (työsuhdeauto)', 'ev.charges': 'Lataukset', 'ev.saved': 'Säästö auringosta', 'ev.fromsun.t': 'Auringosta', 'ev.share': 'Osuus latausvirrasta',
+  'ev.date': 'Päivä', 'ev.open': 'avoin', 'ev.none': 'Valitulla jaksolla ei ole latauksia.', 'ev.last': 'Viimeisimmät lataukset',
+  'ev.hist': 'Ehdot tarkistettu alkaen {d}', 'ev.hist.tip': 'Pysyvästi tarkistettavissa auton latausteholla ehtona (katso ohjeet).', 'ev.hist.open': 'Vanhemmat lataukset on merkitty "avoin".',
+  'ev.bill': 'Tilitys', 'ev.bill.cc': 'Tilitys työnantajalle', 'ev.period': 'Jakso', 'ev.rate': 'Hinta', 'ev.amount': 'Summa', 'ev.copy': 'Kopioi lista', 'ev.csv': 'Lataa CSV-tiedosto',
+});
+
+
+/* ---- ev-card.js ---- */
+/* E-Auto-Karte: Lädt gerade, Herkunft des Stroms, Geldkacheln, Ladungen und Abrechnung, optional mit Dienstwagen-Erstattung (Issue #193).
+   Eine Seite ohne Scrollen (fit_screen). Aussehen, Farbschemata, Sprache und Zahlenformat wie die anderen Karten. */
+(() => {
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const st = (h, id) => (id && h && h.states ? h.states[id] : null);
+  const num = (h, id) => { const s = st(h, id); if (!s) return null; const v = parseFloat(String(s.state).replace(',', '.')); return isNaN(v) ? null : v; };
+  const unit = (h, id) => { const s = st(h, id); return s && s.attributes ? String(s.attributes.unit_of_measurement || '') : ''; };
+  const uf = (h, id) => { const u = unit(h, id).toLowerCase(); return u === 'kw' ? 1000 : u === 'mw' ? 1e6 : 1; };
+  const watt = (h, id) => { const v = num(h, id); return v === null ? null : v * uf(h, id); };
+  const kwh = (h, id) => { const v = num(h, id); if (v === null) return null; const u = unit(h, id).toLowerCase(); return u === 'wh' ? v / 1000 : u === 'mwh' ? v * 1000 : v; };
+  const T = (k, v) => WD.T(k, v), nf = (v, d) => WD.nf(v, d);
+  const eur = (v) => `${nf(v, 2)}<small>${WD.cur()}</small>`;
+  const hhmm = (d) => WD.hhmm(d);
+  const dm = (t) => new Date(t).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' });
+  const dmy = (t) => new Date(t).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const dayLab = (t) => new Date(t).toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' }).replace(',', '');
+  const dt = (t) => new Date(t).toLocaleString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+  const cn = (v, d) => (v === null || v === undefined || isNaN(v) ? '' : Number(v).toFixed(d).replace('.', ','));
+  const priceOf = (h, v) => (typeof v === 'number' ? v : typeof v === 'string' && v ? num(h, v) : null);
+  const gridPrice = (h, c) => { const p = priceOf(h, c.price); if (p !== null) return p; const ct = parseFloat(c.price_ct); return isFinite(ct) ? ct / 100 : null; };
+  // Mehrere Autos (#205): cars als Liste, sonst das eine Auto aus car. Der Name kommt aus cars[].name bzw. name
+  const carsOf = (c) => {
+    const v = c && c.cars, l = Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : [];
+    const ok = l.filter((x) => x && typeof x === 'object');
+    return ok.length ? ok : [Object.assign({ name: c && c.name }, (c && c.car) || {})];
+  };
+  const multi = (c) => carsOf(c).length > 1;
+  const CHG_RE = /^(on|true|charging|laden|l[aä]dt|in_progress|charge|fast_charging)$/i, PLUG_RE = /^(plugged|plugged_in|plugged_not_charging|connected|dc_connected|ac_connected|on|true|eingesteckt|angesteckt|ready|waiting)$/i;
+  // Welches Auto lädt gerade: eigene Ladeleistung, sonst Ladestatus, sonst Stecker. Sonst das erste
+  const activeCar = (h, cars, onW) => {
+    let best = 0, bi = 0;
+    cars.forEach((x, i) => {
+      const w = watt(h, x.power), ca = st(h, x.charging_active), ss = st(h, x.status), pl = st(h, x.plugged);
+      const sc = w !== null && w > onW ? 4 : (ca && CHG_RE.test(String(ca.state))) || (ss && CHG_RE.test(String(ss.state))) ? 3 : (pl && PLUG_RE.test(String(pl.state))) || (ss && PLUG_RE.test(String(ss.state))) ? 2 : 0;
+      if (sc > best) { best = sc; bi = i; }
+    });
+    return bi;
+  };
+  const pidOf = (c) => (c && c.charger && c.charger.power) || (c && c.car && c.car.power) || (c && carsOf(c)[0].power) || '';
+  const C = { pv: 'rgb(255,197,61)', bat: 'rgb(96,165,250)', grid: 'rgb(255,92,122)', ok: 'rgb(52,211,153)', home: 'rgb(34,211,238)', mut: 'rgb(var(--mut))', trk: 'rgba(var(--ov),.09)' };
+  const DAY = 864e5, HOUR = 36e5, DW = 1120;
+  const pol = (cx, cy, r, a) => [cx + r * Math.cos((a - 90) * Math.PI / 180), cy + r * Math.sin((a - 90) * Math.PI / 180)];
+  const arc = (cx, cy, r, a0, a1) => {
+    if (a1 - a0 < 0.05) return '';
+    const [x0, y0] = pol(cx, cy, r, a0), [x1, y1] = pol(cx, cy, r, Math.min(a1, a0 + 359.9));
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  const saveCsv = (name, lines) => {
+    const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  };
+  const copyText = (txt) => {
+    const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* nichts */ } ta.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(txt).catch(fb); else fb();
+  };
+  const TRUE_RE = /^(on|home|true|zuhause|plugged|plugged_in|plugged_not_charging|connected|charging|eingesteckt)$/i;
+  const tsOf = (e) => { let v = e.lu !== undefined ? e.lu : e.lc !== undefined ? e.lc : e.last_updated !== undefined ? e.last_updated : e.last_changed; if (typeof v === 'string') v = Date.parse(v); else if (v < 1e12) v *= 1000; return v; };
+  const condsOf = (cc) => {
+    if (!cc) return [];
+    const wv = cc.when, wl = Array.isArray(wv) ? wv : wv && typeof wv === 'object' && !wv.entity ? Object.keys(wv).sort((a, b) => a - b).map((k) => wv[k]) : wv ? [wv] : [];
+    const l = wl.map((w) => (typeof w === 'string' ? { entity: w } : w)).filter((w) => w && w.entity);
+    if (cc.switch && !l.length) l.push({ entity: cc.switch, state: 'on' });
+    return l;
+  };
+  const condOk = (w, s) => { const x = String(s).toLowerCase(); if (w.state === undefined) { const v = parseFloat(x); return /^-?[\d.]+$/.test(x) && isFinite(v) ? v >= 0.5 : TRUE_RE.test(x); } return [].concat(w.state).map((v) => String(v).toLowerCase()).includes(x); };
+  // Auto mit Wallbox (car_image, Standard an): Akku im Unterboden füllt sich mit dem Ladestand, Kabel in der Farbe der stärksten Quelle
+  const scene = (on, soc, col, rng) => {
+    const w = 190 * Math.max(0, Math.min(100, soc === null ? 0 : soc)) / 100, fc = soc !== null && soc < 20 ? C.grid : C.ok;
+    return `<div class="scene${on ? ' on' : ''}"><div class="wb"></div><svg class="cab" viewBox="0 0 70 56" preserveAspectRatio="none"><path class="b" d="M4 18 C 22 60, 50 58, 68 24"/><path class="f" style="stroke:${col}" d="M4 18 C 22 60, 50 58, 68 24"/></svg>
+      <svg class="car" viewBox="0 0 360 150" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><defs><linearGradient id="evB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.24)"/><stop offset="1" stop-color="rgba(var(--ov),.06)"/></linearGradient><linearGradient id="evG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--home),.35)"/><stop offset="1" stop-color="rgba(var(--home),.05)"/></linearGradient><clipPath id="evC"><rect x="82" y="96" width="190" height="14" rx="7"/></clipPath></defs>
+      <path d="M26 102 C26 86 34 80 52 77 L98 70 C116 48 140 38 178 38 C214 38 236 46 262 68 L306 76 C326 80 336 88 336 102 L336 108 C336 113 332 116 327 116 L302 116 A26 26 0 0 0 250 116 L112 116 A26 26 0 0 0 60 116 L34 116 C29 116 26 113 26 108 Z" fill="url(#evB)" stroke="rgba(var(--ov),.35)" stroke-width="1.5"/>
+      <path d="M110 70 C126 52 146 46 176 46 L176 70 Z" fill="url(#evG)" stroke="rgba(var(--ov),.25)"/><path d="M184 46 C212 46 230 52 250 70 L184 70 Z" fill="url(#evG)" stroke="rgba(var(--ov),.25)"/>
+      <path d="M318 88 L332 90" stroke="rgb(var(--home))" stroke-width="3" stroke-linecap="round"/><path d="M30 92 L44 90" stroke="rgba(255,92,122,.8)" stroke-width="3" stroke-linecap="round"/>
+      <rect x="82" y="96" width="190" height="14" rx="7" fill="rgba(var(--ov),.07)" stroke="rgba(var(--ov),.18)"/><g clip-path="url(#evC)"><rect x="82" y="96" width="${w.toFixed(1)}" height="14" fill="${fc}"/><rect class="sh" x="82" y="96" width="50" height="14"/></g>
+      <g class="cl">${Array.from({ length: 11 }, (_, i) => `<line x1="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y1="97" x2="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y2="109"/>`).join('')}</g>
+      <circle cx="86" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="86" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle cx="276" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="276" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle class="port" cx="64" cy="84" r="4" fill="rgba(var(--ov),.3)"/></svg>${rng}</div>`;
+  };
+  const CSS = `
+${WD.themeCss()}:host{display:block;--pv:255,197,61;--imp:255,92,122;--bat:96,165,250;--home:34,211,238;--exp:52,211,153}
+ha-card{background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 65%);color:var(--txt);border-radius:28px;border:1px solid var(--stroke);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;box-sizing:border-box;overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
+.fit{transform-origin:0 0}
+.page{width:${DW}px;box-sizing:border-box;padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px}
+.fit.rs .page{width:auto;padding:16px}
+button{font:inherit;color:inherit}
+small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
+.hd{display:flex;align-items:center;gap:14px}
+.ic{width:42px;height:42px;border-radius:13px;background:rgba(var(--home),.16);display:flex;align-items:center;justify-content:center;color:${C.home};flex:none}
+.nm{font-size:22px;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nm .bd{text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:999px;color:${C.home};background:rgba(var(--home),.14);border:1px solid rgba(var(--home),.4)}
+.sub{font-size:13px;color:${C.mut};margin-top:2px;font-weight:500}
+.tabs{margin-left:auto;display:flex;background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:4px}
+.tab{padding:8px 18px;border-radius:999px;font-size:13px;font-weight:650;color:${C.mut};cursor:pointer;background:none;border:0;-webkit-tap-highlight-color:transparent}
+.tab.on{background:rgba(var(--home),.18);color:${C.home};box-shadow:0 0 0 1px rgba(var(--home),.35)}
+.r1{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:14px}
+.r2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.r3{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.fit.rs .r1,.fit.rs .r3{grid-template-columns:minmax(0,1fr)}
+.fit.rs .r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pn{position:relative;padding:18px 22px;border-radius:24px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);min-width:0}
+.pn.live{border-color:rgba(var(--exp),.4);background:linear-gradient(160deg,rgba(var(--exp),.10),rgba(var(--exp),.015)),var(--panel)}
+.pn.cc{border-color:rgba(var(--home),.4);background:linear-gradient(160deg,rgba(var(--home),.10),rgba(var(--home),.015)),var(--panel)}
+.lb{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:${C.mut};display:flex;align-items:center;gap:8px}
+.lb i{width:8px;height:8px;border-radius:50%;background:${C.mut};display:block}
+.live .lb{color:${C.ok}}.live .lb i{background:${C.ok}}
+.live.idle .lb{color:${C.mut}}.live.idle .lb i{background:${C.mut}}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.35}}
+.live:not(.idle) .lb i{animation:pu 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.live:not(.idle) .lb i{animation:none}}
+.lt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tgl{display:inline-flex;align-items:center;gap:12px;padding:8px 18px 8px 10px;border-radius:999px;background:rgba(var(--ov),.06);border:1px solid var(--stroke);font-size:14px;font-weight:700;cursor:default;white-space:nowrap}
+.tgl.btn{cursor:pointer}
+.tgl .sw{width:38px;height:22px;border-radius:999px;background:rgba(var(--ov),.2);position:relative;flex:none;transition:background .2s}
+.tgl .sw:after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--txt);transition:left .2s}
+.tgl.on{border-color:rgba(var(--exp),.5);background:rgba(var(--exp),.12)}
+.tgl.on .sw{background:rgb(var(--exp))}.tgl.on .sw:after{left:19px;background:#0b1220}
+.big{display:flex;align-items:flex-end;gap:22px;margin-top:12px}
+.scene{position:relative;display:flex;align-items:flex-end;height:140px;margin:10px 0 2px}
+.scene .wb{position:relative;flex:none;width:30px;height:70px;margin-bottom:16px;border-radius:9px;background:linear-gradient(180deg,rgba(var(--ov),.16),rgba(var(--ov),.05));border:1px solid rgba(var(--ov),.22)}
+.scene .wb:before{content:'';position:absolute;left:7px;top:11px;width:16px;height:5px;border-radius:3px;background:rgb(var(--exp));opacity:.3}
+.scene.on .wb:before{opacity:1;box-shadow:0 0 10px rgb(var(--exp));animation:pu 1.6s ease-in-out infinite}
+.scene .cab{position:absolute;left:26px;bottom:22px;width:70px;height:56px;overflow:visible}
+.scene .cab path{fill:none;stroke-linecap:round;stroke-width:3.5}
+.scene .cab .b{stroke:rgba(var(--ov),.25)}.scene .cab .f{stroke-dasharray:2 12;opacity:0}
+.scene.on .cab .f{opacity:1;animation:evd 1s linear infinite}
+.scene .car{flex:1;min-width:0;max-width:470px;height:100%;margin-left:40px;filter:drop-shadow(0 14px 14px rgba(0,0,0,.35))}
+.scene .car .cl line{stroke:rgba(0,0,0,.35);stroke-width:1}
+.scene .car .sh{fill:rgba(255,255,255,.5);opacity:0}
+.scene.on .car .sh{opacity:1;animation:evs 2.2s linear infinite}
+.scene.on .car .port{fill:rgb(var(--exp));filter:drop-shadow(0 0 5px rgb(var(--exp)))}
+.scene .rng{margin-left:auto;align-self:center;text-align:right;font-size:12px;color:${C.mut};padding-left:12px;white-space:nowrap}
+.scene .rng b{display:block;font-size:26px;color:var(--txt);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@keyframes evd{to{stroke-dashoffset:-28}}
+@keyframes evs{from{transform:translateX(-70px)}to{transform:translateX(220px)}}
+@media (prefers-reduced-motion:reduce){.scene.on .cab .f,.scene.on .car .sh,.scene.on .wb:before{animation:none}}
+.fit.rs .scene{height:96px}.fit.rs .scene .wb{width:24px;height:52px;margin-bottom:12px}.fit.rs .scene .cab{left:20px;width:46px;height:40px;bottom:16px}.fit.rs .scene .car{margin-left:30px}
+.fit.rs .hd{flex-wrap:wrap}.fit.rs .tabs{margin-left:0;width:100%;justify-content:space-between;margin-top:10px}.fit.rs .tab{flex:1}.fit.rs .scene .rng b{font-size:20px}
+.wbc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.seg{display:flex;background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}
+.seg button{font:inherit;font-size:12px;font-weight:650;padding:6px 12px;border-radius:999px;border:0;background:none;color:${C.mut};cursor:pointer;-webkit-tap-highlight-color:transparent}
+.seg button.on{background:rgba(var(--exp),.18);color:rgb(var(--exp));box-shadow:0 0 0 1px rgba(var(--exp),.4)}
+.kw{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}.kw small{font-size:22px;color:${C.mut};margin-left:6px}
+.soc{flex:1;min-width:0;padding-bottom:6px}
+.soc .t{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:${C.mut};margin-bottom:8px}.soc .t b{color:var(--txt)}
+.bar{height:10px;border-radius:999px;background:${C.trk};overflow:hidden;position:relative}.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgb(var(--bat)),rgb(var(--home)))}
+.tgm{position:absolute;top:-2px;bottom:-2px;width:3px;border-radius:2px;background:var(--txt);opacity:.75}
+.src{margin-top:16px}
+.src .lb{margin-bottom:8px}
+.sb{display:flex;height:12px;border-radius:999px;overflow:hidden;background:${C.trk}}.sb i{display:block;height:100%}
+.lg{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:${C.mut};margin-top:9px}.lg b{color:var(--txt)}.lg span:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+.note{font-size:12px;color:${C.mut};margin-top:12px;line-height:1.4}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.chip{font-size:12px;font-weight:650;padding:7px 14px;border-radius:999px;cursor:pointer;color:${C.home};background:rgba(var(--home),.12);border:1px solid rgba(var(--home),.4);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.chip ha-icon{--mdc-icon-size:16px;display:flex}.chip.on{background:rgba(var(--exp),.18);border-color:rgba(var(--exp),.5);color:rgb(var(--exp))}.chip:disabled{opacity:.45;cursor:default}
+.chip.wide{width:100%;justify-content:center;padding:11px 14px;font-size:14px}
+.stp{display:flex;align-items:center;gap:8px;font-size:12px;color:${C.mut};background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px 4px 3px 12px}
+.stp b{color:var(--txt);font-size:13px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.stp button{width:28px;height:28px;border-radius:50%;border:0;cursor:pointer;font-size:16px;font-weight:700;color:${C.home};background:rgba(var(--home),.16);-webkit-tap-highlight-color:transparent}
+.pn.og{display:flex;flex-direction:column}.pn.og .bars{flex:1}
+.bars{display:flex;align-items:flex-end;gap:3px;min-height:130px;margin-top:18px;padding-top:10px;border-top:1px solid var(--stroke)}
+.bc{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.bc i{display:block;width:100%;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 45%,transparent));margin-top:1px;border-radius:3px 3px 1px 1px}
+.bc.cur:after{content:'';position:absolute;left:20%;right:20%;bottom:-6px;height:3px;border-radius:2px;background:rgb(var(--exp))}
+.bx{display:flex;gap:3px;margin-top:9px;font-size:11px;color:${C.mut}}.bx span{flex:1;text-align:center;min-width:0;white-space:nowrap}
+.fit.rs .bars{height:100px}
+.org{display:flex;align-items:center;gap:22px;margin-top:14px}
+.dn{position:relative;width:150px;flex:none}.dn svg{width:100%;display:block}
+.dn .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
+.ol{flex:1;min-width:0;font-size:14px}
+.ol .rw{display:flex;justify-content:space-between;gap:10px;padding:6px 0}.ol .rw span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:9px}.ol .rw b{font-variant-numeric:tabular-nums}
+.ol .ln{border-top:1px solid var(--stroke);margin-top:4px;padding-top:8px;color:${C.mut}}.ol .ln span:before{display:none}
+.tile{padding:16px 20px;border-radius:22px;background:linear-gradient(160deg,rgba(var(--c),.14),rgba(var(--c),.03)),var(--panel);border:1px solid rgba(var(--c),.4);min-width:0}
+.tile .lb{color:rgb(var(--c))}.tile .lb i{background:rgb(var(--c))}
+.tile .v{font-size:34px;font-weight:800;margin-top:8px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:rgb(var(--c));white-space:nowrap}.tile .v small{font-size:.5em;margin-left:4px;color:rgb(var(--c))}
+.tile .s{font-size:12px;color:${C.mut};margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+th{font-size:11px;font-weight:500;color:${C.mut};text-align:left;padding:0 0 8px}th.r,td.r{text-align:right}
+td{padding:11px 0;border-top:1px solid var(--stroke);font-variant-numeric:tabular-nums}td b{font-weight:700}
+td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.m{color:${C.mut};font-weight:500}
+.sb.sm{height:7px}
+.ab .rw.pc{padding:3px 0 3px 12px;font-size:13px}.ab .rw.pc b{font-weight:600}
+td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
+.ab .rw{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;color:${C.mut}}.ab .rw b{color:var(--txt);font-variant-numeric:tabular-nums}
+.ab .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--stroke);margin-top:8px;padding:10px 0 12px;font-size:16px;font-weight:700}.ab .tot b{font-size:20px;color:${C.home}}
+.ab .btns{display:flex;flex-direction:column;gap:8px}
+.emp{font-size:13px;color:${C.mut};padding:14px 0}
+`;
+  class EnergyCockpitEvCard extends HTMLElement {
+    constructor() {
+      super(); this.attachShadow({ mode: 'open' }); this._k = ''; this._d = null; this._ld = 0; this._busy = false; this._per = 'm';
+      this.shadowRoot.addEventListener('click', (e) => {
+        const p = e.target.closest && e.target.closest('[data-p]'); if (p) { this._per = p.getAttribute('data-p'); this._k = ''; this._draw(); return; }
+        const b = e.target.closest && e.target.closest('[data-a]'); if (b) this._act(b.getAttribute('data-a'));
+      });
+    }
+    static getStubConfig() { return { title: 'E-Auto' }; }
+    static getConfigElement() { return document.createElement('energy-cockpit-ev-card-editor'); }
+    connectedCallback() {
+      if (!this._ro && typeof ResizeObserver === 'function') { this._ro = new ResizeObserver(() => this._fit()); this._ro.observe(this); }
+      this._onR = this._onR || (() => this._fit()); window.addEventListener('resize', this._onR);
+    }
+    disconnectedCallback() { if (this._ro) { this._ro.disconnect(); this._ro = null; } window.removeEventListener('resize', this._onR); }
+    setConfig(c) {
+      if (!c) throw new Error(T('ev.err'));
+      this._c = c; if (this._hass) WD.setLocale(this._hass, c); this._theme(); this._k = ''; this._ld = 0; this._d = null; if (this._hass) { this._draw(); this._load(); }
+    }
+    set hass(h) { const first = !this._hass; this._hass = h; if (!this._c) return; WD.setLocale(h, this._c); this._theme(); this._draw(); if (first || Date.now() - this._ld > 6e5) this._load(); }
+    getCardSize() { return 10; }
+    _theme() { WD.applyTheme(this, this._c, this._hass); }
+    // ---------- Zeitraum ----------
+    _start(p) { const d = new Date(); d.setHours(0, 0, 0, 0); if (p === 'w') return d.getTime() - 6 * DAY; if (p === 'm') { d.setDate(1); return d.getTime(); } d.setMonth(0, 1); return d.getTime(); }
+    _agg(p) {
+      const D = this._d || {}, s0 = this._start(p), A = { k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, n: 0, ne: 0, s0, sess: [] };
+      (D.H || []).forEach((x) => { if (x.t < s0) return; A.k += x.k; A.pv += x.pv; A.bt += x.bt; A.gr += x.gr; if (x.el === true) { A.ek += x.k; A.epv += x.pv; A.ebt += x.bt; A.egr += x.gr; } });
+      (D.sess || []).forEach((s) => { if (s.start < s0) return; A.sess.push(s); A.n++; if (s.ek > 0) A.ne++; });
+      // Summe je Auto (Index, -1 = nicht erkannt)
+      A.cars = {};
+      A.sess.forEach((s) => { const o = A.cars[s.car] || (A.cars[s.car] = { n: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0 }); o.n++; o.k += s.k; o.pv += s.pv; o.bt += s.bt; o.gr += s.gr; o.ek += s.ek; });
+      return A;
+    }
+    // Zeilen für CSV und Liste: Kopf, je Ladung, je Auto (bei mehreren), Summe
+    _rows() {
+      const h = this._hass, c = this._c, A = this._agg(this._per), rate = this._rate(), gp = gridPrice(h, c), hasCc = !!c.company_car, cars = carsOf(c), isM = cars.length > 1;
+      const cname = (i) => (i >= 0 && cars[i] ? cars[i].name || `${T('ev.car')} ${i + 1}` : T('ev.car.unknown'));
+      const head = ['Start', 'Ende', 'Dauer_h'].concat(isM ? ['Fahrzeug'] : [], ['kWh', 'Solar_kWh', 'Speicher_kWh', 'Netz_kWh'], hasCc ? ['Dienstwagen_kWh', 'Erstattung_EUR', 'Netzkosten_EUR'] : ['Netzkosten_EUR']);
+      const money = (o, ek, egr) => (hasCc ? [cn(ek, 2), rate !== null ? cn(ek * rate, 2) : '', gp !== null ? cn(egr * gp, 2) : ''] : [gp !== null ? cn(o.gr * gp, 2) : '']);
+      const rows = [head];
+      A.sess.slice().sort((x, y) => x.start - y.start).forEach((s) => rows.push([dt(s.start), dt(s.end), s.h].concat(isM ? [cname(s.car)] : [], [cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)], money(s, s.ek, s.egr))));
+      if (isM) Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).forEach((i) => { const o = A.cars[i]; rows.push([`Summe ${cname(i)}`, '', o.n, cname(i), cn(o.k, 2), cn(o.pv, 2), cn(o.bt, 2), cn(o.gr, 2)].concat(money(o, o.ek, hasCc ? A.sess.filter((s) => s.car === i).reduce((a, s) => a + s.egr, 0) : 0))); });
+      rows.push(['Summe', '', ''].concat(isM ? [''] : [], [cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)], money(A, A.ek, A.egr)));
+      return rows;
+    }
+    _rate() { const c = this._c, cc = c.company_car; if (!cc) return null; const ct = parseFloat(cc.price_ct); if (isFinite(ct)) return ct / 100; const r = priceOf(this._hass, cc.price); return r !== null ? r : gridPrice(this._hass, c); }
+    // ---------- Bedienung ----------
+    _act(a) {
+      const h = this._hass, c = this._c, car = this._car || (c && c.car) || {}, cc = (c && c.company_car) || {};
+      if (!h || !c) return;
+      if (a === 'tg-' || a === 'tg+') {
+        const id = car.target_soc, s = st(h, id); if (!s) return;
+        const at = s.attributes || {}, step = Number(at.step) || 5, mn = at.min !== undefined ? Number(at.min) : 20, mx = at.max !== undefined ? Number(at.max) : 100;
+        const v = Math.max(mn, Math.min(mx, (parseFloat(s.state) || 0) + (a === 'tg+' ? step : -step)));
+        h.callService(id.split('.')[0], 'set_value', { entity_id: id, value: v });
+      } else if (a.startsWith('md:')) {
+        const id = (c.charger || {}).mode; if (!id) return; const d = id.split('.')[0];
+        h.callService(d, 'select_option', { entity_id: id, option: a.slice(3) });
+      } else if (a === 'cu-' || a === 'cu+') {
+        const id = (c.charger || {}).current, s = st(h, id); if (!s) return;
+        const at = s.attributes || {}, step = Number(at.step) || 1, mn = at.min !== undefined ? Number(at.min) : 6, mx = at.max !== undefined ? Number(at.max) : 32;
+        h.callService(id.split('.')[0], 'set_value', { entity_id: id, value: Math.max(mn, Math.min(mx, (parseFloat(s.state) || 0) + (a === 'cu+' ? step : -step))) });
+      } else if (a === 'sw') {
+        const id = (c.charger || {}).switch; if (!id) return; h.callService(id.split('.')[0], 'toggle', { entity_id: id });
+      } else if (a === 'pre') {
+        const id = car.preclimate; if (!id) return; const d = id.split('.')[0];
+        h.callService(d, d === 'button' ? 'press' : d === 'switch' || d === 'input_boolean' ? 'toggle' : 'turn_on', { entity_id: id });
+      } else if (a === 'cc') {
+        const id = cc.switch; if (!id) return; h.callService(id.split('.')[0], 'toggle', { entity_id: id });
+      } else if (a === 'csv' || a === 'copy') {
+        const R = this._rows(), hasCc = !!c.company_car, n = new Date();
+        const tag = this._per === 'm' ? `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}` : this._per === 'y' ? String(n.getFullYear()) : 'woche-' + n.toISOString().slice(0, 10);
+        if (a === 'csv') saveCsv((hasCc ? 'abrechnung-' : 'ladungen-') + tag + '.csv', R.map((r) => r.join(';')));
+        else copyText(R.map((r) => r.join('\t')).join('\n'));
+      }
+    }
+    // ---------- Einpassen ----------
+    _fit() {
+      const fit = this.shadowRoot.querySelector('.fit'), page = this.shadowRoot.querySelector('.page'), card = this.shadowRoot.querySelector('ha-card');
+      if (!fit || !page || !card) return;
+      const W = this.getBoundingClientRect().width || this.clientWidth, on = this._c && this._c.fit_screen !== false && W >= 900;
+      if (!on) { fit.classList.add('rs'); fit.style.transform = ''; fit.style.width = ''; fit.style.marginLeft = ''; page.style.width = ''; card.style.height = ''; return; }
+      fit.classList.remove('rs');
+      // Die Seite wächst in die Breite, bis sie bei passender Höhe die ganze Fläche füllt (kein Rand links und rechts)
+      const top = this.getBoundingClientRect().top, availH = Math.max(320, window.innerHeight - Math.max(0, top) - 6);
+      let w = DW, s = 1, nat = 1;
+      for (let i = 0; i < 5; i++) {
+        fit.style.width = w + 'px'; page.style.width = w + 'px'; nat = page.offsetHeight || 1;
+        s = Math.max(0.4, Math.min((W - 2) / w, availH / nat, 1.6));
+        const nw = Math.max(DW, Math.round((W - 2) / s)); if (Math.abs(nw - w) < 8) break; w = nw;
+      }
+      const hh = Math.ceil(nat * s) + 2;
+      fit.style.transform = `scale(${s.toFixed(4)})`; fit.style.marginLeft = '0px';
+      if (card.style.height !== hh + 'px') card.style.height = hh + 'px';
+      this._s = s;
+    }
+    // ---------- Daten ----------
+    async _load() {
+      const h = this._hass, c = this._c;
+      if (this._busy || !h || !c || !pidOf(c) || typeof h.callWS !== 'function') return;
+      this._busy = true; this._ld = Date.now();
+      const car = c.car || {}, ch = c.charger || {}, sp = c.split || {}, pid = pidOf(c), now = Date.now();
+      const q = (ids, period, days, types) => {
+        ids = ids.filter(Boolean);
+        if (!ids.length) return Promise.resolve({});
+        return Promise.resolve(h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - days * DAY).toISOString(), end_time: new Date(now).toISOString(), statistic_ids: ids, period, types })).catch(() => ({}));
+      };
+      const mc = multi(c) ? carsOf(c) : [];
+      const cids = condsOf(c.company_car).reduce((a, w) => a.concat(w.entity, w.fallback || []), []).concat(...mc.map((x) => [x.charging_active, x.plugged, x.status])).filter((x, i, a) => x && a.indexOf(x) === i);
+      const hq = cids.length ? Promise.resolve(h.callWS({ type: 'history/history_during_period', start_time: new Date(now - 120 * DAY).toISOString(), end_time: new Date(now).toISOString(), entity_ids: cids, minimal_response: true, no_attributes: true, significant_changes_only: false })).catch(() => ({})) : Promise.resolve({});
+      try {
+        // Bedingungen mit Langzeitstatistik (z. B. ein Hilfssensor 1/0 "Dienstwagen zu Hause"): Stundenmittel, so weit die Statistik reicht
+        const [hrAll, enD, hist, cst] = await Promise.all([
+          q([pid, sp.pv, sp.battery, sp.grid], 'hour', 366, ['mean']),
+          q([ch.energy_total, car.energy], 'day', 30, ['change']),
+          hq,
+          q(cids.filter((x) => /^(sensor|input_number)\./.test(x)).concat(mc.map((x) => x.power)).filter((x, i, a) => x && a.indexOf(x) === i), 'hour', 366, ['mean']),
+        ]);
+        this._d = this._calc({ hrAll, enD, hist, cst }, now);
+      } catch (e) { this._d = null; }
+      this._busy = false; this._k = ''; this._draw();
+    }
+    _calc(S, now) {
+      const c = this._c, h = this._hass, car = c.car || {}, ch = c.charger || {}, sp = c.split || {}, onW = c.on_w || 100, pid = pidOf(c), cc = c.company_car;
+      const rows = (m, id) => (id && m && Array.isArray(m[id]) ? m[id] : []);
+      const t0 = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
+      const D = {};
+      const wb = rows(S.enD, ch.energy_total).reduce((a, r) => a + (r.change || 0), 0), cr = rows(S.enD, car.energy).reduce((a, r) => a + (r.change || 0), 0);
+      if (wb > 5 && cr > 5) { D.loss = Math.max(0, (wb - cr) / wb); }
+      const byA = (id) => { const m = {}, f = uf(h, id); rows(S.hrAll, id).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean * f; }); return m; };
+      const AP = byA(pid), APV = byA(sp.pv), ABT = byA(sp.battery), AGR = byA(sp.grid), haveSplit = !!(sp.pv || sp.battery || sp.grid);
+      // Bedingungen "Dienstwagen lädt" aus dem Verlauf (so weit Home Assistant ihn aufbewahrt)
+      const conds = condsOf(cc), tl = {};
+      let h0 = Infinity;
+      conds.reduce((a, w) => a.concat(w, w.fallback ? [{ entity: w.fallback }] : []), []).forEach((w) => {
+        const l = (S.hist && Array.isArray(S.hist[w.entity]) ? S.hist[w.entity] : []).map((e) => ({ t: tsOf(e), s: e.s !== undefined ? e.s : e.state })).filter((e) => e.t).sort((a, b) => a.t - b.t);
+        tl[w.entity] = l; if (l.length) h0 = Math.min(h0, l[0].t);
+      });
+      // Statistik je Bedingung: Stunde zählt, wenn der Mittelwert mindestens 0,5 ist (1 = Bedingung erfüllt). Reicht weiter zurück als der Verlauf
+      const sm = {};
+      conds.forEach((w) => { const l = rows(S.cst, w.entity); if (!l.length) return; const m = {}; l.forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); sm[w.entity] = m; const f = Math.min(...Object.keys(m).map(Number)); if (isFinite(f)) h0 = Math.min(h0, f); });
+      const okAt = (w, t) => {
+        const m = sm[w.entity];
+        if (m && m[t] !== undefined) return m[t] >= 0.5;
+        const s = at(w.entity, t + HOUR / 2);
+        if (s === null) return null;
+        if (m && w.state === undefined) { const v = parseFloat(s); if (isFinite(v)) return v >= 0.5; }
+        return condOk(w, s);
+      };
+      // fallback: Für Stunden, bevor es den Hilfssensor gab, zählt der Verlauf einer anderen Entität (z. B. des Trackers)
+      const okAt2 = (w, t) => { const ok = okAt(w, t); return ok === null && w.fallback ? okAt({ entity: w.fallback, state: w.fallback_state }, t) : ok; };
+      const at = (id, t) => { const l = tl[id] || []; let lo = 0, hi = l.length - 1, r = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (l[m].t <= t) { r = l[m]; lo = m + 1; } else hi = m - 1; } return r ? r.s : null; };
+      const elig = (t) => {
+        if (!cc) return false;
+        if (!conds.length) return true;
+        let unk = false;
+        for (const w of conds) { const ok = okAt2(w, t); if (ok === null) { unk = true; continue; } if (!ok) return false; }
+        return unk ? (cc.unknown === 'count' ? true : null) : true;
+      };
+      const thr = Math.max(300, onW * 3);
+      const hours = Object.keys(AP).map(Number).sort((a, b) => a - b).filter((t) => AP[t] > thr);
+      D.H = hours.map((t) => {
+        const k = AP[t] / 1000, pv = APV[t] || 0, bt = ABT[t] || 0, gr = AGR[t] || 0, s = pv + bt + gr;
+        return haveSplit && s > 0 ? { t, k, pv: k * pv / s, bt: k * bt / s, gr: k * gr / s, el: elig(t) } : { t, k, pv: 0, bt: 0, gr: k, el: elig(t) };
+      });
+      D.hist0 = isFinite(h0) ? h0 : null; D.cstat = Object.keys(sm).length > 0;
+      // Ladungen: zusammenhängende Stunden. Bei mehreren Autos bekommt jede Ladung ein Auto, über die ganze Ladung bewertet,
+      // weil Cloud-Daten der Autos verzögert kommen: eigene Ladeleistung (Statistik) zählt am meisten, dann Lade- und Steckerstatus aus dem Verlauf
+      const groups = []; let g = null;
+      D.H.forEach((x) => { if (!g || x.t > g[g.length - 1].t + 2 * HOUR) { g = []; groups.push(g); } g.push(x); });
+      const cars = carsOf(c), isM = cars.length > 1;
+      cars.forEach((x) => [x.charging_active, x.plugged, x.status].forEach((id) => {
+        if (!id || tl[id]) return;
+        tl[id] = (S.hist && Array.isArray(S.hist[id]) ? S.hist[id] : []).map((e) => ({ t: tsOf(e), s: e.s !== undefined ? e.s : e.state })).filter((e) => e.t).sort((a, b) => a.t - b.t);
+      }));
+      const cpw = cars.map((x) => { const m = {}; rows(S.cst, x.power).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); return m; });
+      const sAt = (id, t) => { const v = at(id, t); return v === null || /^(unknown|unavailable|none|)$/i.test(String(v)) ? null : String(v); };
+      const score = (i, t) => {
+        const x = cars[i], m = cpw[i];
+        if (m[t] !== undefined) return m[t] >= 0.5 ? 4 : 0;
+        let sc = 0;
+        [t + HOUR / 4, t + HOUR / 2, t + HOUR * 3 / 4, t + HOUR + 10 * 6e4].forEach((u) => {
+          const ca = sAt(x.charging_active, u), ss = sAt(x.status, u), pl = sAt(x.plugged, u);
+          sc = Math.max(sc, (ca && CHG_RE.test(ca)) || (ss && CHG_RE.test(ss)) ? 3 : (pl && PLUG_RE.test(pl)) || (ss && PLUG_RE.test(ss)) ? 1 : 0);
+        });
+        return sc;
+      };
+      const ccCar = cc && cc.car !== undefined && cc.car !== null && cc.car !== '' ? (typeof cc.car === 'number' ? cc.car : cars.findIndex((x) => x.name === cc.car)) : -2;
+      const sess = groups.map((gr0) => {
+        let ci = 0;
+        if (isM) { const tot = cars.map((_, i) => gr0.reduce((a, x) => a + score(i, x.t), 0)), mx = Math.max(...tot); ci = mx > 0 ? tot.indexOf(mx) : -1; }
+        const cur = { start: gr0[0].t, last: gr0[gr0.length - 1].t, end: gr0[gr0.length - 1].t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false, car: ci };
+        gr0.forEach((x) => {
+          x.car = ci;
+          if (ccCar !== -2 && x.el !== false) x.el = ci === -1 ? (x.el === true ? null : x.el) : ci === ccCar ? x.el : false;
+          cur.h++; cur.k += x.k; cur.pv += x.pv; cur.bt += x.bt; cur.gr += x.gr;
+          if (x.el === true) { cur.ek += x.k; cur.epv += x.pv; cur.ebt += x.bt; cur.egr += x.gr; } else if (x.el === null) cur.unk = true;
+        });
+        return cur;
+      });
+      D.sess = sess; D.multi = isM;
+      return D;
+    }
+    // ---------- Darstellung ----------
+    _draw() {
+      if (!pidOf(this._c)) { const k = 'unconf' + WD.state.lang; if (this._k !== k) { this._k = k; this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(T('ev.title')) + '</b><div style="margin-top:8px;opacity:.8">' + esc(T('ev.unconf')) + '</div></ha-card>'; } return; }
+      const c = this._c, h = this._hass, ch = c.charger || {}, sp = c.split || {}, cc = c.company_car || null, D = this._d || {};
+      const cars = carsOf(c), isM = cars.length > 1, ai = activeCar(h, cars, c.on_w || 100), car = cars[ai] || {}; this._car = car;
+      const cname = (i) => (i >= 0 && cars[i] ? cars[i].name || `${T('ev.car')} ${i + 1}` : T('ev.car.unknown'));
+      const soc = num(h, car.soc), tg = typeof car.target_soc === 'number' ? car.target_soc : num(h, car.target_soc), cap = car.capacity_kwh;
+      const pid = pidOf(c), P = watt(h, pid), cs = st(h, car.charging_active), charging = P !== null && P > (c.on_w || 100);
+      const status = st(h, ch.status) ? String(st(h, ch.status).state) : '';
+      const plug = (car.plugged && st(h, car.plugged) ? ['on', 'plugged', 'connected', 'plugged_not_charging', 'charging'].includes(String(st(h, car.plugged).state).toLowerCase()) : false) || (car.status && st(h, car.status) ? PLUG_RE.test(String(st(h, car.status).state)) || CHG_RE.test(String(st(h, car.status).state)) : false);
+      const connected = status ? !/no car|nicht|disconnect|unplug|idle_?no/i.test(status) : charging || (cs && cs.state === 'on') || plug;
+      const gp = gridPrice(h, c), rate = this._rate();
+      const pv = watt(h, sp.pv), bt = watt(h, sp.battery), gr = watt(h, sp.grid), haveNow = [pv, bt, gr].some((x) => x !== null), sumNow = (pv || 0) + (bt || 0) + (gr || 0);
+      let surplus = null;
+      if (c.grid && c.grid.entity) { const g = watt(h, c.grid.entity); if (g !== null) surplus = Math.max(0, c.grid.export_positive === false ? -g : g); }
+      const per = this._per, A = this._agg(per);
+      const now = new Date(), mName = now.toLocaleDateString(WD.state.loc, { month: 'short' }).replace('.', ''), mLong = now.toLocaleDateString(WD.state.loc, { month: 'long' });
+      const perTabs = [['w', T('ev.week')], ['m', mName], ['y', String(now.getFullYear())]].map(([k, l]) => `<button class="tab${per === k ? ' on' : ''}" data-p="${k}">${esc(l)}</button>`).join('');
+      const perLong = per === 'w' ? T('ev.last7').toUpperCase() : per === 'm' ? mLong.toUpperCase() : String(now.getFullYear());
+      // Live-Teil
+      let eta = '';
+      if (charging && soc !== null && tg !== null && soc < tg && cap && P > 0) { const hrs = (tg - soc) / 100 * cap / (P / 1000 * 0.9); eta = ` · ${T('ev.done')} ${hhmm(new Date(Date.now() + hrs * HOUR))}`; }
+      const conds = condsOf(cc);
+      const nowOk = !!cc && (charging || connected) && (conds.length ? conds.every((w) => { const s = st(h, w.entity); return s && condOk(w, s.state); }) : true);
+      const swSt = cc && cc.switch ? st(h, cc.switch) : null, tglOn = cc && cc.switch ? !!swSt && swSt.state === 'on' : nowOk;
+      const tgl = cc ? `<span class="tgl${tglOn ? ' on' : ''}${cc.switch ? ' btn' : ''}"${cc.switch ? ' data-a="cc" role="switch" aria-checked="' + tglOn + '"' : ''}><span class="sw"></span>${T('ev.cc.on')}</span>` : '';
+      const tgDom = typeof car.target_soc === 'string' ? car.target_soc.split('.')[0] : '', canTg = (tgDom === 'number' || tgDom === 'input_number') && tg !== null;
+      const ps = car.preclimate ? st(h, car.preclimate) : null, psOn = !!ps && ['on', 'heat', 'cool', 'heat_cool'].includes(String(ps.state));
+      const ctl = canTg || ps ? `<div class="ctl">${canTg ? `<div class="stp"><span>${T('ev.target')}</span><button data-a="tg-" aria-label="${T('ev.target.down')}">−</button><b>${nf(tg, 0)} %</b><button data-a="tg+" aria-label="${T('ev.target.up')}">+</button></div>` : ''}${ps ? `<button class="chip${psOn ? ' on' : ''}" data-a="pre"><ha-icon icon="mdi:air-conditioner"></ha-icon>${T('ev.pre')}${psOn ? ' ' + T('ev.pre.on') : ''}</button>` : ''}</div>` : '';
+      const sb = (parts) => { const t = parts.reduce((a, x) => a + x[0], 0); return `<div class="sb">${t > 0 ? parts.map(([v, col]) => (v > 0 ? `<i style="width:${(v / t * 100).toFixed(2)}%;background:${col}"></i>` : '')).join('') : ''}</div>`; };
+      const lg = (a) => `<div class="lg">${a.map(([l, v, col]) => `<span style="--c:${col}">${l} <b>${v}</b></span>`).join('')}</div>`;
+      const kwNow = P !== null ? (Math.abs(P) >= 1000 ? `${nf(P / 1000, 1)}<small>kW</small>` : `${nf(P, 0)}<small>W</small>`) : `–<small>kW</small>`;
+      const socBar = soc !== null ? `<div class="soc"><div class="t"><span>${T('ev.soc')} <b>${nf(soc, 0)} %</b></span><span>${tg !== null ? T('ev.goal') + ' ' + nf(tg, 0) + ' %' : ''}${eta}</span></div><div class="bar"><i style="width:${Math.max(0, Math.min(100, soc))}%"></i>${tg !== null ? `<span class="tgm" style="left:calc(${Math.max(0, Math.min(100, tg))}% - 1px)"></span>` : ''}</div></div>` : '<div class="soc"></div>';
+      let srcBlock = '';
+      if (charging && haveNow && sumNow > 0) srcBlock = `<div class="src"><div class="lb">${T('ev.src.now')}</div>${sb([[pv || 0, C.pv], [bt || 0, C.bat], [gr || 0, C.grid]])}${lg([[T('ev.solar'), nf((pv || 0) / 1000, 1) + ' kW', C.pv], [T('ev.store'), nf((bt || 0) / 1000, 1) + ' kW', C.bat], [T('ev.grid'), nf((gr || 0) / 1000, 1) + ' kW', C.grid]])}</div>`;
+      else if (!charging && surplus !== null) srcBlock = `<div class="src"><div class="lb">${T('ev.surplus.now')}</div>${sb([[surplus, C.pv]])}<div class="lg"><span style="--c:${C.pv}">${T('ev.surplus')} <b>${nf(surplus / 1000, 1)} kW</b></span>${soc !== null && tg !== null && soc < tg && surplus > 1400 ? `<span style="--c:rgb(52,211,153)"><b>${T('ev.enough')}</b></span>` : ''}</div></div>`;
+      const note = cc && conds.length ? `<div class="note">${T(car.plugged ? (conds.length > 1 ? 'ev.note.plug.home' : 'ev.note.plug') : 'ev.note.home')}</div>` : '';
+      const state = T(charging ? 'ev.st.charging' : connected ? 'ev.st.connected' : 'ev.st.parked');
+      const dom = (x) => (x && sumNow > 0 ? x : 0), cabCol = !charging ? C.ok : dom(pv) >= dom(bt) && dom(pv) >= dom(gr) && pv ? C.pv : dom(bt) >= dom(gr) && bt ? C.bat : gr ? C.grid : C.ok;
+      const rngV = num(h, car.range), rngH = rngV !== null ? `<div class="rng">${T('ev.range')}<b>${nf(rngV, 0)} km</b></div>` : '';
+      const scn = c.car_image === false ? '' : scene(charging, soc, cabCol, rngH);
+      // Wallbox-Steuerung (optional): charger.mode (select als Tasten), charger.current (number mit − und +), charger.switch (Laden an oder aus)
+      const ms = ch.mode ? st(h, ch.mode) : null, opts = ms && ms.attributes && Array.isArray(ms.attributes.options) ? ms.attributes.options : [];
+      const cu = ch.current ? st(h, ch.current) : null, sw = ch.switch ? st(h, ch.switch) : null;
+      const wbc = opts.length || cu || sw ? `<div class="wbc">${opts.length ? `<div class="seg">${opts.map((o) => `<button class="${String(ms.state) === String(o) ? 'on' : ''}" data-a="md:${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${cu ? `<div class="stp"><span>${T('ev.current')}</span><button data-a="cu-">−</button><b>${nf(parseFloat(cu.state) || 0, 0)} ${esc((cu.attributes && cu.attributes.unit_of_measurement) || 'A')}</b><button data-a="cu+">+</button></div>` : ''}${sw ? `<button class="chip${sw.state === 'on' ? ' on' : ''}" data-a="sw">${T(sw.state === 'on' ? 'ev.stop' : 'ev.start')}</button>` : ''}</div>` : '';
+      const live = `<div class="pn live${charging ? '' : ' idle'}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
+      // Herkunft
+      const bk = cc ? { k: A.ek, pv: A.epv, bt: A.ebt, gr: A.egr } : { k: A.k, pv: A.pv, bt: A.bt, gr: A.gr }, sun = bk.k > 0 ? (bk.pv + bk.bt) / bk.k * 100 : 0;
+      let ring = '', a0 = 0;
+      [[bk.pv, C.pv], [bk.bt, C.bat], [bk.gr, C.grid]].forEach(([v, col]) => { const d = bk.k > 0 ? v / bk.k * 360 : 0; if (d > 0.3) ring += `<path d="${arc(80, 80, 60, a0, a0 + d - (d > 2 ? 1.2 : 0))}" fill="none" stroke="${col}" stroke-width="22"/>`; a0 += d; });
+      // Geladen je Tag (Woche, Monat) oder je Monat (Jahr), gestapelt nach Herkunft. Beim Dienstwagen nur die gezählten Stunden
+      const B = [], ny = now.getFullYear(), nm = now.getMonth();
+      if (per === 'y') for (let i = 0; i < 12; i++) B.push({ t0: new Date(ny, i, 1).getTime(), t1: new Date(ny, i + 1, 1).getTime(), l: new Date(ny, i, 1).toLocaleDateString(WD.state.loc, { month: 'narrow' }), cur: i === nm });
+      else { const n = per === 'w' ? 7 : new Date(ny, nm + 1, 0).getDate(); for (let i = 0; i < n; i++) { const t0 = per === 'w' ? A.s0 + i * DAY : new Date(ny, nm, i + 1).getTime(), d = new Date(t0); B.push({ t0, t1: per === 'w' ? t0 + DAY : new Date(ny, nm, i + 2).getTime(), l: per === 'w' ? d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).slice(0, 2) : (i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : ''), cur: d.toDateString() === now.toDateString() }); } }
+      (D.H || []).forEach((x) => { if (cc && x.el !== true) return; const b = B.find((y) => x.t >= y.t0 && x.t < y.t1); if (b) { b.pv = (b.pv || 0) + x.pv; b.bt = (b.bt || 0) + x.bt; b.gr = (b.gr || 0) + x.gr; } });
+      const bmx = Math.max(0.001, ...B.map((b) => (b.pv || 0) + (b.bt || 0) + (b.gr || 0)));
+      const bars = `<div class="bars">${B.map((b) => `<div class="bc${b.cur ? ' cur' : ''}" title="${nf((b.pv || 0) + (b.bt || 0) + (b.gr || 0), 1)} kWh">${[[b.gr, C.grid], [b.bt, C.bat], [b.pv, C.pv]].map(([v, col]) => (v > 0 ? `<i style="height:${(v / bmx * 100).toFixed(2)}%;--c:${col}"></i>` : '')).join('')}</div>`).join('')}</div><div class="bx">${B.map((b) => `<span>${esc(b.l)}</span>`).join('')}</div>`;
+      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn"><svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg><div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
+        <div class="ol"><div class="rw" style="--c:${C.pv}"><span>${T('ev.solar')}</span><b>${nf(bk.pv, 0)} kWh</b></div><div class="rw" style="--c:${C.bat}"><span>${T('ev.store')}</span><b>${nf(bk.bt, 0)} kWh</b></div><div class="rw" style="--c:${C.grid}"><span>${T('ev.grid')}</span><b>${nf(bk.gr, 0)} kWh</b></div>${D.loss !== undefined ? `<div class="rw ln"><span>${T('ev.loss')}</span><b>${nf(D.loss * 100, 0)} %</b></div>` : ''}</div></div>${bars}</div>`;
+      // Geldkacheln
+      const tile = (col, lab, val, sub) => `<div class="tile" style="--c:${col}"><div class="lb"><i></i>${lab}</div><div class="v">${val}</div><div class="s">${sub}</div></div>`;
+      const sgn = (v) => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 2) + '<small>€</small>';
+      let tiles;
+      if (cc && rate !== null && gp !== null) {
+        const er = A.ek * rate, nk = A.egr * gp;
+        tiles = tile('34,211,238', T('ev.refund'), eur(er), `${nf(A.ek, 0)} kWh × ${nf(rate * 100, 0)} ct`) + tile('255,92,122', T('ev.gridcost'), eur(nk), `${nf(A.egr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.net'), sgn(er - nk), T('ev.net.sub')) + tile('255,197,61', T('ev.amort'), '+' + eur((A.epv + A.ebt) * rate), `${nf(A.epv + A.ebt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`);
+      } else {
+        tiles = tile('34,211,238', T('ev.charged'), `${nf(A.k, 0)}<small>kWh</small>`, `${A.n} ${T('ev.charges')}`) + tile('255,92,122', T('ev.gridcost'), gp !== null ? eur(A.gr * gp) : '–', `${nf(A.gr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.saved'), gp !== null ? eur((A.pv + A.bt) * gp) : '–', `${nf(A.pv + A.bt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`) + tile('255,197,61', T('ev.fromsun.t'), `${nf(A.k > 0 ? (A.pv + A.bt) / A.k * 100 : 0, 0)}<small>%</small>`, T('ev.share'));
+      }
+      // Letzte Ladungen
+      const recent = A.sess.slice().sort((x, y) => y.start - x.start).slice(0, 4);
+      const tbl = recent.length ? `<table><thead><tr><th>${T('ev.date')}</th><th>${T('ev.origin')}</th><th class="r">kWh</th><th class="r">${cc ? T('ev.refund') : T('ev.gridcost')}</th></tr></thead><tbody>${recent.map((s) => {
+        const val = cc ? (s.ek > 0 && rate !== null ? `<td class="r er">${nf(s.ek * rate, 2)} €</td>` : `<td class="r er m">${s.unk ? T('ev.open') : '–'}</td>`) : `<td class="r er">${gp !== null ? nf(s.gr * gp, 2) + ' €' : '–'}</td>`;
+        return `<tr><td>${esc(dayLab(s.start))}${isM ? `<small class="cn">${esc(cname(s.car))}</small>` : ''}</td><td class="sb2">${sb([[s.pv, C.pv], [s.bt, C.bat], [s.gr, C.grid]]).replace('class="sb"', 'class="sb sm"')}</td><td class="r"><b>${nf(s.k, 1)}</b></td>${val}</tr>`;
+      }).join('')}</tbody></table>` : `<div class="emp">${T('ev.none')}</div>`;
+      const last = `<div class="pn"><div class="lb">${T('ev.last')}</div>${tbl}</div>`;
+      // Abrechnung
+      const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
+      const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
+      const ab = `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
+        ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
+      const title = c.title || T('ev.title');
+      const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
+      const html = `<ha-card><div class="fit"><div class="page"><div class="hd"><div class="ic"><ha-icon icon="mdi:car-electric"></ha-icon></div><div><div class="nm">${esc(title)}${cc ? `<span class="bd">${esc(T('ev.badge'))}</span>` : ''}</div><div class="sub">${subT}</div></div><div class="tabs">${perTabs}</div></div>
+        <div class="r1">${live}${origin}</div><div class="r2">${tiles}</div><div class="r3">${last}${ab}</div></div></div></ha-card>`;
+      if (html !== this._k) { this._k = html; this.shadowRoot.innerHTML = `<style>${CSS}</style>${html}`; this._fit(); requestAnimationFrame(() => this._fit()); }
+    }
+  }
+  customElements.define('energy-cockpit-ev-card', EnergyCockpitEvCard);
+  WD.registerCard('energy-cockpit-ev-card', 'ev', 'Energy-Cockpit', false);
+})();
+
+
+
+
+/* ---- ev-editor.js ---- */
+/* Editor der E-Auto-Karte: Assistent (Schritt für Schritt) und Formular (alle Felder). */
+(() => {
+  const txt = (name) => ({ name, selector: { text: {} } });
+  const ent = (name, domains) => ({ name, selector: { entity: domains ? { domain: domains } : {} } });
+  const entm = (name, domains) => ({ name, selector: { entity: Object.assign({ multiple: true }, domains ? { domain: domains } : {}) } });
+  const numb = (name, min, max, step) => ({ name, selector: { number: { min, max, step: step && step % 1 ? 'any' : step || 1, mode: 'box' } } });
+  const bool = (name) => ({ name, selector: { boolean: {} } });
+  const sec = (name, title, schema) => ({ type: 'expandable', name, title, schema });
+
+  const LABELS = {
+    title: 'Titel', name: 'Name des Fahrzeugs', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
+    fit_screen: 'Seite an den Bildschirm anpassen (ohne Scrollen)', on_w: 'Lädt ab (Watt)',
+    price: 'Netzbezugspreis (Sensor oder input_number, € pro kWh)', price_ct: 'oder fester Netzbezugspreis (Cent pro kWh)',
+    soc: 'Ladestand des Autos (%)', power: 'Ladeleistung (W oder kW)', charging_active: 'Lädt gerade (Sensor)', plugged: 'Stecker eingesteckt (Sensor)', target_soc: 'Ladeziel (number oder input_number, %)', preclimate: 'Vorklimatisierung (Schalter)', capacity_kwh: 'Akkugröße (kWh, für die Zeit bis fertig)', energy: 'Zähler des Autos (geladene kWh, für den Ladeverlust)',
+    status: 'Status der Wallbox', energy_total: 'Zähler der Wallbox (kWh, für den Ladeverlust)',
+    pv: 'Anteil Solar an der Ladeleistung (Sensor, W)', battery: 'Anteil Speicher an der Ladeleistung (Sensor, W)', grid: 'Anteil Netz an der Ladeleistung (Sensor, W)',
+    entity: 'Netzleistung (Sensor, W) für den Solarüberschuss', export_positive: 'Einspeisung ist positiv',
+    when: 'Dienstwagen nur zählen, wenn alle erfüllt sind (am besten die Ladeleistung des Autos, sie gilt dauerhaft; auch Auto zu Hause, Stecker eingesteckt)', switch: 'Schalter „Dienstwagen lädt“ (optional, zum Umschalten per Hand)', unknown: 'Stunden ohne Verlauf der Bedingung',
+    cc_price: 'Erstattungssatz (Sensor oder input_number, € pro kWh)', cc_price_ct: 'Erstattungssatz (Cent pro kWh)',
+  };
+  const UNK = [{ value: 'open', label: 'Als offen markieren und nicht zählen (Standard)' }, { value: 'count', label: 'Mitzählen' }];
+
+  WD.evForm = () => ({
+    schema: [
+      txt('title'),
+      txt('name'),
+      sec('car', 'Fahrzeug', [ent('soc', ['sensor', 'number']), ent('power', ['sensor']), ent('charging_active', ['binary_sensor']), ent('plugged', ['binary_sensor']), ent('target_soc', ['number', 'input_number']), ent('preclimate', ['switch', 'input_boolean', 'button']), numb('capacity_kwh', 0, 300, 0.1), ent('energy', ['sensor'])]),
+      sec('charger', 'Wallbox', [txt('name'), ent('power', ['sensor']), ent('status', ['sensor']), ent('energy_total', ['sensor']),
+        { name: 'mode', selector: { entity: { domain: ['select', 'input_select'] } }, ccLabel: 'Lademodus (Auswahl, als Tasten)' },
+        { name: 'current', selector: { entity: { domain: ['number', 'input_number'] } }, ccLabel: 'Ladestrom (number, mit − und +)' },
+        { name: 'switch', selector: { entity: { domain: ['switch', 'input_boolean'] } }, ccLabel: 'Laden an oder aus (Schalter)' }]),
+      sec('split', 'Herkunft der Ladeleistung', [ent('pv', ['sensor']), ent('battery', ['sensor']), ent('grid', ['sensor'])]),
+      sec('grid', 'Netz', [ent('entity', ['sensor']), bool('export_positive')]),
+      ent('price', ['sensor', 'input_number']),
+      numb('price_ct', 0, 200, 0.1),
+      sec('company_car', 'Dienstwagen', [
+        { name: 'price', selector: { entity: { domain: ['sensor', 'input_number'] } }, ccLabel: LABELS.cc_price },
+        { name: 'price_ct', selector: { number: { min: 0, max: 200, step: 'any', mode: 'box' } }, ccLabel: LABELS.cc_price_ct },
+        entm('when', ['device_tracker', 'person', 'binary_sensor', 'input_boolean', 'switch', 'sensor']),
+        ent('switch', ['input_boolean', 'switch']),
+        { name: 'unknown', selector: { select: { mode: 'dropdown', options: UNK } } },
+      ]),
+      numb('on_w', 0, 5000, 10),
+      bool('fit_screen'),
+      { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
+      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
+      txt('accent'),
+    ],
+    computeLabel: (s) => s.ccLabel || LABELS[s.name] || s.title || s.name,
+    // fit_screen: Standard an, im YAML nur false eintragen. unknown: 'open' ist der Standard
+    toData: (c) => { const d = JSON.parse(JSON.stringify(c || {})); if (d.fit_screen === undefined) d.fit_screen = true; if (d.car_image === undefined) d.car_image = true; if (d.company_car && d.company_car.unknown === undefined) d.company_car.unknown = 'open'; return d; },
+    fromData: (d) => {
+      const c = JSON.parse(JSON.stringify(d || {}));
+      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image;
+      if (c.company_car) { if (c.company_car.unknown === 'open') delete c.company_car.unknown; if (!Object.keys(c.company_car).length) delete c.company_car; }
+      return c;
+    },
+  });
+
+  const H = (...re) => re;
+  const steps = () => [
+    { short: 'Fahrzeug', title: 'Fahrzeug', text: 'Wähle die Sensoren deines Elektroautos aus der Integration des Herstellers. Die Ladeleistung ist nötig, alles andere ist optional.', fields: [
+      { path: 'title', label: 'Titel', kind: 'text', optional: true },
+      { path: 'name', label: 'Name des Fahrzeugs', kind: 'text', optional: true },
+      { path: 'car.power', label: 'Ladeleistung', kind: 'power', hints: H(/ladeleistung|charging.?power|charge.?power|lade.?leist/i, /charg|lade/i) },
+      { path: 'car.soc', label: 'Ladestand (%)', kind: 'percent', optional: true, hints: H(/state.?of.?charge|soc|ladestand|batterie.?stand|battery.?level/i) },
+      { path: 'car.charging_active', label: 'Lädt gerade (Sensor)', kind: 'status', optional: true, hints: H(/charging.?active|laden|charging|l[aä]dt/i) },
+      { path: 'car.plugged', label: 'Stecker eingesteckt (Sensor)', kind: 'status', optional: true, hints: H(/plug|stecker|kabel|cable|connected|angesteckt/i) },
+      { path: 'car.target_soc', label: 'Ladeziel (%)', kind: 'percent', optional: true, hints: H(/target|ziel|limit/i, /soc|charge|lade/i) },
+      { path: 'car.preclimate', label: 'Vorklimatisierung (Schalter)', kind: 'switch', optional: true, hints: H(/vorklima|preclimat|precondition|climat/i) },
+      { path: 'car.capacity_kwh', label: 'Akkugröße (kWh, für „fertig ca.“)', kind: 'number', optional: true, step: '0.1' },
+    ] },
+    { short: 'Wallbox', title: 'Wallbox', text: 'Alles optional. Hat deine Wallbox eigene Sensoren, nimm hier ihre Leistung: Dann zählt nur, was zu Hause geladen wird, Ladungen unterwegs nicht. Für die Dienstwagen-Abrechnung ist das wichtig. Mit den Zählern von Wallbox und Auto zeigt die Karte den Ladeverlust.', fields: [
+      { path: 'charger.name', label: 'Name der Wallbox', kind: 'text', optional: true },
+      { path: 'charger.power', label: 'Leistung der Wallbox', kind: 'power', optional: true, hints: H(/wallbox|charger|evse|lade/i, /leistung|power/i) },
+      { path: 'charger.status', label: 'Status der Wallbox', kind: 'state', optional: true, hints: H(/wallbox|charger|evse/i, /status|state/i) },
+      { path: 'charger.energy_total', label: 'Zähler der Wallbox (kWh)', kind: 'energy', optional: true, hints: H(/wallbox|charger|evse/i, /gesamt|total|energy|energie/i) },
+      { path: 'car.energy', label: 'Zähler des Autos (geladene kWh)', kind: 'energy', optional: true, hints: H(/ladung|charged|charging|energy|energie/i) },
+    ] },
+    { short: 'Herkunft', title: 'Woher kommt der Strom?', text: 'Trägst du die Anteile von Solar, Speicher und Netz an der Ladeleistung ein (zum Beispiel aus Template-Sensoren), zeigt die Karte die Herkunft jeder Ladung. Ohne sie gilt alles als Netzstrom. Mit der Netzleistung zeigt die Karte auch den Solarüberschuss.', fields: [
+      { path: 'split.pv', label: 'Solar-Anteil (W)', kind: 'power', optional: true, hints: H(/pv|solar/i, /lade|ev|auto|wallbox|charg/i) },
+      { path: 'split.battery', label: 'Speicher-Anteil (W)', kind: 'power', optional: true, hints: H(/batter|speicher|akku/i, /lade|ev|auto|wallbox|charg/i) },
+      { path: 'split.grid', label: 'Netz-Anteil (W)', kind: 'power', optional: true, hints: H(/netz|grid/i, /lade|ev|auto|wallbox|charg/i) },
+      { path: 'grid.entity', label: 'Netzleistung (W), für den Solarüberschuss', kind: 'power', optional: true, hints: H(/netz|grid|power.?meter|wirkleistung|smart.?meter/i) },
+    ] },
+    { short: 'Preis', title: 'Netzbezugspreis', text: 'Mit dem Preis rechnet die Karte Netzkosten und Ersparnis durch Sonne. Sensor oder input_number in Euro pro kWh, oder ein fester Preis in Cent.', fields: [
+      { path: 'price', label: 'Netzbezugspreis (€ pro kWh)', kind: 'price', optional: true, hints: H(/bezug|netz|strom|import|grid|price|preis/i) },
+      { path: 'price_ct', label: 'oder fester Preis (Cent pro kWh)', kind: 'number', optional: true, step: '0.1' },
+    ] },
+    { short: 'Dienstwagen', title: 'Dienstwagen-Erstattung', text: 'Nur ausfüllen, wenn dein Arbeitgeber den Ladestrom erstattet. Die Karte zählt dann nur Ladestunden, in denen alle Bedingungen erfüllt waren, und zeigt Erstattung, Netzkosten und Abrechnung. Am besten eignet sich die Ladeleistung des Autos als Bedingung: Zusammen mit der Leistung der Wallbox heißt das, genau dieses Auto hing an deiner Wallbox. Sie hat eine Langzeitstatistik und gilt dauerhaft, auch rückwirkend. Zustände wie „Auto zu Hause“ prüft die Karte nur, so weit Home Assistant ihren Verlauf aufbewahrt (meist 10 Tage).', fields: [
+      { path: 'company_car.price_ct', label: 'Erstattungssatz (Cent pro kWh)', kind: 'number', optional: true, step: '0.1' },
+      { path: 'company_car.price', label: 'oder Erstattungssatz als Sensor oder input_number (€ pro kWh)', kind: 'price', optional: true, hints: H(/erstatt|verg|dienst|reimburs/i) },
+      { path: 'company_car.when.0', label: 'Bedingung 1 (am besten die Ladeleistung des Autos)', kind: 'when', optional: true, hints: H(/tracker|person|home|zuhause/i, /car|auto|eqa|fahrzeug/i) },
+      { path: 'company_car.when.1', label: 'Bedingung 2 (zum Beispiel Auto zu Hause, optional)', kind: 'when', optional: true, hints: H(/plug|stecker|kabel|cable|connected/i) },
+      { path: 'company_car.switch', label: 'Schalter „Dienstwagen lädt“ (optional, zum Umschalten per Hand)', kind: 'switch', optional: true, hints: H(/dienst|firma|company/i) },
+    ] },
+    { short: 'Aussehen', title: 'Aussehen', text: 'Dunkel ist die Voreinstellung. Die Karte füllt die Seite und braucht kein Scrollen. Sie ist für Tablets und Wandpanels gedacht.', fields: [
+      { path: 'theme', label: 'Farbschema', kind: 'theme' },
+      { path: 'fit_screen', label: 'Seite an den Bildschirm anpassen (ohne Scrollen)', kind: 'bool', def: true },
+      { path: 'language', label: 'Sprache der Karte / Мова', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' },
+    ] },
+    { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => {
+      const t = WD.ed, cc = c.company_car || {}, w = [].concat(cc.when && typeof cc.when === 'object' && !Array.isArray(cc.when) ? Object.keys(cc.when).map((k) => cc.when[k]) : cc.when || []).filter(Boolean);
+      return [
+        t('Fahrzeug') + ': ' + (c.name || c.title || t('ohne Namen')),
+        t('Ladeleistung') + ': ' + ((c.charger && c.charger.power) || (c.car && c.car.power) || '-'),
+        t('Herkunft') + ': ' + (c.split && (c.split.pv || c.split.battery || c.split.grid) ? t('aus Anteilssensoren') : t('alles als Netzstrom')),
+        t('Dienstwagen') + ': ' + (c.company_car ? t('Erstattung mit') + ' ' + w.length + ' ' + t('Bedingung(en)') : t('aus')),
+      ];
+    } },
+  ];
+
+  WD.defineEditor('energy-cockpit-ev-card-editor', {
+    needsSetup: (c) => !((c.charger && c.charger.power) || (c.car && c.car.power)),
+    steps,
+    form: () => WD.evForm(),
+  });
+})();
+WD.edAdd('en', {
+  "Bedingung 2 (zum Beispiel Auto zu Hause, optional)": "Condition 2 (for example car at home, optional)",
+  "Bedingung 1 (am besten die Ladeleistung des Autos)": "Condition 1 (best: the charging power of the car)",
+  "Nur ausfüllen, wenn dein Arbeitgeber den Ladestrom erstattet. Die Karte zählt dann nur Ladestunden, in denen alle Bedingungen erfüllt waren, und zeigt Erstattung, Netzkosten und Abrechnung. Am besten eignet sich die Ladeleistung des Autos als Bedingung: Zusammen mit der Leistung der Wallbox heißt das, genau dieses Auto hing an deiner Wallbox. Sie hat eine Langzeitstatistik und gilt dauerhaft, auch rückwirkend. Zustände wie „Auto zu Hause“ prüft die Karte nur, so weit Home Assistant ihren Verlauf aufbewahrt (meist 10 Tage).": "Only fill this in if your employer reimburses the charging power. The card then counts only charging hours in which all conditions were met and shows reimbursement, grid costs and the statement. The best condition is the charging power of the car: together with the wallbox power it means exactly this car was plugged into your wallbox. It has long-term statistics, so it works permanently and also for past charges. States like \"car at home\" can only be checked as far back as Home Assistant keeps their history (usually 10 days).",
+  "Alles optional. Hat deine Wallbox eigene Sensoren, nimm hier ihre Leistung: Dann zählt nur, was zu Hause geladen wird, Ladungen unterwegs nicht. Für die Dienstwagen-Abrechnung ist das wichtig. Mit den Zählern von Wallbox und Auto zeigt die Karte den Ladeverlust.": "All optional. If your wallbox has its own sensors, use its power here: then only what is charged at home counts, charging on the road does not. This matters for the company car statement. With the meters of wallbox and car the card shows the charging loss.",
+  'Lademodus (Auswahl, als Tasten)': 'Charging mode (select, shown as buttons)', 'Ladestrom (number, mit − und +)': 'Charging current (number, with − and +)', 'Laden an oder aus (Schalter)': 'Charging on or off (switch)', 'Auto mit Wallbox als Grafik zeigen': 'Show car and wallbox as a picture',
+  'Fahrzeug': 'Vehicle', 'Wähle die Sensoren deines Elektroautos aus der Integration des Herstellers. Die Ladeleistung ist nötig, alles andere ist optional.': "Pick the sensors of your electric car from the manufacturer's integration. The charging power is required, everything else is optional.",
+  'Titel': 'Title', 'Name des Fahrzeugs': 'Name of the vehicle', 'Ladeleistung': 'Charging power', 'Ladestand (%)': 'State of charge (%)', 'Lädt gerade (Sensor)': 'Charging now (sensor)', 'Stecker eingesteckt (Sensor)': 'Plug connected (sensor)',
+  'Ladeziel (%)': 'Charge limit (%)', 'Vorklimatisierung (Schalter)': 'Preconditioning (switch)', 'Akkugröße (kWh, für „fertig ca.“)': 'Battery size (kWh, for "done at")',
+  'Wallbox': 'Wallbox', 'Name der Wallbox': 'Name of the wallbox', 'Leistung der Wallbox': 'Wallbox power', 'Status der Wallbox': 'Wallbox status', 'Zähler der Wallbox (kWh)': 'Wallbox meter (kWh)', 'Zähler des Autos (geladene kWh)': 'Car meter (charged kWh)',
+  'Woher kommt der Strom?': 'Where does the power come from?', 'Trägst du die Anteile von Solar, Speicher und Netz an der Ladeleistung ein (zum Beispiel aus Template-Sensoren), zeigt die Karte die Herkunft jeder Ladung. Ohne sie gilt alles als Netzstrom. Mit der Netzleistung zeigt die Karte auch den Solarüberschuss.': 'If you enter the solar, battery and grid shares of the charging power (for example from template sensors), the card shows the origin of every charge. Without them everything counts as grid power. With the grid power the card also shows the solar surplus.',
+  'Solar-Anteil (W)': 'Solar share (W)', 'Speicher-Anteil (W)': 'Battery share (W)', 'Netz-Anteil (W)': 'Grid share (W)', 'Netzleistung (W), für den Solarüberschuss': 'Grid power (W), for the solar surplus',
+  'Netzbezugspreis': 'Grid price', 'Mit dem Preis rechnet die Karte Netzkosten und Ersparnis durch Sonne. Sensor oder input_number in Euro pro kWh, oder ein fester Preis in Cent.': 'The card uses the price for grid costs and savings from the sun. A sensor or input_number in euro per kWh, or a fixed price in cents.',
+  'Netzbezugspreis (€ pro kWh)': 'Grid price (€ per kWh)', 'oder fester Preis (Cent pro kWh)': 'or fixed price (cents per kWh)',
+  'Dienstwagen': 'Company car', 'Dienstwagen-Erstattung': 'Company car reimbursement', 'Erstattungssatz (Cent pro kWh)': 'Reimbursement rate (cents per kWh)', 'oder Erstattungssatz als Sensor oder input_number (€ pro kWh)': 'or reimbursement rate as sensor or input_number (€ per kWh)',
+  'Schalter „Dienstwagen lädt“ (optional, zum Umschalten per Hand)': 'Switch "Company car charging" (optional, to toggle by hand)',
+  'Aussehen': 'Appearance', 'Dunkel ist die Voreinstellung. Die Karte füllt die Seite und braucht kein Scrollen. Sie ist für Tablets und Wandpanels gedacht.': 'Dark is the default. The card fills the page and needs no scrolling. It is made for tablets and wall panels.',
+  'Seite an den Bildschirm anpassen (ohne Scrollen)': 'Fit the page to the screen (no scrolling)', 'Farbschema': 'Color scheme',
+  'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.': 'Optional. Default: the card uses the language of your Home Assistant profile. The switch at the top right sets the language of the card and this assistant.',
+  'ohne Namen': 'unnamed', 'aus Anteilssensoren': 'from share sensors', 'alles als Netzstrom': 'all as grid power', 'Erstattung mit': 'reimbursement with', 'Bedingung(en)': 'condition(s)', 'aus': 'off',
+  'Herkunft': 'Origin', 'Zusammenfassung': 'Summary', 'Alles ist gespeichert.': 'Everything is saved.',
+  'Name des Fahrzeugs ': 'Name of the vehicle ',
+  'Ladestand des Autos (%)': 'Car state of charge (%)', 'Ladeleistung (W oder kW)': 'Charging power (W or kW)', 'Stecker eingesteckt (Sensor)': 'Plug connected (sensor)', 'Ladeziel (number oder input_number, %)': 'Charge limit (number or input_number, %)', 'Vorklimatisierung (Schalter)': 'Preconditioning (switch)', 'Akkugröße (kWh, für die Zeit bis fertig)': 'Battery size (kWh, for the time until done)', 'Zähler des Autos (geladene kWh, für den Ladeverlust)': 'Car meter (charged kWh, for the charging loss)',
+  'Status der Wallbox': 'Wallbox status', 'Zähler der Wallbox (kWh, für den Ladeverlust)': 'Wallbox meter (kWh, for the charging loss)',
+  'Anteil Solar an der Ladeleistung (Sensor, W)': 'Solar share of the charging power (sensor, W)', 'Anteil Speicher an der Ladeleistung (Sensor, W)': 'Battery share of the charging power (sensor, W)', 'Anteil Netz an der Ladeleistung (Sensor, W)': 'Grid share of the charging power (sensor, W)', 'Einspeisung ist positiv': 'Feed-in is positive',
+  'Netzbezugspreis (Sensor oder input_number, € pro kWh)': 'Grid price (sensor or input_number, € per kWh)', 'oder fester Netzbezugspreis (Cent pro kWh)': 'or fixed grid price (cents per kWh)',
+  'Dienstwagen nur zählen, wenn alle erfüllt sind (am besten die Ladeleistung des Autos, sie gilt dauerhaft; auch Auto zu Hause, Stecker eingesteckt)': 'Count the company car only when all are met (best: the charging power of the car, it works permanently; also car at home, plug connected)', 'Stunden ohne Verlauf der Bedingung': 'Hours without history of the condition',
+  'Erstattungssatz (Sensor oder input_number, € pro kWh)': 'Reimbursement rate (sensor or input_number, € per kWh)',
+  'Als offen markieren und nicht zählen (Standard)': 'Mark as open and do not count (default)', 'Mitzählen': 'Count them',
+  'Herkunft der Ladeleistung': 'Origin of the charging power', 'Netz': 'Grid', 'Lädt ab (Watt)': 'Charging from (watts)', 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)': 'Accent color (e.g. 34,197,94 or #22c55e)',
+});
+WD.edAdd('uk', {
+  "Bedingung 2 (zum Beispiel Auto zu Hause, optional)": "Умова 2 (наприклад, авто вдома, необов’язково)",
+  "Bedingung 1 (am besten die Ladeleistung des Autos)": "Умова 1 (найкраще потужність заряджання авто)",
+  "Nur ausfüllen, wenn dein Arbeitgeber den Ladestrom erstattet. Die Karte zählt dann nur Ladestunden, in denen alle Bedingungen erfüllt waren, und zeigt Erstattung, Netzkosten und Abrechnung. Am besten eignet sich die Ladeleistung des Autos als Bedingung: Zusammen mit der Leistung der Wallbox heißt das, genau dieses Auto hing an deiner Wallbox. Sie hat eine Langzeitstatistik und gilt dauerhaft, auch rückwirkend. Zustände wie „Auto zu Hause“ prüft die Karte nur, so weit Home Assistant ihren Verlauf aufbewahrt (meist 10 Tage).": "Заповнюйте лише тоді, коли роботодавець відшкодовує електроенергію для заряджання. Картка рахує тільки години заряджання, коли виконано всі умови, і показує відшкодування, витрати на мережу та розрахунок. Найкраща умова — потужність заряджання авто: разом із потужністю зарядної станції це означає, що саме це авто було підключене до вашої станції. Вона має довгострокову статистику, тож працює постійно, також для минулих заряджань. Стани на кшталт «авто вдома» картка перевіряє лише настільки, наскільки Home Assistant зберігає їхню історію (зазвичай 10 днів).",
+  "Alles optional. Hat deine Wallbox eigene Sensoren, nimm hier ihre Leistung: Dann zählt nur, was zu Hause geladen wird, Ladungen unterwegs nicht. Für die Dienstwagen-Abrechnung ist das wichtig. Mit den Zählern von Wallbox und Auto zeigt die Karte den Ladeverlust.": "Усе необов’язково. Якщо ваша зарядна станція має власні сенсори, вкажіть тут її потужність: тоді враховується лише те, що заряджено вдома, а не в дорозі. Це важливо для розрахунку за службове авто. З лічильниками станції та авто картка показує втрати при заряджанні.",
+  "Lademodus (Auswahl, als Tasten)": "Режим заряджання (вибір, як кнопки)",
+  "Ladestrom (number, mit − und +)": "Струм заряджання (number, з − і +)",
+  "Laden an oder aus (Schalter)": "Заряджання увімк. чи вимк. (перемикач)",
+  "Auto mit Wallbox als Grafik zeigen": "Показувати авто із зарядною станцією як малюнок",
+  "Fahrzeug": "Авто",
+  "Wähle die Sensoren deines Elektroautos aus der Integration des Herstellers. Die Ladeleistung ist nötig, alles andere ist optional.": "Виберіть сенсори свого електромобіля з інтеграції виробника. Потужність заряджання потрібна, решта необов’язкова.",
+  "Titel": "Заголовок",
+  "Name des Fahrzeugs": "Назва авто",
+  "Ladeleistung": "Потужність заряджання",
+  "Ladestand (%)": "Заряд (%)",
+  "Lädt gerade (Sensor)": "Заряджається зараз (сенсор)",
+  "Stecker eingesteckt (Sensor)": "Штекер підключено (сенсор)",
+  "Ladeziel (%)": "Ліміт заряду (%)",
+  "Vorklimatisierung (Schalter)": "Попередній клімат (перемикач)",
+  "Akkugröße (kWh, für „fertig ca.“)": "Ємність акумулятора (кВт·год, для «готово близько»)",
+  "Wallbox": "Зарядна станція",
+  "Name der Wallbox": "Назва зарядної станції",
+  "Leistung der Wallbox": "Потужність зарядної станції",
+  "Status der Wallbox": "Стан зарядної станції",
+  "Zähler der Wallbox (kWh)": "Лічильник зарядної станції (кВт·год)",
+  "Zähler des Autos (geladene kWh)": "Лічильник авто (заряджені кВт·год)",
+  "Woher kommt der Strom?": "Звідки береться енергія?",
+  "Trägst du die Anteile von Solar, Speicher und Netz an der Ladeleistung ein (zum Beispiel aus Template-Sensoren), zeigt die Karte die Herkunft jeder Ladung. Ohne sie gilt alles als Netzstrom. Mit der Netzleistung zeigt die Karte auch den Solarüberschuss.": "Якщо вказати частки сонця, акумулятора й мережі в потужності заряджання (наприклад, із шаблонних сенсорів), картка показує походження кожного заряджання. Без них усе вважається енергією з мережі. З потужністю мережі картка також показує сонячний надлишок.",
+  "Solar-Anteil (W)": "Частка сонця (Вт)",
+  "Speicher-Anteil (W)": "Частка акумулятора (Вт)",
+  "Netz-Anteil (W)": "Частка мережі (Вт)",
+  "Netzleistung (W), für den Solarüberschuss": "Потужність мережі (Вт), для сонячного надлишку",
+  "Netzbezugspreis": "Ціна з мережі",
+  "Mit dem Preis rechnet die Karte Netzkosten und Ersparnis durch Sonne. Sensor oder input_number in Euro pro kWh, oder ein fester Preis in Cent.": "За ціною картка рахує витрати на мережу та заощадження завдяки сонцю. Сенсор або input_number у євро за кВт·год, або фіксована ціна в центах.",
+  "Netzbezugspreis (€ pro kWh)": "Ціна з мережі (€ за кВт·год)",
+  "oder fester Preis (Cent pro kWh)": "або фіксована ціна (центів за кВт·год)",
+  "Dienstwagen": "Службове авто",
+  "Dienstwagen-Erstattung": "Відшкодування за службове авто",
+  "Erstattungssatz (Cent pro kWh)": "Ставка відшкодування (центів за кВт·год)",
+  "oder Erstattungssatz als Sensor oder input_number (€ pro kWh)": "або ставка відшкодування як сенсор чи input_number (€ за кВт·год)",
+  "Schalter „Dienstwagen lädt“ (optional, zum Umschalten per Hand)": "Перемикач «Заряджається службове авто» (необов’язково, для ручного перемикання)",
+  "Aussehen": "Вигляд",
+  "Dunkel ist die Voreinstellung. Die Karte füllt die Seite und braucht kein Scrollen. Sie ist für Tablets und Wandpanels gedacht.": "Темна тема за замовчуванням. Картка заповнює сторінку й не потребує прокручування. Вона призначена для планшетів і настінних панелей.",
+  "Seite an den Bildschirm anpassen (ohne Scrollen)": "Підлаштувати сторінку під екран (без прокручування)",
+  "Farbschema": "Кольорова схема",
+  "Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.": "Необов’язково. За замовчуванням картка використовує мову з вашого профілю Home Assistant. Перемикач угорі праворуч задає мову картки та цього помічника.",
+  "ohne Namen": "без назви",
+  "aus Anteilssensoren": "із сенсорів часток",
+  "alles als Netzstrom": "усе як енергія з мережі",
+  "Erstattung mit": "відшкодування з",
+  "Bedingung(en)": "умов(ою)",
+  "aus": "вимк.",
+  "Herkunft": "Походження",
+  "Zusammenfassung": "Підсумок",
+  "Alles ist gespeichert.": "Усе збережено.",
+  "Name des Fahrzeugs ": "Назва авто ",
+  "Ladestand des Autos (%)": "Заряд авто (%)",
+  "Ladeleistung (W oder kW)": "Потужність заряджання (Вт або кВт)",
+  "Ladeziel (number oder input_number, %)": "Ліміт заряду (number або input_number, %)",
+  "Akkugröße (kWh, für die Zeit bis fertig)": "Ємність акумулятора (кВт·год, для часу до завершення)",
+  "Zähler des Autos (geladene kWh, für den Ladeverlust)": "Лічильник авто (заряджені кВт·год, для втрат при заряджанні)",
+  "Zähler der Wallbox (kWh, für den Ladeverlust)": "Лічильник зарядної станції (кВт·год, для втрат при заряджанні)",
+  "Anteil Solar an der Ladeleistung (Sensor, W)": "Частка сонця в потужності заряджання (сенсор, Вт)",
+  "Anteil Speicher an der Ladeleistung (Sensor, W)": "Частка акумулятора в потужності заряджання (сенсор, Вт)",
+  "Anteil Netz an der Ladeleistung (Sensor, W)": "Частка мережі в потужності заряджання (сенсор, Вт)",
+  "Einspeisung ist positiv": "Віддача в мережу додатна",
+  "Netzbezugspreis (Sensor oder input_number, € pro kWh)": "Ціна з мережі (сенсор або input_number, € за кВт·год)",
+  "oder fester Netzbezugspreis (Cent pro kWh)": "або фіксована ціна з мережі (центів за кВт·год)",
+  "Dienstwagen nur zählen, wenn alle erfüllt sind (am besten die Ladeleistung des Autos, sie gilt dauerhaft; auch Auto zu Hause, Stecker eingesteckt)": "Рахувати службове авто лише тоді, коли виконано всі умови (найкраще потужність заряджання авто, вона діє постійно; також авто вдома, штекер підключено)",
+  "Stunden ohne Verlauf der Bedingung": "Години без історії умови",
+  "Erstattungssatz (Sensor oder input_number, € pro kWh)": "Ставка відшкодування (сенсор або input_number, € за кВт·год)",
+  "Als offen markieren und nicht zählen (Standard)": "Позначати як відкриті й не рахувати (за замовчуванням)",
+  "Mitzählen": "Рахувати",
+  "Herkunft der Ladeleistung": "Походження енергії заряджання",
+  "Netz": "Мережа",
+  "Lädt ab (Watt)": "Заряджання від (Вт)",
+  "Akzentfarbe (z. B. 34,197,94 oder #22c55e)": "Акцентний колір (напр. 34,197,94 або #22c55e)",
+});
 
 
 /* ---- i18n-en.js ---- */

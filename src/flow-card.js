@@ -255,6 +255,16 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .node.on .shr .num{color:rgb(var(--c))}
 .cmp .cons .shr{padding-left:6px}
 .cons.on .num{color:rgb(var(--c))}
+.cons.ev{flex-wrap:wrap}
+.c-ev{flex-basis:100%;display:flex;align-items:center;gap:8px;margin-top:9px}
+.evb{position:relative;flex:1;height:10px;border-radius:5px;background:rgba(var(--ov),.08);box-shadow:inset 0 0 0 1px rgba(var(--ov),.1);overflow:visible}
+.evb:after{content:'';position:absolute;right:-4px;top:3px;width:3px;height:4px;border-radius:0 2px 2px 0;background:rgba(var(--ov),.25)}
+.evb .f{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width 1s ease}
+.cons.evon .evb .f:after{content:'';position:absolute;inset:0;border-radius:5px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:evsh 1.8s linear infinite}
+@keyframes evsh{from{background-position:-40% 0}to{background-position:140% 0}}
+.evb .t{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--txt);opacity:.8}
+.evt{font-size:calc(.72rem*var(--ts,1));font-weight:650;color:var(--txt);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.cons.evon .evb .f:after{animation:none}}
 .c-sec{margin-left:auto;padding-left:6px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut));white-space:nowrap;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(118px,calc(118px*var(--ts,1)))),1fr));grid-gap:10px;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--stroke);position:relative}
 .stat{display:flex;flex-direction:column;padding:11px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2)}
@@ -1334,10 +1344,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const cons = c.consumers.map((x, i) => {
       if (x.entity && !sam) links.push('c' + i);
       const ctl = this._ctl[i];
-      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
+      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
         <div class="c-txt"><span class="lbl">${esc(x.name || x.entity)}</span><span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
-        <span class="c-sec"></span>${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
+        <span class="c-sec"></span>${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
     }).join('');
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
@@ -1791,6 +1801,35 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // hide_zero_delay Sekunden (Standard 30) darunter bleiben, bevor er verschwindet. Er erscheint sofort, sobald er wieder läuft.
   // Beim Laden der Seite verschwinden ruhende Einträge gleich. Ausgeblendete zählen weiter zum Hausverbrauch und zu "Nicht erfasst"
   // #191: hide_zero_groups (Gruppen) und hide_zero_consumers (Einzelverbraucher und Geräte in Gruppen) überschreiben hide_zero je Art; ohne sie gilt hide_zero für alle
+  // E-Auto in der Verbraucherkachel (Vorschau): Ladestand als Akku-Balken mit Ziel-Marke. Die Füllung zeigt die Herkunft des Ladestroms (Sonne, Speicher, Netz)
+  _evTile(el, ev, on) {
+    const h = this._hass;
+    // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
+    let car = ev, nm = '';
+    if (Array.isArray(ev.cars) && ev.cars.length) {
+      const sc = (x) => { const st = (id) => (id && h.states[id] ? String(h.states[id].state) : ''); const a = st(x.charging) + ' ' + st(x.status), b = st(x.plugged) + ' ' + st(x.status);
+        return /\b(on|charging|true)\b/i.test(a) ? 2 : /\b(on|plugged|plugged_not_charging|connected|dc_connected|true)\b/i.test(b) ? 1 : 0; };
+      let bi = 0, bs = -1; ev.cars.forEach((x, i) => { const v = x && typeof x === 'object' ? sc(x) : -1; if (v > bs) { bs = v; bi = i; } });
+      car = ev.cars[bi] || {}; nm = car.name || '';
+    }
+    const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
+    const sp = ev.split && typeof ev.split === 'object' ? ev.split : {};
+    const pv = Math.max(0, WD.watt(h, sp.pv) || 0), bat = Math.max(0, WD.watt(h, sp.battery) || 0), gr = Math.max(0, WD.watt(h, sp.grid) || 0), tot = pv + bat + gr;
+    const f = el.querySelector('.c-ev .f'), t = el.querySelector('.c-ev .t'), tx = el.querySelector('.c-ev .evt');
+    if (!f) return;
+    const pct = soc === null ? 0 : Math.max(0, Math.min(100, soc));
+    f.style.width = pct + '%';
+    let bg = 'linear-gradient(90deg,rgba(34,197,94,.55),rgb(34,197,94))';
+    if (on && tot > 0) {
+      const a = pv / tot * 100, b = (pv + bat) / tot * 100;
+      bg = `linear-gradient(90deg,rgb(var(--pv)) 0 ${a}%,rgb(var(--bat)) ${a}% ${b}%,rgb(var(--imp)) ${b}% 100%)`;
+    }
+    f.style.background = bg;
+    t.style.display = tgt === null ? 'none' : '';
+    if (tgt !== null) t.style.left = Math.max(0, Math.min(100, tgt)) + '%';
+    el.classList.toggle('evon', !!on);
+    tx.textContent = (nm ? nm + ' ' : '') + (soc === null ? '' : `${nf(soc, 0)} %${tgt !== null ? ` → ${nf(tgt, 0)} %` : ''}`);
+  }
   _hzOn(kind) {
     const c = this._c; if (!c) return false;
     const b = (v) => v === true || String(v).toLowerCase() === 'true';
@@ -1811,11 +1850,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _topCons(pw) {
     const n = parseInt(this._c.consumers_top, 10);
     if (!pw.length) return;
-    const hzs = this._hzOn('c') ? (this._hzS || {}) : null;
+    // E-Auto (Vorschau): hide_zero je Verbraucher, z. B. die Wallbox nur beim Laden zeigen
+    const hzX = (this._c.consumers || []).some((x) => x && x.hide_zero === true);
+    const hzs = this._hzOn('c') || hzX ? (this._hzS || {}) : null;
     const hzHide = (i) => !!(hzs && hzs['c' + i] && hzs['c' + i].h);
     if (!(n > 0)) {
       // #99: nach einem Neuaufbau (_build setzt _topDirty, z. B. Wechsel in die Kurzansicht) die Ausblendung wieder anwenden
-      if (!this._hzOn('c') || (!this._hzDirty && !this._topDirty)) return;
+      if ((!this._hzOn('c') && !hzX) || (!this._hzDirty && !this._topDirty)) return;
       this._hzDirty = false; this._topDirty = false;
       pw.forEach((w, i) => { const el = this._$(`[data-k="c${i}"]`); if (el) el.style.display = hzHide(i) ? 'none' : ''; });
       this._schedLayout();
@@ -1832,7 +1873,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (!this._topPend) this._topPend = now;
       if (!cur || cur.some((i) => i >= pw.length) || jump || now - this._topPend >= dl) { this._topCur = want; this._topPend = 0; changed = true; }
     }
-    if (!changed && !this._topDirty && !(this._hzOn('c') && this._hzDirty)) return;
+    if (!changed && !this._topDirty && !((this._hzOn('c') || hzX) && this._hzDirty)) return;
     this._topDirty = false; this._hzDirty = false;
     pw.forEach((w, i) => {
       const el = this._$(`[data-k="c${i}"]`);
@@ -2811,7 +2852,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         sumAll += p || 0;
         pw[i] = p || 0;
-        if (this._hzOn('c')) this._hz('c' + i, p === null || p <= onW(x));
+        if (this._hzOn('c') || x.hide_zero === true) this._hz('c' + i, p === null || p <= onW(x));
+        if (x.ev && typeof x.ev === 'object') this._evTile(el, x.ev, on);
         this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);
         this._anim('c' + i, p, el);
