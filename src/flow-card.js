@@ -1802,13 +1802,17 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // Beim Laden der Seite verschwinden ruhende Einträge gleich. Ausgeblendete zählen weiter zum Hausverbrauch und zu "Nicht erfasst"
   // #191: hide_zero_groups (Gruppen) und hide_zero_consumers (Einzelverbraucher und Geräte in Gruppen) überschreiben hide_zero je Art; ohne sie gilt hide_zero für alle
   // E-Auto in der Verbraucherkachel (Vorschau): Ladestand als Akku-Balken mit Ziel-Marke. Die Füllung zeigt die Herkunft des Ladestroms (Sonne, Speicher, Netz)
+  _evPlug(ev) {
+    const h = this._hass, l = Array.isArray(ev.cars) && ev.cars.length ? ev.cars : [ev];
+    return l.some((x) => x && typeof x === 'object' && [x.plugged, x.status, x.charging].some((id) => id && h.states[id] && /^(on|true|plugged|plugged_in|plugged_not_charging|connected|dc_connected|ac_connected|charging|ready|waiting)$/i.test(String(h.states[id].state))));
+  }
   _evTile(el, ev, on) {
     const h = this._hass;
     // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
     let car = ev, nm = '';
     if (Array.isArray(ev.cars) && ev.cars.length) {
       const sc = (x) => { const st = (id) => (id && h.states[id] ? String(h.states[id].state) : ''); const a = st(x.charging) + ' ' + st(x.status), b = st(x.plugged) + ' ' + st(x.status);
-        return /\b(on|charging|true)\b/i.test(a) ? 2 : /\b(on|plugged|plugged_not_charging|connected|dc_connected|true)\b/i.test(b) ? 1 : 0; };
+        return /\b(on|charging|true)\b/i.test(a) ? 2 : /\b(on|plugged|plugged_not_charging|connected|dc_connected|ac_connected|true)\b/i.test(b) ? 1 : 0; };
       let bi = 0, bs = -1; ev.cars.forEach((x, i) => { const v = x && typeof x === 'object' ? sc(x) : -1; if (v > bs) { bs = v; bi = i; } });
       car = ev.cars[bi] || {}; nm = car.name || '';
     }
@@ -2852,7 +2856,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         sumAll += p || 0;
         pw[i] = p || 0;
-        if (this._hzOn('c') || x.hide_zero === true) this._hz('c' + i, p === null || p <= onW(x));
+        // E-Auto: schon beim Anstecken sichtbar (inaktiv, mit Namen), nicht erst beim Laden
+        if (this._hzOn('c') || x.hide_zero === true) this._hz('c' + i, (p === null || p <= onW(x)) && !(x.ev && typeof x.ev === 'object' && this._evPlug(x.ev)));
         if (x.ev && typeof x.ev === 'object') this._evTile(el, x.ev, on);
         this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);

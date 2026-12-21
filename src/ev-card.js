@@ -30,8 +30,8 @@
   const activeCar = (h, cars, onW) => {
     let best = 0, bi = 0;
     cars.forEach((x, i) => {
-      const w = watt(h, x.power), ca = st(h, x.charging_active), ss = st(h, x.status), pl = st(h, x.plugged);
-      const sc = w !== null && w > onW ? 4 : (ca && CHG_RE.test(String(ca.state))) || (ss && CHG_RE.test(String(ss.state))) ? 3 : (pl && PLUG_RE.test(String(pl.state))) || (ss && PLUG_RE.test(String(ss.state))) ? 2 : 0;
+      const w = watt(h, x.power), ca = st(h, x.charging_active), ss = st(h, x.status), pl = st(h, x.plugged), dv = num(h, x.detect);
+      const sc = (w !== null && w > onW) || (dv !== null && dv >= 0.5) ? 4 : (ca && CHG_RE.test(String(ca.state))) || (ss && CHG_RE.test(String(ss.state))) ? 3 : (pl && PLUG_RE.test(String(pl.state))) || (ss && PLUG_RE.test(String(ss.state))) ? 2 : 0;
       if (sc > best) { best = sc; bi = i; }
     });
     return bi;
@@ -68,11 +68,11 @@
   const scene = (on, soc, col, rng) => {
     const w = 190 * Math.max(0, Math.min(100, soc === null ? 0 : soc)) / 100, fc = soc !== null && soc < 20 ? C.grid : C.ok;
     return `<div class="scene${on ? ' on' : ''}"><div class="wb"></div><svg class="cab" viewBox="0 0 70 56" preserveAspectRatio="none"><path class="b" d="M4 18 C 22 60, 50 58, 68 24"/><path class="f" style="stroke:${col}" d="M4 18 C 22 60, 50 58, 68 24"/></svg>
-      <svg class="car" viewBox="0 0 360 150" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><defs><linearGradient id="evB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.24)"/><stop offset="1" stop-color="rgba(var(--ov),.06)"/></linearGradient><linearGradient id="evG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--home),.35)"/><stop offset="1" stop-color="rgba(var(--home),.05)"/></linearGradient><clipPath id="evC"><rect x="82" y="96" width="190" height="14" rx="7"/></clipPath></defs>
+      <svg class="car" viewBox="0 0 360 150" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><defs><linearGradient id="evB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.24)"/><stop offset="1" stop-color="rgba(var(--ov),.06)"/></linearGradient><linearGradient id="evG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--home),.35)"/><stop offset="1" stop-color="rgba(var(--home),.05)"/></linearGradient><clipPath id="evC"><rect x="82" y="96" width="190" height="14" rx="7"/></clipPath><clipPath id="evF"><rect x="82" y="96" width="${w.toFixed(1)}" height="14" rx="7"/></clipPath></defs>
       <path d="M26 102 C26 86 34 80 52 77 L98 70 C116 48 140 38 178 38 C214 38 236 46 262 68 L306 76 C326 80 336 88 336 102 L336 108 C336 113 332 116 327 116 L302 116 A26 26 0 0 0 250 116 L112 116 A26 26 0 0 0 60 116 L34 116 C29 116 26 113 26 108 Z" fill="url(#evB)" stroke="rgba(var(--ov),.35)" stroke-width="1.5"/>
       <path d="M110 70 C126 52 146 46 176 46 L176 70 Z" fill="url(#evG)" stroke="rgba(var(--ov),.25)"/><path d="M184 46 C212 46 230 52 250 70 L184 70 Z" fill="url(#evG)" stroke="rgba(var(--ov),.25)"/>
       <path d="M318 88 L332 90" stroke="rgb(var(--home))" stroke-width="3" stroke-linecap="round"/><path d="M30 92 L44 90" stroke="rgba(255,92,122,.8)" stroke-width="3" stroke-linecap="round"/>
-      <rect x="82" y="96" width="190" height="14" rx="7" fill="rgba(var(--ov),.07)" stroke="rgba(var(--ov),.18)"/><g clip-path="url(#evC)"><rect x="82" y="96" width="${w.toFixed(1)}" height="14" fill="${fc}"/><rect class="sh" x="82" y="96" width="50" height="14"/></g>
+      <rect x="82" y="96" width="190" height="14" rx="7" fill="rgba(var(--ov),.07)" stroke="rgba(var(--ov),.18)"/><g clip-path="url(#evC)"><rect x="82" y="96" width="${w.toFixed(1)}" height="14" fill="${fc}"/></g><g clip-path="url(#evF)"><rect class="sh" x="82" y="96" width="50" height="14"/></g>
       <g class="cl">${Array.from({ length: 11 }, (_, i) => `<line x1="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y1="97" x2="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y2="109"/>`).join('')}</g>
       <circle cx="86" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="86" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle cx="276" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="276" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle class="port" cx="64" cy="84" r="4" fill="rgba(var(--ov),.3)"/></svg>${rng}</div>`;
   };
@@ -190,7 +190,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
     constructor() {
       super(); this.attachShadow({ mode: 'open' }); this._k = ''; this._d = null; this._ld = 0; this._busy = false; this._per = 'm';
       this.shadowRoot.addEventListener('click', (e) => {
-        const p = e.target.closest && e.target.closest('[data-p]'); if (p) { this._per = p.getAttribute('data-p'); this._k = ''; this._draw(); return; }
+        const p = e.target.closest && e.target.closest('[data-p]'); if (p) { this._per = p.getAttribute('data-p'); this._draw(); return; }
         const b = e.target.closest && e.target.closest('[data-a]'); if (b) this._act(b.getAttribute('data-a'));
       });
     }
@@ -302,11 +302,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
           q([pid, sp.pv, sp.battery, sp.grid], 'hour', 366, ['mean']),
           q([ch.energy_total, car.energy], 'day', 30, ['change']),
           hq,
-          q(cids.filter((x) => /^(sensor|input_number)\./.test(x)).concat(mc.map((x) => x.power)).filter((x, i, a) => x && a.indexOf(x) === i), 'hour', 366, ['mean']),
+          q(cids.filter((x) => /^(sensor|input_number)\./.test(x)).concat(...mc.map((x) => [x.power, x.detect])).filter((x, i, a) => x && a.indexOf(x) === i), 'hour', 366, ['mean']),
         ]);
         this._d = this._calc({ hrAll, enD, hist, cst }, now);
       } catch (e) { this._d = null; }
-      this._busy = false; this._k = ''; this._draw();
+      this._busy = false; this._draw();
     }
     _calc(S, now) {
       const c = this._c, h = this._hass, car = c.car || {}, ch = c.charger || {}, sp = c.split || {}, onW = c.on_w || 100, pid = pidOf(c), cc = c.company_car;
@@ -361,7 +361,8 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         if (!id || tl[id]) return;
         tl[id] = (S.hist && Array.isArray(S.hist[id]) ? S.hist[id] : []).map((e) => ({ t: tsOf(e), s: e.s !== undefined ? e.s : e.state })).filter((e) => e.t).sort((a, b) => a.t - b.t);
       }));
-      const cpw = cars.map((x) => { const m = {}; rows(S.cst, x.power).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); return m; });
+      // cars[].detect: Hilfssensor 1/0 mit Statistik (z. B. „Smart lädt“), hält dauerhaft fest, welches Auto geladen hat. Sonst die Ladeleistung des Autos
+      const cpw = cars.map((x) => { const m = {}; rows(S.cst, x.detect || x.power).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); return m; });
       const sAt = (id, t) => { const v = at(id, t); return v === null || /^(unknown|unavailable|none|)$/i.test(String(v)) ? null : String(v); };
       const score = (i, t) => {
         const x = cars[i], m = cpw[i];
@@ -434,7 +435,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const ms = ch.mode ? st(h, ch.mode) : null, opts = ms && ms.attributes && Array.isArray(ms.attributes.options) ? ms.attributes.options : [];
       const cu = ch.current ? st(h, ch.current) : null, sw = ch.switch ? st(h, ch.switch) : null;
       const wbc = opts.length || cu || sw ? `<div class="wbc">${opts.length ? `<div class="seg">${opts.map((o) => `<button class="${String(ms.state) === String(o) ? 'on' : ''}" data-a="md:${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${cu ? `<div class="stp"><span>${T('ev.current')}</span><button data-a="cu-">−</button><b>${nf(parseFloat(cu.state) || 0, 0)} ${esc((cu.attributes && cu.attributes.unit_of_measurement) || 'A')}</b><button data-a="cu+">+</button></div>` : ''}${sw ? `<button class="chip${sw.state === 'on' ? ' on' : ''}" data-a="sw">${T(sw.state === 'on' ? 'ev.stop' : 'ev.start')}</button>` : ''}</div>` : '';
-      const live = `<div class="pn live${charging ? '' : ' idle'}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
+      const live = `<div class="pn live${charging ? '' : ' idle'}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn ? '<i data-scn hidden></i>' : ''}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
       // Herkunft
       const bk = cc ? { k: A.ek, pv: A.epv, bt: A.ebt, gr: A.egr } : { k: A.k, pv: A.pv, bt: A.bt, gr: A.gr }, sun = bk.k > 0 ? (bk.pv + bk.bt) / bk.k * 100 : 0;
       let ring = '', a0 = 0;
@@ -472,9 +473,26 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
       const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
-      const html = `<ha-card><div class="fit"><div class="page"><div class="hd"><div class="ic"><ha-icon icon="mdi:car-electric"></ha-icon></div><div><div class="nm">${esc(title)}${cc ? `<span class="bd">${esc(T('ev.badge'))}</span>` : ''}</div><div class="sub">${subT}</div></div><div class="tabs">${perTabs}</div></div>
-        <div class="r1">${live}${origin}</div><div class="r2">${tiles}</div><div class="r3">${last}${ab}</div></div></div></ha-card>`;
-      if (html !== this._k) { this._k = html; this.shadowRoot.innerHTML = `<style>${CSS}</style>${html}`; this._fit(); requestAnimationFrame(() => this._fit()); }
+      // Nur geänderte Teile neu zeichnen: Beim Laden ändert sich die Leistung alle paar Sekunden, die Auto-Grafik und ihre Animation laufen dann ungestört weiter
+      const BL = { hd: `<div class="ic"><ha-icon icon="mdi:car-electric"></ha-icon></div><div><div class="nm">${esc(title)}${cc ? `<span class="bd">${esc(T('ev.badge'))}</span>` : ''}</div><div class="sub">${subT}</div></div><div class="tabs">${perTabs}</div>`, live, scn, origin, tiles, last, ab };
+      const sr = this.shadowRoot, slot = (k) => sr.querySelector(`[data-b="${k}"]`);
+      if (!this._k || !slot('hd')) {
+        this._k = 'x'; this._bk = {};
+        sr.innerHTML = `<style>${CSS}</style><ha-card><div class="fit"><div class="page"><div class="hd" data-b="hd"></div><div class="r1"><div data-b="live" style="display:contents"></div><div data-b="origin" style="display:contents"></div></div><div class="r2" data-b="tiles"></div><div class="r3"><div data-b="last" style="display:contents"></div><div data-b="ab" style="display:contents"></div></div></div></div></ha-card>`;
+      }
+      let ch2 = false;
+      ['hd', 'origin', 'tiles', 'last', 'ab'].forEach((k) => { if (this._bk[k] !== BL[k]) { slot(k).innerHTML = BL[k]; this._bk[k] = BL[k]; ch2 = true; } });
+      if (this._bk.live !== BL.live || this._bk.scn !== BL.scn) {
+        const old = sr.querySelector('[data-b="live"] .scene');
+        if (this._bk.live !== BL.live) { slot('live').innerHTML = BL.live; this._bk.live = BL.live; ch2 = true; }
+        const ph = sr.querySelector('[data-b="live"] [data-scn]');
+        if (ph) {
+          if (old && this._bk.scn === BL.scn) ph.replaceWith(old);
+          else { const t = document.createElement('template'); t.innerHTML = BL.scn; ph.replaceWith(t.content); ch2 = true; }
+        }
+        this._bk.scn = BL.scn;
+      }
+      if (ch2) { this._fit(); requestAnimationFrame(() => this._fit()); }
     }
   }
   customElements.define('energy-cockpit-ev-card', EnergyCockpitEvCard);

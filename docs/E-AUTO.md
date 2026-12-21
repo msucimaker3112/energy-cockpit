@@ -70,7 +70,7 @@ company_car:                               # optional, siehe unten
 | `charger.mode` | Lademodus (`select`/`input_select`), erscheint als Tasten |
 | `charger.current` | Ladestrom (`number`/`input_number`), mit − und + |
 | `charger.switch` | Laden an oder aus (`switch`/`input_boolean`) |
-| `cars` | Mehrere Autos an einer Wallbox, siehe [Mehrere Autos](#mehrere-autos-an-einer-wallbox). Je Auto: `name`, `soc`, `target_soc`, `power`, `charging_active`, `plugged`, `status` und die übrigen `car`-Felder |
+| `cars` | Mehrere Autos an einer Wallbox, siehe [Mehrere Autos](#mehrere-autos-an-einer-wallbox). Je Auto: `name`, `soc`, `target_soc`, `power`, `charging_active`, `plugged`, `status`, `detect` und die übrigen `car`-Felder |
 | `company_car` | Dienstwagen-Abrechnung, siehe unten |
 | `on_w` | Ab dieser Leistung gilt „lädt“ (Standard 100 W) |
 | `car_image` | Auto mit Wallbox als Grafik (Standard an, `false` blendet sie aus) |
@@ -98,6 +98,7 @@ cars:
     soc: sensor.smart_batterie
     target_soc: sensor.smart_ladeziel
     status: sensor.smart_ladeanschluss      # z. B. not_connected, plugged_not_charging, charging
+    detect: sensor.smart_laedt               # optional: Hilfssensor 1/0 mit Statistik, hält das Auto dauerhaft fest
   - name: Twingo
     soc: sensor.twingo_batterie
     plugged: binary_sensor.twingo_stecker
@@ -106,13 +107,31 @@ cars:
 
 So erkennt die Karte das Auto einer Ladung, über alle Stunden der Ladung zusammen:
 
-1. **Ladeleistung des Autos** (`cars[].power`), wenn vorhanden: Sie hat eine Langzeitstatistik und gilt dauerhaft.
+1. **Hilfssensor `cars[].detect`** (empfohlen, siehe unten) oder die **Ladeleistung des Autos** (`cars[].power`): Beide haben eine Langzeitstatistik und gelten dauerhaft.
 2. **Ladestatus** (`charging_active` oder `status` = laden): zählt stark.
 3. **Stecker** (`plugged` oder `status` = angesteckt): zählt schwächer.
 
 Weil die Cloud-Daten der Autos oft einige Minuten verzögert ankommen, schaut die Karte über die ganze Ladung und nicht nur auf den Moment des Ansteckens. `unknown` und `unavailable` werden übersprungen. Das Auto mit den meisten Treffern bekommt die Ladung.
 
-Lade- und Steckerstatus prüft die Karte nur, so weit Home Assistant ihren Verlauf aufbewahrt (Grundeinstellung 10 Tage). Ältere Ladungen stehen dann als „Auto nicht erkannt“ in der Liste. Für eine Abrechnung am Monatsende empfiehlt sich deshalb ein längerer Verlauf, zum Beispiel in der `configuration.yaml`:
+Lade- und Steckerstatus prüft die Karte nur, so weit Home Assistant ihren Verlauf aufbewahrt (Grundeinstellung 10 Tage). Ältere Ladungen stehen dann als „Auto nicht erkannt“ in der Liste.
+
+**Dauerhaft festhalten mit `cars[].detect` (empfohlen):** Lege je Auto einen kleinen Template-Helfer an, der beim Laden 1 zeigt und sonst 0, mit **Zustandsklasse „Messung“**. Home Assistant speichert davon eine Langzeitstatistik, damit ist auch nach Monaten noch bekannt, welches Auto geladen hat.
+
+1. Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Template → Template-Sensor
+2. Name zum Beispiel `Smart lädt`, Zustandstemplate:
+   ```
+   {{ 1 if is_state('sensor.smart_ladeanschluss', 'charging') else 0 }}
+   ```
+   oder für einen Ladestatus als binary_sensor:
+   ```
+   {{ 1 if is_state('binary_sensor.twingo_ladestatus', 'on') else 0 }}
+   ```
+3. Zustandsklasse „Messung“ wählen, Einheit leer lassen.
+4. In der Karte beim Auto eintragen: `detect: sensor.smart_laedt`
+
+Der Helfer gilt ab dem Anlegen. Für ältere Ladungen nutzt die Karte weiter Lade- und Steckerstatus, so weit der Verlauf reicht.
+
+Alternativ lässt sich der Verlauf länger aufheben, zum Beispiel in der `configuration.yaml`:
 
 ```yaml
 recorder:
@@ -253,5 +272,7 @@ consumers:
         battery: sensor.ev_ladeleistung_batterie
         grid: sensor.ev_ladeleistung_netz
 ```
+
+Trägst du beim Auto zusätzlich `plugged`, `status` oder `charging` ein (bzw. bei `ev.cars` je Auto), erscheint die Kachel mit `hide_zero` schon beim Anstecken, mit dem Namen des Autos und inaktiv, solange noch nicht geladen wird.
 
 Ohne `ev` und `hide_zero` bleibt jede Verbraucher-Kachel wie bisher.

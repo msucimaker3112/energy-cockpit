@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.15 (Vorabversion)
+Korrekturen und Rückmeldungen zur E-Auto-Karte ([#205](https://github.com/msucimaker3112/energy-cockpit/issues/205), MacSnake).
+- **Fehler behoben: E-Auto-Karte baute sich beim Laden ständig neu auf.** Sie zeichnet jetzt nur noch die Teile neu, die sich ändern. Die Auto-Grafik und ihre Animation laufen ruhig weiter.
+- **Lichtschimmer im Akku** läuft nur noch über den geladenen Teil, nicht mehr als grauer Streifen über den leeren.
+- **Mehrere Autos dauerhaft erkennen: `cars[].detect`.** Ein Hilfssensor je Auto (1 beim Laden, sonst 0, Zustandsklasse Messung) hält über die Langzeitstatistik fest, welches Auto geladen hat, auch nach Monaten und ohne längeren Verlauf. Anleitung in [docs/E-AUTO.md](docs/E-AUTO.md).
+- **Energiefluss, E-Auto-Kachel schon beim Anstecken:** Mit `plugged`, `status` oder `charging` beim Auto (`ev` bzw. `ev.cars`) erscheint die Kachel mit `hide_zero` bereits beim Anstecken, mit dem Namen des Autos und inaktiv, solange noch nicht geladen wird.
+
 ## 0.53.0-beta.14 (Vorabversion)
 Neue Karte für E-Auto und Wallbox. Alles ist optional, die bestehenden Karten bleiben ohne die neuen Einträge wie bisher.
 - **Neue Karte E-Auto und Wallbox ([#205](https://github.com/msucimaker3112/energy-cockpit/issues/205), [#193](https://github.com/msucimaker3112/energy-cockpit/issues/193), [#178](https://github.com/msucimaker3112/energy-cockpit/issues/178)):** `energy-cockpit-ev-card` mit Assistent in sieben Schritten. Lädt gerade mit Auto und Wallbox als Grafik (`car_image`), Ladestand mit Ziel und „fertig ca.“, Herkunft des Ladestroms (Sonne, Speicher, Netz), Herkunft je Woche, Monat und Jahr mit Tagesbalken, Netzkosten und Ersparnis durch Sonne, letzte Ladungen. Optional Wallbox-Bedienung (`charger.mode`, `charger.current`, `charger.switch`), Ladeziel und Vorklimatisierung. In allen sieben Kartensprachen, Assistent auf Deutsch, Englisch und Ukrainisch.
