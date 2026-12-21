@@ -130,13 +130,69 @@ test('0 W Netz: gültig und keine Animation; fehlendes Netz: unbekannt', () => {
   assert.equal(missing.active, false);
   assert.equal(missing.direction, 'unknown');
 });
-test('berechnete WR-Leistung markiert, unbewiesene Zeitbasis nicht animieren', () => {
-  const c = base(); c.inverter.calculated = ['ac', 'dc'];
-  const v = view(c);
-  assert.equal(label(byLine(v, 'inverterAc'), format), '≈ 350 W');
-  assert.equal(byLine(v, 'inverterAc').forward, true);
-  assert.equal(byLine(v, 'inverterAc').animate, false);
-  assert.equal(byLine(v, 'inverterDc').approximate, true);
+test('berechnete Anschlusswerte auch ohne bestätigte Messzeiten animieren, ≈ erhalten', () => {
+  const c = base(); c.inverter.calculated = ['pv', 'mppt', 'ac', 'dc', 'grid', 'battery'];
+  const v = view(c, { ...values, grid: 150 });
+  for (const key of ['ac-pv', 'mppt', 'inverterAc', 'inverterDc', 'grid', 'battery']) {
+    const l = byLine(v, key);
+    assert.equal(l.timing, 'unverified', key);
+    assert.equal(l.approximate, true, key);
+    assert.equal(l.active, true, key);
+    assert.equal(l.animate, true, key);
+    assert.equal(l.forward, true, key);
+    assert.ok(label(l, format).startsWith('≈ '), key);
+  }
+  assert.equal(v.sourceMix, null);
+});
+test('gemessene Anschlüsse und berechnete Richtungswechsel animieren gleich', () => {
+  const c = base(); c.inverter.calculated = ['ac', 'mppt', 'pv'];
+  const v = view(c, { ...values, grid: -100, ac: -350, dc: -300, battery: -600 });
+  for (const key of ['grid', 'inverterAc', 'inverterDc', 'battery']) {
+    const l = byLine(v, key);
+    assert.equal(l.animate, true, key);
+    assert.equal(l.forward, false, key);
+  }
+  assert.equal(byLine(v, 'battery').approximate, false);
+  assert.equal(byLine(v, 'inverterAc').approximate, true);
+});
+test('Null, negative PV, fehlende und ausdrücklich zeitlich ungültige Werte bleiben ohne Animation', () => {
+  const c = base(); c.inverter.calculated = ['pv', 'mppt', 'ac', 'dc', 'battery'];
+  const v = view(c, { ...values, pv: -20, mppt: 'unknown', ac: 0, dc: 370, battery: 600 }, {
+    policy: { nowMs: 10000, maxAgeMs: 1000, sampleTimes: { [ids.dc]: 8000, [ids.battery]: 11000 } }
+  });
+  for (const key of ['ac-pv', 'mppt', 'inverterAc', 'inverterDc', 'battery', 'grid']) {
+    const l = byLine(v, key);
+    assert.equal(l.animate, false, key);
+    assert.equal(l.active, false, key);
+    assert.equal(l.forward, null, key);
+  }
+  assert.equal(byLine(v, 'inverterAc').valueW, 0);
+  assert.equal(byLine(v, 'inverterDc').status, 'stale');
+  assert.equal(byLine(v, 'battery').status, 'future_time');
+  delete c.inverter.mppt_entity;
+  assert.equal(byLine(view(c), 'mppt').animate, false);
+});
+test('vollständige gesplittete Nettoanschlüsse animieren, unvollständige oder zeitlich unpassende nicht', () => {
+  const c = base();
+  c.grid = { power_import: 'sensor.imp', power_export: 'sensor.exp' };
+  c.battery = { power_charge: 'sensor.charge', power_discharge: 'sensor.discharge' };
+  const st = states(values);
+  for (const [id, n] of Object.entries({ imp: 500, exp: 200, charge: 100, discharge: 500 }))
+    st['sensor.' + id] = { state: String(n), attributes: { unit_of_measurement: 'W' } };
+  const v = project(c, st);
+  assert.equal(byLine(v, 'grid').animate, true);
+  assert.equal(byLine(v, 'grid').forward, true);
+  assert.equal(byLine(v, 'battery').animate, true);
+  assert.equal(byLine(v, 'battery').forward, false);
+  assert.equal(byLine(v, 'battery').approximate, true);
+  const mismatch = project(c, st, { policy: { nowMs: 1000, maxSkewMs: 100,
+    sampleTimes: { 'sensor.imp': 100, 'sensor.exp': 400 } } });
+  assert.equal(byLine(mismatch, 'grid').status, 'time_mismatch');
+  assert.equal(byLine(mismatch, 'grid').animate, false);
+  delete st['sensor.charge'];
+  const missing = project(c, st);
+  assert.equal(byLine(missing, 'battery').valueW, null);
+  assert.equal(byLine(missing, 'battery').animate, false);
 });
 test('Richtungswechsel an Netz, WR-AC, WR-DC und Akku', () => {
   const v = view(base(), { ...values, grid: -100, ac: -350, dc: -300, battery: -600 });

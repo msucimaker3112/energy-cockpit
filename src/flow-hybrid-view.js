@@ -17,7 +17,9 @@ WD.flowHybridView = (() => {
       forward: valid && d !== 'idle' ? d === positive : null,
       showValue: p.status !== 'unconfigured' && p.status !== 'absent',
       active: valid && p.valueW !== 0,
-      animate: valid && p.valueW !== 0 && (p.status === 'measured' || p.timing === 'coherent'),
+      // Auch gültige berechnete Anschlusswerte bewegen sich. ≈ bleibt erhalten;
+      // ungültige/fehlende Werte und nicht belegte Quellanteile werden nicht animiert.
+      animate: valid && p.valueW !== 0,
     };
   };
   const idOf = (s) => s?.id || null;

@@ -1,0 +1,94 @@
+name: Hybrid flow animations
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'src/flow*.js'
+      - 'src/common.js'
+      - 'src/i18n*.js'
+      - 'package.json'
+      - 'tools/build.mjs'
+      - 'tools/browser-ci/**'
+      - 'test/flow-hybrid*.test.js'
+      - '.github/workflows/hybrid-animation.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/flow*.js'
+      - 'src/common.js'
+      - 'src/i18n*.js'
+      - 'package.json'
+      - 'tools/build.mjs'
+      - 'tools/browser-ci/**'
+      - 'test/flow-hybrid*.test.js'
+      - '.github/workflows/hybrid-animation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  animation-browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EC_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify source and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/animation-evidence"
+          mkdir -p "$E"
+          printf '%s\n' "source_sha=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" "engine=$EC_ENGINE" > "$E/manifest.txt"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          git ls-files -z -- src test tools docs dist package.json .github/workflows | xargs -0 sha256sum > "$E/source-sha256.txt"
+          npm run build 2>&1 | tee "$E/build.log"
+          npm run check 2>&1 | tee "$E/syntax.log"
+          test -z "$(git status --porcelain)"
+      - name: Install pinned browser and Inter
+        shell: bash
+        working-directory: tools/browser-ci
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/animation-evidence"
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund > "$E/npm-ci.log" 2>&1
+          node node_modules/playwright-core/cli.js install --with-deps "$EC_ENGINE" > "$E/browser-install.log" 2>&1
+          node -e 'const fs=require("fs"),m=require("./browser-test-manifest.json"),p=require("./node_modules/@fontsource-variable/inter/package.json"),l=require("./package-lock.json").packages["node_modules/@fontsource-variable/inter"];if(p.version!==l.version||m.fontPolicy.package!=="@fontsource-variable/inter@"+p.version||l.integrity!==m.fontPolicy.integrity)throw Error("Font package mismatch");console.log(JSON.stringify({version:p.version,integrity:l.integrity}))' > "$E/font-package-integrity.txt"
+          font="$PWD/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+          test -s "$font"
+          sha256sum "$font" > "$E/font-sha256.txt"
+          printf 'EC_INTER_FONT=%s\n' "$font" >> "$GITHUB_ENV"
+      - name: Verify actual SVG flow animation in 2D and 3D
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/animation-evidence"
+          node tools/browser-ci/hybrid-animation-tests.mjs "$GITHUB_WORKSPACE" "$E" "$EC_ENGINE" | tee "$E/animation.log"
+      - name: Verify unchanged source
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/animation-evidence"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum -c "$E/source-sha256.txt" > "$E/source-integrity.log"
+          test -z "$(git status --porcelain)"
+          (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-animation-${{ matrix.engine }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/animation-evidence
+          if-no-files-found: error
+          retention-days: 7
