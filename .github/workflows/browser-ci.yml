@@ -251,13 +251,81 @@ jobs:
           path: ${{ runner.temp }}/hybrid-review
           if-no-files-found: error
           retention-days: 7
+  hybrid-battery-modules:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop, phone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify source, build and install pinned browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/battery-modules"
+          mkdir -p "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          git ls-files -z -- src test tools docs dist package.json .github/workflows | xargs -0 sha256sum > "$E/source-sha256.txt"
+          npm run build
+          npm run check
+          test -z "$(git status --porcelain)"
+          cd tools/browser-ci
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium
+          font="$PWD/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+          test -s "$font"
+          printf 'EC_INTER_FONT=%s\n' "$font" >> "$GITHUB_ENV"
+      - name: Verify battery modules in both views and the editor
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/battery-modules"
+          printf '%s\n' "source_sha=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" "profile=$PROFILE" > "$E/manifest.txt"
+          for style in flach 3d; do
+            D="$E/$style"
+            mkdir -p "$D"
+            node tools/browser-ci/bank-view-tests.mjs "$GITHUB_WORKSPACE" "$D" "$PROFILE" "$style" | tee "$D/browser.log"
+            node -e 'const r=require(process.argv[1]),e=process.env,s=process.argv[2];if(r.sourceSha!==e.GITHUB_SHA||r.runId!==e.GITHUB_RUN_ID||r.attempt!==e.GITHUB_RUN_ATTEMPT||r.style!==s||r.group!==e.PROFILE||r.cases.length!==5||r.checks!==(s==="3d"?138:81)||r.failed!==0||r.cases.some(c=>c.errors.length||c.checks.some(x=>x.ok!==true)))throw Error("Invalid battery module evidence")' "$D/bank-view-report.json" "$style"
+          done
+          mkdir -p "$E/editor"
+          node tools/browser-ci/bank-editor-tests.mjs "$E/editor" "$PROFILE" | tee "$E/editor/browser.log"
+          node -e 'const r=require(process.argv[1]),e=process.env;if(r.source!==e.GITHUB_SHA||r.run!==e.GITHUB_RUN_ID||r.attempt!==e.GITHUB_RUN_ATTEMPT||r.profile!==e.PROFILE||r.passed.length!==40||r.errors.length)throw Error("Invalid editor evidence")' "$E/editor/editor-report.json"
+      - name: Verify unchanged source and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/battery-modules"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum -c "$E/source-sha256.txt" > "$E/source-integrity.log"
+          test -z "$(git status --porcelain)"
+          (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hybrid-battery-modules-${{ matrix.profile }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/battery-modules
+          if-no-files-found: error
+          retention-days: 7
   acceptance:
     if: ${{ always() && !cancelled() }}
-    needs: [reference, native-hybrid, hybrid-review]
+    needs: [reference, native-hybrid, hybrid-review, hybrid-battery-modules]
     env:
       REFERENCE_RESULT: ${{ needs.reference.result }}
       HYBRID_RESULT: ${{ needs.native-hybrid.result }}
       REVIEW_RESULT: ${{ needs.hybrid-review.result }}
+      BATTERY_RESULT: ${{ needs.hybrid-battery-modules.result }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -299,7 +367,7 @@ jobs:
           rc=0
           node harness/tools/browser-ci/native-hybrid-acceptance.mjs "$GITHUB_WORKSPACE/hybrid-evidence" "$GITHUB_WORKSPACE/harness" "$O" > "$O/native-hybrid-acceptance.log" 2>&1 || rc=$?
           (cd "$O" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          if [[ "$HYBRID_RESULT" != success || "$REVIEW_RESULT" != success ]]; then rc=1; fi
+          if [[ "$HYBRID_RESULT" != success || "$REVIEW_RESULT" != success || "$BATTERY_RESULT" != success ]]; then rc=1; fi
           exit "$rc"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

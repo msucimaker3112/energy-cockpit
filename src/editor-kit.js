@@ -60,6 +60,7 @@
         if (WD.state.lang !== prev && this._root) { this._wiz = null; this._form = null; this._render(); return; }
         if (this._wiz) this._wiz.setHass(h);
         if (this._form) this._form.hass = h;
+        this._syncExtra?.();
       }
       _emit(cfg) {
         this._c = cfg;
@@ -67,6 +68,7 @@
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: JSON.parse(this._last) }, bubbles: true, composed: true }));
       }
       _render() {
+        this._syncExtra = null;
         if (!this._root) { this._root = document.createElement('div'); this.appendChild(this._root); }
         const gen = (this._renderGen = (this._renderGen || 0) + 1);
         this._root.textContent = WD.ed('Formular wird geladen …');
@@ -124,7 +126,11 @@
           root.appendChild(this._wiz.el);
           return;
         }
-        if (def.extra) def.extra(root, { config: () => this._c, hass: () => this._hass, emit: (c) => { this._emit(c); this._render(); } });
+        if (def.extra) {
+          const sync = def.extra(root, { config: () => this._c, hass: () => this._hass, emit: (c) => { this._emit(c); this._render(); } });
+          // Zusätzliche Sensorformulare ohne Fokusverlust mit dem HA-Zustand synchronisieren.
+          if (typeof sync === 'function') { this._syncExtra = sync; sync(); }
+        }
         const holder = document.createElement('div');
         root.appendChild(holder);
         holder.textContent = WD.ed('Formular wird geladen …');
@@ -145,7 +151,8 @@
           if (this._hass) form.hass = this._hass;
           form.addEventListener('value-changed', (ev) => {
             ev.stopPropagation();
-            this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
+            this._emit(f.fromData ? f.fromData(ev.detail.value, this._c) : ev.detail.value);
+            this._syncExtra?.();
             if (f.toData) form.data = f.toData(this._c);
             if (f.dynamic) { const sc = WD.trSchema(def.form(this._c).schema); if (names(sc) !== names(form.schema)) form.schema = sc; }
           });

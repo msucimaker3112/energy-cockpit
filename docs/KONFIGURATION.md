@@ -50,13 +50,62 @@ inverter:
 | `inverter.mppt_entity` | Optionaler MPPT-Ausgang zur DC-Schiene (positiv). |
 | `inverter.invert`, `inverter.dc_invert`, `inverter.mppt_invert` | Optional das jeweilige Sensorvorzeichen umkehren. |
 | `inverter.calculated` | Optional Liste mit berechneten Quellen: `pv`, `pv2`, `grid`, `battery`, `home`, `ac`, `dc`, `mppt`. |
+| `inverter.show_ac_value` | Optional, Standard `true`. Mit `false` wird nur der Leistungswert auf der AC-Wechselrichterlinie in normaler und 3D-Ansicht ausgeblendet. AC-Sensor, Berechnungen, Detailwert, DC-Anzeige und Animation bleiben unverändert. |
 
 Batterie bleibt positiv beim Laden, negativ beim Entladen. Netz bleibt positiv bei Bezug, negativ bei Einspeisung. PV und MPPT-Ausgang sind positiv. Ein einziger DC-PV-Messpunkt genügt: Wenn nur die MPPT-Ausgangsleistung vorhanden ist, bei der DC-Anlage `entity` weglassen und `inverter.mppt_entity` setzen (`pv2: { coupling: dc }`). Wenn beide Sensoren vorhanden sind, werden beide Messpunkte getrennt ausgewertet und **nie addiert**. Die Kachel bevorzugt gültige gemessene Leistung; der Messpunkt steht unter dem Wert.
 
 Die Linien zeigen die Anschlussleistungen an der AC-Verteilung und DC-Schiene mit Richtung. Die Wechselrichterabgabe an die AC-Verteilung ist nicht automatisch Hausverbrauch. Wenn kein unabhängiger Haus-Sensor vorhanden ist, gilt die AC-Bilanz (AC-PV + Netz + WR-AC), nicht DC-PV plus Akku. Berechnete Werte erhalten ≈. Gültige gemessene und berechnete Anschlussleistungen ungleich 0 W werden gemäß der Animationseinstellung in Flussrichtung animiert. Ein nicht verfügbarer Messwert wird als — angezeigt, nicht als 0 W; unbekannte Flüsse und 0 W werden nicht animiert. Unter „Messwerte und Messpunkte“ stehen Messgrenze, Messwert und Herkunftskennzeichnung. Ein einzelner saldierter Nettoanschluss liefert noch keine exakte Herkunft eines PV-Teilflusses.
 
-**Grenzen der ersten Beta:** normale Ansicht oder `style: 3d` mit `grid: home`, maximal eine DC-PV-Rolle und ein saldierter Akku (oder getrennte Lade-/Entladesensoren, beide erforderlich, falls kein Netto-Sensor vorhanden ist). Ein zusätzlicher Netzanschluss oder inkompatible alte Topologieoptionen werden nicht mit dem Hybridpfad gemischt. Bei Kurzansicht und `compact: auto` unter 600 px erscheint ein Hinweis statt einer falschen AC-Bilanz. Für die normale oder 3D-Hybridansicht am Handy `compact: false` verwenden. Die 3D-Ansicht nutzt die bisherigen Haus-, PV-, Netz- und Akkugrafiken sowie den neutralen Hausring ohne unbelegte Herkunftsanteile. Die Hybridansicht zeigt die Live-Leistungen, den Ladestand, unabhängige Verbraucher und Gruppen. Die bisherigen Herkunftsprozente, "Warum?"-Erklärungen, Überschuss-Tipps, abgeleitete Tagesbilanz, Live-Trend und weitere Spezialfunktionen des alten AC-Modus sind in dieser Beta nicht aktiv. Historie und PV-Ertragsstatistik bleiben separat (#144). Das Entfernen des `inverter`-Blocks kehrt zur bisherigen AC-Ansicht zurück; die übrigen Sensoren müssen dann zur AC-Bilanz passen.
+**Grenzen der ersten Beta:** normale Ansicht oder `style: 3d` mit `grid: home`, maximal eine DC-PV-Rolle und ein saldierter Akkuanschluss (oder getrennte Lade-/Entladesensoren, beide erforderlich, falls kein Netto-Sensor vorhanden ist). Optional lassen sich Akkupakete an diesem gemeinsamen Anschluss darstellen. Ein zusätzlicher Netzanschluss oder inkompatible alte Topologieoptionen werden nicht mit dem Hybridpfad gemischt. Bei Kurzansicht und `compact: auto` unter 600 px erscheint ein Hinweis statt einer falschen AC-Bilanz. Für die normale oder 3D-Hybridansicht am Handy `compact: false` verwenden. Die 3D-Ansicht nutzt die bisherigen Haus-, PV-, Netz- und Akkugrafiken sowie den neutralen Hausring ohne unbelegte Herkunftsanteile. Die Hybridansicht zeigt die Live-Leistungen, den Ladestand, unabhängige Verbraucher und Gruppen. Die bisherigen Herkunftsprozente, Überschuss-Tipps, abgeleitete Tagesbilanz, Live-Trend und weitere Spezialfunktionen des alten AC-Modus sind im Hybridmodus nicht aktiv. Mit `why: true` öffnen die Fragezeichen an AC-PV, DC-PV, Netz und Akku messpunktbezogene Zusatzinformationen (Leistung, Richtung, Messstatus und verfügbare Prognose-/Akkuwerte). Sie zeigen bewusst keine unbelegten Herkunftsanteile. Fällt ein Leistungssensor in einer Verbrauchergruppe ohne eigenen Gesamtleistungssensor aus, bleiben bekannte positive Teilleistungen sichtbar und animiert; `≥` kennzeichnet die unvollständige Summe. `forecast_swap: true` stellt die Tagesprognosen für heute, morgen und übermorgen auch im Hybridmodus nebeneinander dar. Historie und PV-Ertragsstatistik bleiben separat (#144). Das Entfernen des `inverter`-Blocks kehrt zur bisherigen AC-Ansicht zurück; die übrigen Sensoren müssen dann zur AC-Bilanz passen.
 
+
+### Akkupakete in der Hybridansicht
+
+Wenn mehrere Akkupakete parallel an derselben DC-Schiene angeschlossen sind, kann die Gesamtspeicherkachel weiterhin die Messwerte eines gemeinsamen Shunts verwenden. Unterhalb der Energieflussansicht lassen sich zusätzlich die Werte der einzelnen BMS anzeigen. Das funktioniert in der normalen und der 3D-Ansicht unabhängig vom BMS-Hersteller.
+
+Im Karteneditor zuerst wie gewohnt **Alle Felder → AC/DC-Hybrid** und die Gesamtsensoren unter **Batterie** konfigurieren. Anschließend unter **Akkupakete** ein Paket hinzufügen, seine Sensoren auswählen und **Übernehmen** drücken. Weitere Pakete lassen sich hinzufügen, bearbeiten oder entfernen.
+
+Ergänzung zum Hybridbeispiel oben (die Sensor-IDs durch die eigenen Entitäten ersetzen):
+
+```yaml
+battery:
+  name: Gesamtspeicher
+  power: sensor.shunt_power
+  soc: sensor.shunt_soc
+  capacity_kwh: 43
+  modules:
+    - name: Akku 1
+      soc: sensor.bms_1_soc
+      power: sensor.bms_1_power
+      capacity_kwh: 14.3
+      temp: sensor.bms_1_temperature
+      extra:
+        - entity: sensor.bms_1_voltage
+          name: Spannung
+    - name: Akku 2
+      soc: sensor.bms_2_soc
+      power: sensor.bms_2_power
+      capacity_kwh: 14.3
+    - name: Akku 3
+      soc: sensor.bms_3_soc
+      power: sensor.bms_3_power
+      capacity_kwh: 14.3
+```
+
+| Schlüssel je Paket unter `battery.modules` | Bedeutung |
+|---|---|
+| `name` | Optionaler Anzeigename |
+| `soc` | Ladestand in Prozent (0 bis 100) |
+| `power` | Netto-Lade-/Entladeleistung (Laden positiv, Entladen negativ) |
+| `power_charge`, `power_discharge` | Alternativ zwei nichtnegative Richtungssensoren. Beide erforderlich, wenn kein Netto-Sensor vorhanden ist |
+| `invert` | Optional das Vorzeichen der Modulleistung umkehren |
+| `capacity_kwh` | Positive Kapazität in kWh. Nur für einen berechneten Gesamtladestand sind die Kapazitäten aller Pakete erforderlich |
+| `temp`, `daily_charge`, `daily_discharge` | Optionale Temperatur und Tageswerte |
+| `extra`, `alarm` | Optional weitere Messwerte und Alarm, beispielsweise Spannung oder Strom |
+
+Ein Paket benötigt mindestens einen Sensor. Der gemeinsame Shunt und die einzelnen Leistungssensoren dürfen nicht mehrfach verwendet werden. Sind die Gesamtwerte gültig, haben sie Vorrang, auch bei 0 W oder 0 %. Fehlt der Gesamtleistungssensor oder sein Wert, kann die Summe aller vollständigen, gültigen Paketleistungen als Ersatz dienen. Der Gesamtladestand wird bei Bedarf aus den einzelnen Ladeständen gewichtet nach den Kapazitäten berechnet. Dafür braucht jedes Paket einen eigenen gültigen SoC-Sensor und eine positive Kapazität. Berechnete Gesamtwerte tragen ein ≈. Bei unvollständigen Messungen bleibt der betreffende Gesamtwert unbekannt.
+
+Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusätzliche Anzeige, ihre Leistungen werden nicht noch einmal zum Hausverbrauch oder zur Gesamtleistung addiert. Konfiguriere diese Pakete nicht zusätzlich unter `batteries:` („Weitere Speicher“), denn das ist für eigenständige Speicher im Standardmodus vorgesehen. Ohne `battery.modules` ändert sich die bisherige Darstellung nicht.
 
 ### Quellen
 

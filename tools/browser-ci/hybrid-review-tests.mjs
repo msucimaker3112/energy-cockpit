@@ -109,6 +109,77 @@ async function auxiliary(style='flach'){
   check(row,'AC-Originallegende bleibt sichtbar',true);
  });
 }
+async function forecastWhy(style,width){
+ await probe('forecast-why-'+style+'-'+width,width,async(page,row)=>{
+  const opts={aux:true,utilities:[],style,forecasts:'both',why:true};
+  const card=page.locator('energy-cockpit-flow-card'), loc=s=>card.locator(s);
+  const state=()=>page.evaluate(()=>{
+   const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,q=s=>r.querySelector(s),t=s=>q(s)?.textContent.trim()??null;
+   const dlg=q('.wdlg.hy-why');
+   return {forecasts:['fc0','fc1','fc2'].map(k=>t('[data-s="'+k+'"] b')),expected:[8.9,2,4].map(v=>e._fk(v)+'kWh'),why:[...r.querySelectorAll('[data-hy-why]')].map(b=>b.dataset.hyWhy).sort(),
+    sub:['pv','pv2'].map(k=>t('[data-k="'+k+'"] .sub')),open:!!dlg?.open,role:dlg?.dataset.role,info:dlg?.textContent??'',sourceNote:dlg?.textContent.includes(WD.T('hy.no-mix'))??false,
+    values:e._hyView?.tiles.map(t=>[t.key,WD.flowHybridView.label(t,n=>e._fW(n).trim())]),mix:e._hyView?.sourceMix,events:window.hyEvents||[]};
+  });
+  await mount(page,opts);await waitData(page);
+  let v=await state();
+  check(row,'drei Tagesprognosen mit Umrechnung und Summe',v.forecasts,v.expected);
+  check(row,'Tagesertrag je PV bei forecast_swap',v.sub.every(x=>x&&x.includes('kWh')));
+  check(row,'vier Fragezeichen für AC/DC, Netz und Akku',v.why,['battery','grid','pv','pv2']);
+  await page.evaluate(()=>{window.hyEvents=[];document.querySelector('energy-cockpit-flow-card').addEventListener('hass-more-info',e=>window.hyEvents.push(e.detail.entityId));});
+  for(const role of ['pv','pv2','grid','battery']){
+   const button=loc('[data-hy-why="'+role+'"]');
+   if(role==='battery'){await button.focus();await button.press('Enter');}else await button.click();
+   v=await state();
+   check(row,role+' eigener offener Dialog',v.open&&v.role===role);
+   check(row,role+' tatsächlicher Anschlusswert und keine Herkunftsaufteilung',v.sourceNote&&v.mix===null&&v.info.includes(v.values.find(x=>x[0]===role)[1]));
+   if(role==='battery'){
+    await page.evaluate(()=>window.updateNativeHybridValues({bat:-600,soc:55}));
+    await page.waitForFunction(()=>{const e=document.querySelector('energy-cockpit-flow-card');return e._hyView?.tiles.find(t=>t.key==='battery')?.valueW===-600&&e.shadowRoot.querySelector('.wdlg').textContent.includes('55 %');},null,{timeout:10000});
+    v=await state();check(row,'offener Dialog folgt Richtungswechsel und Ladestand',v.open&&v.info.includes(v.values.find(x=>x[0]==='battery')[1])&&v.info.includes('55 %'));
+   }
+   if(role==='grid')await page.keyboard.press('Escape');else await loc('.wdlg .d-x').click();
+   await page.waitForFunction(()=>!document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('.wdlg').open);
+   check(row,role+' Dialog geschlossen',!(await state()).open);
+  }
+  check(row,'Fragezeichen lösen keinen Sensorverlauf aus',(await state()).events,[]);
+  await loc('[data-s="fc0"]').click();check(row,'Prognose öffnet passenden Sensor',(await state()).events,['sensor.ac_fc']);
+  await page.evaluate(()=>window.updateNativeHybridValues({ac_fc:null,dc_fc:null,ac_fc1:null,dc_fc1:null,ac_fc2:null,dc_fc2:null}));
+  await page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('[data-s="fc0"] b')?.textContent==='—',null,{timeout:10000});
+  check(row,'fehlende Prognosen bleiben unbekannt',(await state()).forecasts,['—','—','—']);
+  await mount(page,{...opts,forecasts:'dc',why:['battery'],dailyFromTotal:true,configFirst:true});await waitData(page);
+  await page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card')._dTot?.['sensor.pv_daily']===4,null,{timeout:10000});
+  v=await state();check(row,'DC allein kann Prognosereihe aktivieren',v.forecasts.every(x=>x&&x!=='—'));check(row,'selektive Fragezeichenkonfiguration',v.why,['battery']);
+  check(row,'Tagesertrag aus Statistik statt Gesamtzähler',v.sub.every((x,i)=>x?.includes(i?'3':'4')));
+  await mount(page,{...opts,forecastSwap:false,why:false});await waitData(page);
+  v=await state();check(row,'ohne Swap Prognose in beiden PV-Kacheln',v.forecasts[0]===null&&v.sub.every(x=>x&&x.includes('kWh')));check(row,'why false zeigt keine Fragezeichen',v.why,[]);
+  await mount(page,{...opts,forecasts:'power',configFirst:true,why:false});await waitData(page);
+  v=await state();check(row,'Leistungsprognose ist keine Tagesprognose',v.forecasts[0]===null&&v.sub[0]?.includes('W'));
+ });
+}
+async function groupFault(style,width,mode){
+ await probe('group-partial-'+style+'-'+mode,width,async(page,row)=>{
+  await mount(page,{style,animations:true,groupFault:mode,values:{washer:200}});await waitData(page);
+  const read=()=>page.evaluate(()=>{
+   const r=document.querySelector('energy-cockpit-flow-card').shadowRoot,g=r.querySelector('[data-k="g0"]'),link=r.querySelector('g[data-l="g0"],g[data-l="bundle"]');
+   return {value:g.dataset.valueW,partial:g.dataset.incomplete,marker:g.querySelector('.hy-approx')?.textContent,on:link?.classList.contains('on')};
+  });
+  const wait=async(v)=>page.waitForFunction(v=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('[data-k="g0"]').dataset.valueW===v,v,{timeout:10000});
+  check(row,'bekannte Waschmaschinenlast trotz Sensorausfall',{...await read()},{value:'200',partial:'true',marker:'≥',on:true});
+  await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return !!r.querySelector('g[data-l="g0"] .flow,g[data-l="bundle"] .flow')?.getAttribute('d');},null,{timeout:10000});
+  const moving=await page.evaluate(async()=>{
+   const r=document.querySelector('energy-cockpit-flow-card').shadowRoot,p=r.querySelector('g[data-l="g0"] .flow,g[data-l="bundle"] .flow'),offsets=[];
+   for(let i=0;i<5;i++){offsets.push(parseFloat(getComputedStyle(p).strokeDashoffset));await new Promise(r=>setTimeout(r,80));}
+   return p.getTotalLength()>0&&Number(getComputedStyle(p).opacity)>0&&offsets.every(Number.isFinite)&&Math.max(...offsets)-Math.min(...offsets)>0.5;
+  });
+  check(row,'Verbraucherlinie bewegt sich tatsächlich',moving);
+  await page.evaluate(()=>window.updateNativeHybridValues({washer:82.8}));await wait('82.8');
+  check(row,'Linie folgt echter Lastschwankung',(await read()).on);
+  await page.evaluate(()=>window.updateNativeHybridValues({washer:0}));await wait('');
+  check(row,'keine Bewegung bei unbekannter Restlast',{...await read()},{value:'',partial:'true',marker:'≥',on:false});
+  await page.evaluate(()=>window.updateNativeHybridValues({washer:100,bike:25}));await wait('125');
+  check(row,'nach Wiederkehr beide Leistungen vollständig, reine Zusatzzeile ignoriert',{...await read()},{value:'125',partial:'false',marker:'≈',on:true});
+ });
+}
 const geometry=page=>page.evaluate(()=>{
  const r=document.querySelector('energy-cockpit-flow-card').shadowRoot,q=s=>r.querySelector(s),box=e=>{const b=e.getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,h:b.height,w:b.width}};
  const main=['pv','pv2','grid','bat'].map(k=>box(q('[data-k="'+k+'"]'))),utilities=[...r.querySelectorAll('.side-bat .util')].map(box);
@@ -161,6 +232,11 @@ try{
   await run('sensor-noise',1100,{values:{pv:-1,dc:-2,mppt:-3,grid:0,bat:0,ac:0,wrDc:0,home:-1,consumer:-1},homeEntity:true,homeValue:-1,consumerValue:-1},false);
   await auxiliary();
   await auxiliary('3d');
+  await forecastWhy('flach',1100);
+  await forecastWhy('3d',393);
+  await groupFault('flach',1100,'direkt');
+  await groupFault('3d',393,'direkt');
+  await groupFault('3d',393,'sammel');
  }
  if(part==='all'||part==='layout'){
   await layoutReview(1100,[['gas'],['water'],['gas','water']]);
