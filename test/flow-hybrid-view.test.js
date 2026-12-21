@@ -274,7 +274,8 @@ test('Optionale AC-Beschriftung ändert weder Bilanz, DC-Wert, Detailwerte noch 
     const hidden=view({...c,inverter:{...c.inverter,show_ac_value:false}},v);
     const ac=byLine(hidden,'inverterAc');assert.equal(ac.showLabel,false);
     assert.equal(ac.showValue,true);
-    const {showLabel,...rest}=ac;assert.deepEqual(rest,byLine(before,'inverterAc'));
+    // Beide Vergleichsobjekte im Test-Kontext erzeugen (die Projektion läuft in einer VM).
+    const {showLabel,...rest}=ac;assert.deepEqual(rest,{...byLine(before,'inverterAc')});
     assert.deepEqual(byLine(hidden,'inverterDc'),byLine(before,'inverterDc'));
     assert.deepEqual(hidden.home,before.home);assert.deepEqual(hidden.tiles,before.tiles);
     assert.deepEqual(hidden.dependencies,before.dependencies);
