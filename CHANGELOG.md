@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## 0.53.0-beta.16 (Vorabversion)
+Beiträge von Benny1496 für den AC/DC-Hybridmodus und eine Korrektur der Akku-Kachel.
+- **Mehrere Akkupakete an einer DC-Schiene** ([#221](https://github.com/msucimaker3112/energy-cockpit/pull/221), [#142](https://github.com/msucimaker3112/energy-cockpit/issues/142)): Mit `battery.modules` zeigt die Hybridansicht unter dem Energiefluss die einzelnen Pakete mit ihren BMS-Werten, in der normalen und der 3D-Ansicht. Die Gesamtspeicherkachel bleibt. Anleitung in [docs/KONFIGURATION.md](docs/KONFIGURATION.md).
+- **AC-Wechselrichterleistung ausblenden** ([#222](https://github.com/msucimaker3112/energy-cockpit/pull/222), [#145](https://github.com/msucimaker3112/energy-cockpit/issues/145)): `inverter: show_ac_value: false` blendet nur die Zahl auf der AC-Wechselrichterlinie aus, auch im Karteneditor.
+- **Hybridansicht korrigiert** ([#223](https://github.com/msucimaker3112/energy-cockpit/pull/223)): Die Prognose für heute wird wieder angezeigt, die Fragezeichen an Solar, Netz und Akku sind wieder da, und Verbrauchergruppen bleiben animiert, wenn einzelne Sensoren fehlen (unvollständige Summen mit „≥“).
 - **Akku-Kachel auf dem Handy:** Bezeichnung und Wert stehen wieder in einer Zeile, lange Bezeichnungen wie „Temperatur“ werden bei Bedarf mit „…“ gekürzt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).
 
 ## 0.53.0-beta.15 (Vorabversion)
