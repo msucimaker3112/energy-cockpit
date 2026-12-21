@@ -725,6 +725,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const conf = this._c;
       const ready = WD.ensureLang && WD.ensureLang(WD.state.lang);
       this._update();
+      if (this._fsw && (conf.pv?.daily || conf.pv2?.daily)) this._loadDaily();
       if (ready && typeof ready.then === 'function') ready.then((fresh) => {
         if (fresh && this._hybrid && this._c === conf && this._hass === h) {
           setLocale(h, conf);
@@ -1387,7 +1388,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // #80 forecast_swap: Unten stehen die Prognosen für heute, morgen und übermorgen nebeneinander, der bisherige Ertrag "Solar heute" wandert
     // in die Solar-Kachel. Nur wenn pv.forecast eine Tagesprognose in kWh (oder Wh) ist
     const fsw = this._fsw = this._fcSwap();
-    if (fsw) stats += d('fc0', T('stat.fc0'), PAL.pv, c.pv.forecast);
+    if (fsw) stats += d('fc0', T('stat.fc0'), PAL.pv, this._fcSwapEntity());
     else if ((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) stats += d('pv', T('stat.pv'), PAL.pv);
     // PV-Prognose für morgen und übermorgen (optional, z. B. Forecast.Solar oder Solcast). Antippen öffnet den Verlauf. Wunsch aus #22
     // #104: Mit Prognosen für die zweite Anlage (pv2.forecast_tomorrow, pv2.forecast_day_after) steht hier die Summe beider Anlagen
@@ -1788,12 +1789,17 @@ class EnergyCockpitFlowCard extends HTMLElement {
     return t;
   }
   // #80: forecast_swap gilt nur mit einer Tagesprognose in Wh/kWh/MWh. Ohne hass (erster Aufbau) zählt die Einstellung allein
-  _fcSwap() {
+  _fcSwapEntity() {
     const c = this._c;
-    if (c.forecast_swap !== true || !c.pv || !c.pv.forecast) return false;
-    const st = this._hass && this._hass.states[c.pv.forecast];
-    return !st || /^(k|m)?wh$/i.test(String(st.attributes.unit_of_measurement || ''));
+    if (c.forecast_swap !== true) return '';
+    // Nur im Hybridmodus darf die DC-Anlage allein die Tagesprognose liefern.
+    return (this._hybrid ? ['pv', 'pv2'] : ['pv']).map(k => c[k]?.forecast).find(id => {
+      if (!id) return false;
+      const st = this._hass?.states?.[id];
+      return !st || /^(k|m)?wh$/i.test(String(st.attributes.unit_of_measurement || ''));
+    }) || '';
   }
+  _fcSwap() { return !!this._fcSwapEntity(); }
 
   // consumers_top (#76): Von den Einzelverbrauchern nur die N mit der höchsten Leistung zeigen, absteigend sortiert. Damit die Kacheln nicht springen,
   // wechselt die Auswahl oder Reihenfolge erst, wenn sie consumers_top_delay Sekunden (Standard 30) anders bleibt, sofort dagegen, wenn ein

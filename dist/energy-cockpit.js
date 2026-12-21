@@ -1920,6 +1920,11 @@ WD.flowHybridUI = (() => {
 .wrap.hy .hy-note{font-size:.76rem;line-height:1.4;color:rgb(var(--mut));margin-top:8px}
 .wrap.hy .hy-point{font-size:.68rem;color:rgb(var(--mut));line-height:1.3}
 .wrap.hy .hy-point:empty{display:none}
+.wrap.hy .why{padding:0;font-family:inherit}
+.wrap.hy.narrow .has-why .n-top .lbl{margin-right:3px}
+.wdlg.hy-why .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke);font-size:.85rem}
+.wdlg.hy-why .hy-detail-row b{font-variant-numeric:tabular-nums}
+.wdlg.hy-why .hy-note{font-size:.8rem;color:rgb(var(--mut));line-height:1.45;margin-top:12px}
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
@@ -1990,7 +1995,7 @@ WD.flowHybridUI = (() => {
     card._set('.num', out[0], false, root);
     card._set('.unit', out[1], false, root);
     const approx = root.querySelector('.hy-approx');
-    if (approx) approx.hidden = !p.approximate;
+    if (approx) { approx.hidden = !p.approximate; approx.textContent=p.incomplete?'≥':'≈'; }
     // Rohwert für DOM-Tests und Statuswechsel, immer leer statt 0 bei fehlendem Wert.
     root.dataset.valueW = p.valueW === null ? '' : String(p.valueW);
     root.dataset.status = p.status;
@@ -2002,11 +2007,51 @@ WD.flowHybridUI = (() => {
     else { delete el.dataset.hyE; el.removeAttribute('tabindex'); if (el.tagName !== 'BUTTON') el.removeAttribute('role'); }
   }
   const val = '<div class="val"><span class="hy-approx" hidden>≈</span><span class="num">—</span><span class="unit"></span></div>';
+  // Die Schalter und Aliasnamen der normalen Ansicht gelten auch für beide PV-Rollen.
+  const whyEnabled = (raw,t) => {
+    const set = (raw.why === true ? ['grid','pv','bat'] : Array.isArray(raw.why) ? raw.why : typeof raw.why === 'string' ? [raw.why] : [])
+      .map(x => ({netz:'grid',solar:'pv',battery:'bat',batterie:'bat'}[String(x).toLowerCase()] || String(x).toLowerCase()));
+    return set.includes(t.key === 'battery' ? 'bat' : t.key === 'grid' ? 'grid' : 'pv') || (t.key === 'pv2' && set.includes('pv2'));
+  };
+  const directionLabel = t => t.direction === 'unknown' || t.direction === 'invalid' ? T('hy.unavailable') :
+    t.key === 'battery' && t.direction === 'idle' ? T('tag.standby') :
+    t.key === 'grid' && t.direction === 'idle' ? T('tag.balanced') : T('tag.'+t.direction);
+  function renderWhy(card,dialog,t) {
+    if (!t) return;
+    const raw=card._hyConfig, co=tileConf(raw,t), name=tileName(raw,t), row=(key,val)=>'<div class="hy-detail-row"><span>'+esc(key)+'</span><b>'+esc(val)+'</b></div>';
+    let rows=row(pointName(t.point),label(card,t)+' · '+status(t));
+    for (const d of t.details) if (d.point!==t.point || d.entity!==t.entity) rows+=row(pointName(d.point),label(card,d)+' · '+status(d));
+    if (t.key==='battery') {
+      const soc=numberOf(card._hass?.states?.[co.soc]);
+      rows+=row(T('flow.soc'),good(soc)&&soc>=0&&soc<=100?Math.round(soc)+' %':'—');
+      const limit=(id,fixed)=>{const v=numberOf(card._hass?.states?.[id]);return good(v)&&v>=0&&v<=100?v:good(fixed)&&fixed>=0&&fixed<=100?fixed:null;};
+      const reserve=limit(co.reserve_soc,co.reserve_pct), max=limit(co.max_soc,co.max_pct);
+      if (good(soc)&&soc>=0&&soc<=100&&reserve!==null&&max!==null&&max>reserve) rows+= '<div class="wsub">'+esc(T('why.bt.lim',{soc:Math.round(soc),res:Math.round(reserve),max:Math.round(max)}))+'</div>';
+    } else if (t.key==='pv'||t.key==='pv2') {
+      const daily=pvDaily(card,co), fc=card._fcDay(keyOf(t));
+      if(co.daily)rows+=row(T('stat.pv'),energyLabel(card,daily));
+      if(co.forecast)rows+=row(T(isDayForecast(card,co.forecast)?'forecast.day':'forecast'),isDayForecast(card,co.forecast)?energyLabel(card,fc):powerForecast(card,co.forecast));
+      for(const [key,caption] of [['forecast_tomorrow','stat.fc1p'],['forecast_day_after','stat.fc2p']])
+        if(co[key])rows+=row(T(caption),energyLabel(card,kwhOf(card,co[key],card._c)));
+    }
+    const html='<div class="d-hd"><span class="d-name">'+esc(name)+'</span><button type="button" class="d-x" aria-label="'+esc(T('close'))+'">×</button></div><div class="wb"><div class="wsub">'+esc(directionLabel(t))+'</div>'+rows+'<div class="hy-note">'+esc(T('hy.no-mix'))+'</div></div>';
+    dialog.setAttribute('aria-label',name);
+    if(dialog.dataset.h!==html){dialog.dataset.h=html;dialog.innerHTML=html;}
+  }
   function bind(card) {
     if (card._hyBound) return;
     card._hyBound = true;
     const act = (e) => {
       if (!card._hybrid || !e.target.closest) return;
+      const dlg=card._$('.wdlg.hy-why');
+      if(dlg?.open&&(e.target===dlg||e.target.closest('.d-x'))){dlg.close();return;}
+      const why=e.target.closest('[data-hy-why]');
+      if(why&&dlg){
+        e.stopPropagation();
+        const t=card._hyView?.tiles.find(t=>t.key===why.dataset.hyWhy);
+        if(t){dlg.dataset.role=t.key;renderWhy(card,dlg,t);if(!dlg.open)dlg.showModal();}
+        return;
+      }
       const nav = e.target.closest('[data-nav]');
       if (nav) { WD.haNavigate(nav.dataset.nav); return; }
       const target = e.target.closest('[data-hy-e]');
@@ -2041,7 +2086,7 @@ WD.flowHybridUI = (() => {
     c.compact=false;
     // Unbelegte historische Rest-/Quellanteile werden nicht als Legacy-AC-Ergebnis angezeigt.
     c.rest=false;c.hide_rest=true;c.show_rest=false;c.show_share=false;
-    // Warum?-Dialog benutzt noch AC-Herkunftsberechnungen; Messpunkte werden stattdessen im Hybrid-Detail gezeigt.
+    // Legacy-Warum?-Dialog ohne Hybrid-Messgrenzen bleibt deaktiviert; eigene Dialoge unten.
     c.why=false;
     return c;
   }
@@ -2088,6 +2133,16 @@ WD.flowHybridUI = (() => {
       el.dataset.slot=t.slot;el.dataset.hyRole=t.key;
       el.querySelector('.val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
       el.querySelector('.tag').insertAdjacentHTML('afterend','<div class="hy-point"></div>');
+      if(whyEnabled(card._hyConfig,t)){
+        el.classList.add('has-why');
+        const button=document.createElement('button');button.type='button';button.className='why';
+        button.dataset.hyWhy=t.key;button.textContent='?';
+        button.setAttribute('aria-label',tileName(card._hyConfig,t)+' · '+T('hy.measurements'));
+        el.querySelector('.n-top').append(button);
+      }
+    }
+    if(v.tiles.some(t=>whyEnabled(card._hyConfig,t))){
+      const dialog=document.createElement('dialog');dialog.className='wdlg hy-why';card.shadowRoot.append(dialog);
     }
     const home=card._$('.hub');home.dataset.hyRole='home';home.querySelector('.core .val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
     // Der neutrale Ring bleibt erhalten; unbekannte Herkunftsanteile sind ausgeblendet.
@@ -2111,13 +2166,30 @@ WD.flowHybridUI = (() => {
   }
   const kwhOf=(card,id,c)=>{if(!id||!card._hass)return null;try{return typeof WD.kwh==='function'?WD.kwh(card._hass,id,typeof WD.rawUnits==='function'&&WD.rawUnits(c)):null;}catch(e){return null;}};
   const kwhSum=(card,ids,c)=>{const a=ids.filter(Boolean);if(!a.length)return null;const v=a.map(id=>kwhOf(card,id,c));return v.some(x=>x===null||!Number.isFinite(x))?null:v.reduce((s,x)=>s+x,0);};
+  const energyLabel=(card,v)=>good(v)?card._fk(v)+' kWh':'—';
+  const isDayForecast=(card,id)=>/^(k|m)?wh$/i.test(String(card._hass?.states?.[id]?.attributes?.unit_of_measurement||''));
+  const powerForecast=(card,id)=>{const v=powerOf(card._hass?.states||{},id);return good(v)?card._fW(v):'—';};
+  // Gesamtzähler sind keine Tageserträge; bei daily_from_total nur den Statistikwert verwenden.
+  const pvDaily=(card,co)=>!co.daily?null:card._c.daily_from_total?(card._dTot?.[co.daily]??null):kwhOf(card,co.daily,card._c);
+  function updatePvSub(card,el,t,co){
+    const row=(k,v)=>'<div class="sr"><span>'+esc(T(k))+'</span><b>'+esc(v)+'</b></div>';
+    let out='';
+    const fc=card._fcDay(keyOf(t)), isEnergy=isDayForecast(card,co.forecast);
+    if(card._fsw&&co.daily)out+=row('stat.pv',energyLabel(card,pvDaily(card,co)));
+    if(co.forecast&&!(card._fsw&&isEnergy))out+=row(isEnergy?'forecast.day':'forecast',isEnergy?energyLabel(card,fc):powerForecast(card,co.forecast));
+    card._set('.sub',out,true,el);
+  }
   function updateAuxiliary(card,raw){
     if(typeof card._xtUpdate==='function')card._xtUpdate();
     const c=card._c||{},set=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(!el)return;if(v===null)card._set('b','—',false,el);else card._set('b',card._fk(v)+'<small>kWh</small>',true,el);};
     const html=(k,v)=>{const el=card._$('[data-s="'+k+'"]');if(el)card._set('b',v,true,el);};
     set('pv',kwhSum(card,[c.pv&&c.pv.daily,c.pv2&&c.pv2.daily],c));
-    set('fc1',kwhOf(card,(c.pv&&c.pv.forecast_tomorrow)||(c.pv2&&c.pv2.forecast_tomorrow),c));
-    set('fc2',kwhOf(card,(c.pv&&c.pv.forecast_day_after)||(c.pv2&&c.pv2.forecast_day_after),c));
+    set('fc0',card._fcDaySum());
+    set('fc1',card._fcSum('forecast_tomorrow'));
+    set('fc2',card._fcSum('forecast_day_after'));
+    tap(card,card._$('[data-s="fc0"]'),card._fcSwapEntity());
+    for(const [k,field] of [['fc1','forecast_tomorrow'],['fc2','forecast_day_after']])
+      tap(card,card._$('[data-s="'+k+'"]'),[c.pv?.[field],c.pv2?.[field]].find(id=>src(card,id)));
     set('imp',kwhOf(card,c.grid&&c.grid.daily_import,c));
     set('exp',kwhOf(card,c.grid&&c.grid.daily_export,c));
     const ch=kwhOf(card,c.battery&&c.battery.daily_charge,c),dis=kwhOf(card,c.battery&&c.battery.daily_discharge,c);
@@ -2129,7 +2201,7 @@ WD.flowHybridUI = (() => {
     if(!card._hybrid||!card._hyConfig)return;
     const c=card._c, raw=card._hyConfig,h=card._hass,ready=!!h?.states,states=h?.states||{},width=card.getBoundingClientRect().width;
     const v=project(raw,states,width);card._hyView=v;card._hyAutoWidth=autoWidth(raw,width);
-    if(force||card._hyMode!==v.mode||card._hyLang!==WD.state.lang||!card._$('.hy'))render(card,v,nativeCSS);
+    if(force||card._hyMode!==v.mode||card._hyLang!==WD.state.lang||!card._$('.hy')||v.mode==='hybrid'&&card._fsw!==card._fcSwap())render(card,v,nativeCSS);
     if(v.mode!=='hybrid')return;
     const p=card._pal||PAL;let soc=null;
     for(const t of v.tiles){
@@ -2137,12 +2209,13 @@ WD.flowHybridUI = (() => {
       value(card,el,t);el.dataset.point=t.point||'';el.dataset.direction=t.direction;
       el.classList.toggle('on',t.valueW!==null&&t.valueW!==0);
       el.style.setProperty('--c',tileColor(p,t));
-      const tag=t.direction==='unknown'?T('hy.unavailable'):t.key==='battery'&&t.direction==='idle'?T('tag.standby'):T('tag.'+t.direction);
+      const tag=directionLabel(t);
       card._set('.tag',tag,false,el);
       card._set('.hy-point',t.coupling==='dc'&&t.key!=='battery'?pointName(t.point):'',false,el);
       const co=tileConf(raw,t);
       tap(card,el,t.key==='battery'&&co.tap==='soc'?co.soc:t.entity);
-      if(t.key!=='battery'){
+      if(t.key==='pv'||t.key==='pv2'){
+        if(ready)updatePvSub(card,el,t,co);
         const kw=card._kwp(co);
         if(kw>0)card._set('.kwp-big .num',t.valueW===null?'—':String(Math.min(999,Math.round(Math.max(0,t.valueW)/(kw*1000)*100))),false,el);
       }
@@ -2180,7 +2253,7 @@ WD.flowHybridUI = (() => {
       card._set('.hy-line-label',l.showValue?label(card,l):'',false,g);
     }
     let sum=0,allKnown=true;
-    const add=r=>{if(r.valueW===null)allKnown=false;else sum+=r.valueW;};
+    const add=r=>{if(r.valueW===null||r.incomplete)allKnown=false;if(r.valueW!==null)sum+=r.valueW;};
     (c.consumers||[]).forEach((x,i)=>{
       const el=card._$('[data-k="c'+i+'"]'),r=consumer(states,x);if(!el)return;
       value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);tap(card,el,x.tap_entity||x.entity);
@@ -2188,15 +2261,31 @@ WD.flowHybridUI = (() => {
     });
     (c.consumer_groups||[]).forEach((x,i)=>{
       const el=card._$('[data-k="g'+i+'"]'),items=list(x.items),parts=items.map(y=>consumer(states,y));if(!el)return;
-      const own=powerOf(states,x.entity),s=parts.length&&parts.every(y=>good(y.valueW))?parts.reduce((a,y)=>a+y.valueW,0):null;
+      // Zusatzzeilen ohne Leistungssensor gehören nicht zur Leistungssumme.
+      // Ein ausgefallener Verbraucher darf die übrigen gemessenen Lasten nicht verdecken.
+      const powerParts=parts.filter((_,j)=>entity(items[j].entity));
+      const known=powerParts.filter(y=>good(y.valueW));
+      const partial=known.length<powerParts.length;
+      const sumKnown=known.reduce((a,y)=>a+y.valueW,0);
+      const s=known.length&&(!partial||sumKnown>0)?sumKnown:null;
+      const own=powerOf(states,x.entity);
       const r=reading(x.entity?good(own)&&own>=0?own:null:s,!x.entity&&good(s));
+      r.incomplete=!x.entity&&partial;
+      el.dataset.incomplete=String(r.incomplete);
+      if(r.incomplete)el.setAttribute('title',T('hy.unavailable'));else el.removeAttribute('title');
       if(!el.querySelector('.hy-approx'))el.querySelector('.val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
       value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);tap(card,el,x.entity);
       items.forEach((y,j)=>{const row=el.querySelector('[data-i="'+i+'-'+j+'"]');if(row){card._set('b',label(card,parts[j]),false,row);tap(card,row,y.entity);}});
       card._link('g'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
     });
-    if(card._sam){card._set('.sam-w',allKnown?'≈ '+card._fW(sum):'—');card._link('bundle',allKnown&&sum>0,false,p.home,sum);}
+    if(card._sam){
+      card._set('.sam-w',allKnown?'≈ '+card._fW(sum):sum>0?'≥ '+card._fW(sum):'—');
+      card._$('[data-k="bundle"]')?.classList.toggle('on',sum>0);
+      card._link('bundle',sum>0,false,p.home,sum);
+    }
     const details=detailMarkup(card,v);if(card._hyDetails!==details){card._set('.hy-detail-body',details,true);card._hyDetails=details;}
+    const dialog=card._$('.wdlg.hy-why');
+    if(dialog?.open)renderWhy(card,dialog,v.tiles.find(t=>t.key===dialog.dataset.role));
     card._clock();card._schedLayout();
   }
   function layout(card){
@@ -2993,6 +3082,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const conf = this._c;
       const ready = WD.ensureLang && WD.ensureLang(WD.state.lang);
       this._update();
+      if (this._fsw && (conf.pv?.daily || conf.pv2?.daily)) this._loadDaily();
       if (ready && typeof ready.then === 'function') ready.then((fresh) => {
         if (fresh && this._hybrid && this._c === conf && this._hass === h) {
           setLocale(h, conf);
@@ -3655,7 +3745,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // #80 forecast_swap: Unten stehen die Prognosen für heute, morgen und übermorgen nebeneinander, der bisherige Ertrag "Solar heute" wandert
     // in die Solar-Kachel. Nur wenn pv.forecast eine Tagesprognose in kWh (oder Wh) ist
     const fsw = this._fsw = this._fcSwap();
-    if (fsw) stats += d('fc0', T('stat.fc0'), PAL.pv, c.pv.forecast);
+    if (fsw) stats += d('fc0', T('stat.fc0'), PAL.pv, this._fcSwapEntity());
     else if ((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) stats += d('pv', T('stat.pv'), PAL.pv);
     // PV-Prognose für morgen und übermorgen (optional, z. B. Forecast.Solar oder Solcast). Antippen öffnet den Verlauf. Wunsch aus #22
     // #104: Mit Prognosen für die zweite Anlage (pv2.forecast_tomorrow, pv2.forecast_day_after) steht hier die Summe beider Anlagen
@@ -4056,12 +4146,17 @@ class EnergyCockpitFlowCard extends HTMLElement {
     return t;
   }
   // #80: forecast_swap gilt nur mit einer Tagesprognose in Wh/kWh/MWh. Ohne hass (erster Aufbau) zählt die Einstellung allein
-  _fcSwap() {
+  _fcSwapEntity() {
     const c = this._c;
-    if (c.forecast_swap !== true || !c.pv || !c.pv.forecast) return false;
-    const st = this._hass && this._hass.states[c.pv.forecast];
-    return !st || /^(k|m)?wh$/i.test(String(st.attributes.unit_of_measurement || ''));
+    if (c.forecast_swap !== true) return '';
+    // Nur im Hybridmodus darf die DC-Anlage allein die Tagesprognose liefern.
+    return (this._hybrid ? ['pv', 'pv2'] : ['pv']).map(k => c[k]?.forecast).find(id => {
+      if (!id) return false;
+      const st = this._hass?.states?.[id];
+      return !st || /^(k|m)?wh$/i.test(String(st.attributes.unit_of_measurement || ''));
+    }) || '';
   }
+  _fcSwap() { return !!this._fcSwapEntity(); }
 
   // consumers_top (#76): Von den Einzelverbrauchern nur die N mit der höchsten Leistung zeigen, absteigend sortiert. Damit die Kacheln nicht springen,
   // wechselt die Auswahl oder Reihenfolge erst, wenn sie consumers_top_delay Sekunden (Standard 30) anders bleibt, sofort dagegen, wenn ein
