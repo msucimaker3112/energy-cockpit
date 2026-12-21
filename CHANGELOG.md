@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+- **Akku-Kachel auf dem Handy:** Bezeichnung und Wert stehen wieder in einer Zeile, lange Bezeichnungen wie „Temperatur“ werden bei Bedarf mit „…“ gekürzt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe).
+
 ## 0.53.0-beta.15 (Vorabversion)
 Korrekturen und Rückmeldungen zur E-Auto-Karte ([#205](https://github.com/msucimaker3112/energy-cockpit/issues/205), MacSnake).
 - **Fehler behoben: E-Auto-Karte baute sich beim Laden ständig neu auf.** Sie zeichnet jetzt nur noch die Teile neu, die sich ändern. Die Auto-Grafik und ihre Animation laufen ruhig weiter.

@@ -31,6 +31,11 @@ async function run(){
     e=mount(c,hassFor());await wait(500);
     ok(`Ruhe, ${w} px, Text ${ts}${ls?', Beschriftung '+ls:''}${kurz?', Kurzansicht':''}: bleibt in der Kachel`,inside(e),rows(e).join(' | '));
   }
+  // #95 (PV-Joe): Bezeichnung und Wert stehen auf dem Handy in einer Zeile, lange Bezeichnungen werden mit „…“ gekürzt
+  const oneLine=(e)=>[...e.shadowRoot.querySelectorAll('[data-k="bat"] .sub .sr, [data-k="bat"] .soc-row')].filter(r=>r.offsetParent&&r.querySelector('b')&&r.querySelector('span')).every(r=>{const l=r.querySelector('span').getBoundingClientRect(),v=r.querySelector('b').getBoundingClientRect();return Math.abs(l.top-v.top)<v.height*0.6;});
+  for(const w of [340,393]){host.style.maxWidth='none';host.style.width=w+'px';
+    e=mount({...cfg,fit_screen:false,text_size:'gross',battery:{...cfg.battery,temp:'sensor.bt'}},hassFor({'sensor.bt':S(14.6,'°C'),'sensor.bat':S(-545)}));await wait(500);
+    ok(`Handy ${w} px mit Temperatur: Bezeichnung und Wert in einer Zeile`,oneLine(e)&&inside(e),[...e.shadowRoot.querySelectorAll('[data-k="bat"] .soc-row')].map(r=>r.textContent.trim()).join(' | '));}
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 const P=new URLSearchParams(location.search);

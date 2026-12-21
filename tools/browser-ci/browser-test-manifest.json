@@ -569,8 +569,8 @@
       "path": "test/flow-batrow.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 22,
-      "januaryAssertions": 22,
+      "expectedAssertions": 24,
+      "januaryAssertions": 24,
       "viewport": {
         "width": 2048,
         "height": 1000
@@ -2153,7 +2153,7 @@
         "flow-via",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 482,
+      "nominalChecks": 484,
       "scenarios": 27
     },
     {
@@ -2316,7 +2316,7 @@
         "flow-temp",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 234,
+      "nominalChecks": 236,
       "timeoutMs": 840000,
       "planningMs": 1400000
     },
@@ -2552,5 +2552,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2058
+  "nominalChecks": 2060
 }

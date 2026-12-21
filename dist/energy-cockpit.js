@@ -2460,6 +2460,8 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .sub .sr b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:auto;max-width:100%;text-align:right;overflow-wrap:anywhere}
 /* #95 (PV-Joe): Beschriftung und Wert bleiben in einer Zeile, eine zu lange Beschriftung endet mit … */
 .node.pv .sub .sr,.node.pv2 .sub .sr{flex-wrap:nowrap;column-gap:8px}.node.pv .sub .sr>span,.node.pv2 .sub .sr>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.node.pv .sub .sr b,.node.pv2 .sub .sr b{white-space:nowrap;flex:none}
+/* Akku-Kachel (#95, PV-Joe): Bezeichnung und Wert immer in einer Zeile, lange Bezeichnungen mit „…“ gekürzt. Nur ein Wert, der allein nicht mehr passt, rutscht wie bisher in die nächste Zeile */
+.node.bat .sub .sr,.node.bat .soc-row{column-gap:8px}.node.bat .sub .sr>span,.node.bat .soc-row>span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.node.bat .sub .sr b,.node.bat .soc-row b{flex:none}
 .sub:empty{display:none}
 .sub b{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
 .soc{margin-top:13px;position:relative;height:9px;border-radius:999px;background:rgba(var(--ov),.07);overflow:hidden}
