@@ -50,6 +50,7 @@ inverter:
 | `inverter.mppt_entity` | Optionaler MPPT-Ausgang zur DC-Schiene (positiv). |
 | `inverter.invert`, `inverter.dc_invert`, `inverter.mppt_invert` | Optional das jeweilige Sensorvorzeichen umkehren. |
 | `inverter.calculated` | Optional Liste mit berechneten Quellen: `pv`, `pv2`, `grid`, `battery`, `home`, `ac`, `dc`, `mppt`. |
+| `inverter.show_ac_value` | Optional, Standard `true`. Mit `false` wird nur der Leistungswert auf der AC-Wechselrichterlinie in normaler und 3D-Ansicht ausgeblendet. AC-Sensor, Berechnungen, Detailwert, DC-Anzeige und Animation bleiben unverändert. |
 
 Batterie bleibt positiv beim Laden, negativ beim Entladen. Netz bleibt positiv bei Bezug, negativ bei Einspeisung. PV und MPPT-Ausgang sind positiv. Ein einziger DC-PV-Messpunkt genügt: Wenn nur die MPPT-Ausgangsleistung vorhanden ist, bei der DC-Anlage `entity` weglassen und `inverter.mppt_entity` setzen (`pv2: { coupling: dc }`). Wenn beide Sensoren vorhanden sind, werden beide Messpunkte getrennt ausgewertet und **nie addiert**. Die Kachel bevorzugt gültige gemessene Leistung; der Messpunkt steht unter dem Wert.
 

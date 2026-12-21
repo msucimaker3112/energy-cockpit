@@ -18,7 +18,7 @@ test('Hybridfelder optional, AC/DC-Kopplung je PV-Rolle',()=>{
     assert.deepEqual(plain(field(f,key).schema.find(s=>s.name==='coupling').selector.select.options.map(x=>x.value)),['ac','dc']);
   }
   const inv=field(f,'inverter').schema;
-  assert.deepEqual(plain(inv.map(x=>x.name)),['entity','grid','dc_entity','mppt_entity','invert','dc_invert','mppt_invert','calculated']);
+  assert.deepEqual(plain(inv.map(x=>x.name)),['entity','grid','dc_entity','mppt_entity','invert','dc_invert','mppt_invert','show_ac_value','calculated']);
   assert.equal(inv.find(x=>x.name==='calculated').selector.select.multiple,true);
   assert.equal(inv.some(x=>x.required),false);
 });
@@ -52,4 +52,18 @@ test('optionale Angabe ohne WR-AC ist noch ungültig, kein heimlicher Standardmo
 test('Entfernung des leeren Blocks lässt übrige YAML-Felder unberührt',()=>{
   const c={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},inverter:null,custom_key:{a:true}};
   assert.deepEqual(plain(flowForm(c).fromData(c)),{pv:c.pv,grid:c.grid,custom_key:c.custom_key});
+});
+
+test('AC-Beschriftung standardmäßig an, false bleibt im Hybrid-Editor erhalten',()=>{
+  const f=flowForm({});
+  const option=field(f,'inverter').schema.find(x=>x.name==='show_ac_value');
+  assert.equal(option.default,true);
+  assert.ok(option.selector.boolean);
+  const c={inverter:{entity:'sensor.ac',dc_entity:'sensor.dc',show_ac_value:false,calculated:['ac']}};
+  assert.deepEqual(plain(f.fromData(c)),c);
+  assert.equal(flowHybrid.normalize(f.fromData(c)).mode,'hybrid');
+  const shown={...c,inverter:{...c.inverter,show_ac_value:true}};
+  assert.deepEqual(plain(f.fromData(shown)),{inverter:{entity:'sensor.ac',dc_entity:'sensor.dc',calculated:['ac']}});
+  assert.deepEqual(plain(f.fromData({style:'3d',inverter:{show_ac_value:true}})),{style:'3d'});
+  assert.deepEqual(plain(f.fromData({style:'3d',inverter:{show_ac_value:false}})),{style:'3d'});
 });

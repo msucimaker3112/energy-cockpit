@@ -264,3 +264,20 @@ test('getrennte Richtungssensoren: kein einzelner Sensor als saldierter Messwert
   assert.deepEqual(Array.from(grid.details[0].sources), ['sensor.imp', 'sensor.exp']);
   assert.equal(label(grid, format), '≈ 300 W');
 });
+
+test('Optionale AC-Beschriftung ändert weder Bilanz, DC-Wert, Detailwerte noch Flussrichtung',()=>{
+  for(const style of ['flach','3d'])for(const sign of [1,-1,0]){
+    const c=base();c.style=style;c.inverter.calculated=['ac'];
+    const v={...values,ac:sign*350,dc:sign*370};
+    const before=view(c,v), shown=view({...c,inverter:{...c.inverter,show_ac_value:true}},v);
+    assert.deepEqual(shown,before);
+    const hidden=view({...c,inverter:{...c.inverter,show_ac_value:false}},v);
+    const ac=byLine(hidden,'inverterAc');assert.equal(ac.showLabel,false);
+    assert.equal(ac.showValue,true);
+    const {showLabel,...rest}=ac;assert.deepEqual(rest,byLine(before,'inverterAc'));
+    assert.deepEqual(byLine(hidden,'inverterDc'),byLine(before,'inverterDc'));
+    assert.deepEqual(hidden.home,before.home);assert.deepEqual(hidden.tiles,before.tiles);
+    assert.deepEqual(hidden.dependencies,before.dependencies);
+    assert.equal(ac.animate,sign!==0);assert.equal(ac.approximate,true);
+  }
+});

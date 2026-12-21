@@ -197,11 +197,28 @@ try{
    await page.evaluate(()=>{document.getElementById('host').style.marginTop='0';window.scrollTo(0,0);});
    await page.waitForFunction(()=>!document.querySelector('energy-cockpit-flow-card')?.shadowRoot.querySelector('.wrap.ec-paused'),null,{timeout:10000});
    await waitLines(page,initWant);moving(row,'erneut sichtbar',await runningSample(page,row,'erneut sichtbar'),initDirs);
+   // Nur die AC-Zahl ausblenden: beide Leitungen bleiben in Bewegung, Detail und Bilanz erhalten.
+   await mount({...opts,animations:'always',showAcValue:false});await waitLines(page,initWant);
+   const hiddenAc=await runningSample(page,row,'AC-Beschriftung aus');
+   check(row,'AC-Beschriftung leer',hiddenAc.lines.inverterAc.label,'');
+   check(row,'Gemessene DC-Beschriftung bleibt',hiddenAc.lines.inverterDc.label,a.lines.inverterDc.label);
+   check(row,'AC trotz ausgeblendeter Zahl animiert',hiddenAc.stable&&visibleMotion(hiddenAc.lines.inverterAc));
+   check(row,'DC weiterhin animiert',hiddenAc.stable&&visibleMotion(hiddenAc.lines.inverterDc));
+   check(row,'AC-Richtung unverändert',hiddenAc.lines.inverterAc.cssDirection,initDirs.inverterAc);
+   const details=await page.evaluate(()=>{const card=document.querySelector('energy-cockpit-flow-card');return {home:card._hyView.home.valueW,ac:card.shadowRoot.querySelector('g.hy-line[data-l="inverterAc"] title').textContent};});
+   check(row,'Hausbilanz bleibt unverändert',details.home,950);
+   check(row,'AC-Detail weiterhin mit Näherungszeichen',details.ac.includes('≈ 310 W'));
+   await page.evaluate(v=>window.updateNativeHybridValues(v),reverse);await waitLines(page,reverseWant);
+   const hiddenReverse=await runningSample(page,row,'AC-Beschriftung aus, Richtungswechsel');
+   check(row,'AC bleibt ohne Beschriftung',hiddenReverse.lines.inverterAc.label,'');
+   check(row,'AC kehrt Bewegung um',hiddenReverse.stable&&visibleMotion(hiddenReverse.lines.inverterAc)&&hiddenReverse.lines.inverterAc.cssDirection===reverseDirs.inverterAc);
+   await mount({...opts,animations:'always',showAcValue:true});await waitLines(page,initWant);
+   check(row,'AC-Beschriftung wieder ein', (await sample(page)).lines.inverterAc.label,a.lines.inverterAc.label);
    check(row,'keine Browser-/Ressourcenfehler',row.errors,[]);
   }catch(e){row.errors.push(e.stack||String(e));check(row,'Ausführung vollständig',false);try{await page.screenshot({path:resolve(out,'failed-'+row.id+'.png'),timeout:3000});}catch{}}
   finally{await context.close();}
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));await writeFile(resolve(out,'animation-report.json'),JSON.stringify(report,null,2));}
 console.log(JSON.stringify({engine,checks:report.checks,failed:report.failed,cases:report.cases.length}));
-const expected=focus==='stop-3d'?{cases:2,checks:142}:{cases:4,checks:520};
+const expected=focus==='stop-3d'?{cases:2,checks:142}:{cases:4,checks:560};
 if(report.failed||report.cases.length!==expected.cases||report.checks!==expected.checks)process.exitCode=1;
