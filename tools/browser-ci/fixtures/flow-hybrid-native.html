@@ -31,14 +31,29 @@ function mount(opts={}){
  if(opts.inputOnly)delete c.inverter.mppt_entity;
  if(opts.aux){c.pv={...c.pv,kwp:10,daily:'sensor.pv_daily',extra:[{entity:'sensor.pv_extra',name:'PV Zusatz'}]};c.pv2={...c.pv2,kwp:5,daily:'sensor.dc_daily'};c.grid={...c.grid,show_daily:true,daily_import:'sensor.grid_import_daily',daily_export:'sensor.grid_export_daily'};c.battery={...c.battery,temp:'sensor.bat_temp',daily_charge:'sensor.bat_charge_daily',daily_discharge:'sensor.bat_discharge_daily'};c.home={...c.home,daily:'sensor.home_daily'};c.gas={entity:'sensor.gas_flow',name:'Gas'};c.water={entity:'sensor.water_flow',name:'Wasser'};c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];}
  if(opts.utilities){if(!opts.utilities.includes('gas'))delete c.gas;if(!opts.utilities.includes('water'))delete c.water;}
+ if(opts.forecasts){
+  const ac={forecast:'sensor.ac_fc',forecast_tomorrow:'sensor.ac_fc1',forecast_day_after:'sensor.ac_fc2'};
+  const dc={forecast:'sensor.dc_fc',forecast_tomorrow:'sensor.dc_fc1',forecast_day_after:'sensor.dc_fc2'};
+  if(opts.forecasts!=='dc')Object.assign(c.pv,ac);
+  if(opts.forecasts!=='ac'&&opts.forecasts!=='power')Object.assign(c.pv2,dc);
+  Object.assign(values,{ac_fc:opts.forecasts==='power'?1800:5900,ac_fc1:1.2,ac_fc2:2.1,dc_fc:0.003,dc_fc1:800,dc_fc2:0.0019},opts.values);
+  c.forecast_swap=opts.forecastSwap!==false;
+ }
+ if(opts.why!==undefined)c.why=opts.why;
+ if(opts.groupFault){
+  c.groups_lines=opts.groupFault;
+  c.consumer_groups=[{name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'},{name:'Fahrrad laden',entity:'sensor.bike'},{name:'Temperatur',secondary:'sensor.bat_temp'}]}];
+  values.bike='unavailable';
+ }
+ if(opts.dailyFromTotal)c.daily_from_total=true;
  if(opts.noTemp)delete c.battery.temp;
  if(opts.batteryToday)c.battery_today=opts.batteryToday;
  if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style=opts.style||'3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
  for(const k of (opts.missing||[]))delete values[k];
- const unitFor=k=>k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
+ const unitFor=k=>k==='ac_fc'?(opts.forecasts==='power'?'W':'Wh'):k==='dc_fc'||k==='dc_fc2'?'MWh':k==='dc_fc1'?'Wh':k.startsWith('ac_fc')?'kWh':k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
  const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));
  const e=document.createElement('energy-cockpit-flow-card');
- const hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
+ const hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(req)=>opts.dailyFromTotal&&req.type==='recorder/statistics_during_period'?{'sensor.pv_daily':[{change:2.5},{change:1.5}],'sensor.dc_daily':[{change:3}]}:{}};
  // Testet beide Reihenfolgen; Home Assistant setzt die Konfiguration vor dem ersten hass.
  if(!opts.configFirst)e.hass=hass;
  e.setConfig(c);
