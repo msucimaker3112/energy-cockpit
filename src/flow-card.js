@@ -1803,7 +1803,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // #191: hide_zero_groups (Gruppen) und hide_zero_consumers (Einzelverbraucher und Geräte in Gruppen) überschreiben hide_zero je Art; ohne sie gilt hide_zero für alle
   // E-Auto in der Verbraucherkachel (Vorschau): Ladestand als Akku-Balken mit Ziel-Marke. Die Füllung zeigt die Herkunft des Ladestroms (Sonne, Speicher, Netz)
   _evTile(el, ev, on) {
-    const h = this._hass, soc = WD.num(h, ev.soc), tgt = WD.val(h, ev.target, null);
+    const h = this._hass;
+    // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
+    let car = ev, nm = '';
+    if (Array.isArray(ev.cars) && ev.cars.length) {
+      const sc = (x) => { const st = (id) => (id && h.states[id] ? String(h.states[id].state) : ''); const a = st(x.charging) + ' ' + st(x.status), b = st(x.plugged) + ' ' + st(x.status);
+        return /\b(on|charging|true)\b/i.test(a) ? 2 : /\b(on|plugged|plugged_not_charging|connected|dc_connected|true)\b/i.test(b) ? 1 : 0; };
+      let bi = 0, bs = -1; ev.cars.forEach((x, i) => { const v = x && typeof x === 'object' ? sc(x) : -1; if (v > bs) { bs = v; bi = i; } });
+      car = ev.cars[bi] || {}; nm = car.name || '';
+    }
+    const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
     const sp = ev.split && typeof ev.split === 'object' ? ev.split : {};
     const pv = Math.max(0, WD.watt(h, sp.pv) || 0), bat = Math.max(0, WD.watt(h, sp.battery) || 0), gr = Math.max(0, WD.watt(h, sp.grid) || 0), tot = pv + bat + gr;
     const f = el.querySelector('.c-ev .f'), t = el.querySelector('.c-ev .t'), tx = el.querySelector('.c-ev .evt');
@@ -1819,7 +1828,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     t.style.display = tgt === null ? 'none' : '';
     if (tgt !== null) t.style.left = Math.max(0, Math.min(100, tgt)) + '%';
     el.classList.toggle('evon', !!on);
-    tx.textContent = soc === null ? '' : `${nf(soc, 0)} %${tgt !== null ? ` → ${nf(tgt, 0)} %` : ''}`;
+    tx.textContent = (nm ? nm + ' ' : '') + (soc === null ? '' : `${nf(soc, 0)} %${tgt !== null ? ` → ${nf(tgt, 0)} %` : ''}`);
   }
   _hzOn(kind) {
     const c = this._c; if (!c) return false;

@@ -70,6 +70,7 @@ company_car:                               # optional, siehe unten
 | `charger.mode` | Lademodus (`select`/`input_select`), erscheint als Tasten |
 | `charger.current` | Ladestrom (`number`/`input_number`), mit − und + |
 | `charger.switch` | Laden an oder aus (`switch`/`input_boolean`) |
+| `cars` | Mehrere Autos an einer Wallbox, siehe [Mehrere Autos](#mehrere-autos-an-einer-wallbox). Je Auto: `name`, `soc`, `target_soc`, `power`, `charging_active`, `plugged`, `status` und die übrigen `car`-Felder |
 | `company_car` | Dienstwagen-Abrechnung, siehe unten |
 | `on_w` | Ab dieser Leistung gilt „lädt“ (Standard 100 W) |
 | `car_image` | Auto mit Wallbox als Grafik (Standard an, `false` blendet sie aus) |
@@ -77,6 +78,71 @@ company_car:                               # optional, siehe unten
 | `theme` | Farbschema wie bei den anderen Karten |
 
 Die Wallbox-Bedienung erscheint nur, wenn die Entitäten eingetragen sind. Ohne sie bleibt die Karte eine reine Anzeige.
+
+## Mehrere Autos an einer Wallbox
+
+Laden zwei oder mehr Autos abwechselnd an derselben Wallbox, trägst du sie unter `cars` ein. Die Wallbox meldet meist nicht, welches Auto angesteckt ist, deshalb erkennt die Karte das Auto aus den Sensoren der Autos und ordnet **jede Ladung als Ganzes** einem Auto zu.
+
+```yaml
+type: custom:energy-cockpit-ev-card
+charger:
+  name: Carport
+  power: sensor.wallbox_leistung          # zählt für alle Autos
+split:
+  pv: sensor.wallbox_leistung_pv
+  battery: sensor.wallbox_leistung_batterie
+  grid: sensor.wallbox_leistung_netz
+price_ct: 32
+cars:
+  - name: Smart
+    soc: sensor.smart_batterie
+    target_soc: sensor.smart_ladeziel
+    status: sensor.smart_ladeanschluss      # z. B. not_connected, plugged_not_charging, charging
+  - name: Twingo
+    soc: sensor.twingo_batterie
+    plugged: binary_sensor.twingo_stecker
+    charging_active: binary_sensor.twingo_ladestatus
+```
+
+So erkennt die Karte das Auto einer Ladung, über alle Stunden der Ladung zusammen:
+
+1. **Ladeleistung des Autos** (`cars[].power`), wenn vorhanden: Sie hat eine Langzeitstatistik und gilt dauerhaft.
+2. **Ladestatus** (`charging_active` oder `status` = laden): zählt stark.
+3. **Stecker** (`plugged` oder `status` = angesteckt): zählt schwächer.
+
+Weil die Cloud-Daten der Autos oft einige Minuten verzögert ankommen, schaut die Karte über die ganze Ladung und nicht nur auf den Moment des Ansteckens. `unknown` und `unavailable` werden übersprungen. Das Auto mit den meisten Treffern bekommt die Ladung.
+
+Lade- und Steckerstatus prüft die Karte nur, so weit Home Assistant ihren Verlauf aufbewahrt (Grundeinstellung 10 Tage). Ältere Ladungen stehen dann als „Auto nicht erkannt“ in der Liste. Für eine Abrechnung am Monatsende empfiehlt sich deshalb ein längerer Verlauf, zum Beispiel in der `configuration.yaml`:
+
+```yaml
+recorder:
+  purge_keep_days: 45
+```
+
+Die Karte zeigt dann:
+
+- oben das Auto, das gerade lädt (sonst das angesteckte), mit seinem Ladestand und Ziel,
+- in den letzten Ladungen das Auto je Zeile,
+- in der Abrechnung die Summe je Auto (Ladungen, kWh, Netzkosten),
+- in der CSV-Datei die Spalte `Fahrzeug` und eine Summenzeile je Auto. Mit dem Reiter „Monat“ entsteht eine Datei für den laufenden Monat (`ladungen-2026-12.csv`).
+
+Mit `company_car.car: Twingo` (Name oder Nummer ab 0) zählt beim Dienstwagen nur dieses Auto.
+
+Auch im Energiefluss kann die E-Auto-Kachel mehrere Autos zeigen, dann steht das ladende Auto mit seinem Ladestand im Balken:
+
+```yaml
+consumers:
+  - name: Carport
+    entity: sensor.wallbox_leistung
+    icon: mdi:car-electric
+    hide_zero: true
+    ev:
+      cars:
+        - { name: Smart, soc: sensor.smart_batterie, status: sensor.smart_ladeanschluss }
+        - { name: Twingo, soc: sensor.twingo_batterie, charging: binary_sensor.twingo_ladestatus }
+```
+
+Mehrere Autos werden im YAML eingetragen (Karte bearbeiten → „Im Code-Editor anzeigen“), der Assistent richtet ein Auto ein.
 
 ## Dienstwagen
 
@@ -90,6 +156,7 @@ Mit `company_car` zählt die Karte, welcher Ladestrom dem Arbeitgeber in Rechnun
 | `when` | Liste von Bedingungen. Eine Stunde zählt nur, wenn alle erfüllt sind |
 | `switch` | Optionaler Schalter „Dienstwagen lädt“ zum Umschalten per Hand |
 | `when[].fallback` | Entität, deren Verlauf gilt, solange der Bedingungs-Sensor noch keinen Wert hat (zum Beispiel der Tracker vor dem Anlegen des Hilfssensors). Mit `fallback_state` lässt sich der passende Zustand festlegen |
+| `car` | Bei mehreren Autos: nur dieses Auto ist der Dienstwagen (Name oder Nummer ab 0) |
 | `unknown` | Stunden, für die sich eine Bedingung nicht prüfen lässt: `open` (Standard, als „offen“ markieren) oder `count` (mitzählen) |
 
 Eine Bedingung ist eine Entität, zum Beispiel `device_tracker` (Auto zu Hause), `binary_sensor` (Stecker eingesteckt), `input_boolean` oder ein Sensor mit 1 und 0. Mit `state:` lässt sich der passende Zustand festlegen:

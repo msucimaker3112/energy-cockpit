@@ -18,7 +18,25 @@
   const cn = (v, d) => (v === null || v === undefined || isNaN(v) ? '' : Number(v).toFixed(d).replace('.', ','));
   const priceOf = (h, v) => (typeof v === 'number' ? v : typeof v === 'string' && v ? num(h, v) : null);
   const gridPrice = (h, c) => { const p = priceOf(h, c.price); if (p !== null) return p; const ct = parseFloat(c.price_ct); return isFinite(ct) ? ct / 100 : null; };
-  const pidOf = (c) => (c && c.charger && c.charger.power) || (c && c.car && c.car.power) || '';
+  // Mehrere Autos (#205): cars als Liste, sonst das eine Auto aus car. Der Name kommt aus cars[].name bzw. name
+  const carsOf = (c) => {
+    const v = c && c.cars, l = Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : [];
+    const ok = l.filter((x) => x && typeof x === 'object');
+    return ok.length ? ok : [Object.assign({ name: c && c.name }, (c && c.car) || {})];
+  };
+  const multi = (c) => carsOf(c).length > 1;
+  const CHG_RE = /^(on|true|charging|laden|l[aä]dt|in_progress|charge|fast_charging)$/i, PLUG_RE = /^(plugged|plugged_in|plugged_not_charging|connected|dc_connected|ac_connected|on|true|eingesteckt|angesteckt|ready|waiting)$/i;
+  // Welches Auto lädt gerade: eigene Ladeleistung, sonst Ladestatus, sonst Stecker. Sonst das erste
+  const activeCar = (h, cars, onW) => {
+    let best = 0, bi = 0;
+    cars.forEach((x, i) => {
+      const w = watt(h, x.power), ca = st(h, x.charging_active), ss = st(h, x.status), pl = st(h, x.plugged);
+      const sc = w !== null && w > onW ? 4 : (ca && CHG_RE.test(String(ca.state))) || (ss && CHG_RE.test(String(ss.state))) ? 3 : (pl && PLUG_RE.test(String(pl.state))) || (ss && PLUG_RE.test(String(ss.state))) ? 2 : 0;
+      if (sc > best) { best = sc; bi = i; }
+    });
+    return bi;
+  };
+  const pidOf = (c) => (c && c.charger && c.charger.power) || (c && c.car && c.car.power) || (c && carsOf(c)[0].power) || '';
   const C = { pv: 'rgb(255,197,61)', bat: 'rgb(96,165,250)', grid: 'rgb(255,92,122)', ok: 'rgb(52,211,153)', home: 'rgb(34,211,238)', mut: 'rgb(var(--mut))', trk: 'rgba(var(--ov),.09)' };
   const DAY = 864e5, HOUR = 36e5, DW = 1120;
   const pol = (cx, cy, r, a) => [cx + r * Math.cos((a - 90) * Math.PI / 180), cy + r * Math.sin((a - 90) * Math.PI / 180)];
@@ -161,6 +179,8 @@ th{font-size:11px;font-weight:500;color:${C.mut};text-align:left;padding:0 0 8px
 td{padding:11px 0;border-top:1px solid var(--stroke);font-variant-numeric:tabular-nums}td b{font-weight:700}
 td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.m{color:${C.mut};font-weight:500}
 .sb.sm{height:7px}
+.ab .rw.pc{padding:3px 0 3px 12px;font-size:13px}.ab .rw.pc b{font-weight:600}
+td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
 .ab .rw{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;color:${C.mut}}.ab .rw b{color:var(--txt);font-variant-numeric:tabular-nums}
 .ab .tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--stroke);margin-top:8px;padding:10px 0 12px;font-size:16px;font-weight:700}.ab .tot b{font-size:20px;color:${C.home}}
 .ab .btns{display:flex;flex-direction:column;gap:8px}
@@ -194,12 +214,27 @@ td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.
       const D = this._d || {}, s0 = this._start(p), A = { k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, n: 0, ne: 0, s0, sess: [] };
       (D.H || []).forEach((x) => { if (x.t < s0) return; A.k += x.k; A.pv += x.pv; A.bt += x.bt; A.gr += x.gr; if (x.el === true) { A.ek += x.k; A.epv += x.pv; A.ebt += x.bt; A.egr += x.gr; } });
       (D.sess || []).forEach((s) => { if (s.start < s0) return; A.sess.push(s); A.n++; if (s.ek > 0) A.ne++; });
+      // Summe je Auto (Index, -1 = nicht erkannt)
+      A.cars = {};
+      A.sess.forEach((s) => { const o = A.cars[s.car] || (A.cars[s.car] = { n: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0 }); o.n++; o.k += s.k; o.pv += s.pv; o.bt += s.bt; o.gr += s.gr; o.ek += s.ek; });
       return A;
+    }
+    // Zeilen für CSV und Liste: Kopf, je Ladung, je Auto (bei mehreren), Summe
+    _rows() {
+      const h = this._hass, c = this._c, A = this._agg(this._per), rate = this._rate(), gp = gridPrice(h, c), hasCc = !!c.company_car, cars = carsOf(c), isM = cars.length > 1;
+      const cname = (i) => (i >= 0 && cars[i] ? cars[i].name || `${T('ev.car')} ${i + 1}` : T('ev.car.unknown'));
+      const head = ['Start', 'Ende', 'Dauer_h'].concat(isM ? ['Fahrzeug'] : [], ['kWh', 'Solar_kWh', 'Speicher_kWh', 'Netz_kWh'], hasCc ? ['Dienstwagen_kWh', 'Erstattung_EUR', 'Netzkosten_EUR'] : ['Netzkosten_EUR']);
+      const money = (o, ek, egr) => (hasCc ? [cn(ek, 2), rate !== null ? cn(ek * rate, 2) : '', gp !== null ? cn(egr * gp, 2) : ''] : [gp !== null ? cn(o.gr * gp, 2) : '']);
+      const rows = [head];
+      A.sess.slice().sort((x, y) => x.start - y.start).forEach((s) => rows.push([dt(s.start), dt(s.end), s.h].concat(isM ? [cname(s.car)] : [], [cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)], money(s, s.ek, s.egr))));
+      if (isM) Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).forEach((i) => { const o = A.cars[i]; rows.push([`Summe ${cname(i)}`, '', o.n, cname(i), cn(o.k, 2), cn(o.pv, 2), cn(o.bt, 2), cn(o.gr, 2)].concat(money(o, o.ek, hasCc ? A.sess.filter((s) => s.car === i).reduce((a, s) => a + s.egr, 0) : 0))); });
+      rows.push(['Summe', '', ''].concat(isM ? [''] : [], [cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)], money(A, A.ek, A.egr)));
+      return rows;
     }
     _rate() { const c = this._c, cc = c.company_car; if (!cc) return null; const ct = parseFloat(cc.price_ct); if (isFinite(ct)) return ct / 100; const r = priceOf(this._hass, cc.price); return r !== null ? r : gridPrice(this._hass, c); }
     // ---------- Bedienung ----------
     _act(a) {
-      const h = this._hass, c = this._c, car = (c && c.car) || {}, cc = (c && c.company_car) || {};
+      const h = this._hass, c = this._c, car = this._car || (c && c.car) || {}, cc = (c && c.company_car) || {};
       if (!h || !c) return;
       if (a === 'tg-' || a === 'tg+') {
         const id = car.target_soc, s = st(h, id); if (!s) return;
@@ -221,16 +256,10 @@ td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.
       } else if (a === 'cc') {
         const id = cc.switch; if (!id) return; h.callService(id.split('.')[0], 'toggle', { entity_id: id });
       } else if (a === 'csv' || a === 'copy') {
-        const A = this._agg(this._per), rate = this._rate(), gp = gridPrice(h, c), hasCc = !!c.company_car;
-        const head = ['Start', 'Ende', 'Dauer_h', 'kWh', 'Solar_kWh', 'Speicher_kWh', 'Netz_kWh'].concat(hasCc ? ['Dienstwagen_kWh', 'Erstattung_EUR', 'Netzkosten_EUR'] : ['Netzkosten_EUR']);
-        const rowOf = (s) => {
-          const base = [dt(s.start), dt(s.end), s.h, cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)];
-          return base.concat(hasCc ? [cn(s.ek, 2), rate !== null ? cn(s.ek * rate, 2) : '', gp !== null ? cn(s.egr * gp, 2) : ''] : [gp !== null ? cn(s.gr * gp, 2) : '']);
-        };
-        const list = A.sess.slice().sort((x, y) => x.start - y.start);
-        const sum = ['Summe', '', '', cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)].concat(hasCc ? [cn(A.ek, 2), rate !== null ? cn(A.ek * rate, 2) : '', gp !== null ? cn(A.egr * gp, 2) : ''] : [gp !== null ? cn(A.gr * gp, 2) : '']);
-        if (a === 'csv') saveCsv((hasCc ? 'abrechnung-' : 'ladungen-') + { w: 'woche', m: 'monat', y: 'jahr' }[this._per] + '-' + new Date().toISOString().slice(0, 10) + '.csv', [head.join(';')].concat(list.map((s) => rowOf(s).join(';')), [sum.join(';')]));
-        else copyText([head.join('\t')].concat(list.map((s) => rowOf(s).join('\t')), [sum.join('\t')]).join('\n'));
+        const R = this._rows(), hasCc = !!c.company_car, n = new Date();
+        const tag = this._per === 'm' ? `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}` : this._per === 'y' ? String(n.getFullYear()) : 'woche-' + n.toISOString().slice(0, 10);
+        if (a === 'csv') saveCsv((hasCc ? 'abrechnung-' : 'ladungen-') + tag + '.csv', R.map((r) => r.join(';')));
+        else copyText(R.map((r) => r.join('\t')).join('\n'));
       }
     }
     // ---------- Einpassen ----------
@@ -264,7 +293,8 @@ td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.
         if (!ids.length) return Promise.resolve({});
         return Promise.resolve(h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - days * DAY).toISOString(), end_time: new Date(now).toISOString(), statistic_ids: ids, period, types })).catch(() => ({}));
       };
-      const cids = condsOf(c.company_car).reduce((a, w) => a.concat(w.entity, w.fallback || []), []).filter((x, i, a) => x && a.indexOf(x) === i);
+      const mc = multi(c) ? carsOf(c) : [];
+      const cids = condsOf(c.company_car).reduce((a, w) => a.concat(w.entity, w.fallback || []), []).concat(...mc.map((x) => [x.charging_active, x.plugged, x.status])).filter((x, i, a) => x && a.indexOf(x) === i);
       const hq = cids.length ? Promise.resolve(h.callWS({ type: 'history/history_during_period', start_time: new Date(now - 120 * DAY).toISOString(), end_time: new Date(now).toISOString(), entity_ids: cids, minimal_response: true, no_attributes: true, significant_changes_only: false })).catch(() => ({})) : Promise.resolve({});
       try {
         // Bedingungen mit Langzeitstatistik (z. B. ein Hilfssensor 1/0 "Dienstwagen zu Hause"): Stundenmittel, so weit die Statistik reicht
@@ -272,7 +302,7 @@ td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.
           q([pid, sp.pv, sp.battery, sp.grid], 'hour', 366, ['mean']),
           q([ch.energy_total, car.energy], 'day', 30, ['change']),
           hq,
-          q(cids.filter((x) => /^(sensor|input_number)\./.test(x)), 'hour', 366, ['mean']),
+          q(cids.filter((x) => /^(sensor|input_number)\./.test(x)).concat(mc.map((x) => x.power)).filter((x, i, a) => x && a.indexOf(x) === i), 'hour', 366, ['mean']),
         ]);
         this._d = this._calc({ hrAll, enD, hist, cst }, now);
       } catch (e) { this._d = null; }
@@ -322,23 +352,53 @@ td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.
         return haveSplit && s > 0 ? { t, k, pv: k * pv / s, bt: k * bt / s, gr: k * gr / s, el: elig(t) } : { t, k, pv: 0, bt: 0, gr: k, el: elig(t) };
       });
       D.hist0 = isFinite(h0) ? h0 : null; D.cstat = Object.keys(sm).length > 0;
-      const sess = []; let cur = null;
-      D.H.forEach((x) => {
-        if (!cur || x.t > cur.last + 2 * HOUR) { cur = { start: x.t, last: x.t, end: x.t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false }; sess.push(cur); }
-        cur.last = x.t; cur.end = x.t + HOUR; cur.h++; cur.k += x.k; cur.pv += x.pv; cur.bt += x.bt; cur.gr += x.gr;
-        if (x.el === true) { cur.ek += x.k; cur.epv += x.pv; cur.ebt += x.bt; cur.egr += x.gr; } else if (x.el === null) cur.unk = true;
+      // Ladungen: zusammenhängende Stunden. Bei mehreren Autos bekommt jede Ladung ein Auto, über die ganze Ladung bewertet,
+      // weil Cloud-Daten der Autos verzögert kommen: eigene Ladeleistung (Statistik) zählt am meisten, dann Lade- und Steckerstatus aus dem Verlauf
+      const groups = []; let g = null;
+      D.H.forEach((x) => { if (!g || x.t > g[g.length - 1].t + 2 * HOUR) { g = []; groups.push(g); } g.push(x); });
+      const cars = carsOf(c), isM = cars.length > 1;
+      cars.forEach((x) => [x.charging_active, x.plugged, x.status].forEach((id) => {
+        if (!id || tl[id]) return;
+        tl[id] = (S.hist && Array.isArray(S.hist[id]) ? S.hist[id] : []).map((e) => ({ t: tsOf(e), s: e.s !== undefined ? e.s : e.state })).filter((e) => e.t).sort((a, b) => a.t - b.t);
+      }));
+      const cpw = cars.map((x) => { const m = {}; rows(S.cst, x.power).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); return m; });
+      const sAt = (id, t) => { const v = at(id, t); return v === null || /^(unknown|unavailable|none|)$/i.test(String(v)) ? null : String(v); };
+      const score = (i, t) => {
+        const x = cars[i], m = cpw[i];
+        if (m[t] !== undefined) return m[t] >= 0.5 ? 4 : 0;
+        let sc = 0;
+        [t + HOUR / 4, t + HOUR / 2, t + HOUR * 3 / 4, t + HOUR + 10 * 6e4].forEach((u) => {
+          const ca = sAt(x.charging_active, u), ss = sAt(x.status, u), pl = sAt(x.plugged, u);
+          sc = Math.max(sc, (ca && CHG_RE.test(ca)) || (ss && CHG_RE.test(ss)) ? 3 : (pl && PLUG_RE.test(pl)) || (ss && PLUG_RE.test(ss)) ? 1 : 0);
+        });
+        return sc;
+      };
+      const ccCar = cc && cc.car !== undefined && cc.car !== null && cc.car !== '' ? (typeof cc.car === 'number' ? cc.car : cars.findIndex((x) => x.name === cc.car)) : -2;
+      const sess = groups.map((gr0) => {
+        let ci = 0;
+        if (isM) { const tot = cars.map((_, i) => gr0.reduce((a, x) => a + score(i, x.t), 0)), mx = Math.max(...tot); ci = mx > 0 ? tot.indexOf(mx) : -1; }
+        const cur = { start: gr0[0].t, last: gr0[gr0.length - 1].t, end: gr0[gr0.length - 1].t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false, car: ci };
+        gr0.forEach((x) => {
+          x.car = ci;
+          if (ccCar !== -2 && x.el !== false) x.el = ci === -1 ? (x.el === true ? null : x.el) : ci === ccCar ? x.el : false;
+          cur.h++; cur.k += x.k; cur.pv += x.pv; cur.bt += x.bt; cur.gr += x.gr;
+          if (x.el === true) { cur.ek += x.k; cur.epv += x.pv; cur.ebt += x.bt; cur.egr += x.gr; } else if (x.el === null) cur.unk = true;
+        });
+        return cur;
       });
-      D.sess = sess;
+      D.sess = sess; D.multi = isM;
       return D;
     }
     // ---------- Darstellung ----------
     _draw() {
       if (!pidOf(this._c)) { const k = 'unconf' + WD.state.lang; if (this._k !== k) { this._k = k; this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(T('ev.title')) + '</b><div style="margin-top:8px;opacity:.8">' + esc(T('ev.unconf')) + '</div></ha-card>'; } return; }
-      const c = this._c, h = this._hass, car = c.car || {}, ch = c.charger || {}, sp = c.split || {}, cc = c.company_car || null, D = this._d || {};
+      const c = this._c, h = this._hass, ch = c.charger || {}, sp = c.split || {}, cc = c.company_car || null, D = this._d || {};
+      const cars = carsOf(c), isM = cars.length > 1, ai = activeCar(h, cars, c.on_w || 100), car = cars[ai] || {}; this._car = car;
+      const cname = (i) => (i >= 0 && cars[i] ? cars[i].name || `${T('ev.car')} ${i + 1}` : T('ev.car.unknown'));
       const soc = num(h, car.soc), tg = typeof car.target_soc === 'number' ? car.target_soc : num(h, car.target_soc), cap = car.capacity_kwh;
       const pid = pidOf(c), P = watt(h, pid), cs = st(h, car.charging_active), charging = P !== null && P > (c.on_w || 100);
       const status = st(h, ch.status) ? String(st(h, ch.status).state) : '';
-      const plug = car.plugged && st(h, car.plugged) ? ['on', 'plugged', 'connected', 'plugged_not_charging', 'charging'].includes(String(st(h, car.plugged).state).toLowerCase()) : false;
+      const plug = (car.plugged && st(h, car.plugged) ? ['on', 'plugged', 'connected', 'plugged_not_charging', 'charging'].includes(String(st(h, car.plugged).state).toLowerCase()) : false) || (car.status && st(h, car.status) ? PLUG_RE.test(String(st(h, car.status).state)) || CHG_RE.test(String(st(h, car.status).state)) : false);
       const connected = status ? !/no car|nicht|disconnect|unplug|idle_?no/i.test(status) : charging || (cs && cs.state === 'on') || plug;
       const gp = gridPrice(h, c), rate = this._rate();
       const pv = watt(h, sp.pv), bt = watt(h, sp.battery), gr = watt(h, sp.grid), haveNow = [pv, bt, gr].some((x) => x !== null), sumNow = (pv || 0) + (bt || 0) + (gr || 0);
@@ -402,16 +462,16 @@ td.sb2{width:44%;padding-right:14px}td.er{color:${C.home};font-weight:700}td.er.
       const recent = A.sess.slice().sort((x, y) => y.start - x.start).slice(0, 4);
       const tbl = recent.length ? `<table><thead><tr><th>${T('ev.date')}</th><th>${T('ev.origin')}</th><th class="r">kWh</th><th class="r">${cc ? T('ev.refund') : T('ev.gridcost')}</th></tr></thead><tbody>${recent.map((s) => {
         const val = cc ? (s.ek > 0 && rate !== null ? `<td class="r er">${nf(s.ek * rate, 2)} €</td>` : `<td class="r er m">${s.unk ? T('ev.open') : '–'}</td>`) : `<td class="r er">${gp !== null ? nf(s.gr * gp, 2) + ' €' : '–'}</td>`;
-        return `<tr><td>${esc(dayLab(s.start))}</td><td class="sb2">${sb([[s.pv, C.pv], [s.bt, C.bat], [s.gr, C.grid]]).replace('class="sb"', 'class="sb sm"')}</td><td class="r"><b>${nf(s.k, 1)}</b></td>${val}</tr>`;
+        return `<tr><td>${esc(dayLab(s.start))}${isM ? `<small class="cn">${esc(cname(s.car))}</small>` : ''}</td><td class="sb2">${sb([[s.pv, C.pv], [s.bt, C.bat], [s.gr, C.grid]]).replace('class="sb"', 'class="sb sm"')}</td><td class="r"><b>${nf(s.k, 1)}</b></td>${val}</tr>`;
       }).join('')}</tbody></table>` : `<div class="emp">${T('ev.none')}</div>`;
       const last = `<div class="pn"><div class="lb">${T('ev.last')}</div>${tbl}</div>`;
       // Abrechnung
       const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
       const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
-      const ab = `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
+      const ab = `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
         ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
-      const subT = [c.name, ch.name].filter(Boolean).map(esc).join(' · ');
+      const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
       const html = `<ha-card><div class="fit"><div class="page"><div class="hd"><div class="ic"><ha-icon icon="mdi:car-electric"></ha-icon></div><div><div class="nm">${esc(title)}${cc ? `<span class="bd">${esc(T('ev.badge'))}</span>` : ''}</div><div class="sub">${subT}</div></div><div class="tabs">${perTabs}</div></div>
         <div class="r1">${live}${origin}</div><div class="r2">${tiles}</div><div class="r3">${last}${ab}</div></div></div></ha-card>`;
       if (html !== this._k) { this._k = html; this.shadowRoot.innerHTML = `<style>${CSS}</style>${html}`; this._fit(); requestAnimationFrame(() => this._fit()); }

@@ -1,5 +1,6 @@
 /* Texte der E-Auto-Karte */
 WD.addStrings({
+  'ev.car': 'Auto', 'ev.car.unknown': 'Auto nicht erkannt',
   'ev.title': 'E-Auto', 'ev.range': 'Reichweite', 'ev.current': 'Ladestrom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'Die E-Auto-Karte braucht eine Konfiguration', 'ev.unconf': 'Noch nicht eingerichtet. Öffne den Editor, der Assistent führt dich durch die Schritte.',
   'ev.week': 'Woche', 'ev.soc': 'Ladestand', 'ev.goal': 'Ziel', 'ev.done': 'fertig ca.', 'ev.last7': 'Letzte 7 Tage', 'ev.badge': 'Dienstwagen',
   'ev.cc.on': 'Dienstwagen lädt', 'ev.target': 'Ladeziel', 'ev.target.down': 'Ladeziel senken', 'ev.target.up': 'Ladeziel erhöhen', 'ev.pre': 'Vorklimatisierung', 'ev.pre.on': 'an',
@@ -15,6 +16,7 @@ WD.addStrings({
   'ev.bill': 'Abrechnung', 'ev.bill.cc': 'Abrechnung Arbeitgeber', 'ev.period': 'Zeitraum', 'ev.rate': 'Satz', 'ev.amount': 'Betrag', 'ev.copy': 'Liste kopieren', 'ev.csv': 'CSV-Datei herunterladen',
 });
 WD.addTranslations('en', {
+  'ev.car': 'Car', 'ev.car.unknown': 'Car not detected',
   'ev.title': 'EV', 'ev.range': 'Range', 'ev.current': 'Current', 'ev.start': 'Start charging', 'ev.stop': 'Stop charging', 'ev.err': 'The EV card needs a configuration', 'ev.unconf': 'Not set up yet. Open the editor, the assistant guides you through the steps.',
   'ev.week': 'Week', 'ev.soc': 'Charge', 'ev.goal': 'Goal', 'ev.done': 'done at', 'ev.last7': 'Last 7 days', 'ev.badge': 'Company car',
   'ev.cc.on': 'Company car charging', 'ev.target': 'Charge limit', 'ev.target.down': 'Lower charge limit', 'ev.target.up': 'Raise charge limit', 'ev.pre': 'Preconditioning', 'ev.pre.on': 'on',
@@ -32,6 +34,7 @@ WD.addTranslations('en', {
 
 
 WD.addTranslations('uk', {
+  'ev.car': 'Авто', 'ev.car.unknown': 'Авто не визначено',
   'ev.title': 'Електромобіль', 'ev.range': 'Запас ходу', 'ev.current': 'Струм заряджання', 'ev.start': 'Почати заряджання', 'ev.stop': 'Зупинити заряджання', 'ev.err': 'Картці електромобіля потрібна конфігурація', 'ev.unconf': 'Ще не налаштовано. Відкрийте редактор, помічник проведе вас крок за кроком.',
   'ev.week': 'Тиждень', 'ev.soc': 'Заряд', 'ev.goal': 'Ціль', 'ev.done': 'готово близько', 'ev.last7': 'Останні 7 днів', 'ev.badge': 'Службове авто',
   'ev.cc.on': 'Заряджається службове авто', 'ev.target': 'Ліміт заряду', 'ev.target.down': 'Зменшити ліміт заряду', 'ev.target.up': 'Збільшити ліміт заряду', 'ev.pre': 'Попередній клімат', 'ev.pre.on': 'увімк.',
@@ -47,6 +50,7 @@ WD.addTranslations('uk', {
   'ev.bill': 'Розрахунок', 'ev.bill.cc': 'Розрахунок для роботодавця', 'ev.period': 'Період', 'ev.rate': 'Ставка', 'ev.amount': 'Сума', 'ev.copy': 'Копіювати список', 'ev.csv': 'Завантажити CSV-файл',
 });
 WD.addTranslations('es', {
+  'ev.car': 'Coche', 'ev.car.unknown': 'Coche no detectado',
   'ev.title': 'Coche eléctrico', 'ev.range': 'Autonomía', 'ev.current': 'Corriente de carga', 'ev.start': 'Iniciar carga', 'ev.stop': 'Detener carga', 'ev.err': 'La tarjeta del coche eléctrico necesita una configuración', 'ev.unconf': 'Aún no configurada. Abre el editor, el asistente te guía paso a paso.',
   'ev.week': 'Semana', 'ev.soc': 'Carga', 'ev.goal': 'Objetivo', 'ev.done': 'listo aprox.', 'ev.last7': 'Últimos 7 días', 'ev.badge': 'Coche de empresa',
   'ev.cc.on': 'Carga el coche de empresa', 'ev.target': 'Límite de carga', 'ev.target.down': 'Bajar límite de carga', 'ev.target.up': 'Subir límite de carga', 'ev.pre': 'Preclimatización', 'ev.pre.on': 'on',
@@ -62,6 +66,7 @@ WD.addTranslations('es', {
   'ev.bill': 'Liquidación', 'ev.bill.cc': 'Liquidación para la empresa', 'ev.period': 'Periodo', 'ev.rate': 'Tarifa', 'ev.amount': 'Importe', 'ev.copy': 'Copiar lista', 'ev.csv': 'Descargar archivo CSV',
 });
 WD.addTranslations('nl', {
+  'ev.car': 'Auto', 'ev.car.unknown': 'Auto niet herkend',
   'ev.title': 'Elektrische auto', 'ev.range': 'Actieradius', 'ev.current': 'Laadstroom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'De EV-kaart heeft een configuratie nodig', 'ev.unconf': 'Nog niet ingesteld. Open de editor, de assistent leidt je door de stappen.',
   'ev.week': 'Week', 'ev.soc': 'Laadniveau', 'ev.goal': 'Doel', 'ev.done': 'klaar ca.', 'ev.last7': 'Laatste 7 dagen', 'ev.badge': 'Zakelijke auto',
   'ev.cc.on': 'Zakelijke auto laadt', 'ev.target': 'Laadlimiet', 'ev.target.down': 'Laadlimiet verlagen', 'ev.target.up': 'Laadlimiet verhogen', 'ev.pre': 'Voorklimatisering', 'ev.pre.on': 'aan',
@@ -77,6 +82,7 @@ WD.addTranslations('nl', {
   'ev.bill': 'Afrekening', 'ev.bill.cc': 'Afrekening werkgever', 'ev.period': 'Periode', 'ev.rate': 'Tarief', 'ev.amount': 'Bedrag', 'ev.copy': 'Lijst kopiëren', 'ev.csv': 'CSV-bestand downloaden',
 });
 WD.addTranslations('fr', {
+  'ev.car': 'Voiture', 'ev.car.unknown': 'Voiture non reconnue',
   'ev.title': 'Voiture électrique', 'ev.range': 'Autonomie', 'ev.current': 'Courant de charge', 'ev.start': 'Démarrer la charge', 'ev.stop': 'Arrêter la charge', 'ev.err': 'La carte véhicule électrique a besoin d\'une configuration', 'ev.unconf': 'Pas encore configurée. Ouvre l\'éditeur, l\'assistant te guide pas à pas.',
   'ev.week': 'Semaine', 'ev.soc': 'Charge', 'ev.goal': 'Objectif', 'ev.done': 'terminé vers', 'ev.last7': '7 derniers jours', 'ev.badge': 'Voiture de fonction',
   'ev.cc.on': 'La voiture de fonction charge', 'ev.target': 'Limite de charge', 'ev.target.down': 'Baisser la limite de charge', 'ev.target.up': 'Augmenter la limite de charge', 'ev.pre': 'Préclimatisation', 'ev.pre.on': 'on',
@@ -92,6 +98,7 @@ WD.addTranslations('fr', {
   'ev.bill': 'Décompte', 'ev.bill.cc': 'Décompte employeur', 'ev.period': 'Période', 'ev.rate': 'Taux', 'ev.amount': 'Montant', 'ev.copy': 'Copier la liste', 'ev.csv': 'Télécharger le fichier CSV',
 });
 WD.addTranslations('fi', {
+  'ev.car': 'Auto', 'ev.car.unknown': 'Autoa ei tunnistettu',
   'ev.title': 'Sähköauto', 'ev.range': 'Toimintamatka', 'ev.current': 'Latausvirta', 'ev.start': 'Aloita lataus', 'ev.stop': 'Lopeta lataus', 'ev.err': 'Sähköautokortti tarvitsee määrityksen', 'ev.unconf': 'Ei vielä määritetty. Avaa editori, avustaja opastaa vaihe vaiheelta.',
   'ev.week': 'Viikko', 'ev.soc': 'Varaus', 'ev.goal': 'Tavoite', 'ev.done': 'valmis noin', 'ev.last7': 'Viimeiset 7 päivää', 'ev.badge': 'Työsuhdeauto',
   'ev.cc.on': 'Työsuhdeauto latautuu', 'ev.target': 'Latausraja', 'ev.target.down': 'Laske latausrajaa', 'ev.target.up': 'Nosta latausrajaa', 'ev.pre': 'Esilämmitys', 'ev.pre.on': 'päällä',

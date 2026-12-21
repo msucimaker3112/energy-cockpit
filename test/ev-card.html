@@ -28,7 +28,15 @@ const hassFor=(o)=>{o=o||{};const ld=!o.idle;const st={
   return {states:st,language:o.lang||'de',locale:{language:o.lang||'de',number_format:'language'},config:{currency:'EUR'},themes:{darkMode:true},
     callService:async(d,s,data)=>{calls.push([d,s,data]);},callApi:async()=>[],
     callWS:async(m)=>{if(m.type==='recorder/statistics_during_period'){const out={};m.statistic_ids.forEach(id=>{const k=SID[id];if(k)out[id]=R[k].filter(x=>x.start>=Date.parse(m.start_time));});return out;}
-      if(m.type==='history/history_during_period'){const out={};(m.entity_ids||[]).forEach(id=>{if(id==='device_tracker.eqa')out[id]=[{s:'home',lu:(NOW-10*864e5)/1000}];});return out;}return {};}};};
+      if(m.type==='history/history_during_period'){const out={};(m.entity_ids||[]).forEach(id=>{if(id==='device_tracker.eqa')out[id]=[{s:'home',lu:(NOW-10*864e5)/1000}];if(HIST[id])out[id]=HIST[id];});return out;}return {};}};};
+// Zwei Autos an einer Wallbox (wie #205): Smart lädt mittags (Status-Sensor, 6 min verzögert, zwischendurch unknown), Twingo abends (Ladestatus an/aus). Verlauf nur 10 Tage
+const HIST={'sensor.smart_status':[{s:'not_connected',lu:(NOW-10*864e5)/1000}],'binary_sensor.twingo_charging':[{s:'off',lu:(NOW-10*864e5)/1000}]};
+{const lim=NOW-10*864e5;let prev=null;R.wb.forEach(x=>{if(x.start<lim||x.mean<=0)return;const h=new Date(x.start).getHours();const id=h<16?'sensor.smart_status':'binary_sensor.twingo_charging';
+  if(prev&&x.start===prev.end){prev.end=x.start+H;return;}prev={id,start:x.start,end:x.start+H};
+  HIST[id].push({s:id==='sensor.smart_status'?'unknown':'off',lu:(x.start+60000)/1000},{s:id==='sensor.smart_status'?'charging':'on',lu:(x.start+6*60000)/1000});
+  setTimeout(()=>{},0);});
+ // Ende jeder Ladung: Status wieder aus
+ Object.keys(HIST).forEach(id=>{const l=HIST[id];const add=[];l.forEach((e,i)=>{if(e.s==='charging'||e.s==='on'){const t=e.lu*1000;let k=t;while(R.wb.some(y=>y.start===Math.floor(k/H)*H&&y.mean>0))k+=H;add.push({s:id==='sensor.smart_status'?'not_connected':'off',lu:(Math.floor(k/H)*H+5*60000)/1000});}});l.push(...add);l.sort((a,b)=>a.lu-b.lu);});}
 const base=()=>({title:'E-Auto',name:'EQA 250+',price:'input_number.price',fit_screen:false,
   car:{soc:'sensor.eqa_soc',power:'sensor.eqa_charging_power',charging_active:'binary_sensor.eqa_charging',target_soc:'number.eqa_target',preclimate:'switch.eqa_preclimate',range:'sensor.eqa_range',capacity_kwh:70.5},
   split:{pv:'sensor.ev_pv',battery:'sensor.ev_bat',grid:'sensor.ev_grid'},grid:{entity:'sensor.grid_power',export_positive:true},
@@ -88,7 +96,25 @@ async function run(){
   const cc=(window.customCards||[]).find(x=>x.type==='energy-cockpit-ev-card');
   ok('Kartenauswahl: E-Auto-Karte eingetragen',!!cc&&/^Energy-Cockpit \S/.test(cc.name)&&cc.description.length>20,cc&&cc.name);
   ok('Editor vorhanden',!!customElements.get('energy-cockpit-ev-card-editor'));
-  // 8. E-Auto-Kachel im Energiefluss
+  // 8. Mehrere Autos (#205): Zuordnung je Ladung aus Lade- und Steckerstatus, Summe je Auto, CSV mit Fahrzeug
+  host.innerHTML='';const cm=base();delete cm.car;delete cm.company_car;cm.cars=[{name:'Smart',soc:'sensor.smart_soc',status:'sensor.smart_status'},{name:'Twingo',soc:'sensor.twingo_soc',charging_active:'binary_sensor.twingo_charging'}];
+  const hm=hassFor();Object.assign(hm.states,{'sensor.smart_status':S('charging'),'sensor.smart_soc':S(55,'%'),'binary_sensor.twingo_charging':S('off'),'sensor.twingo_soc':S(81,'%')});
+  e=mount('energy-cockpit-ev-card',cm,hm);await settle(e);
+  const rec=e._d.sess.filter(x=>x.start>=NOW-9*864e5),old=e._d.sess.filter(x=>x.start<NOW-11*864e5);
+  ok('Mittags-Ladungen dem Smart zugeordnet',rec.filter(x=>new Date(x.start).getHours()<16).length>0&&rec.filter(x=>new Date(x.start).getHours()<16).every(x=>x.car===0),rec.map(x=>new Date(x.start).getHours()+':'+x.car).join(' '));
+  ok('Abend-Ladungen dem Twingo zugeordnet',rec.filter(x=>new Date(x.start).getHours()>=16).length>0&&rec.filter(x=>new Date(x.start).getHours()>=16).every(x=>x.car===1));
+  ok('ohne Verlauf: Auto nicht erkannt',old.length>0&&old.every(x=>x.car===-1));
+  ok('Live: das ladende Auto (Smart) mit Ladestand',/Smart/.test(q(e,'.sub').textContent)&&/55\s*%/.test(q(e,'.live').textContent),q(e,'.sub').textContent);
+  e._per='y';e._k='';e._draw();
+  ok('Abrechnung: Summe je Auto',[...e.shadowRoot.querySelectorAll('.ab .rw.pc')].map(x=>x.textContent).join('|').match(/Smart.*Twingo.*nicht erkannt/)!==null,[...e.shadowRoot.querySelectorAll('.ab .rw.pc span')].map(x=>x.textContent).join(', '));
+  ok('Letzte Ladungen: Auto je Zeile',e.shadowRoot.querySelectorAll('td small.cn').length>0);
+  const rowsM=e._rows();
+  ok('CSV: Spalte Fahrzeug und Summe je Auto',rowsM[0].includes('Fahrzeug')&&rowsM.some(x=>x[0]==='Summe Smart')&&rowsM.some(x=>x[0]==='Summe Twingo'),rowsM[0].join(';'));
+  ok('CSV: Dezimalkomma',/^\d+,\d\d$/.test(rowsM[1][4]),rowsM[1][4]);
+  host.innerHTML='';const cm2=JSON.parse(JSON.stringify(cm));cm2.company_car={price_ct:30,car:'Twingo'};e=mount('energy-cockpit-ev-card',cm2,hm);await settle(e);
+  const rec2=e._d.sess.filter(x=>x.start>=NOW-9*864e5);
+  ok('Dienstwagen nur Twingo: Smart-Ladungen zählen nicht',rec2.filter(x=>x.car===0).every(x=>x.ek===0)&&rec2.filter(x=>x.car===1).every(x=>Math.abs(x.ek-x.k)<0.01));
+  // 9. E-Auto-Kachel im Energiefluss
   host.innerHTML='';const f=mount('energy-cockpit-flow-card',flowCfg,hassFor());await wait(900);
   const tile=f.shadowRoot.querySelector('.cons.ev');
   ok('Energiefluss: E-Auto-Kachel mit Akku-Balken',!!tile&&!!tile.querySelector('.c-ev .f'));
@@ -99,6 +125,10 @@ async function run(){
   const t2=f2.shadowRoot.querySelector('.cons.ev');
   ok('Energiefluss: hide_zero blendet die Kachel ohne Laden aus',!!t2&&t2.style.display==='none',t2&&t2.style.display);
   ok('Energiefluss: andere Verbraucher bleiben',/Wärmepumpe/.test(f2.shadowRoot.textContent));
+  const fm=JSON.parse(JSON.stringify(flowCfg));fm.consumers[1].ev={cars:[{name:'Smart',soc:'sensor.smart_soc',status:'sensor.smart_status'},{name:'Twingo',soc:'sensor.twingo_soc',charging:'binary_sensor.twingo_charging'}]};
+  const hf=hassFor();Object.assign(hf.states,{'sensor.smart_status':S('not_connected'),'sensor.smart_soc':S(55,'%'),'binary_sensor.twingo_charging':S('on'),'sensor.twingo_soc':S(81,'%')});
+  host.innerHTML='';const f3=mount('energy-cockpit-flow-card',fm,hf);await wait(900);
+  ok('Energiefluss: mehrere Autos, das ladende wird gezeigt',/^Twingo 81\s*%/.test(f3.shadowRoot.querySelector('.cons.ev .evt').textContent),f3.shadowRoot.querySelector('.cons.ev .evt').textContent);
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(P.get('test')){host.style.height='0';host.style.overflow='hidden';run();}
