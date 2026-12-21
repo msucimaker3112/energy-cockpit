@@ -72,7 +72,10 @@ WD.flowHybridView = (() => {
     }
     // Der WR ist eine Trennung zwischen den Schienen, keine fünfte Kachel.
     lines.push(line('inverterDc', 'dc-bus', 'converter', m.lines.inverterDc, 'dc-to-inverter', 'inverter-to-dc'));
-    lines.push(line('inverterAc', 'converter', 'ac-bus', m.lines.inverterAc, 'inverter-to-ac', 'ac-to-inverter'));
+    const inverterAc = line('inverterAc', 'converter', 'ac-bus', m.lines.inverterAc, 'inverter-to-ac', 'ac-to-inverter');
+    // Nur die Beschriftung ausblenden; Messpunkt, Detailwert und Fluss bleiben erhalten.
+    if (config.inverter.show_ac_value === false) inverterAc.showLabel = false;
+    lines.push(inverterAc);
     const home = tile('home', 'center', 'ac', m.home,
       m.home === m.measurements.home ? idOf(s.home) : null, 'home-ac',
       s.home ? [detail('home', idOf(s.home), 'home-ac', m.measurements.home)] : [], 'consumption');

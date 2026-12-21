@@ -359,7 +359,7 @@ WD.flowHybridUI = (() => {
       g.style.setProperty('--c',lineColor(p,l));
       g.style.setProperty('--d',(18/(22+120*Math.min(1,Math.sqrt(Math.abs(l.valueW||0)/8000)))).toFixed(2)+'s');
       card._set('title',lineName(l)+(l.showValue?': '+label(card,l)+' · '+status(l):''),false,g);
-      card._set('.hy-line-label',l.showValue?label(card,l):'',false,g);
+      card._set('.hy-line-label',l.showValue&&l.showLabel!==false?label(card,l):'',false,g);
     }
     let sum=0,allKnown=true;
     const add=r=>{if(r.valueW===null||r.incomplete)allKnown=false;if(r.valueW!==null)sum+=r.valueW;};
