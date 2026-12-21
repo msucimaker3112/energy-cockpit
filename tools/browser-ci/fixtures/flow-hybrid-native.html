@@ -50,9 +50,11 @@ function mount(opts={}){
  if(opts.noTemp)delete c.battery.temp;
  if(opts.batteryToday)c.battery_today=opts.batteryToday;
  if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style=opts.style||'3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
+ if(opts.bank)c.battery=structuredClone(opts.bank);
  for(const k of (opts.missing||[]))delete values[k];
  const unitFor=k=>k==='ac_fc'?(opts.forecasts==='power'?'W':'Wh'):k==='dc_fc'||k==='dc_fc2'?'MWh':k==='dc_fc1'?'Wh':k.startsWith('ac_fc')?'kWh':k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
  const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));
+ Object.assign(states,opts.bankStates||{});
  const e=document.createElement('energy-cockpit-flow-card');
  const hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(req)=>opts.dailyFromTotal&&req.type==='recorder/statistics_during_period'?{'sensor.pv_daily':[{change:2.5},{change:1.5}],'sensor.dc_daily':[{change:3}]}:{}};
  // Testet beide Reihenfolgen; Home Assistant setzt die Konfiguration vor dem ersten hass.

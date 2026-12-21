@@ -64,9 +64,13 @@ WD.flowHybridView = (() => {
         direction(m.measurements.grid.valueW, 'import', 'export')));
       lines.push(line('grid', 'grid', 'ac-bus', m.lines.grid, 'grid-to-ac', 'ac-to-grid'));
     }
-    if (s.battery || config.battery?.soc) {
-      tiles.push(tile('battery', 'battery-bottom', 'dc', m.measurements.battery, idOf(s.battery), 'battery-dc',
-        s.battery ? [detail('battery', idOf(s.battery), 'battery-dc', m.measurements.battery, sourcesOf(s.battery))] : [],
+    if (s.battery || config.battery?.soc || m.batteryBank) {
+      const bank=m.batteryBank;
+      const isAggregate=!bank||bank.aggregatePower.valueW!==null;
+      const bankSources=bank&&!isAggregate?bank.modules.flatMap(o=>o.power?[o.power]:[o.charge,o.discharge].filter(Boolean)):sourcesOf(s.battery);
+      const bankId=isAggregate?idOf(s.battery):null;
+      tiles.push(tile('battery', 'battery-bottom', 'dc', m.measurements.battery, bankId, 'battery-dc',
+        bankSources.length ? [detail('battery', bankId, 'battery-dc', m.measurements.battery, bankSources)] : [],
         direction(m.measurements.battery.valueW, 'charging', 'discharging')));
       lines.push(line('battery', 'dc-bus', 'battery', m.lines.battery, 'dc-to-battery', 'battery-to-dc'));
     }
@@ -82,7 +86,7 @@ WD.flowHybridView = (() => {
     return {
       mode: 'hybrid', tiles, home, lines, nodes: ['ac-bus', 'dc-bus', 'converter'],
       // Unbelegte Quellanteile/Ringprozente dürfen vom Renderer nicht errechnet werden.
-      sourceMix: null, pvTotal: reading(m.pvCombined), dependencies: normalized.dependencies.slice()
+      sourceMix: null, pvTotal: reading(m.pvCombined), dependencies: normalized.dependencies.slice(), ...(m.batteryBank?{batteryBank:m.batteryBank}:{})
     };
   }
 

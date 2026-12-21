@@ -97,6 +97,161 @@
     sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(b, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']),
   ];
 
+  // Ein Paket ist Teil desselben Speichers. Die Shunt-Sensoren bleiben direkt unter battery.
+  const packageFields = (m) => [
+    txt('name'), ent('soc', ['sensor']), ent('power', ['sensor']), bool('invert'),
+    ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']),
+    { name:'capacity_kwh', selector:{ number:{ min:0, step:'any', mode:'box' } } },
+    ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']),
+    ent('alarm', ['sensor','binary_sensor']),
+    sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, n => `Zusatzwert ${n}`, extraFields, m.extra || [])),
+  ];
+  const packageRows = modules => Object.keys(modules || {}).filter(k => /^(0|[1-9]\d*)$/.test(k) && filled(modules[k])).sort((a,b) => a-b);
+  const packageData = (m) => {
+    const data = JSON.parse(JSON.stringify(m || {}));
+    if (data.alarm && typeof data.alarm === 'object') data.alarm = data.alarm.entity;
+    if (data.extra && typeof data.extra === 'object') {
+      for (const k of Object.keys(data.extra)) {
+        if (typeof data.extra[k] === 'string') data.extra[k] = { entity:data.extra[k] };
+      }
+    }
+    return data;
+  };
+
+  function changePackage(config, key, data) {
+    const battery = { ...config.battery };
+    const original = battery.modules || [];
+    const modules = Array.isArray(original) ? original.slice() : { ...original };
+    if (data === null) {
+      // Indizes beibehalten, damit nachfolgende BMS ihre Zuordnung behalten.
+      delete modules[key];
+      if (Array.isArray(modules)) while (modules.length && modules[modules.length-1] == null) modules.pop();
+      if (Object.keys(modules).some(k => modules[k] != null)) battery.modules = modules;
+      else delete battery.modules;
+      return { config:{ ...config, battery } };
+    }
+    const previous = original[key] || {};
+    const item = { ...previous };
+    for (const {name} of packageFields(data)) {
+      const v = data[name];
+      if (v == null || v === '') delete item[name];
+      else if (name === 'alarm' && previous.alarm && typeof previous.alarm === 'object') item.alarm = { ...previous.alarm, entity:v };
+      else if (name === 'extra' && JSON.stringify(v) === JSON.stringify(packageData(previous).extra)) item.extra = previous.extra;
+      else item[name] = v;
+    }
+    if (item.power && (item.power_charge || item.power_discharge) || !!item.power_charge !== !!item.power_discharge) {
+      return { error:'Wähle einen gemeinsamen Leistungssensor oder beide getrennten Sensoren für Laden und Entladen.' };
+    }
+    if (item.capacity_kwh != null && !(Number(item.capacity_kwh) > 0)) return { error:'Die Kapazität muss größer als null sein.' };
+    modules[key] = item;
+    battery.modules = modules;
+    const candidate = { ...config, battery };
+    const bank = WD.flowHybrid.normalizeBatteryBank(battery);
+    const result = WD.flowHybrid.normalize(candidate);
+    if ((result.issues || []).some(k => k.includes('duplicate'))) return { error:'Dieser Leistungssensor wird bereits verwendet.' };
+    if (bank.mode === 'invalid' || result.mode === 'invalid') return { error:'Bitte prüfe die Sensoren der Akkupakete und des Gesamtspeichers.' };
+    if (!bank.modules?.some(m => m.index === Number(key))) return { error:'Wähle mindestens einen Sensor für das Akkupaket.' };
+    if (result.mode !== 'hybrid') return { error:'Akkupakete benötigen die normale Hybridansicht mit Netzzähler am Haus.' };
+    return { config:candidate };
+  }
+
+  function packageEditor(root, api) {
+    const tr = WD.ed;
+    const panel = document.createElement('details');
+    panel.dataset.hyPackages = '';
+    panel.style.cssText = 'border:1px solid var(--divider-color,#888);border-radius:12px;padding:12px;margin:0 0 12px;overflow-wrap:anywhere';
+    const summary = document.createElement('summary');
+    summary.style.cssText = 'cursor:pointer;font-weight:600';
+    const hint = document.createElement('p');
+    hint.textContent = tr('Die gemeinsamen Messwerte des Shunts bleiben unter „Batterie“. Hier wählst du die Sensoren der einzelnen Akkupakete.');
+    const body = document.createElement('div');
+    panel.append(summary, hint, body);
+    root.appendChild(panel);
+    panel.open = !!root._packagesOpen;
+    panel.addEventListener('toggle', () => { if (panel.isConnected) root._packagesOpen = panel.open; });
+    const button = (parent, text, action, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.packageAction = action;
+      b.textContent = tr(text);
+      b.style.cssText = 'font:inherit;cursor:pointer;padding:9px 12px;border:1px solid var(--divider-color,#888);border-radius:9px;color:var(--primary-text-color,inherit);background:var(--secondary-background-color,transparent);margin:4px 4px 4px 0;max-width:100%';
+      b.addEventListener('click', fn);
+      parent.appendChild(b);
+      return b;
+    };
+    let active = null;
+    const commit = (key, data, error) => {
+      const result = changePackage(api.config(), key, data);
+      if (result.error) { error.textContent = tr(result.error); return; }
+      root._packagesOpen = true;
+      api.emit(result.config);
+    };
+    const show = () => {
+      active = null;
+      body.replaceChildren();
+      const modules = api.config().battery?.modules || [];
+      const keys = packageRows(modules);
+      summary.textContent = tr('Akkupakete') + ' (' + keys.length + ')';
+      for (const key of keys) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:4px;border-top:1px solid var(--divider-color,#888);padding:4px 0';
+        row.dataset.packageIndex = key;
+        const label = document.createElement('strong');
+        label.style.cssText = 'flex:1 1 120px;min-width:0';
+        label.textContent = modules[key].name || tr('Akkupaket') + ' ' + (Number(key)+1);
+        row.appendChild(label);
+        button(row, 'Bearbeiten', 'edit', () => edit(key));
+        button(row, 'Entfernen', 'remove', () => {
+          body.replaceChildren();
+          const msg = document.createElement('p');
+          msg.textContent = tr('Akkupaket entfernen?') + ' ' + label.textContent;
+          body.appendChild(msg);
+          button(body, 'Abbrechen', 'cancel', show).focus();
+          button(body, 'Entfernen', 'confirm', () => commit(key, null));
+        });
+        body.appendChild(row);
+      }
+      button(body, 'Akkupaket hinzufügen', 'add', () => {
+        let k = 0;
+        while (modules[k] != null) k++;
+        edit(String(k));
+      });
+    };
+    const edit = async key => {
+      const data = packageData(api.config().battery?.modules?.[key]);
+      if (!(await WD.ensureForm()) || !body.isConnected) return;
+      body.replaceChildren();
+      const title = document.createElement('strong');
+      title.textContent = tr('Akkupaket') + ' ' + (Number(key)+1);
+      const form = document.createElement('ha-form');
+      active = form;
+      form.dataset.packageIndex = key;
+      form.hass = api.hass();
+      form.schema = WD.trSchema(packageFields(data));
+      form.data = data;
+      form.computeLabel = s => tr(s.label || LABELS[s.name] || s.title || s.name);
+      const error = document.createElement('div');
+      error.setAttribute('role','alert');
+      error.style.color = 'var(--error-color,#c33)';
+      form.addEventListener('value-changed', ev => {
+        ev.stopPropagation();
+        error.textContent = '';
+        form.data = ev.detail.value;
+        const extras = form.schema.find(s => s.name === 'extra');
+        const next = packageFields(form.data);
+        if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length) form.schema = WD.trSchema(next);
+      });
+      body.append(title, form, error);
+      button(body, 'Übernehmen', 'apply', () => commit(key, form.data, error));
+      button(body, 'Abbrechen', 'cancel', show);
+    };
+    show();
+    return () => {
+      panel.hidden = !api.config().inverter?.entity;
+      if (active) active.hass = api.hass();
+    };
+  }
+
   WD.flowForm = (c = {}) => ({
     dynamic: true,
     schema: [
@@ -116,7 +271,9 @@
         ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']), bool('behind_meter', false), bool('feed_in_via_home', false),
       ]),
       { name: 'pv_to_battery', selector: { select: { mode: 'dropdown', options: PV_VIA } } },
-      sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
+      ...(!c.inverter?.entity || asList(c.batteries).some(filled) ? [
+        sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
+      ] : []),
       sec('home', 'Haus (optional)', [ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
       sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
@@ -178,7 +335,12 @@
       txt('nav_path'),
       txt('nav_label'),
     ],
-    fromData: hybridFromData,
+    fromData: (data, current = c) => {
+      // Das Hauptformular enthält keine Paketfelder. Beim Ändern des Shunts bleiben sie erhalten.
+      const next = hybridFromData(data);
+      const modules = current.battery?.modules;
+      return modules && next ? { ...next, battery:{ ...next.battery, modules } } : next;
+    },
     computeLabel: (s) => s.label || LABELS[s.name] || s.title || s.name,
     computeHelper: (s) => (s.name === 'coupling' ? 'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.' : s.name === 'calculated' ? 'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.' : s.name === 'show_ac_value' ? 'Nur die Zahl auf der AC-Wechselrichterlinie ausblenden. Der Sensor, der Energiefluss und der Detailwert bleiben erhalten.' : s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
   });
@@ -392,11 +554,15 @@
   WD.defineEditor('energy-cockpit-flow-card-editor', {
     needsSetup: (c) => !c.inverter?.entity && !(c.pv && c.pv.entity) && !(c.grid && (c.grid.entity || c.grid.power_import || c.grid.power_export)),
     extra: (root, api) => {
-      if (!Object.prototype.hasOwnProperty.call(api.config(), 'inverter')) return;
+      const refresh = packageEditor(root, api);
       const b = document.createElement('button'); b.type = 'button'; b.textContent = WD.ed('AC/DC-Hybrid entfernen');
       b.style.cssText = 'font:inherit;margin:0 0 10px;padding:8px;cursor:pointer';
       b.addEventListener('click', () => { const c = Object.assign({}, api.config()); delete c.inverter; api.emit(c); });
       root.appendChild(b);
+      return () => {
+        refresh();
+        b.hidden = !Object.prototype.hasOwnProperty.call(api.config(), 'inverter');
+      };
     },
     steps,
     form: (c) => WD.flowForm(c || {}),

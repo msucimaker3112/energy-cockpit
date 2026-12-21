@@ -1121,6 +1121,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
         if (WD.state.lang !== prev && this._root) { this._wiz = null; this._form = null; this._render(); return; }
         if (this._wiz) this._wiz.setHass(h);
         if (this._form) this._form.hass = h;
+        this._syncExtra?.();
       }
       _emit(cfg) {
         this._c = cfg;
@@ -1128,6 +1129,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: JSON.parse(this._last) }, bubbles: true, composed: true }));
       }
       _render() {
+        this._syncExtra = null;
         if (!this._root) { this._root = document.createElement('div'); this.appendChild(this._root); }
         const gen = (this._renderGen = (this._renderGen || 0) + 1);
         this._root.textContent = WD.ed('Formular wird geladen …');
@@ -1185,7 +1187,11 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
           root.appendChild(this._wiz.el);
           return;
         }
-        if (def.extra) def.extra(root, { config: () => this._c, hass: () => this._hass, emit: (c) => { this._emit(c); this._render(); } });
+        if (def.extra) {
+          const sync = def.extra(root, { config: () => this._c, hass: () => this._hass, emit: (c) => { this._emit(c); this._render(); } });
+          // Zusätzliche Sensorformulare ohne Fokusverlust mit dem HA-Zustand synchronisieren.
+          if (typeof sync === 'function') { this._syncExtra = sync; sync(); }
+        }
         const holder = document.createElement('div');
         root.appendChild(holder);
         holder.textContent = WD.ed('Formular wird geladen …');
@@ -1206,7 +1212,8 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
           if (this._hass) form.hass = this._hass;
           form.addEventListener('value-changed', (ev) => {
             ev.stopPropagation();
-            this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
+            this._emit(f.fromData ? f.fromData(ev.detail.value, this._c) : ev.detail.value);
+            this._syncExtra?.();
             if (f.toData) form.data = f.toData(this._c);
             if (f.dynamic) { const sc = WD.trSchema(def.form(this._c).schema); if (names(sc) !== names(form.schema)) form.schema = sc; }
           });
@@ -1649,6 +1656,10 @@ WD.flowHybrid = (() => {
     if (!Array.isArray(calculated) || calculated.some(k => !roles.includes(k))) {
       return { mode: 'invalid', issues: ['inverter.calculated'] };
     }
+    const bank = normalizeBatteryBank(config.battery);
+    if (bank.mode === 'invalid') return {mode:'invalid',issues:bank.issues};
+    // Ein vorhandener Hybrid-Gesamtspeicher behält seine Kennzeichnung.
+    if (bank.mode === 'bank' && calculated.includes('battery')) bank.bank.powerCalculated = true;
     const issues = [], sensors = {}, pvRoles = [];
     // Je Rolle entweder ein Netto-Leistungssensor oder (Netz/Speicher) zwei Richtungssensoren.
     const add = (role, id, invert, nonnegative, split = null) => {
@@ -1692,8 +1703,16 @@ WD.flowHybrid = (() => {
         ids.add(id);
       }
     }
+    if (bank.mode === 'bank') {
+      // Kein Modulanschluss darf gleichzeitig eine andere elektrische Rolle darstellen.
+      for (const module of bank.modules) for (const id of module.power ? [module.power] : [module.charge,module.discharge].filter(Boolean)) {
+        if (ids.has(id)) issues.push('duplicate_entity:battery.modules.'+module.index);
+        ids.add(id);
+      }
+      bank.dependencies.forEach(id=>ids.add(id));
+    }
     if (issues.length) return { mode: 'invalid', issues };
-    return { mode: 'hybrid', sensors, pvRoles, grid, dependencies: Array.from(ids) };
+    return { mode: 'hybrid', sensors, pvRoles, grid, dependencies: Array.from(ids), ...(bank.mode==='bank'?{bank}:{}) };
   }
 
   // Zeitangaben müssen vom Aufrufer ausdrücklich als vertrauenswürdige Messzeiten übergeben werden.
@@ -1756,6 +1775,8 @@ WD.flowHybrid = (() => {
       const parts = s.split.map(id => read(states, id, false, true, s.calculated, policy));
       return [role, combine(parts, ([p, n]) => (p - n) * (s.invert ? -1 : 1), policy)];
     }));
+    const batteryBank = normalized.bank ? calculateBatteryBank(normalized.bank,states,policy).model : null;
+    if (batteryBank) m.battery = batteryBank.power;
     const acPv = sum(pvRoles.filter(p => p.coupling === 'ac').map(p => m[p.role]), policy);
     const dcRole = pvRoles.find(p => p.coupling === 'dc');
     const q = dcRole ? m[dcRole.role] : missing();
@@ -1780,6 +1801,7 @@ WD.flowHybrid = (() => {
     // Differenzen sind Diagnosen; ohne belegte Messgrenzen keine Verlust- oder Herkunftsaussage.
     return { mode: 'hybrid', model: { measurements: m, acPv, dcGeneration, dcMeasurement, pvCombined,
       home, houseCalculated, mpptDifference, inverterDifference, dcResidual,
+      ...(batteryBank?{batteryBank}:{}),
       sourceAttribution: missing('not_proven'), verifiedInverterLoss: missing('not_proven'),
       lines: {
         grid: line(m.grid, 'grid-to-ac', 'ac-to-grid'),
@@ -1790,7 +1812,130 @@ WD.flowHybrid = (() => {
       }
     } };
   }
-  return { normalize, calculate };
+
+  // Gemeinsame DC-Batteriebank. batteries (unabhaengige Speicher) bleibt unveraendert.
+  const list = v => Array.isArray(v) ? v : object(v) && Object.keys(v).every(k => /^\d+$/.test(k))
+    ? Object.keys(v).sort((a,b) => Number(a)-Number(b)).map(k => v[k]) : null;
+  const has = (v) => v !== undefined && v !== null && v !== '';
+  const auxKeys = ['temp', 'daily_charge', 'daily_discharge', 'reserve_soc', 'max_soc'];
+  const extraEntity = x => typeof x==='string'?x:object(x)?x.entity:null;
+  const positiveCapacity = v => {
+    if (!has(v) || (typeof v !== 'number' && typeof v !== 'string')) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  function normalizeBatteryBank(battery) {
+    if (!object(battery) || !has(battery.modules)) return { mode: 'inactive' };
+    const rawModules=battery.modules;
+    if (!Array.isArray(rawModules) && !object(rawModules)) return {mode:'invalid',issues:['battery.modules']};
+    // Formularobjekte koennen Luecken haben. Die Originalnummer bleibt Teil der Modulidentitaet.
+    const keys=Object.keys(rawModules);
+    if (!keys.every(k=>/^(0|[1-9]\d*)$/.test(k)&&Number.isSafeInteger(Number(k))))
+      return {mode:'invalid',issues:['battery.modules']};
+    const entries=keys.sort((a,b)=>Number(a)-Number(b)).map(k=>[Number(k),rawModules[k]]);
+    const issues = [], dependencies = new Set(), powerIds = new Set();
+    function sensor(id, key) {
+      if (!has(id)) return null;
+      if (!entity(id)) { issues.push(key); return null; }
+      dependencies.add(id); return id;
+    }
+    function item(raw, key) {
+      const o = object(raw) ? raw : {};
+      const power = sensor(o.power,key+'.power');
+      const charge = sensor(o.power_charge,key+'.power_charge');
+      const discharge = sensor(o.power_discharge,key+'.power_discharge');
+      const soc = sensor(o.soc,key+'.soc');
+      const powerInputs = power ? [power] : [charge,discharge].filter(Boolean);
+      for (const id of powerInputs) {
+        if (powerIds.has(id)) issues.push(key+'.duplicate_power');
+        powerIds.add(id);
+      }
+      const capacity = positiveCapacity(o.capacity_kwh);
+      if (has(o.capacity_kwh) && capacity === null) issues.push(key+'.capacity_kwh');
+      const auxiliary = {};
+      for (const field of auxKeys) {
+        const id = sensor(o[field],key+'.'+field);
+        if(id) auxiliary[field] = id;
+      }
+      let alarm=null;
+      if (has(o.alarm)) {
+        const a=object(o.alarm)?o.alarm.entity:o.alarm;
+        const id=sensor(a,key+'.alarm');
+        if (id) alarm=object(o.alarm)?{...o.alarm,entity:id}:id;
+      }
+      const ex = has(o.extra) ? list(o.extra) : [];
+      if (ex === null) issues.push(key+'.extra');
+      const extra = [];
+      for (const x of ex || []) {
+        const a=extraEntity(x);
+        if (!has(a)) continue;
+        const id = sensor(a,key+'.extra.entity');
+        if (id) extra.push(object(x)?{...x,entity:id}:{entity:id});
+      }
+      return {name:typeof o.name==='string'?o.name:'',power,charge,discharge,soc,capacity,
+        invert:yes(o.invert),calculated:yes(o.calculated),auxiliary,extra,alarm,
+        presentation:Object.fromEntries(['icon','tap','reserve_pct','max_pct','soc_display'].filter(f=>has(o[f])).map(f=>[f,o[f]]))};
+    }
+    const bank = item(battery,'battery');
+    const modules = [];
+    for (const [i,o] of entries) {
+      if (o===null || o===undefined || o==='') continue;
+      if (!object(o)) { issues.push('battery.modules.'+i); continue; }
+      // Leere Editor-Slots (auch mit nur Name/Kapazitaet) erzeugen keine Kachel.
+      const active = ['power','power_charge','power_discharge','soc',...auxKeys].some(k=>has(o[k])) ||
+        has(object(o.alarm)?o.alarm.entity:o.alarm) ||
+        (list(o.extra)||[]).some(x=>has(extraEntity(x)));
+      if (!active && !has(o.extra)) continue;
+      const module=item(o,'battery.modules.'+i);
+      if (active) modules.push({...module,index:i});
+    }
+    if (issues.length) return {mode:'invalid',issues};
+    if (!modules.length) return {mode:'inactive'};
+    return {mode:'bank',bank,modules,dependencies:Array.from(dependencies)};
+  }
+  function calculateBatteryBank(normalized, states, policy={}) {
+    if (normalized.mode!=='bank') return {mode:normalized.mode,model:null};
+    const reading = (id,invert,nonnegative,calculated) => read(states,id,invert,nonnegative,calculated,policy);
+    function power(o) {
+      if (o.power) return reading(o.power,o.invert,false,o.calculated||o.powerCalculated);
+      if (!o.charge&&!o.discharge) return missing();
+      return combine([reading(o.charge,false,true,o.calculated),reading(o.discharge,false,true,o.calculated)],
+        ([c,d])=>(c-d)*(o.invert?-1:1),policy);
+    }
+    function soc(o) {
+      if(!o.soc) return missing();
+      const raw=states&&owns(states,o.soc)?states[o.soc]:null;
+      if(!object(raw)) return missing('unavailable');
+      if (raw.entity_id!==undefined&&raw.entity_id!==o.soc) return missing('invalid');
+      const a=raw.attributes||{};
+      if (String(a.unit_of_measurement??'%').trim()!=='%' || (a.device_class&&a.device_class!=='battery'))
+        return missing('invalid');
+      // Gemeinsame numerische und Zeitpruefung; keine Umrechnung von Prozent in Watt.
+      const adapted={...raw,attributes:{unit_of_measurement:'W',device_class:'power'}};
+      const value=read({[o.soc]:adapted},o.soc,false,false,o.calculated,policy);
+      return value.valueW!==null&&(value.valueW<0||value.valueW>100)?missing('invalid'):value;
+    }
+    function measure(o) { return {...o, powerReading:power(o),socReading:soc(o)}; }
+    const bank=measure(normalized.bank), modules=normalized.modules.map(measure);
+    const allPower=modules.map(m=>m.powerReading);
+    const sumPower=modules.some(m=>m.power||m.charge||m.discharge)?combine(allPower,v=>v.reduce((a,b)=>a+b,0),policy):missing();
+    const caps=modules.map(m=>m.capacity);
+    const capSum=caps.every(c=>c!==null)?caps.reduce((a,b)=>a+b,0):null;
+    const distinctSoc=new Set(modules.map(m=>m.soc)).size===modules.length;
+    const weightedSoc=!modules.some(m=>m.soc)?missing():capSum!==null&&Number.isFinite(capSum)&&distinctSoc?
+      combine(modules.map(m=>m.socReading),v=>v.reduce((a,b,i)=>a+b*caps[i],0)/capSum,policy):missing('incomplete');
+    // Ein gueltiger Gesamtwert (auch 0) geht vor. Die Modulleistung wird nie hinzuaddiert.
+    const prefer=(total,fallback)=>total.valueW!==null?total:
+      fallback.valueW!==null?fallback:total.status==='unconfigured'?fallback:total;
+    const totalPower=prefer(bank.powerReading,sumPower), totalSoc=prefer(bank.socReading,weightedSoc);
+    // Prozent ist eine eigene Groesse im Ausgabevertrag.
+    const percent=p=>({valuePct:p.valueW,status:p.status,timing:p.timing,times:p.times});
+    return {mode:'bank',model:{power:totalPower,soc:percent(totalSoc),
+      capacity:bank.capacity??(Number.isFinite(capSum)?capSum:null),modules:modules.map(m=>({...m,socReading:percent(m.socReading)})),
+      aggregatePower:bank.powerReading,aggregateSoc:percent(bank.socReading),
+      modulePower:sumPower,moduleSoc:percent(weightedSoc)}};
+  }
+  return { normalize, calculate, normalizeBatteryBank, calculateBatteryBank };
 })();
 
 
@@ -1861,9 +2006,13 @@ WD.flowHybridView = (() => {
         direction(m.measurements.grid.valueW, 'import', 'export')));
       lines.push(line('grid', 'grid', 'ac-bus', m.lines.grid, 'grid-to-ac', 'ac-to-grid'));
     }
-    if (s.battery || config.battery?.soc) {
-      tiles.push(tile('battery', 'battery-bottom', 'dc', m.measurements.battery, idOf(s.battery), 'battery-dc',
-        s.battery ? [detail('battery', idOf(s.battery), 'battery-dc', m.measurements.battery, sourcesOf(s.battery))] : [],
+    if (s.battery || config.battery?.soc || m.batteryBank) {
+      const bank=m.batteryBank;
+      const isAggregate=!bank||bank.aggregatePower.valueW!==null;
+      const bankSources=bank&&!isAggregate?bank.modules.flatMap(o=>o.power?[o.power]:[o.charge,o.discharge].filter(Boolean)):sourcesOf(s.battery);
+      const bankId=isAggregate?idOf(s.battery):null;
+      tiles.push(tile('battery', 'battery-bottom', 'dc', m.measurements.battery, bankId, 'battery-dc',
+        bankSources.length ? [detail('battery', bankId, 'battery-dc', m.measurements.battery, bankSources)] : [],
         direction(m.measurements.battery.valueW, 'charging', 'discharging')));
       lines.push(line('battery', 'dc-bus', 'battery', m.lines.battery, 'dc-to-battery', 'battery-to-dc'));
     }
@@ -1879,7 +2028,7 @@ WD.flowHybridView = (() => {
     return {
       mode: 'hybrid', tiles, home, lines, nodes: ['ac-bus', 'dc-bus', 'converter'],
       // Unbelegte Quellanteile/Ringprozente dürfen vom Renderer nicht errechnet werden.
-      sourceMix: null, pvTotal: reading(m.pvCombined), dependencies: normalized.dependencies.slice()
+      sourceMix: null, pvTotal: reading(m.pvCombined), dependencies: normalized.dependencies.slice(), ...(m.batteryBank?{batteryBank:m.batteryBank}:{})
     };
   }
 
@@ -1928,6 +2077,24 @@ WD.flowHybridUI = (() => {
 .wdlg.hy-why .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke);font-size:.85rem}
 .wdlg.hy-why .hy-detail-row b{font-variant-numeric:tabular-nums}
 .wdlg.hy-why .hy-note{font-size:.8rem;color:rgb(var(--mut));line-height:1.45;margin-top:12px}
+/* Zusätzliche Module bleiben außerhalb der Bühne: genau eine Leitung zur DC-Bank. */
+.wrap.hy .hy-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;margin:12px 0;min-width:0}
+.wrap.hy .hy-module.node{position:relative;min-width:0;max-width:100%;box-sizing:border-box;align-self:stretch;overflow:hidden;padding:10px}
+.wrap.hy .hy-module .lbl,.wrap.hy .hy-module .xr,.wrap.hy .hy-module .xr .xn,.wrap.hy .hy-module .xv{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.wrap.hy .hy-module .n-top,.wrap.hy .hy-module .val,.wrap.hy .hy-module .soc-row{flex-wrap:wrap;min-width:0}
+.wrap.hy .hy-module .soc-row b,.wrap.hy .hy-module .hy-capacity{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wrap.hy .hy-module .val .num{font-size:calc(1.16rem*var(--vs,1))}
+.wrap.hy .hy-module .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wrap.hy.s3d .hy-modules{grid-template-columns:repeat(auto-fit,minmax(min(100%,274px),1fr))}
+.wrap.hy.s3d .hy-module.node{grid-template-columns:minmax(0,min(31%,104px)) minmax(0,1fr);column-gap:12px;align-content:start;padding:14px}
+.wrap.hy.s3d .hy-module>.o3d{grid-column:1;grid-row:1 / span 4;align-self:center}
+.wrap.hy.s3d .hy-module>.o3d svg{height:112px;width:100%}
+.wrap.hy.s3d .hy-module>.hy-module-row,.wrap.hy.s3d .hy-module>.xt{grid-column:1 / -1}
+.wrap.hy.s3d .hy-module .hy-capacity{font-size:.8rem;color:rgb(var(--mut));margin-top:4px}
+.wrap.hy .hy-module [data-hy-e]{cursor:pointer}
+.wrap.hy .hy-module [data-hy-e]:focus-visible{outline:2px solid rgb(var(--bat));outline-offset:2px}
+.wrap.hy .hy-capacity{font-size:.72rem;color:rgb(var(--mut));margin-top:5px}
+.wrap.hy [data-hy-bank] .val [hidden],.wrap.hy [data-hy-bank] .socbox[hidden],.wrap.hy [data-hy-bank] .tag[hidden]{display:none!important}
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
@@ -2096,6 +2263,63 @@ WD.flowHybridUI = (() => {
   const keyOf=t=>t.slot==='pv-top'?'pv':t.slot==='pv-bottom'?'pv2':t.key==='battery'?'bat':t.key;
   const nodeOf=(card,t)=>card._$('[data-k="'+keyOf(t)+'"]');
   const svgNode=(name,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
+  const modulePowerId=(m)=>m.power||(m.powerReading.valueW!==null&&(m.powerReading.valueW<0?!m.invert:m.invert)?m.discharge:m.charge)||m.discharge;
+  const moduleHasPower=m=>!!(m.power||m.charge||m.discharge);
+  const row=(key,name)=>'<div class="soc-row hy-module-row" data-field="'+key+'"><span>'+esc(name)+'</span><b>—</b></div>';
+  const moduleName=m=>m.name||T('flow.battery')+' '+(m.index+1);
+  function moduleMarkup(card, m){
+    const conf=m.presentation||{};
+    const name=moduleName(m);
+    const picture=card._s3d?'<div class="o3d"></div>':'';
+    const power=moduleHasPower(m)?'<div class="hy-module-power">'+val+'<div class="tag"></div></div>':'';
+    const soc=m.soc?'<div class="socbox hy-module-soc"><div class="soc"><div class="soc-fill"></div></div>'+row('soc',T('flow.soc'))+'</div>':'';
+    const cap=m.capacity===null?'':'<div class="hy-capacity" data-field="capacity">'+esc(card._fk(m.capacity))+' kWh</div>';
+    const aux=m.auxiliary||{};
+    return '<div class="node hy-module" data-module-index="'+m.index+'" style="--c:'+PAL.bat+'">'+picture+'<div class="n-top"><span class="ico"><ha-icon icon="'+esc(conf.icon||'mdi:home-battery-outline')+'"></ha-icon></span><span class="lbl">'+esc(name)+'</span></div>'+power+soc+cap+
+      (aux.temp?row('temp',T('flow.temp')):'')+(aux.daily_charge?row('daily_charge',T('stat.batc')):'')+(aux.daily_discharge?row('daily_discharge',T('stat.batd')):'')+
+      card._xtHtml({extra:m.extra,alarm:m.alarm})+'</div>';
+  }
+  function updateModules(card,bank,ready,p){
+    if(!bank)return;
+    for(const m of bank.modules){
+      const el=card._$('.hy-module[data-module-index="'+m.index+'"]');if(!el)continue;
+      const r=m.powerReading,d=r.valueW===null?'unknown':r.valueW>0?'charging':r.valueW<0?'discharging':'idle';
+      const color=tileColor(p,{key:'battery',direction:d});
+      el.style.setProperty('--c',color);el.classList.toggle('on',r.valueW!==null&&r.valueW!==0);
+      const power=el.querySelector('.hy-module-power');
+      if(power){
+        value(card,power,{...r,displayW:r.valueW===null?null:Math.abs(r.valueW),approximate:r.valueW!==null&&r.status==='calculated'});
+        card._set('.tag',T(d==='unknown'?'hy.unavailable':d==='idle'?'tag.standby':'tag.'+d),false,power);
+        tap(card,power,modulePowerId(m));
+      }
+      const soc=el.querySelector('.hy-module-soc'),s=m.socReading;
+      if(card._s3d&&ready){
+        // Eigener SVG-Namensraum je Modul. Keine zusätzlichen Knoten oder Leitungen in der Energiebilanz.
+        const pic=el.querySelector('.o3d');
+        const pct=s.valuePct===null?null:Math.round(s.valuePct);
+        const key=[pct,r.valueW].join('/');
+        if(pic.dataset.drawn!==key){
+          card._withPal(()=>WD.D3.draw(pic,WD.D3.stack([pct],r.valueW??0,'hyMod'+m.index+'-',!!m.soc,moduleName(m))));
+          pic.dataset.drawn=key;
+        }
+        tap(card,pic,m.soc||modulePowerId(m));
+      }
+      if(soc){
+        const fill=soc.querySelector('.soc-fill');
+        fill.style.width=(s.valuePct??0)+'%';fill.style.setProperty('--sc',color);
+        card._set('b',s.valuePct===null?'—':(s.status==='calculated'?'≈ ':'')+Math.round(s.valuePct)+' %',false,soc);
+        soc.dataset.valuePct=s.valuePct===null?'':String(s.valuePct);
+        tap(card,soc,m.soc);
+      }
+      for(const field of ['temp','daily_charge','daily_discharge']){
+        const node=el.querySelector('[data-field="'+field+'"]'),id=m.auxiliary?.[field];if(!node||!id)continue;
+        const n=ready&&field!=='temp'?kwhOf(card,id,card._c):null;
+        const txt=field==='temp'?(ready?card._temp(id):'—'):n===null?'—':card._fk(n)+' kWh';
+        card._set('b',txt,false,node);tap(card,node,id);
+      }
+      el.querySelectorAll('.xr[data-e],.xa[data-e]').forEach(x=>tap(card,x,x.dataset.e));
+    }
+  }
   function render(card,v,nativeCSS){
     const c=card._c;
     if(v.mode!=='hybrid'){
@@ -2146,6 +2370,14 @@ WD.flowHybridUI = (() => {
     }
     if(v.tiles.some(t=>whyEnabled(card._hyConfig,t))){
       const dialog=document.createElement('dialog');dialog.className='wdlg hy-why';card.shadowRoot.append(dialog);
+    }
+    if(v.batteryBank){
+      const bank=card._$('[data-hy-role="battery"]');
+      if(bank)bank.dataset.hyBank='';
+      const panel=document.createElement('div');panel.className='hy-modules';
+      panel.innerHTML=v.batteryBank.modules.map(m=>moduleMarkup(card,m)).join('');
+      // Die Zusatzkacheln stehen nach allen Leitungen und Verbrauchergruppen.
+      wrap.querySelector('.stage').after(panel);
     }
     const home=card._$('.hub');home.dataset.hyRole='home';home.querySelector('.core .val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
     // Der neutrale Ring bleibt erhalten; unbekannte Herkunftsanteile sind ausgeblendet.
@@ -2223,20 +2455,34 @@ WD.flowHybridUI = (() => {
         if(kw>0)card._set('.kwp-big .num',t.valueW===null?'—':String(Math.min(999,Math.round(Math.max(0,t.valueW)/(kw*1000)*100))),false,el);
       }
       if(t.key==='battery'){
-        const n=numberOf(states[co.soc]);soc=good(n)&&n>=0&&n<=100?n:null;
+        const bank=v.batteryBank;
+        const n=bank?bank.soc.valuePct:numberOf(states[co.soc]);soc=good(n)&&n>=0&&n<=100?n:null;
+        const approx=bank&&soc!==null&&bank.soc.status==='calculated'?'≈ ':'';
+        const socId=bank&&bank.aggregateSoc.valuePct===null?null:co.soc;
+        if(bank){
+          const hasSoc=!!(co.soc||bank.modules.some(m=>m.soc));
+          const hasPower=!!(co.power||co.power_charge||co.power_discharge||bank.modules.some(moduleHasPower));
+          el.querySelector('.socbox').hidden=!hasSoc;
+          const big=el.querySelector('.soc-big');if(big)big.hidden=!hasSoc;
+          const primary=el.querySelector('.val');if(primary){primary.querySelector('.num').hidden=!hasPower;primary.querySelector('.unit').hidden=!hasPower;}
+          el.querySelector('.tag').hidden=!hasPower;
+          tap(card,el,co.tap==='soc'?socId:t.entity);
+          tap(card,big,socId);
+        }
         const fill=el.querySelector('.soc-fill');
         if(fill){fill.style.width=(soc??0)+'%';fill.style.setProperty('--sc',tileColor(p,t));}
-        card._set('.soc-txt',soc===null?'—':Math.round(soc)+' %',false,el);
-        card._set('.soc-big .num',soc===null?'—':String(Math.round(soc)),false,el);
-        if(ready&&t.valueW!==null)card._set('.sub',card._batForecast(t.valueW,soc,co,0),true,el);
+        card._set('.soc-txt',soc===null?'—':approx+Math.round(soc)+' %',false,el);
+        card._set('.soc-big .num',soc===null?'—':approx+String(Math.round(soc)),false,el);
+        if(ready&&t.valueW!==null)card._set('.sub',card._batForecast(t.valueW,soc,bank?{...co,capacity_kwh:bank.capacity}:co,0),true,el);
         else card._set('.sub','',false,el);
-        tap(card,el.querySelector('.socbox'),co.soc);
+        tap(card,el.querySelector('.socbox'),socId);
         if(co.temp)card._set('.temp-txt',ready?card._temp(co.temp):'—',false,el);
       }
     }
     const home=card._$('.hub');value(card,home,v.home);tap(card,home,v.home.entity);
     // setConfig kann vor dem ersten hass laufen. Native Sensorhelfer erst mit echten Zuständen aufrufen.
     if(ready)updateAuxiliary(card,raw);
+    if(v.batteryBank)updateModules(card,v.batteryBank,ready,p);
     const util=ready&&typeof card._utilUpdate==='function'?card._utilUpdate():{};
     // 3D greift u. a. für PV-Strings auf hass zu; erst nach dem ersten Sensorzustand zeichnen.
     if(card._s3d&&ready){
@@ -2244,6 +2490,12 @@ WD.flowHybridUI = (() => {
       // Originale SVGs für Module, Netz, Speicher, Haus und Bäume. Ring ohne
       // Herkunftsanteile: neutrale Grundellipse statt erfundener PV-/Akku-Prozente.
       card._withPal(()=>card._draw3d({pv1:get('pv-top'),pv2:get('pv-bottom'),grid:get('grid-top'),home:v.home.valueW??0,bats:c.battery?[{b:c.battery,i:0,p:get('battery-bottom'),soc}]:[],src:{pv:0,bat:0,imp:0},util}));
+      // Auch die Zahl auf dem 3D-Gesamtspeicher muss einen berechneten Ladestand kennzeichnen.
+      if(v.batteryBank){
+        const bank=card._$('[data-hy-bank]');
+        const text=bank?.querySelector('.o3d svg text'),socText=bank?.querySelector('.soc-txt')?.textContent;
+        if(text&&socText&&text.textContent!==socText)text.textContent=socText;
+      }
     }
     for(const l of v.lines){
       const g=card._$('g.hy-line[data-l="'+l.key+'"]');if(!g)continue;
@@ -5505,6 +5757,161 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(b, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']),
   ];
 
+  // Ein Paket ist Teil desselben Speichers. Die Shunt-Sensoren bleiben direkt unter battery.
+  const packageFields = (m) => [
+    txt('name'), ent('soc', ['sensor']), ent('power', ['sensor']), bool('invert'),
+    ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']),
+    { name:'capacity_kwh', selector:{ number:{ min:0, step:'any', mode:'box' } } },
+    ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']),
+    ent('alarm', ['sensor','binary_sensor']),
+    sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, n => `Zusatzwert ${n}`, extraFields, m.extra || [])),
+  ];
+  const packageRows = modules => Object.keys(modules || {}).filter(k => /^(0|[1-9]\d*)$/.test(k) && filled(modules[k])).sort((a,b) => a-b);
+  const packageData = (m) => {
+    const data = JSON.parse(JSON.stringify(m || {}));
+    if (data.alarm && typeof data.alarm === 'object') data.alarm = data.alarm.entity;
+    if (data.extra && typeof data.extra === 'object') {
+      for (const k of Object.keys(data.extra)) {
+        if (typeof data.extra[k] === 'string') data.extra[k] = { entity:data.extra[k] };
+      }
+    }
+    return data;
+  };
+
+  function changePackage(config, key, data) {
+    const battery = { ...config.battery };
+    const original = battery.modules || [];
+    const modules = Array.isArray(original) ? original.slice() : { ...original };
+    if (data === null) {
+      // Indizes beibehalten, damit nachfolgende BMS ihre Zuordnung behalten.
+      delete modules[key];
+      if (Array.isArray(modules)) while (modules.length && modules[modules.length-1] == null) modules.pop();
+      if (Object.keys(modules).some(k => modules[k] != null)) battery.modules = modules;
+      else delete battery.modules;
+      return { config:{ ...config, battery } };
+    }
+    const previous = original[key] || {};
+    const item = { ...previous };
+    for (const {name} of packageFields(data)) {
+      const v = data[name];
+      if (v == null || v === '') delete item[name];
+      else if (name === 'alarm' && previous.alarm && typeof previous.alarm === 'object') item.alarm = { ...previous.alarm, entity:v };
+      else if (name === 'extra' && JSON.stringify(v) === JSON.stringify(packageData(previous).extra)) item.extra = previous.extra;
+      else item[name] = v;
+    }
+    if (item.power && (item.power_charge || item.power_discharge) || !!item.power_charge !== !!item.power_discharge) {
+      return { error:'Wähle einen gemeinsamen Leistungssensor oder beide getrennten Sensoren für Laden und Entladen.' };
+    }
+    if (item.capacity_kwh != null && !(Number(item.capacity_kwh) > 0)) return { error:'Die Kapazität muss größer als null sein.' };
+    modules[key] = item;
+    battery.modules = modules;
+    const candidate = { ...config, battery };
+    const bank = WD.flowHybrid.normalizeBatteryBank(battery);
+    const result = WD.flowHybrid.normalize(candidate);
+    if ((result.issues || []).some(k => k.includes('duplicate'))) return { error:'Dieser Leistungssensor wird bereits verwendet.' };
+    if (bank.mode === 'invalid' || result.mode === 'invalid') return { error:'Bitte prüfe die Sensoren der Akkupakete und des Gesamtspeichers.' };
+    if (!bank.modules?.some(m => m.index === Number(key))) return { error:'Wähle mindestens einen Sensor für das Akkupaket.' };
+    if (result.mode !== 'hybrid') return { error:'Akkupakete benötigen die normale Hybridansicht mit Netzzähler am Haus.' };
+    return { config:candidate };
+  }
+
+  function packageEditor(root, api) {
+    const tr = WD.ed;
+    const panel = document.createElement('details');
+    panel.dataset.hyPackages = '';
+    panel.style.cssText = 'border:1px solid var(--divider-color,#888);border-radius:12px;padding:12px;margin:0 0 12px;overflow-wrap:anywhere';
+    const summary = document.createElement('summary');
+    summary.style.cssText = 'cursor:pointer;font-weight:600';
+    const hint = document.createElement('p');
+    hint.textContent = tr('Die gemeinsamen Messwerte des Shunts bleiben unter „Batterie“. Hier wählst du die Sensoren der einzelnen Akkupakete.');
+    const body = document.createElement('div');
+    panel.append(summary, hint, body);
+    root.appendChild(panel);
+    panel.open = !!root._packagesOpen;
+    panel.addEventListener('toggle', () => { if (panel.isConnected) root._packagesOpen = panel.open; });
+    const button = (parent, text, action, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.packageAction = action;
+      b.textContent = tr(text);
+      b.style.cssText = 'font:inherit;cursor:pointer;padding:9px 12px;border:1px solid var(--divider-color,#888);border-radius:9px;color:var(--primary-text-color,inherit);background:var(--secondary-background-color,transparent);margin:4px 4px 4px 0;max-width:100%';
+      b.addEventListener('click', fn);
+      parent.appendChild(b);
+      return b;
+    };
+    let active = null;
+    const commit = (key, data, error) => {
+      const result = changePackage(api.config(), key, data);
+      if (result.error) { error.textContent = tr(result.error); return; }
+      root._packagesOpen = true;
+      api.emit(result.config);
+    };
+    const show = () => {
+      active = null;
+      body.replaceChildren();
+      const modules = api.config().battery?.modules || [];
+      const keys = packageRows(modules);
+      summary.textContent = tr('Akkupakete') + ' (' + keys.length + ')';
+      for (const key of keys) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:4px;border-top:1px solid var(--divider-color,#888);padding:4px 0';
+        row.dataset.packageIndex = key;
+        const label = document.createElement('strong');
+        label.style.cssText = 'flex:1 1 120px;min-width:0';
+        label.textContent = modules[key].name || tr('Akkupaket') + ' ' + (Number(key)+1);
+        row.appendChild(label);
+        button(row, 'Bearbeiten', 'edit', () => edit(key));
+        button(row, 'Entfernen', 'remove', () => {
+          body.replaceChildren();
+          const msg = document.createElement('p');
+          msg.textContent = tr('Akkupaket entfernen?') + ' ' + label.textContent;
+          body.appendChild(msg);
+          button(body, 'Abbrechen', 'cancel', show).focus();
+          button(body, 'Entfernen', 'confirm', () => commit(key, null));
+        });
+        body.appendChild(row);
+      }
+      button(body, 'Akkupaket hinzufügen', 'add', () => {
+        let k = 0;
+        while (modules[k] != null) k++;
+        edit(String(k));
+      });
+    };
+    const edit = async key => {
+      const data = packageData(api.config().battery?.modules?.[key]);
+      if (!(await WD.ensureForm()) || !body.isConnected) return;
+      body.replaceChildren();
+      const title = document.createElement('strong');
+      title.textContent = tr('Akkupaket') + ' ' + (Number(key)+1);
+      const form = document.createElement('ha-form');
+      active = form;
+      form.dataset.packageIndex = key;
+      form.hass = api.hass();
+      form.schema = WD.trSchema(packageFields(data));
+      form.data = data;
+      form.computeLabel = s => tr(s.label || LABELS[s.name] || s.title || s.name);
+      const error = document.createElement('div');
+      error.setAttribute('role','alert');
+      error.style.color = 'var(--error-color,#c33)';
+      form.addEventListener('value-changed', ev => {
+        ev.stopPropagation();
+        error.textContent = '';
+        form.data = ev.detail.value;
+        const extras = form.schema.find(s => s.name === 'extra');
+        const next = packageFields(form.data);
+        if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length) form.schema = WD.trSchema(next);
+      });
+      body.append(title, form, error);
+      button(body, 'Übernehmen', 'apply', () => commit(key, form.data, error));
+      button(body, 'Abbrechen', 'cancel', show);
+    };
+    show();
+    return () => {
+      panel.hidden = !api.config().inverter?.entity;
+      if (active) active.hass = api.hass();
+    };
+  }
+
   WD.flowForm = (c = {}) => ({
     dynamic: true,
     schema: [
@@ -5524,7 +5931,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
         ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']), bool('behind_meter', false), bool('feed_in_via_home', false),
       ]),
       { name: 'pv_to_battery', selector: { select: { mode: 'dropdown', options: PV_VIA } } },
-      sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
+      ...(!c.inverter?.entity || asList(c.batteries).some(filled) ? [
+        sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
+      ] : []),
       sec('home', 'Haus (optional)', [ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
       sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
@@ -5586,7 +5995,12 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       txt('nav_path'),
       txt('nav_label'),
     ],
-    fromData: hybridFromData,
+    fromData: (data, current = c) => {
+      // Das Hauptformular enthält keine Paketfelder. Beim Ändern des Shunts bleiben sie erhalten.
+      const next = hybridFromData(data);
+      const modules = current.battery?.modules;
+      return modules && next ? { ...next, battery:{ ...next.battery, modules } } : next;
+    },
     computeLabel: (s) => s.label || LABELS[s.name] || s.title || s.name,
     computeHelper: (s) => (s.name === 'coupling' ? 'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.' : s.name === 'calculated' ? 'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.' : s.name === 'show_ac_value' ? 'Nur die Zahl auf der AC-Wechselrichterlinie ausblenden. Der Sensor, der Energiefluss und der Detailwert bleiben erhalten.' : s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
   });
@@ -5800,11 +6214,15 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   WD.defineEditor('energy-cockpit-flow-card-editor', {
     needsSetup: (c) => !c.inverter?.entity && !(c.pv && c.pv.entity) && !(c.grid && (c.grid.entity || c.grid.power_import || c.grid.power_export)),
     extra: (root, api) => {
-      if (!Object.prototype.hasOwnProperty.call(api.config(), 'inverter')) return;
+      const refresh = packageEditor(root, api);
       const b = document.createElement('button'); b.type = 'button'; b.textContent = WD.ed('AC/DC-Hybrid entfernen');
       b.style.cssText = 'font:inherit;margin:0 0 10px;padding:8px;cursor:pointer';
       b.addEventListener('click', () => { const c = Object.assign({}, api.config()); delete c.inverter; api.emit(c); });
       root.appendChild(b);
+      return () => {
+        refresh();
+        b.hidden = !Object.prototype.hasOwnProperty.call(api.config(), 'inverter');
+      };
     },
     steps,
     form: (c) => WD.flowForm(c || {}),
@@ -13353,6 +13771,20 @@ WD.edAdd('en', {
       'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
+      'Akkupakete': 'Battery packs',
+      'Akkupaket': 'Battery pack',
+      'Akkupaket hinzufügen': 'Add battery pack',
+      'Akkupaket entfernen?': 'Remove battery pack?',
+      'Bearbeiten': 'Edit',
+      'Übernehmen': 'Apply',
+      'Abbrechen': 'Cancel',
+      'Die gemeinsamen Messwerte des Shunts bleiben unter „Batterie“. Hier wählst du die Sensoren der einzelnen Akkupakete.': 'Keep the common shunt readings under Battery. Choose sensors for each battery pack here.',
+      'Wähle einen gemeinsamen Leistungssensor oder beide getrennten Sensoren für Laden und Entladen.': 'Select one power sensor or both separate charging and discharging sensors.',
+      'Die Kapazität muss größer als null sein.': 'Capacity must be greater than zero.',
+      'Dieser Leistungssensor wird bereits verwendet.': 'This power sensor is already in use.',
+      'Bitte prüfe die Sensoren der Akkupakete und des Gesamtspeichers.': 'Check the battery pack and overall battery sensors.',
+      'Wähle mindestens einen Sensor für das Akkupaket.': 'Select at least one sensor for the battery pack.',
+      'Akkupakete benötigen die normale Hybridansicht mit Netzzähler am Haus.': 'Battery packs require the regular hybrid view with the grid meter at the home.',
       'AC/DC-Hybrid entfernen': 'Remove AC/DC hybrid',
       'PV-Anlage 1': 'PV system 1',
       'PV-Anlage 2': 'PV system 2',
@@ -14225,6 +14657,20 @@ WD.edAdd('uk', {
       'AC/DC-Hybrid (optional)': 'Гібрид AC/DC (необов’язково)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
+      'Akkupakete': 'Акумуляторні блоки',
+      'Akkupaket': 'Акумуляторний блок',
+      'Akkupaket hinzufügen': 'Додати акумуляторний блок',
+      'Akkupaket entfernen?': 'Видалити акумуляторний блок?',
+      'Bearbeiten': 'Редагувати',
+      'Übernehmen': 'Застосувати',
+      'Abbrechen': 'Скасувати',
+      'Die gemeinsamen Messwerte des Shunts bleiben unter „Batterie“. Hier wählst du die Sensoren der einzelnen Akkupakete.': 'Спільні показники шунта залишаються в розділі «Акумулятор». Тут виберіть датчики окремих акумуляторних блоків.',
+      'Wähle einen gemeinsamen Leistungssensor oder beide getrennten Sensoren für Laden und Entladen.': 'Виберіть один датчик потужності або обидва окремі датчики заряджання й розряджання.',
+      'Die Kapazität muss größer als null sein.': 'Ємність має бути більшою за нуль.',
+      'Dieser Leistungssensor wird bereits verwendet.': 'Цей датчик потужності вже використовується.',
+      'Bitte prüfe die Sensoren der Akkupakete und des Gesamtspeichers.': 'Перевірте датчики акумуляторних блоків і спільного накопичувача.',
+      'Wähle mindestens einen Sensor für das Akkupaket.': 'Виберіть хоча б один датчик для акумуляторного блока.',
+      'Akkupakete benötigen die normale Hybridansicht mit Netzzähler am Haus.': 'Для акумуляторних блоків потрібен звичайний гібридний режим із лічильником на вводі в будинок.',
       'AC/DC-Hybrid entfernen': 'Видалити гібрид AC/DC',
       'PV-Anlage 1': 'СЕС 1',
       'PV-Anlage 2': 'СЕС 2',
