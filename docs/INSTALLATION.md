@@ -71,11 +71,12 @@ Falls der Menüpunkt "Ressourcen" fehlt: In deinem Profil den **erweiterten Modu
 ## 4. Karte hinzufügen
 
 1. Dashboard öffnen → **Bearbeiten** (Stift) → **Karte hinzufügen**.
-2. Nach **Energy-Cockpit** suchen. Es gibt vier Karten:
+2. Nach **Energy-Cockpit** suchen. Es gibt fünf Karten:
    - **Energy-Cockpit Energiefluss**
    - **Energy-Cockpit Geräte & Verbrauch**
    - **Energy-Cockpit Statistik**
    - **Energy-Cockpit Raum-Abrechnung**
+   - **Energy-Cockpit E-Auto** (siehe [E-AUTO.md](E-AUTO.md))
 3. Der Editor öffnet sich im **Assistenten** (siehe nächster Abschnitt). Sensoren auswählen und speichern.
 
 **Tipp:** Für Wandtablets die Ansicht auf den Typ **Panel** (eine Karte, volle Breite) stellen. Die Karten füllen dann die ganze Bildschirmhöhe.

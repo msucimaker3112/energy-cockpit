@@ -16,7 +16,7 @@
       else if (kind === 'energy') ok = dom === 'sensor' && (ENERGY_UNITS.indexOf(u) >= 0 || dc === 'energy');
       // Prognose: Leistung in W/kW oder Tagesprognose in kWh (zum Beispiel Forecast.Solar "Energie Produktion heute")
       else if (kind === 'forecast') ok = dom === 'sensor' && (POWER_UNITS.indexOf(u) >= 0 || ENERGY_UNITS.indexOf(u) >= 0 || dc === 'power' || dc === 'energy');
-      else if (kind === 'percent') ok = (dom === 'sensor' || dom === 'number') && (u === '%' || dc === 'battery');
+      else if (kind === 'percent') ok = (dom === 'sensor' || dom === 'number' || dom === 'input_number') && (u === '%' || dc === 'battery');
       // CO2-Intensitaet (#115), zum Beispiel Electricity Maps: g CO2eq/kWh
       else if (kind === 'co2') ok = dom === 'sensor' && /co2|co₂/i.test(u);
       else if (kind === 'temp') ok = dom === 'sensor' && (u === '°C' || dc === 'temperature');
@@ -30,6 +30,8 @@
       else if (kind === 'switch') ok = ['switch', 'light', 'input_boolean'].indexOf(dom) >= 0;
       // Statuskachel (#108): Schalter und Binärsensoren ohne Leistungsmessung
       else if (kind === 'status') ok = ['input_boolean', 'binary_sensor', 'switch', 'light', 'fan', 'lock', 'cover'].indexOf(dom) >= 0;
+      // Bedingung für die Dienstwagen-Erstattung (E-Auto-Karte): Standort, Anwesenheit, Stecker
+      else if (kind === 'when') ok = ['device_tracker', 'person', 'binary_sensor', 'input_boolean', 'switch'].indexOf(dom) >= 0 || (dom === 'sensor' && (dc === 'power' || /^k?W$/i.test(u) || a.state_class === 'measurement'));
       else if (kind === 'state') ok = ['sensor', 'binary_sensor', 'input_select', 'select'].indexOf(dom) >= 0;
       if (ok) out.push({ id, name: a.friendly_name || id, state: s.state, unit: u });
     });

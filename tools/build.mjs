@@ -33,6 +33,9 @@ const ORDER = [
   'stats-i18n.js',
   'stats-card.js',
   'stats-editor.js',
+  'ev-i18n.js',
+  'ev-card.js',
+  'ev-editor.js',
 ];
 
 const LANGS = ['en', 'nl', 'fr', 'fi', 'es', 'uk'];
