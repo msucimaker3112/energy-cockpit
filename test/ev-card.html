@@ -142,6 +142,16 @@ async function run(){
   const hp=hassFor({idle:1});Object.assign(hp.states,{'sensor.smart_status':S('plugged_not_charging'),'sensor.smart_soc':S(55,'%'),'binary_sensor.twingo_charging':S('off'),'sensor.twingo_soc':S(81,'%')});
   host.innerHTML='';const f4=mount('energy-cockpit-flow-card',fm,hp);await wait(900);const t4=f4.shadowRoot.querySelector('.cons.ev');
   ok('Energiefluss: angesteckt, noch nicht geladen: Kachel sichtbar, inaktiv, mit Namen',!!t4&&t4.style.display!=='none'&&!t4.classList.contains('evon')&&/^Smart 55/.test(t4.querySelector('.evt').textContent),t4&&(t4.style.display+'|'+t4.querySelector('.evt').textContent));
+  ok('Energiefluss ohne ev.top: E-Auto wie bisher bei den Verbrauchern',!f4.shadowRoot.querySelector('.ev-top')&&!!f4.shadowRoot.querySelector('.consumers .cons.ev'));
+  // #205 (MacSnake): ev.top: true stellt das E-Auto als eigene Kachel oben über den Energiefluss, nicht zu den Verbrauchern
+  const ft=JSON.parse(JSON.stringify(fm));ft.consumers[1].ev.top=true;
+  host.innerHTML='';const f5=mount('energy-cockpit-flow-card',ft,hp);await wait(900);
+  const t5=f5.shadowRoot.querySelector('.ev-top .cons.ev'),st5=f5.shadowRoot.querySelector('.stage');
+  ok('E-Auto oben: eigene Kachel über dem Energiefluss, nicht bei den Verbrauchern',!!t5&&!f5.shadowRoot.querySelector('.consumers .cons.ev')&&t5.getBoundingClientRect().bottom<=st5.getBoundingClientRect().top+1,t5&&(Math.round(t5.getBoundingClientRect().bottom)+' / '+Math.round(st5.getBoundingClientRect().top)));
+  ok('E-Auto oben: angesteckt mit Namen, inaktiv',t5&&t5.style.display!=='none'&&!t5.classList.contains('on')&&/^Smart 55/.test(t5.querySelector('.evt').textContent),t5&&t5.querySelector('.evt').textContent);
+  host.innerHTML='';const f6=mount('energy-cockpit-flow-card',ft,hf);await wait(900);const t6=f6.shadowRoot.querySelector('.ev-top .cons.ev');
+  ok('E-Auto oben: beim Laden aktiv mit Leistung und dem ladenden Auto',!!t6&&t6.classList.contains('on')&&/^Twingo 81/.test(t6.querySelector('.evt').textContent)&&/\d/.test(t6.querySelector('.val .num').textContent),t6&&(t6.className+' '+t6.querySelector('.val .num').textContent));
+  ok('E-Auto oben: andere Verbraucher bleiben unten',!!f6.shadowRoot.querySelector('.consumers [data-k="c0"]'));
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(P.get('test')){host.style.height='0';host.style.overflow='hidden';run();}

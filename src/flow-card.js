@@ -259,6 +259,11 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cmp .cons .shr{padding-left:6px}
 .cons.on .num{color:rgb(var(--c))}
 .cons.ev{flex-wrap:wrap}
+.ev-top{margin:0 0 14px;display:flex;justify-content:center}
+.ev-top .cons{flex:0 1 460px;padding:13px 16px;border-color:rgba(var(--c),.35);background:linear-gradient(150deg,rgba(var(--c),.14),rgba(var(--c),.03) 65%),var(--panel)}
+.ev-top .cons.on{box-shadow:0 0 0 1px rgba(var(--c),.45),0 0 22px rgba(var(--c),.22)}
+.ev-top .cons .lbl{font-size:calc(.72rem*var(--ts,1))}
+.ev-top .cons .val .num{font-size:calc(1.35rem*var(--vs,1))}
 .c-ev{flex-basis:100%;display:flex;align-items:center;gap:8px;margin-top:9px}
 .evb{position:relative;flex:1;height:10px;border-radius:5px;background:rgba(var(--ov),.08);box-shadow:inset 0 0 0 1px rgba(var(--ov),.1);overflow:visible}
 .evb:after{content:'';position:absolute;right:-4px;top:3px;width:3px;height:4px;border-radius:0 2px 2px 0;background:rgba(var(--ov),.25)}
@@ -1352,14 +1357,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._ctl = c.consumers.map(ctlOf);
     // secondary_position: title (optional, #95 PV-Joe): Zusatzwert und Kosten pro Stunde rechtsbündig in der Titelzeile statt neben den Prozenten
     const secTop = c.secondary_position === 'title';
-    const cons = c.consumers.map((x, i) => {
-      if (x.entity && !sam) links.push('c' + i);
+    // E-Auto oben (optional, #205 MacSnake): ev.top: true stellt den Verbraucher als eigene, hervorgehobene Kachel über den Energiefluss
+    const evTopOf = (x) => !!(x && x.ev && typeof x.ev === 'object' && x.ev.top === true);
+    this._evTopSet = new Set(c.consumers.map((x, i) => (evTopOf(x) ? i : -1)).filter((i) => i >= 0));
+    const consT = c.consumers.map((x, i) => {
+      if (x.entity && !sam && !evTopOf(x)) links.push('c' + i);
       const ctl = this._ctl[i];
-      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}${secTop ? ' st' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
+      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}${secTop ? ' st' : ''}${evTopOf(x) ? ' evtop' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
         <div class="c-txt">${secTop ? `<div class="c-tl"><span class="lbl">${esc(x.name || x.entity)}</span><span class="c-sec"></span></div>` : `<span class="lbl">${esc(x.name || x.entity)}</span>`}<span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
         ${secTop ? '' : '<span class="c-sec"></span>'}${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
-    }).join('');
+    });
+    const cons = consT.filter((x, i) => !this._evTopSet.has(i)).join(''), evTop = consT.filter((x, i) => this._evTopSet.has(i)).join('');
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
     const restC = c.consumers.length > 0 && !(c.consumer_groups || []).length && (c.hide_rest === false || (c.show_rest === true && c.hide_rest !== true)) && c.rest !== false;
@@ -1433,6 +1442,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
       ${this._pcId && c.price_chart_under_weather !== true ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-w"><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><span class="tr-cur" hidden></span><span class="tr-tip" hidden></span></div><div class="tr-x"></div></div>` : ''}
+      ${evTop ? `<div class="ev-top">${evTop}</div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
         <div class="layout${hasPv2 && !pv2Right ? ' has-pv2' : ''}${pv2Right ? ' pv2r' : ''}${pv2Right && !batH && !util ? ' pv2r-nobat' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
@@ -1883,7 +1893,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._schedLayout();
       return;
     }
-    const want = pw.map((w, i) => i).sort((a, b) => pw[b] - pw[a] || a - b).slice(0, n);
+    const evT = this._evTopSet || new Set();
+    const want = pw.map((w, i) => i).filter((i) => !evT.has(i)).sort((a, b) => pw[b] - pw[a] || a - b).slice(0, n);
     const cur = this._topCur, now = Date.now();
     let changed = false;
     if (cur && cur.length === want.length && cur.every((v, j) => v === want[j])) this._topPend = 0;
@@ -1899,6 +1910,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     pw.forEach((w, i) => {
       const el = this._$(`[data-k="c${i}"]`);
       if (!el) return;
+      if (evT.has(i)) { el.style.display = hzHide(i) ? 'none' : ''; return; }
       const pos = this._topCur.indexOf(i);
       el.style.display = pos < 0 || hzHide(i) ? 'none' : '';
       el.style.order = pos < 0 ? '' : String(pos);
