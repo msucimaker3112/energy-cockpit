@@ -363,6 +363,24 @@ WD.flowHybridUI = (() => {
   const powerForecast=(card,id)=>{const v=powerOf(card._hass?.states||{},id);return good(v)?card._fW(v):'—';};
   // Gesamtzähler sind keine Tageserträge; bei daily_from_total nur den Statistikwert verwenden.
   const pvDaily=(card,co)=>!co.daily?null:card._c.daily_from_total?(card._dTot?.[co.daily]??null):kwhOf(card,co.daily,card._c);
+  // Netz-Tageswerte teilen sich dieselbe Messbasis in Kachel und Statistikzeile.
+  // Bei Gesamtzählern niemals den kumulierten Sensorwert als Tageswert ausgeben.
+  const gridDaily=(card,id)=>{
+    if(!id)return null;
+    const c=card._c;
+    const v=c.daily_from_total
+      ? (!card._dErr&&card._dDay===new Date().toDateString()?card._dTot?.[id]:null)
+      : kwhOf(card,id,c);
+    return good(v)&&v>=0?v:null;
+  };
+  function updateGridSub(card,el,co){
+    let out='';
+    if(co.show_daily===true)for(const [field,key] of [['daily_import','stat.imp'],['daily_export','stat.expd']]){
+      const v=gridDaily(card,co[field]);
+      if(v!==null)out+='<div class="sr"><span>'+esc(T(key))+'</span><b>'+esc(energyLabel(card,v))+'</b></div>';
+    }
+    card._set('.sub',out,true,el);
+  }
   function updatePvSub(card,el,t,co){
     const row=(k,v)=>'<div class="sr"><span>'+esc(T(k))+'</span><b>'+esc(v)+'</b></div>';
     let out='';
@@ -382,8 +400,8 @@ WD.flowHybridUI = (() => {
     tap(card,card._$('[data-s="fc0"]'),card._fcSwapEntity());
     for(const [k,field] of [['fc1','forecast_tomorrow'],['fc2','forecast_day_after']])
       tap(card,card._$('[data-s="'+k+'"]'),[c.pv?.[field],c.pv2?.[field]].find(id=>src(card,id)));
-    set('imp',kwhOf(card,c.grid&&c.grid.daily_import,c));
-    set('exp',kwhOf(card,c.grid&&c.grid.daily_export,c));
+    set('imp',gridDaily(card,c.grid?.daily_import));
+    set('exp',gridDaily(card,c.grid?.daily_export));
     const ch=kwhOf(card,c.battery&&c.battery.daily_charge,c),dis=kwhOf(card,c.battery&&c.battery.daily_discharge,c);
     if(ch!==null&&dis!==null)html('bat','+'+card._fk(ch)+'<small>/</small> −'+card._fk(dis)+'<small>kWh</small>');else if(card._$('[data-s="bat"]'))set('bat',null);
     set('batc',ch);set('batd',dis);set('home',kwhOf(card,c.home&&c.home.daily,c));
@@ -411,6 +429,7 @@ WD.flowHybridUI = (() => {
         const kw=card._kwp(co);
         if(kw>0)card._set('.kwp-big .num',t.valueW===null?'—':String(Math.min(999,Math.round(Math.max(0,t.valueW)/(kw*1000)*100))),false,el);
       }
+      if(t.key==='grid'&&ready)updateGridSub(card,el,co);
       if(t.key==='battery'){
         const bank=v.batteryBank;
         const n=bank?bank.soc.valuePct:numberOf(states[co.soc]);soc=good(n)&&n>=0&&n<=100?n:null;

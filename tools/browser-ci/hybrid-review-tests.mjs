@@ -156,6 +156,33 @@ async function forecastWhy(style,width){
   v=await state();check(row,'Leistungsprognose ist keine Tagesprognose',v.forecasts[0]===null&&v.sub[0]?.includes('W'));
  });
 }
+async function gridDailyReview(style,width){
+ await probe('grid-daily-'+style+'-'+width,width,async(page,row)=>{
+  const opts={style,configFirst:true,gridDaily:{show_daily:true,daily_import:'sensor.grid_import_daily',daily_export:'sensor.grid_export_daily'}};
+  const state=()=>page.evaluate(()=>{
+   const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,g=r.querySelector('[data-hy-role="grid"]');
+   return {rows:[...g.querySelectorAll('.sub .sr')].map(x=>[x.querySelector('span').textContent,x.querySelector('b').textContent]),
+    expected:[WD.T('stat.imp'),WD.T('stat.expd')],fmt:[4.1,2.2,0,2].map(v=>e._fk(v)+' kWh'),power:g.dataset.valueW,
+    fits:[...g.querySelectorAll('.sub .sr b')].every(x=>{const a=x.getBoundingClientRect(),b=g.getBoundingClientRect();return a.right<=b.right+1&&a.left>=b.left-1&&a.bottom<=b.bottom+1;})};
+  });
+  const waitRows=(n)=>page.waitForFunction(n=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelectorAll('[data-hy-role="grid"] .sub .sr').length===n,n,{timeout:10000});
+  await mount(page,{...opts,gridDailyUnits:{grid_import_daily:'Wh',grid_export_daily:'MWh'},values:{grid:500,grid_import_daily:4100,grid_export_daily:0.0022}});
+  await waitRows(2);let v=await state();
+  check(row,'beide Tageswerte mit Einheitenumrechnung',v.rows,[[v.expected[0],v.fmt[0]],[v.expected[1],v.fmt[1]]]);
+  check(row,'Tageswerte bleiben in Netzkachel',v.fits);check(row,'Netzleistung bleibt unverändert',v.power,'500');
+  await page.evaluate(()=>window.updateNativeHybridValues({grid:-300,grid_import_daily:0,grid_export_daily:'unavailable'}));await waitRows(1);
+  v=await state();check(row,'0 kWh bleibt sichtbar, unbekannte Einspeisung fehlt',v.rows,[[v.expected[0],v.fmt[2]]]);check(row,'Netzrichtung wechselt unabhängig vom Tageswert',v.power,'-300');
+  await page.evaluate(()=>window.updateNativeHybridValues({grid_import_daily:null,grid_export_daily:0.0022}));await page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('[data-hy-role="grid"] .sub span')?.textContent===WD.T('stat.expd'),null,{timeout:10000});
+  v=await state();check(row,'unabhängiger Einspeisewert nach Sensorausfall',v.rows,[[v.expected[1],v.fmt[1]]]);
+  await mount(page,{...opts,gridDaily:{...opts.gridDaily,show_daily:false}});await waitData(page);v=await state();check(row,'Schalter aus: keine Tageszeilen',v.rows,[]);
+  await mount(page,{...opts,gridDaily:{...opts.gridDaily,daily_export:null}});await waitRows(1);v=await state();check(row,'nur konfigurierter Sensor',v.rows,[[v.expected[0],v.fmt[0]]]);
+  await mount(page,{...opts,dailyFromTotal:true,values:{grid_import_daily:12345,grid_export_daily:23456}});await waitRows(2);
+  v=await state();check(row,'Gesamtzähler ohne PV-Prognose: Tagesänderung statt Zählerstand',v.rows,[[v.expected[0],v.fmt[3]],[v.expected[1],v.fmt[2]]]);
+  await mount(page,{...opts,dailyFromTotal:true,statisticsError:true,values:{grid_import_daily:12345,grid_export_daily:23456}});
+  await page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card')._dErr===true,null,{timeout:10000});
+  v=await state();check(row,'bei Statistikfehler keine falschen Tageswerte',v.rows,[]);
+ });
+}
 async function groupFault(style,width,mode){
  await probe('group-partial-'+style+'-'+mode,width,async(page,row)=>{
   await mount(page,{style,animations:true,groupFault:mode,values:{washer:200}});await waitData(page);
@@ -234,6 +261,8 @@ try{
   await auxiliary('3d');
   await forecastWhy('flach',1100);
   await forecastWhy('3d',393);
+  await gridDailyReview('flach',1100);
+  await gridDailyReview('3d',393);
   await groupFault('flach',1100,'direkt');
   await groupFault('3d',393,'direkt');
   await groupFault('3d',393,'sammel');

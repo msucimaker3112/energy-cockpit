@@ -736,7 +736,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const conf = this._c;
       const ready = WD.ensureLang && WD.ensureLang(WD.state.lang);
       this._update();
-      if (this._fsw && (conf.pv?.daily || conf.pv2?.daily)) this._loadDaily();
+      if ((this._fsw && (conf.pv?.daily || conf.pv2?.daily)) || conf.grid?.daily_import || conf.grid?.daily_export) this._loadDaily();
       if (ready && typeof ready.then === 'function') ready.then((fresh) => {
         if (fresh && this._hybrid && this._c === conf && this._hass === h) {
           setLocale(h, conf);
