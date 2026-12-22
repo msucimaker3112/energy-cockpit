@@ -54,6 +54,15 @@ async function run(){
   e=mount({...c,show_rest:true,compact:'immer'},380);await wait(1500);
   const rs=q(e,'[data-k="crest"] .shr'),rk=q(e,'[data-k="crest"]');
   ok('„Nicht erfasst“ in der Kurzansicht: Anteil sichtbar und in der Kachel',!!rs&&getComputedStyle(rs).display!=='none'&&rs.getBoundingClientRect().right<=rk.getBoundingClientRect().right+1);
+  // #95 (PV-Joe): secondary_position: title setzt die Kosten pro Stunde rechtsbündig in die Titelzeile, ohne Option bleiben sie neben dem Wert
+  const cp=JSON.parse(JSON.stringify(c));cp.consumers[0].price_ct=30;
+  e=mount(cp);await wait(1500);
+  const sd=q(e,'[data-k="c0"] .c-sec');
+  ok('ohne Option: Kosten pro Stunde wie bisher neben dem Wert',!!sd&&sd.parentNode===q(e,'[data-k="c0"]')&&/€\/h/.test(sd.textContent),sd&&sd.textContent);
+  e=mount({...cp,secondary_position:'title'});await wait(1500);
+  const st=q(e,'[data-k="c0"] .c-tl .c-sec'),lb=q(e,'[data-k="c0"] .c-tl .lbl'),kk=q(e,'[data-k="c0"]').getBoundingClientRect(),vv=q(e,'[data-k="c0"] .val .num').getBoundingClientRect();
+  ok('Titelzeile: Kosten rechtsbündig in der Zeile des Namens',!!st&&/0,15 €\/h/.test(st.textContent)&&Math.abs(st.getBoundingClientRect().top-lb.getBoundingClientRect().top)<6&&kk.right-st.getBoundingClientRect().right<24&&st.getBoundingClientRect().bottom<=vv.top+2,st&&(st.textContent+' '+Math.round(kk.right-st.getBoundingClientRect().right)));
+  ok('Titelzeile: Anteil bleibt neben dem Wert (50 %), keine doppelte Kostenangabe',t(e,'[data-k="c0"] .shr')==='50%'&&e.shadowRoot.querySelectorAll('[data-k="c0"] .c-sec').length===1,t(e,'[data-k="c0"] .shr'));
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 if(P.get('test')){document.getElementById('host').style.height='0';run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
