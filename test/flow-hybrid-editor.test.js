@@ -67,3 +67,21 @@ test('AC-Beschriftung standardmäßig an, false bleibt im Hybrid-Editor erhalten
   assert.deepEqual(plain(f.fromData({style:'3d',inverter:{show_ac_value:true}})),{style:'3d'});
   assert.deepEqual(plain(f.fromData({style:'3d',inverter:{show_ac_value:false}})),{style:'3d'});
 });
+
+test('Optionale Hybrid-Linien: Editor und Standard opt-out',()=>{
+  const f=flowForm({});
+  const lines=field(f,'consumer_lines');
+  assert.equal(lines.default,'standard');
+  assert.deepEqual(plain(lines.selector.select.options.map(x=>x.value)),['standard','compact']);
+  const c={pv:{entity:'sensor.pv'},style:'3d'};
+  assert.deepEqual(plain(f.fromData({...c,consumer_lines:'standard'})),c);
+  assert.equal(flowHybrid.normalize(f.fromData(c)).mode,'standard');
+});
+test('Opt-in und Paket-Konfiguration bleiben beim Editorwechsel erhalten',()=>{
+  const c={inverter:{entity:'sensor.ac'},battery:{power:'sensor.shunt',modules:[{soc:'sensor.pack_soc'}]},custom_key:'keep'};
+  const f=flowForm(c);
+  const input={...c,consumer_lines:'compact',battery:{power:'sensor.shunt'}};
+  assert.deepEqual(plain(f.fromData(input)),{...input,battery:{...input.battery,modules:c.battery.modules}});
+  const off=f.fromData({...input,consumer_lines:'standard',battery:{power:'sensor.shunt'}});
+  assert.deepEqual(plain(off),c);
+});

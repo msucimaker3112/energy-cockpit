@@ -59,6 +59,20 @@ Die Linien zeigen die Anschlussleistungen an der AC-Verteilung und DC-Schiene mi
 **Grenzen der ersten Beta:** normale Ansicht oder `style: 3d` mit `grid: home`, maximal eine DC-PV-Rolle und ein saldierter Akkuanschluss (oder getrennte Lade-/Entladesensoren, beide erforderlich, falls kein Netto-Sensor vorhanden ist). Optional lassen sich Akkupakete an diesem gemeinsamen Anschluss darstellen. Ein zusätzlicher Netzanschluss oder inkompatible alte Topologieoptionen werden nicht mit dem Hybridpfad gemischt. Bei Kurzansicht und `compact: auto` unter 600 px erscheint ein Hinweis statt einer falschen AC-Bilanz. Für die normale oder 3D-Hybridansicht am Handy `compact: false` verwenden. Die 3D-Ansicht nutzt die bisherigen Haus-, PV-, Netz- und Akkugrafiken sowie den neutralen Hausring ohne unbelegte Herkunftsanteile. Die Hybridansicht zeigt die Live-Leistungen, den Ladestand, unabhängige Verbraucher und Gruppen. Die bisherigen Herkunftsprozente, Überschuss-Tipps, abgeleitete Tagesbilanz, Live-Trend und weitere Spezialfunktionen des alten AC-Modus sind im Hybridmodus nicht aktiv. Mit `why: true` öffnen die Fragezeichen an AC-PV, DC-PV, Netz und Akku messpunktbezogene Zusatzinformationen (Leistung, Richtung, Messstatus und verfügbare Prognose-/Akkuwerte). Sie zeigen bewusst keine unbelegten Herkunftsanteile. Fällt ein Leistungssensor in einer Verbrauchergruppe ohne eigenen Gesamtleistungssensor aus, bleiben bekannte positive Teilleistungen sichtbar und animiert; `≥` kennzeichnet die unvollständige Summe. `forecast_swap: true` stellt die Tagesprognosen für heute, morgen und übermorgen auch im Hybridmodus nebeneinander dar. Historie und PV-Ertragsstatistik bleiben separat (#144). Das Entfernen des `inverter`-Blocks kehrt zur bisherigen AC-Ansicht zurück; die übrigen Sensoren müssen dann zur AC-Bilanz passen.
 
 
+### Optionale Darstellung der Hybridansicht
+
+Ohne die folgenden Einstellungen bleibt die bisherige Darstellung unverändert. Die Optionen gelten nur für AC/DC-Hybridkarten und lassen sich unabhängig voneinander im Karteneditor unter **Alle Felder** auswählen.
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `consumer_lines` | `standard` (Standard) oder `compact`: Führt einzelne Verbraucherleitungen zu tieferen Rasterzeilen durch freie Fugen, statt durch andere Kacheln. `groups_lines: sammel` bleibt unverändert. |
+
+Beispiel für die Linienoption (die vorhandenen Sensoren und Module bleiben eingetragen):
+
+```yaml
+consumer_lines: compact
+```
+
 ### Akkupakete in der Hybridansicht
 
 Wenn mehrere Akkupakete parallel an derselben DC-Schiene angeschlossen sind, kann die Gesamtspeicherkachel weiterhin die Messwerte eines gemeinsamen Shunts verwenden. Unterhalb der Energieflussansicht lassen sich zusätzlich die Werte der einzelnen BMS anzeigen. Das funktioniert in der normalen und der 3D-Ansicht unabhängig vom BMS-Hersteller.

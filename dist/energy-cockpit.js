@@ -2687,28 +2687,30 @@ WD.flowHybridUI = (() => {
     // knapp oberhalb der ersten Zusatzkachel geführt.
     const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
     const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
-    // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
-    // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
-    // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
-    const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
-      .map(l=>({l,b:box(l.el)}));
-    for(const {l,b} of consumers){
-      const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
-      if(!above.length)continue;
-      const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
-      const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
-      const lanes=[];
-      for(let i=1;i<edges.length;i++){
-        const x=(edges[i-1]+edges[i])/2;
-        if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+    if(card._hyConfig.consumer_lines==='compact'){
+      // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
+      // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
+      // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
+      const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
+        .map(l=>({l,b:box(l.el)}));
+      for(const {l,b} of consumers){
+        const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
+        if(!above.length)continue;
+        const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
+        const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
+        const lanes=[];
+        for(let i=1;i<edges.length;i++){
+          const x=(edges[i-1]+edges[i])/2;
+          if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+        }
+        const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
+        const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
+        const railY=Math.min(...above.map(a=>a.t))-5;
+        const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
+        const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
+        const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
+        l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
       }
-      const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
-      const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
-      const railY=Math.min(...above.map(a=>a.t))-5;
-      const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
-      const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
-      const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
-      l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
     }
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
@@ -6193,6 +6195,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die Zahlen in den Kacheln)' }, { value: '3', label: 'Dreifach (3)' }] } } },
       { name: 'animations', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: 'Wie am Gerät eingestellt (Standard)' }, { value: 'always', label: 'Immer, auch bei "Bewegung reduzieren"' }, { value: 'off', label: 'Aus (spart Rechenleistung, z. B. ältere Wandtablets)' }] } } },
       { name: 'groups_lines', selector: { select: { mode: 'dropdown', options: [{ value: 'direkt', label: 'Eine Linie je Gerät oder Gruppe (Standard)' }, { value: 'sammel', label: 'Eine Sammel-Linie zum ganzen Verbraucherbereich' }] } } },
+      { name:'consumer_lines', label:'Verbraucherlinien (nur Hybrid)', default:'standard', selector:{select:{mode:'dropdown',options:[{value:'standard',label:'Bisherige Linienführung (Standard)'},{value:'compact',label:'Linien durch freie Rasterfugen'}]}} },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('nav_path'),
@@ -6201,8 +6204,12 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     fromData: (data, current = c) => {
       // Das Hauptformular enthält keine Paketfelder. Beim Ändern des Shunts bleiben sie erhalten.
       const next = hybridFromData(data);
+      if(!next)return next;
+      // Die Standardauswahl muss nicht in der Konfiguration gespeichert werden.
+      const result={...next};
+      if(result.consumer_lines==='standard'||result.consumer_lines==='')delete result.consumer_lines;
       const modules = current.battery?.modules;
-      return modules && next ? { ...next, battery:{ ...next.battery, modules } } : next;
+      return modules ? { ...result, battery:{ ...result.battery, modules } } : result;
     },
     computeLabel: (s) => s.label || LABELS[s.name] || s.title || s.name,
     computeHelper: (s) => (s.name === 'coupling' ? 'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.' : s.name === 'calculated' ? 'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.' : s.name === 'show_ac_value' ? 'Nur die Zahl auf der AC-Wechselrichterlinie ausblenden. Der Sensor, der Energiefluss und der Detailwert bleiben erhalten.' : s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
@@ -14031,6 +14038,9 @@ WD.edAdd('en', {
       'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
+      "Verbraucherlinien (nur Hybrid)": "Consumer lines (hybrid only)",
+      "Bisherige Linienführung (Standard)": "Existing line routing (default)",
+      "Linien durch freie Rasterfugen": "Route lines through grid gaps",
       'Akkupakete': 'Battery packs',
       'Zellspannungen': "Cell voltages",
       'Zelle': "Cell",
@@ -14934,6 +14944,9 @@ WD.edAdd('uk', {
       'AC/DC-Hybrid (optional)': 'Гібрид AC/DC (необов’язково)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
+      "Verbraucherlinien (nur Hybrid)": "Лінії споживачів (лише гібрид)",
+      "Bisherige Linienführung (Standard)": "Попередня прокладка ліній (за замовчуванням)",
+      "Linien durch freie Rasterfugen": "Лінії через вільні проміжки між плитками",
       'Akkupakete': 'Акумуляторні блоки',
       'Zellspannungen': "Напруги комірок",
       'Zelle': "Комірка",

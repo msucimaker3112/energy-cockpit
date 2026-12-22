@@ -66,6 +66,7 @@ function mount(opts={}){
  if(opts.batteryToday)c.battery_today=opts.batteryToday;
  if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style=opts.style||'3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
  if(opts.bank)c.battery=structuredClone(opts.bank);
+ if(opts.consumerLines!==undefined)c.consumer_lines=opts.consumerLines;
  for(const k of (opts.missing||[]))delete values[k];
  const unitFor=k=>opts.gridDailyUnits?.[k]|| (k==='ac_fc'?(opts.forecasts==='power'?'W':'Wh'):k==='dc_fc'||k==='dc_fc2'?'MWh':k==='dc_fc1'?'Wh':k.startsWith('ac_fc')?'kWh':k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W');
  const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));

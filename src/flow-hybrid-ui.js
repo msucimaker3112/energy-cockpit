@@ -589,28 +589,30 @@ WD.flowHybridUI = (() => {
     // knapp oberhalb der ersten Zusatzkachel geführt.
     const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
     const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
-    // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
-    // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
-    // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
-    const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
-      .map(l=>({l,b:box(l.el)}));
-    for(const {l,b} of consumers){
-      const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
-      if(!above.length)continue;
-      const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
-      const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
-      const lanes=[];
-      for(let i=1;i<edges.length;i++){
-        const x=(edges[i-1]+edges[i])/2;
-        if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+    if(card._hyConfig.consumer_lines==='compact'){
+      // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
+      // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
+      // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
+      const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
+        .map(l=>({l,b:box(l.el)}));
+      for(const {l,b} of consumers){
+        const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
+        if(!above.length)continue;
+        const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
+        const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
+        const lanes=[];
+        for(let i=1;i<edges.length;i++){
+          const x=(edges[i-1]+edges[i])/2;
+          if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+        }
+        const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
+        const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
+        const railY=Math.min(...above.map(a=>a.t))-5;
+        const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
+        const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
+        const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
+        l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
       }
-      const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
-      const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
-      const railY=Math.min(...above.map(a=>a.t))-5;
-      const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
-      const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
-      const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
-      l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
     }
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
