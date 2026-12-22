@@ -471,8 +471,8 @@
       "path": "test/ev-card.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 48,
-      "januaryAssertions": 48,
+      "expectedAssertions": 53,
+      "januaryAssertions": 53,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -999,8 +999,8 @@
       "path": "test/flow-price.html",
       "query": "test=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 14,
-      "januaryAssertions": 14,
+      "expectedAssertions": 21,
+      "januaryAssertions": 21,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -1103,8 +1103,8 @@
       "path": "test/flow-share-soc.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 19,
-      "januaryAssertions": 19,
+      "expectedAssertions": 22,
+      "januaryAssertions": 22,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -1526,8 +1526,8 @@
       "path": "test/stats-cc-cap.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 3,
-      "januaryAssertions": 3,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2153,7 +2153,7 @@
         "flow-via",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 484,
+      "nominalChecks": 494,
       "scenarios": 27
     },
     {
@@ -2235,7 +2235,7 @@
         "wizard-room",
         "ev-card"
       ],
-      "nominalChecks": 553,
+      "nominalChecks": 558,
       "scenarios": 45
     },
     {
@@ -2254,7 +2254,7 @@
         "stats-longterm",
         "stats-startdate"
       ],
-      "nominalChecks": 211,
+      "nominalChecks": 214,
       "scenarios": 11
     },
     {
@@ -2316,7 +2316,7 @@
         "flow-temp",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 236,
+      "nominalChecks": 243,
       "timeoutMs": 840000,
       "planningMs": 1400000
     },
@@ -2338,7 +2338,7 @@
         "flow-sth",
         "flow-via"
       ],
-      "nominalChecks": 248,
+      "nominalChecks": 251,
       "timeoutMs": 840000,
       "planningMs": 1360000
     },
@@ -2437,7 +2437,7 @@
         "wizard-room",
         "ev-card"
       ],
-      "nominalChecks": 135,
+      "nominalChecks": 140,
       "timeoutMs": 900000,
       "planningMs": 1340000
     },
@@ -2487,7 +2487,7 @@
         "stats-jump",
         "stats-longterm"
       ],
-      "nominalChecks": 96,
+      "nominalChecks": 99,
       "timeoutMs": 540000,
       "planningMs": 740000
     },
@@ -2552,5 +2552,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2060
+  "nominalChecks": 2078
 }
