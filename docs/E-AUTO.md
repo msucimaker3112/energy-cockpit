@@ -275,4 +275,21 @@ consumers:
 
 Trägst du beim Auto zusätzlich `plugged`, `status` oder `charging` ein (bzw. bei `ev.cars` je Auto), erscheint die Kachel mit `hide_zero` schon beim Anstecken, mit dem Namen des Autos und inaktiv, solange noch nicht geladen wird.
 
+**E-Auto oben als eigene Kachel:** Mit `top: true` im `ev`-Block steht das E-Auto nicht mehr bei den Verbrauchern, sondern als eigene, hervorgehobene Kachel oben über dem Energiefluss ([#205](https://github.com/msucimaker3112/energy-cockpit/issues/205)). Zusammen mit `hide_zero` und `plugged`/`status` erscheint sie beim Anstecken mit dem Namen des Autos und leuchtet beim Laden.
+
+```yaml
+consumers:
+  - name: Wallbox
+    entity: sensor.wallbox_power
+    hide_zero: true
+    ev:
+      top: true
+      cars:
+        - name: Smart
+          soc: sensor.smart_soc
+          status: sensor.smart_ladeanschluss
+```
+
+Die Grafik der E-Auto-Karte blendest du dann mit `car_image: false` aus, dort bleibt die Statistik.
+
 Ohne `ev` und `hide_zero` bleibt jede Verbraucher-Kachel wie bisher.

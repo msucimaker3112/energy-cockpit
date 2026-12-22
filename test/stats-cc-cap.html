@@ -29,6 +29,21 @@ async function run(){
   ok('Spülmaschine wie bisher: 0,5 kWh Netz × 0,40 = 0,20',t(e,'[data-t="ccC0"]')==='0,20',t(e,'[data-t="ccC0"]'));
   ok('Wärmepumpe: höchstens die übrige Batterie (0,5), Rest Netz: 9,5 × 0,40 = 3,80',t(e,'[data-t="ccC1"]')==='3,80',t(e,'[data-t="ccC1"]'));
   ok('Wärmepumpe gespart nur 0,5 × 0,40 = 0,20 (vorher 5 × 0,40 = 2,00)',t(e,'[data-t="ccS1"]')==='0,20',t(e,'[data-t="ccS1"]'));
+  // #95 (PV-Joe): Quellenzeile bricht nur um, wenn sie wirklich nicht passt; light_captions macht „Netzkosten“ und „Ersparnis“ dünn
+  const legOne=(e)=>{const sp=[...e.shadowRoot.querySelectorAll('[data-f="ccK0"] > span')];return sp.length===3&&sp.every(x=>Math.abs(x.getBoundingClientRect().top-sp[0].getBoundingClientRect().top)<2);};
+  const host=document.getElementById('host');
+  e=mount({...base,cost_consumers:[base.cost_consumers[0]]});await wait(500);q(e,'.tab[data-p="day"]').click();await wait(1200);
+  let fit=0;for(let w=420;w>=140;w-=2){host.style.maxWidth=w+'px';await wait(30);
+    const sp=[...e.shadowRoot.querySelectorAll('[data-f="ccK0"] > span')],box=q(e,'[data-f="ccK0"]');if(sp.length!==3){fit=-1;break;}
+    const need=sp.reduce((a,x)=>a+x.getBoundingClientRect().width,0)+2*parseFloat(getComputedStyle(box).columnGap||0);
+    if(!legOne(e)&&need<=box.getBoundingClientRect().width-1){fit=-w;break;}if(legOne(e))fit=w;}
+  const lsp=[...e.shadowRoot.querySelectorAll('[data-f="ccK0"] > span')].pop();
+  ok('Quellenzeile: in einer Zeile, sobald sie hineinpasst (kein Rand rechts am letzten Eintrag)',fit>0&&getComputedStyle(lsp).marginRight==='0px',fit+' / '+getComputedStyle(lsp).marginRight);
+  host.style.maxWidth='';
+  e=mount(base);await wait(600);q(e,'.tab[data-p="day"]').click();await wait(1200);
+  ok('ohne Option: Beschriftungen wie bisher (500)',getComputedStyle(q(e,'.cc-cap')).fontWeight==='500',getComputedStyle(q(e,'.cc-cap')).fontWeight);
+  e=mount({...base,light_captions:true});await wait(600);q(e,'.tab[data-p="day"]').click();await wait(1200);
+  ok('light_captions: „Netzkosten“ und „Ersparnis“ dünn (300)',[...e.shadowRoot.querySelectorAll('.cc-cap')].every(x=>getComputedStyle(x).fontWeight==='300'),getComputedStyle(q(e,'.cc-cap')).fontWeight);
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 const P=new URLSearchParams(location.search);

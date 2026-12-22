@@ -254,10 +254,16 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 /* show_share / show_soc: Zahl rechts in der Zeile des Wertes, gleiche Größe und Farbe (Anteil am Hausverbrauch bzw. Ladestand der Batterie) */
 .shr{margin-left:auto;padding-left:10px;display:inline-flex;align-items:baseline;white-space:nowrap}
 .cons.sh .c-txt{flex:1}
+.cons.st .c-txt{flex:1}.c-tl{display:flex;align-items:baseline;min-width:0;margin-bottom:3px}.c-tl .lbl{margin-bottom:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.c-tl .c-sec{flex:none}
 .node.on .shr .num{color:rgb(var(--c))}
 .cmp .cons .shr{padding-left:6px}
 .cons.on .num{color:rgb(var(--c))}
 .cons.ev{flex-wrap:wrap}
+.ev-top{margin:0 0 14px;display:flex;justify-content:center}
+.ev-top .cons{flex:0 1 460px;padding:13px 16px;border-color:rgba(var(--c),.35);background:linear-gradient(150deg,rgba(var(--c),.14),rgba(var(--c),.03) 65%),var(--panel)}
+.ev-top .cons.on{box-shadow:0 0 0 1px rgba(var(--c),.45),0 0 22px rgba(var(--c),.22)}
+.ev-top .cons .lbl{font-size:calc(.72rem*var(--ts,1))}
+.ev-top .cons .val .num{font-size:calc(1.35rem*var(--vs,1))}
 .c-ev{flex-basis:100%;display:flex;align-items:center;gap:8px;margin-top:9px}
 .evb{position:relative;flex:1;height:10px;border-radius:5px;background:rgba(var(--ov),.08);box-shadow:inset 0 0 0 1px rgba(var(--ov),.1);overflow:visible}
 .evb:after{content:'';position:absolute;right:-4px;top:3px;width:3px;height:4px;border-radius:0 2px 2px 0;background:rgba(var(--ov),.25)}
@@ -493,6 +499,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
 .pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
 .pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.pc-bars.q15,.pc-lab.q15{gap:1px}.pc-bars.q15 .pb{border-radius:2px 2px 0 0}.pc-bars.q15 .pb.cur{outline-width:1.5px;outline-offset:0}.pc-bars.q15 .pb.sep,.pc-lab.q15 span.sep{margin-left:5px}
 .pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
 .pc-lab span.sep{text-align:left}
 .tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
@@ -686,6 +693,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pcv = this._c.price_chart, gp = this._c.grid_price;
     this._pcId = pcv === true ? (typeof gp === 'string' && /^sensor\./.test(gp) ? gp : null) : typeof pcv === 'string' && /^sensor\./.test(pcv) ? pcv : null;
     this._pcM = null; this._pcHr = null; this._pcAt = 0; this._pcSt = null;
+    // #110 (Wunni73), alles optional: price_chart_interval: 15 zeigt 96 Balken je Tag, price_chart_tibber: true holt die Preise für
+    // heute und morgen selbst über tibber.get_prices (alle 15 Minuten), price_chart_under_weather: true setzt die Leiste direkt unter das Wetterband
+    this._pcRes = parseInt(this._c.price_chart_interval, 10) === 15 ? 15 : 60;
+    this._pcTb = this._c.price_chart_tibber === true; this._tbData = null; this._tbAt = 0; this._tbBusy = false;
     // update_interval (optional, #158): höchstens alle N Sekunden neu zeichnen (1 bis 60), z. B. für langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde
     const ui = parseFloat(String(this._c.update_interval === undefined ? '' : this._c.update_interval).replace(',', '.'));
     this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
@@ -1344,14 +1355,20 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // controls (optional, #178): Bedienelemente in der Kachel (select als Tasten, number als Regler, switch als Schalter). tap_entity: Klick öffnet diese Entität
     const ctlOf = (x) => [].concat(Array.isArray(x.controls) ? x.controls : x.controls && typeof x.controls === 'object' ? Object.keys(x.controls).sort((a, b) => a - b).map((k) => x.controls[k]) : []).map((q) => (typeof q === 'string' ? { entity: q } : q)).filter((q) => q && typeof q.entity === 'string' && /^(select|input_select|number|input_number|switch|input_boolean|button|input_button)\./.test(q.entity)).slice(0, 4);
     this._ctl = c.consumers.map(ctlOf);
-    const cons = c.consumers.map((x, i) => {
-      if (x.entity && !sam) links.push('c' + i);
+    // secondary_position: title (optional, #95 PV-Joe): Zusatzwert und Kosten pro Stunde rechtsbündig in der Titelzeile statt neben den Prozenten
+    const secTop = c.secondary_position === 'title';
+    // E-Auto oben (optional, #205 MacSnake): ev.top: true stellt den Verbraucher als eigene, hervorgehobene Kachel über den Energiefluss
+    const evTopOf = (x) => !!(x && x.ev && typeof x.ev === 'object' && x.ev.top === true);
+    this._evTopSet = new Set(c.consumers.map((x, i) => (evTopOf(x) ? i : -1)).filter((i) => i >= 0));
+    const consT = c.consumers.map((x, i) => {
+      if (x.entity && !sam && !evTopOf(x)) links.push('c' + i);
       const ctl = this._ctl[i];
-      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
+      return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}${secTop ? ' st' : ''}${evTopOf(x) ? ' evtop' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
-        <div class="c-txt"><span class="lbl">${esc(x.name || x.entity)}</span><span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
-        <span class="c-sec"></span>${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
-    }).join('');
+        <div class="c-txt">${secTop ? `<div class="c-tl"><span class="lbl">${esc(x.name || x.entity)}</span><span class="c-sec"></span></div>` : `<span class="lbl">${esc(x.name || x.entity)}</span>`}<span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
+        ${secTop ? '' : '<span class="c-sec"></span>'}${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
+    });
+    const cons = consT.filter((x, i) => !this._evTopSet.has(i)).join(''), evTop = consT.filter((x, i) => this._evTopSet.has(i)).join('');
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
     const restC = c.consumers.length > 0 && !(c.consumer_groups || []).length && (c.hide_rest === false || (c.show_rest === true && c.hide_rest !== true)) && c.rest !== false;
@@ -1421,9 +1438,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
         ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('flow.next'))}</div>` : ''}
       </header>
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
+      ${this._pcId && c.price_chart_under_weather === true ? '<div class="pchart pc-uw" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
-      ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
+      ${this._pcId && c.price_chart_under_weather !== true ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-w"><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><span class="tr-cur" hidden></span><span class="tr-tip" hidden></span></div><div class="tr-x"></div></div>` : ''}
+      ${evTop ? `<div class="ev-top">${evTop}</div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
         <div class="layout${hasPv2 && !pv2Right ? ' has-pv2' : ''}${pv2Right ? ' pv2r' : ''}${pv2Right && !batH && !util ? ' pv2r-nobat' : ''}${this._via ? ' via-bat' : ''}${gridRight ? ' gr' : ''}${gridRight && (batH || util) ? ' gr-bat' : ''}">
@@ -1874,7 +1893,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._schedLayout();
       return;
     }
-    const want = pw.map((w, i) => i).sort((a, b) => pw[b] - pw[a] || a - b).slice(0, n);
+    const evT = this._evTopSet || new Set();
+    const want = pw.map((w, i) => i).filter((i) => !evT.has(i)).sort((a, b) => pw[b] - pw[a] || a - b).slice(0, n);
     const cur = this._topCur, now = Date.now();
     let changed = false;
     if (cur && cur.length === want.length && cur.every((v, j) => v === want[j])) this._topPend = 0;
@@ -1890,6 +1910,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     pw.forEach((w, i) => {
       const el = this._$(`[data-k="c${i}"]`);
       if (!el) return;
+      if (evT.has(i)) { el.style.display = hzHide(i) ? 'none' : ''; return; }
       const pos = this._topCur.indexOf(i);
       el.style.display = pos < 0 || hzHide(i) ? 'none' : '';
       el.style.order = pos < 0 ? '' : String(pos);
@@ -2359,6 +2380,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
 
   // price_chart (#110): abgeschlossene Stunden von heute einmal je Stunde aus der Statistik, neu zeichnen bei neuem Preis, neuer Stunde oder nach einer Minute
   _pcTick(h) {
+    if (this._pcTb && !this._tbBusy && Date.now() - this._tbAt > 15 * 60000) this._tbLoad(h);
     const st = h && h.states && h.states[this._pcId], now = new Date(), hr = WD.hourKey(now.getTime());
     if (hr !== this._pcHr) {
       this._pcHr = hr;
@@ -2375,11 +2397,25 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart');
     if (!el) return;
     this._pcAt = Date.now();
-    const r = WD.priceStrip(this._hass, this._pcId, this._pcM);
+    const r = WD.priceStrip(this._hass, this._pcId, this._pcM, this._pcRes === 15 || this._tbData ? { res: this._pcRes, extra: this._tbData } : undefined);
     el.hidden = !r;
     if (!r) return;
     el.querySelector('.pc-h').innerHTML = r.head;
     el.querySelector('.pc-b').innerHTML = r.body;
+  }
+  // price_chart_tibber (#110): Preise für heute und morgen über die Aktion tibber.get_prices, die Tibber-Sensoren haben sie nicht als Attribut.
+  // Antwort { prices: { "Zuhause": [{ start_time, price }, …] } }, Preis in Euro je kWh. Bei einem Fehler nach 15 Minuten neuer Versuch
+  async _tbLoad(h) {
+    this._tbBusy = true; this._tbAt = Date.now();
+    try {
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const end = new Date(d0.getTime() + 2 * 864e5);
+      const r = await h.callWS({ type: 'call_service', domain: 'tibber', service: 'get_prices', service_data: { start: d0.toISOString(), end: end.toISOString() }, return_response: true });
+      const homes = (r && r.response && r.response.prices) || (r && r.prices) || {};
+      const l = Object.values(homes).find((x) => Array.isArray(x) && x.length);
+      if (l) { this._tbData = l; this._pcAt = 0; this._pcDraw(); }
+    } catch (e) { /* Tibber nicht eingerichtet: ohne Vorschau wie bisher */ }
+    this._tbBusy = false;
   }
   // trend (#126): Proben im Speicher, höchstens eine je 15 Sekunden, älter als das Fenster fällt weg
   _trPush(pv, home) {
