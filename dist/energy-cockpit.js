@@ -2162,6 +2162,29 @@ WD.flowHybridUI = (() => {
 .wrap.hy .hy-module [data-hy-e]{cursor:pointer}
 .wrap.hy .hy-module [data-hy-e]:focus-visible{outline:2px solid rgb(var(--bat));outline-offset:2px}
 .wrap.hy .hy-capacity{font-size:.72rem;color:rgb(var(--mut));margin-top:5px}
+/* Smartphone: identisches Dreispaltenraster wie die Verbrauchergruppen. */
+.wrap.hy.narrow .hy-modules,.wrap.hy.s3d.narrow .hy-modules{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wrap.hy.narrow .hy-module.node{padding:9px 7px;border-radius:17px}
+.wrap.hy.narrow .hy-module .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.04em}
+.wrap.hy.narrow .hy-module .ico{width:20px;height:20px;border-radius:7px;margin-right:4px}
+.wrap.hy.narrow .hy-module .ico ha-icon{--mdc-icon-size:14px}
+.wrap.hy.narrow .hy-module .val{margin-top:7px;gap:1px}
+.wrap.hy.narrow .hy-module .val .num{font-size:calc(1.05rem*var(--vs,1))}
+.wrap.hy.narrow .hy-module .unit{font-size:calc(.64rem*var(--vs,1));margin-left:2px}
+.wrap.hy.narrow .hy-module .tag{font-size:calc(.54rem*var(--ts,1));letter-spacing:.02em;padding:2px 5px}
+.wrap.hy.narrow .hy-module .soc-row,.wrap.hy.narrow .hy-module .xt{font-size:calc(.64rem*var(--ts,1));column-gap:4px}
+.wrap.hy.narrow .hy-module .soc-row[data-field="soc"]{flex-wrap:nowrap;align-items:baseline;white-space:nowrap}
+.wrap.hy.narrow .hy-module .soc-row[data-field="soc"] b{flex:none;white-space:nowrap}
+.wrap.hy .hy-module .hy-soc-short{display:none}
+.wrap.hy.narrow .hy-module .hy-soc-full{display:none}
+.wrap.hy.narrow .hy-module .hy-soc-short{display:inline}
+.wrap.hy.narrow .hy-module .xr{flex-wrap:wrap;column-gap:4px}
+.wrap.hy.narrow .hy-module .xr .xl{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.wrap.hy.narrow .hy-module .xr b{margin-left:auto}
+.wrap.hy.narrow .hy-module .hy-capacity{font-size:calc(.64rem*var(--ts,1))}
+.wrap.hy.s3d.narrow .hy-module.node{grid-template-columns:minmax(0,1fr);column-gap:0}
+.wrap.hy.s3d.narrow .hy-module.node>*,.wrap.hy.s3d.narrow .hy-module.node>.o3d{grid-column:1;grid-row:auto}
+.wrap.hy.s3d.narrow .hy-module>.o3d svg{height:60px;margin-bottom:4px}
 .wrap.hy [data-hy-bank] .val [hidden],.wrap.hy [data-hy-bank] .socbox[hidden],.wrap.hy [data-hy-bank] .tag[hidden]{display:none!important}
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
@@ -2358,7 +2381,7 @@ WD.flowHybridUI = (() => {
   const svgNode=(name,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
   const modulePowerId=(m)=>m.power||(m.powerReading.valueW!==null&&(m.powerReading.valueW<0?!m.invert:m.invert)?m.discharge:m.charge)||m.discharge;
   const moduleHasPower=m=>!!(m.power||m.charge||m.discharge);
-  const row=(key,name)=>'<div class="soc-row hy-module-row" data-field="'+key+'"><span>'+esc(name)+'</span><b>—</b></div>';
+  const row=(key,name)=>'<div class="soc-row hy-module-row" data-field="'+key+'">'+(key==='soc'?'<span class="hy-soc-full">'+esc(name)+'</span><span class="hy-soc-short" title="'+esc(name)+'">SoC</span>':'<span>'+esc(name)+'</span>')+'<b>—</b></div>';
   const moduleName=m=>m.name||T('flow.battery')+' '+(m.index+1);
   function moduleMarkup(card, m){
     const conf=m.presentation||{};
