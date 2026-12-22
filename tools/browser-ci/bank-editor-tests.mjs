@@ -57,7 +57,7 @@ try {
  check('Hybrid blendet inkompatible leere Speicherliste aus',await main.evaluate(f=>!f.schema.some(s=>s.name==='batteries')));
  check('Kein leerer Moduleintrag',await cfg(),hybrid);
  await click('add');await form.waitFor();
- check('Sensoren und optionale Werte',await form.evaluate(f=>f.schema.map(s=>s.name)),['name','soc','power','invert','power_charge','power_discharge','capacity_kwh','temp','daily_charge','daily_discharge','alarm','extra']);
+ check('Sensoren und optionale Werte',await form.evaluate(f=>f.schema.map(s=>s.name)),['name','soc','power','invert','power_charge','power_discharge','capacity_kwh','temp','daily_charge','daily_discharge','alarm','cell_voltages','extra']);
  check('HA-Sensorauswahl',await form.evaluate(f=>f.schema.find(x=>x.name==='power').selector.entity.domain),['sensor']);
  await page.evaluate(()=>window.editor.hass={...window.hass,stamp:321});
  check('HA-Updates erreichen das Paketformular',await form.evaluate(f=>f.hass.stamp),321);
