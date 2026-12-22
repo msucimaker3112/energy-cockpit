@@ -65,28 +65,28 @@ WD.flowHybridUI = (() => {
 .wrap.hy .hy-module [data-hy-e]:focus-visible{outline:2px solid rgb(var(--bat));outline-offset:2px}
 .wrap.hy .hy-capacity{font-size:.72rem;color:rgb(var(--mut));margin-top:5px}
 /* Smartphone: identisches Dreispaltenraster wie die Verbrauchergruppen. */
-.wrap.hy.narrow .hy-modules,.wrap.hy.s3d.narrow .hy-modules{grid-template-columns:repeat(3,minmax(0,1fr))}
-.wrap.hy.narrow .hy-module.node{padding:9px 7px;border-radius:17px}
-.wrap.hy.narrow .hy-module .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.04em}
-.wrap.hy.narrow .hy-module .ico{width:20px;height:20px;border-radius:7px;margin-right:4px}
-.wrap.hy.narrow .hy-module .ico ha-icon{--mdc-icon-size:14px}
-.wrap.hy.narrow .hy-module .val{margin-top:7px;gap:1px}
-.wrap.hy.narrow .hy-module .val .num{font-size:calc(1.05rem*var(--vs,1))}
-.wrap.hy.narrow .hy-module .unit{font-size:calc(.64rem*var(--vs,1));margin-left:2px}
-.wrap.hy.narrow .hy-module .tag{font-size:calc(.54rem*var(--ts,1));letter-spacing:.02em;padding:2px 5px}
-.wrap.hy.narrow .hy-module .soc-row,.wrap.hy.narrow .hy-module .xt{font-size:calc(.64rem*var(--ts,1));column-gap:4px}
-.wrap.hy.narrow .hy-module .soc-row[data-field="soc"]{flex-wrap:nowrap;align-items:baseline;white-space:nowrap}
-.wrap.hy.narrow .hy-module .soc-row[data-field="soc"] b{flex:none;white-space:nowrap}
+.wrap.hy.hy-compact-packs.narrow .hy-modules,.wrap.hy.hy-compact-packs.s3d.narrow .hy-modules{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wrap.hy.hy-compact-packs.narrow .hy-module.node{padding:9px 7px;border-radius:17px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.04em}
+.wrap.hy.hy-compact-packs.narrow .hy-module .ico{width:20px;height:20px;border-radius:7px;margin-right:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .ico ha-icon{--mdc-icon-size:14px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .val{margin-top:7px;gap:1px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .val .num{font-size:calc(1.05rem*var(--vs,1))}
+.wrap.hy.hy-compact-packs.narrow .hy-module .unit{font-size:calc(.64rem*var(--vs,1));margin-left:2px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .tag{font-size:calc(.54rem*var(--ts,1));letter-spacing:.02em;padding:2px 5px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .soc-row,.wrap.hy.hy-compact-packs.narrow .hy-module .xt{font-size:calc(.64rem*var(--ts,1));column-gap:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .soc-row[data-field="soc"]{flex-wrap:nowrap;align-items:baseline;white-space:nowrap}
+.wrap.hy.hy-compact-packs.narrow .hy-module .soc-row[data-field="soc"] b{flex:none;white-space:nowrap}
 .wrap.hy .hy-module .hy-soc-short{display:none}
-.wrap.hy.narrow .hy-module .hy-soc-full{display:none}
-.wrap.hy.narrow .hy-module .hy-soc-short{display:inline}
-.wrap.hy.narrow .hy-module .xr{flex-wrap:wrap;column-gap:4px}
-.wrap.hy.narrow .hy-module .xr .xl{white-space:normal;overflow:visible;overflow-wrap:anywhere}
-.wrap.hy.narrow .hy-module .xr b{margin-left:auto}
-.wrap.hy.narrow .hy-module .hy-capacity{font-size:calc(.64rem*var(--ts,1))}
-.wrap.hy.s3d.narrow .hy-module.node{grid-template-columns:minmax(0,1fr);column-gap:0}
-.wrap.hy.s3d.narrow .hy-module.node>*,.wrap.hy.s3d.narrow .hy-module.node>.o3d{grid-column:1;grid-row:auto}
-.wrap.hy.s3d.narrow .hy-module>.o3d svg{height:60px;margin-bottom:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .hy-soc-full{display:none}
+.wrap.hy.hy-compact-packs.narrow .hy-module .hy-soc-short{display:inline}
+.wrap.hy.hy-compact-packs.narrow .hy-module .xr{flex-wrap:wrap;column-gap:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .xr .xl{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.wrap.hy.hy-compact-packs.narrow .hy-module .xr b{margin-left:auto}
+.wrap.hy.hy-compact-packs.narrow .hy-module .hy-capacity{font-size:calc(.64rem*var(--ts,1))}
+.wrap.hy.hy-compact-packs.s3d.narrow .hy-module.node{grid-template-columns:minmax(0,1fr);column-gap:0}
+.wrap.hy.hy-compact-packs.s3d.narrow .hy-module.node>*,.wrap.hy.hy-compact-packs.s3d.narrow .hy-module.node>.o3d{grid-column:1;grid-row:auto}
+.wrap.hy.hy-compact-packs.s3d.narrow .hy-module>.o3d svg{height:60px;margin-bottom:4px}
 .wrap.hy [data-hy-bank] .val [hidden],.wrap.hy [data-hy-bank] .socbox[hidden],.wrap.hy [data-hy-bank] .tag[hidden]{display:none!important}
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
@@ -350,6 +350,7 @@ WD.flowHybridUI = (() => {
     card._withPal(()=>card._build0());
     const wrap=card._$('.wrap'), layout=card._$('.layout');
     wrap.classList.add('hy');wrap.dataset.hybridMode='hybrid';
+    wrap.classList.toggle('hy-compact-packs',card._hyConfig.battery?.modules_compact===true);
     card._$('style').textContent+=CSS;
     layout.classList.add('hy-layout');
     // Die native Seiten-Spalte enthält sonst Akku und Medien gemeinsam in Rasterzeile 2.
@@ -612,28 +613,30 @@ WD.flowHybridUI = (() => {
     // knapp oberhalb der ersten Zusatzkachel geführt.
     const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
     const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
-    // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
-    // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
-    // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
-    const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
-      .map(l=>({l,b:box(l.el)}));
-    for(const {l,b} of consumers){
-      const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
-      if(!above.length)continue;
-      const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
-      const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
-      const lanes=[];
-      for(let i=1;i<edges.length;i++){
-        const x=(edges[i-1]+edges[i])/2;
-        if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+    if(card._hyConfig.consumer_lines==='compact'){
+      // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
+      // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
+      // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
+      const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
+        .map(l=>({l,b:box(l.el)}));
+      for(const {l,b} of consumers){
+        const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
+        if(!above.length)continue;
+        const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
+        const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
+        const lanes=[];
+        for(let i=1;i<edges.length;i++){
+          const x=(edges[i-1]+edges[i])/2;
+          if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+        }
+        const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
+        const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
+        const railY=Math.min(...above.map(a=>a.t))-5;
+        const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
+        const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
+        const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
+        l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
       }
-      const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
-      const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
-      const railY=Math.min(...above.map(a=>a.t))-5;
-      const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
-      const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
-      const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
-      l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
     }
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
