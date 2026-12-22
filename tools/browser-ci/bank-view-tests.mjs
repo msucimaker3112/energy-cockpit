@@ -64,7 +64,7 @@ try{
   try{
    await page.goto(origin+'/tools/browser-ci/fixtures/flow-hybrid-native.html',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
-   const opts={...cfg(c.n,c.mode),aux:c.aux,configFirst:!!c.configFirst,deferHass:!!c.configFirst,multiRowGroups:layoutFocus&&group==='phone',fitScreen:c.fitScreen};
+   const opts={...cfg(c.n,c.mode),aux:c.aux,configFirst:!!c.configFirst,deferHass:!!c.configFirst,multiRowGroups:layoutFocus&&group==='phone',fitScreen:c.fitScreen,modulesCompact:true};
    if(c.large){opts.bankStates['sensor.mod0_soc']=soc(100);opts.bankStates['sensor.mod0_power']=power(1360);}
    if(three){
     opts.style='3d';

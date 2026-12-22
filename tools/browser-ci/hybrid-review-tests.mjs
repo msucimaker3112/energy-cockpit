@@ -158,7 +158,7 @@ async function forecastWhy(style,width){
 }
 async function groupRouting(style,width){
  await probe('group-routing-'+style+'-'+width,width,async(page,row)=>{
-  await mount(page,{style,multiRowGroups:true,animations:true,values:{washer:200}});await waitData(page);
+  await mount(page,{style,multiRowGroups:true,consumerLines:'compact',animations:true,values:{washer:200}});await waitData(page);
   await page.waitForFunction(()=>{const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;return !!r.querySelector('g[data-l="g5"] .track')?.getAttribute('d');},null,{timeout:10000});
   const read=()=>page.evaluate(()=>{
    const r=document.querySelector('energy-cockpit-flow-card').shadowRoot;

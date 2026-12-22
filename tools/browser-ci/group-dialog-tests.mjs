@@ -26,7 +26,7 @@ try{
  });
  const page=await ctx.newPage();page.on('pageerror',e=>report.errors.push(String(e.stack||e)));page.on('response',r=>{if(r.status()>=400)report.errors.push(r.status()+' '+r.url());});
  const g=sel=>page.locator('energy-cockpit-flow-card').locator(sel);
- const cardReady=async narrow=>page.waitForFunction(n=>{const el=document.querySelector('energy-cockpit-flow-card'),r=el?.shadowRoot;return !!(r?.querySelector('g.hy-line .track')?.getAttribute('d')&&r.querySelector('.wrap')?.classList.contains('narrow')===n&&r.querySelector('[data-k="g5"]')?.hasAttribute('data-hy-group')===n);},narrow,{timeout:12000});
+ const cardReady=async (narrow,groups=narrow,p=page)=>p.waitForFunction(({narrow,groups})=>{const el=document.querySelector('energy-cockpit-flow-card'),r=el?.shadowRoot;return !!(r?.querySelector('g.hy-line .track')?.getAttribute('d')&&r.querySelector('.wrap')?.classList.contains('narrow')===narrow&&r.querySelector('[data-k="g5"]')?.hasAttribute('data-hy-group')===groups);},{narrow,groups},{timeout:12000});
  const state=()=>page.evaluate(()=>{
   const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,gs=[...r.querySelectorAll('.grp[data-k^="g"]')],d=r.querySelector('.gdlg.hy-group'),box=x=>{const b=x.getBoundingClientRect();return [Math.round(b.top-r.querySelector('.stage').getBoundingClientRect().top),Math.round(b.height),Math.round(b.width)];};
   return {groups:gs.map(x=>({value:x.dataset.valueW,visible:getComputedStyle(x.querySelector('.its')).display!=='none',group:x.hasAttribute('data-hy-group'),incomplete:x.dataset.incomplete,rect:box(x),color:x.style.getPropertyValue('--c')})),
@@ -39,7 +39,7 @@ try{
  await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
  const bank={name:'Bank',power:'sensor.bat',soc:'sensor.soc',modules:[0,1,2].map(i=>({name:'Akku '+(i+1),soc:'sensor.test_pack'+i+'_soc',power:'sensor.test_pack'+i+'_power',capacity_kwh:10}))};
  const bankStates=Object.fromEntries(bank.modules.flatMap((m,i)=>[[m.soc,{state:String(60+i),attributes:{unit_of_measurement:'%',device_class:'battery'}}],[m.power,{state:String([500,450,450][i]),attributes:{unit_of_measurement:'W',device_class:'power'}}]]));
- const mounted=await page.evaluate(opts=>{const e=window.mountNativeHybrid(opts);return {mode:e._hyView?.mode,issues:e._hyView?.issues||[],width:e.getBoundingClientRect().width};},{style,groupDialog:true,animations:true,why:true,bank,bankStates});
+ const mounted=await page.evaluate(opts=>{const e=window.mountNativeHybrid(opts);return {mode:e._hyView?.mode,issues:e._hyView?.issues||[],width:e.getBoundingClientRect().width};},{style,groupDialog:true,hybridCompactGroups:true,animations:true,why:true,bank,bankStates});
  assert.equal(mounted.mode,'hybrid','Invalid test configuration: '+JSON.stringify(mounted));
  try{await cardReady(phone);}catch(e){const details=await page.evaluate(()=>{const el=document.querySelector('energy-cockpit-flow-card'),r=el?.shadowRoot;return {mode:el?._hyView?.mode,issues:el?._hyView?.issues,cardWidth:el?.getBoundingClientRect().width,wrap:r?.querySelector('.wrap')?.className,paths:r?.querySelectorAll('g.hy-line .track[d]').length,groups:[...(r?.querySelectorAll('.grp')||[])].map(g=>({key:g.dataset.k,group:g.hasAttribute('data-hy-group'),value:g.dataset.valueW}))};});await page.screenshot({path:resolve(out,'initial-error.png'),fullPage:true});throw Error(String(e)+'; '+JSON.stringify(details));}
  const initial=await state();
@@ -110,9 +110,42 @@ try{
  check('Nicht-Hybrid weiterhin Originaldialog',await g('.gdlg .d-name').textContent(),'Heizung & Pumpen');
  check('Nicht-Hybrid weiterhin Einzelverbräuche',await g('.gdlg .d-it').count(),2);
  await g('.gdlg .d-x').click();check('Nicht-Hybrid Dialog schließt',await g('.gdlg[open]').count(),0);
+
+ // Compare the unchanged Main with the new default, then exercise all independent combinations.
+ await page.setViewportSize({width,height:900});
+ const baseOpts={style,groupDialog:true,animations:false,bank,bankStates};
+ const snapshot=async(p)=>p.evaluate(()=>{
+  const el=document.querySelector('energy-cockpit-flow-card'),r=el.shadowRoot,stage=r.querySelector('.stage'),panel=r.querySelector('.hy-modules'),groups=[...r.querySelectorAll('.grp[data-k^="g"]')],packs=[...panel.querySelectorAll('.hy-module')];
+  const rect=x=>{const b=x.getBoundingClientRect(),a=stage.getBoundingClientRect();return [Math.round(b.left-a.left),Math.round(b.top-a.top),Math.round(b.width),Math.round(b.height)];};
+  const visible=x=>getComputedStyle(x).display!=='none';
+  const lines=groups.map(x=>r.querySelector('g[data-l="'+x.dataset.k+'"] .track').getAttribute('d'));
+  return {groups:groups.map(x=>({value:x.dataset.valueW,visible:visible(x.querySelector('.its')),button:x.hasAttribute('data-hy-group'),box:rect(x)})),packs:packs.map(x=>({power:x.querySelector('.hy-module-power').dataset.valueW,caption:[...x.querySelectorAll('.soc-row[data-field="soc"] span')].filter(visible).map(v=>v.textContent).join(''),box:rect(x)})),columns:getComputedStyle(panel).gridTemplateColumns.trim().split(/\s+/).length,lines,home:el._hyView.home.valueW,bank:r.querySelector('[data-slot="battery-bottom"]').dataset.valueW};
+ });
+ const ref=await ctx.newPage();
+ ref.on('pageerror',e=>report.errors.push('reference: '+String(e.stack||e)));
+ await ref.route('**/dist/energy-cockpit.js',async route=>route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:await readFile(process.env.EC_BASELINE_BUNDLE)}));
+ await ref.goto(origin+'/tools/browser-ci/fixtures/flow-hybrid-native.html',{waitUntil:'domcontentloaded'});
+ await ref.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
+ await ref.evaluate(o=>!!window.mountNativeHybrid(o),baseOpts);await cardReady(phone,false,ref);
+ const original=await snapshot(ref);await ref.close();
+ await page.evaluate(o=>!!window.mountNativeHybrid(o),baseOpts);await cardReady(phone,false);
+ const defaults=await snapshot(page);
+ check('Ohne neue Optionen: Main-Layout, Texte, Leitungen und Leistungswerte identisch',defaults,original);
+ await page.screenshot({path:resolve(out,'default.png'),fullPage:true});
+ for(let mask=0;mask<8;mask++){
+  const route=!!(mask&1),packs=!!(mask&2),groups=!!(mask&4),opts={...baseOpts,consumerLines:route?'compact':'standard',modulesCompact:packs,hybridCompactGroups:groups};
+  await page.evaluate(o=>!!window.mountNativeHybrid(o),opts);await cardReady(phone,phone&&groups);
+  const val=await snapshot(page);
+  check('Kombination '+mask+' Verbrauchergruppen unabhängig',val.groups.every(g=>g.visible===!(phone&&groups)&&g.button===(phone&&groups)));
+  check('Kombination '+mask+' Akkupaket-Layout unabhängig',val.columns===(phone&&packs?3:original.columns)&&val.packs.every(p=>p.caption===(phone&&packs?'SoC':original.packs[0].caption)));
+  check('Kombination '+mask+' Linienführung unabhängig',val.lines.every((p,i)=>!!p&&(i<3||(!p.includes('C'))===route)));
+  check('Kombination '+mask+' Leistungsbilanz und Messwerte unverändert',[val.home,val.bank,val.groups.map(g=>g.value),val.packs.map(p=>p.power)],[original.home,original.bank,original.groups.map(g=>g.value),original.packs.map(p=>p.power)]);
+  if(mask===0)check('Explizit deaktivierte Optionen entsprechen fehlenden Optionen',val,defaults);
+  if(mask===7)await page.screenshot({path:resolve(out,'all-options.png'),fullPage:true});
+ }
  await ctx.close();
 }catch(e){report.errors.push(String(e.stack||e));}
 finally{await browser.close();await new Promise(r=>server.close(r));}
 await writeFile(resolve(out,'group-dialog-report.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({profile,style,checks:report.checks.length,failed:report.checks.filter(x=>!x.ok).length,errors:report.errors}));
-assert.equal(report.errors.length,0);assert.equal(report.checks.length,phone?27:14);assert.ok(report.checks.every(x=>x.ok));
+assert.equal(report.errors.length,0);assert.equal(report.checks.length,phone?61:48);assert.ok(report.checks.every(x=>x.ok));
