@@ -311,9 +311,12 @@ const WD = (() => {
   // Schlüssel je Stunde "JJJJ-MM-TT HH" (Ortszeit)
   const p2 = (n) => String(n).padStart(2, '0');
   const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}`; };
-  const priceForecast = (a) => {
-    const sum = {}, cnt = {};
-    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
+  // #110 (Wunni73): Schlüssel je Viertelstunde "JJJJ-MM-TT HH:MM" für price_chart_interval: 15
+  const qKey = (t) => { const d = new Date(t); return `${hourKey(t)}:${p2(Math.floor(d.getMinutes() / 15) * 15)}`; };
+  // extra: zusätzliche Liste (z. B. aus tibber.get_prices), res 15: je Viertelstunde statt gemittelt je Stunde
+  const priceForecast = (a, extra, res) => {
+    const sum = {}, cnt = {}, key = res === 15 ? qKey : hourKey;
+    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = key(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
     const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
     const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
     const list = (l, day) => {
@@ -323,27 +326,36 @@ const WD = (() => {
         else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
       });
     };
-    if (!a) return {};
-    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
-    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    if (Array.isArray(extra)) list(extra);
+    if (a) {
+      list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
+      ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    }
     const out = {};
     Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
     return out;
   };
   // Strompreis je Stunde als Balken (Statistik-Karte und Energiefluss, #110): abgeschlossene Stunden aus der Statistik (means: Schlüssel -> Mittelwert),
   // die laufende aus dem Sensor, kommende aus der Vorschau. Gibt { head, body } zurück oder null, wenn es nichts zu zeigen gibt
-  const priceStrip = (h, id, means) => {
+  const priceStrip = (h, id, means, opt) => {
     const T = WD.T, st = h && h.states && id && h.states[id];
     if (!st) return null;
+    // opt.res 15 (#110): 96 Balken je Tag. opt.extra: Preisliste aus tibber.get_prices. Ohne opt bleibt alles je Stunde wie bisher
+    const res = opt && opt.res === 15 ? 15 : 60, extra = opt && opt.extra, key = res === 15 ? qKey : hourKey;
     const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
-    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
-    const fc = priceForecast(st.attributes), vals = {};
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = key(new Date(y, mo, dd, now.getHours(), res === 15 ? Math.floor(now.getMinutes() / 15) * 15 : 0).getTime());
+    // Die Tibber-Liste ist immer in Euro je kWh, die Sensor-Attribute in der Einheit des Sensors
+    const fc = priceForecast(st.attributes, null, res), fx = extra ? priceForecast(null, extra, res) : {}, vals = {};
     Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
-    Object.keys(means || {}).forEach((k) => { vals[k] = { v: means[k] * f }; });
+    Object.keys(fx).forEach((k) => { vals[k] = { v: fx[k], fc: true }; fc[k] = fx[k]; });
+    // Stundenpreise und Stundenmittel aus der Statistik gelten im 15-Minuten-Raster für alle vier Viertel, genauere Werte gehen vor
+    const Q = res === 15 ? ['00', '15', '30', '45'] : null;
+    if (Q) Object.keys(fc).forEach((k) => { if (k.endsWith(':00')) Q.forEach((m) => { const qk = k.slice(0, -2) + m; if (!vals[qk]) vals[qk] = vals[k]; }); });
+    Object.keys(means || {}).forEach((k) => { if (Q) Q.forEach((m) => { const qk = k + ':' + m; if (!vals[qk] || vals[qk].fc) vals[qk] = { v: means[k] * f }; }); else vals[k] = { v: means[k] * f }; });
     const live = parseFloat(String(st.state).replace(',', '.'));
     if (isFinite(live)) vals[cur] = { v: live * f };
     const hours = [];
-    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
+    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) for (let m = 0; m < 60; m += res) { const t = new Date(y, mo, dd + d, i, m), k = key(t.getTime()); hours.push({ k, d, i, m, x: vals[k] }); }
     // Morgen nur, wenn die Vorschau ihn hat
     const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
     const have = list.filter((x) => x.x);
@@ -352,18 +364,19 @@ const WD = (() => {
     // Fester Preis ohne Vorschau: nichts zu zeigen
     if (span < 0.0005 && !Object.keys(fc).length) return null;
     const ct = (v) => nf(v * 100, 1);
+    const sep = (x) => x.d && !x.i && !x.m;
     const bars = list.map((x) => {
-      if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
+      if (!x.x) return `<div class="pb${sep(x) ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
       const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
-      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
-      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
+      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${p2(x.i)}:${p2(x.m)} · ${ct(x.x.v)} ct/kWh`;
+      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${sep(x) ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
     }).join('');
     // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
-    const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+    const lab = list.map((x) => `<span${sep(x) ? ' class="sep"' : ''}>${!x.m && x.i % 6 === 0 && !(x.d && x.i === 6) ? (sep(x) ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
     const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
     return {
-      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
-      body: `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`,
+      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 * 60 / res ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
+      body: `<div class="pc-bars${res === 15 ? ' q15' : ''}" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab${res === 15 ? ' q15' : ''}">${lab}</div>`,
       cur,
     };
   };
@@ -420,7 +433,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

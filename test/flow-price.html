@@ -12,11 +12,11 @@ const now=new Date(),y=now.getFullYear(),H=36e5,d0=new Date(y,now.getMonth(),now
 const priceAt=(day,hr)=>0.22+0.09*Math.exp(-Math.pow((hr-8)/1.6,2))+0.13*Math.exp(-Math.pow((hr-19)/1.8,2))-0.08*Math.exp(-Math.pow((hr-13)/2.2,2))+0.01*((day*7+Math.floor(hr))%3);
 const raw=(day)=>Array.from({length:96},(_,i)=>{const s=new Date(y,now.getMonth(),now.getDate()+day,0,i*15);return{start:s.toISOString(),end:new Date(s.getTime()+9e5).toISOString(),value:+priceAt(day,i/4).toFixed(4)};});
 const attrs={raw_today:raw(0)};if(!P.get('notomorrow'))attrs.raw_tomorrow=raw(1);
-let wsCalls=0;
+let wsCalls=0,tbCalls=0;
 const hass={states:{'sensor.pv':S(2300),'sensor.grid':S(400),'sensor.bat':S(0),'sensor.soc':S(70,'%'),
   'sensor.preis':S(priceAt(0,now.getHours()+now.getMinutes()/60).toFixed(4),'€/kWh',attrs),'sensor.tibber':S(31.5,'ct/kWh',{today:Array.from({length:24},(_,i)=>({startsAt:new Date(y,now.getMonth(),now.getDate(),i).toISOString(),total:+(0.25+0.01*i).toFixed(3)}))}),'sensor.fest':S(0.3,'€/kWh')},
   language:'de',locale:{language:'de'},config:{currency:'EUR'},
-  callWS:async(m)=>{if(m.type!=='recorder/statistics_during_period')return {};wsCalls++;const r={};(m.statistic_ids||[]).forEach(id=>{if(id!=='sensor.preis')return;const out=[];for(let t=Date.parse(m.start_time);t+H<=Date.now();t+=H){const d=new Date(t);out.push({start:t,mean:priceAt(0,d.getHours()+0.5)});}r[id]=out;});return r;}};
+  callWS:async(m)=>{if(m.type==='call_service'&&m.domain==='tibber'){tbCalls++;const l=[];for(let i=0;i<192;i++){const s=new Date(y,now.getMonth(),now.getDate(),0,i*15);l.push({start_time:s.toISOString(),price:+(0.2+0.002*i).toFixed(4)});}return {response:{prices:{Zuhause:l}}};}if(m.type!=='recorder/statistics_during_period')return {};wsCalls++;const r={};(m.statistic_ids||[]).forEach(id=>{if(id!=='sensor.preis')return;const out=[];for(let t=Date.parse(m.start_time);t+H<=Date.now();t+=H){const d=new Date(t);out.push({start:t,mean:priceAt(0,d.getHours()+0.5)});}r[id]=out;});return r;}};
 const base={fit_screen:false,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},grid_price:'sensor.preis'};
 function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
@@ -55,6 +55,22 @@ async function run(){
   e=mount({...base,price_chart:true},380);await wait(1500);
   const r=q(e,'.pchart').getBoundingClientRect(),w=q(e,'.wrap').getBoundingClientRect();
   ok('Handy: Streifen nicht breiter als die Karte',r.right<=w.right+1&&r.width>200,Math.round(r.right)+' / '+Math.round(w.right));
+  // #110 (Wunni73), alles optional: 15-Minuten-Raster, Tibber-Preise über tibber.get_prices, Leiste unter dem Wetter
+  ok('Standard: kein Abruf bei Tibber, Leiste nach dem Hinweis',tbCalls===0&&!!q(e,'.banner + .pchart'),String(tbCalls));
+  e=mount({...base,price_chart:true,price_chart_interval:15},900);await wait(1500);
+  const b15=e.shadowRoot.querySelectorAll('.pchart .pb'),cq=now.getHours()*4+Math.floor(now.getMinutes()/15);
+  ok('Viertelstunden: 192 schmale Balken (heute und morgen)',b15.length===192&&!!q(e,'.pc-bars.q15'),b15.length+'');
+  ok('Viertelstunden: laufende Viertelstunde umrandet',Array.from(b15).findIndex(b=>b.classList.contains('cur'))===cq,Array.from(b15).findIndex(b=>b.classList.contains('cur'))+' / '+cq);
+  e=mount({...base,price_chart:'sensor.tibber',price_chart_interval:'15'},900);await wait(1200);
+  const bt=Array.from(e.shadowRoot.querySelectorAll('.pchart .pb'));
+  ok('Viertelstunden mit Stundenpreisen: alle 96 Balken von heute gefüllt',bt.length===96&&bt.every(b=>!/opacity/.test(b.getAttribute('style'))),bt.length+'');
+  e=mount({...base,price_chart:'sensor.tibber',price_chart_interval:15,price_chart_tibber:true},900);await wait(1500);
+  const bx=e.shadowRoot.querySelectorAll('.pchart .pb'),hx=q(e,'.pc-h').textContent;
+  ok('Tibber: Preise für heute und morgen über tibber.get_prices geholt',tbCalls===1&&bx.length===192&&/morgen/.test(hx),tbCalls+' / '+bx.length);
+  ok('Tibber: Preise in Euro richtig umgerechnet (max 58,2 ct)',/max 58,2/.test(hx),hx);
+  e=mount({...base,price_chart:true,price_chart_under_weather:true},900);await wait(1200);
+  const kids=Array.from(q(e,'.pchart').parentNode.children);
+  ok('unter dem Wetter: Leiste vor dem Hinweis',kids.indexOf(q(e,'.pchart'))<kids.indexOf(q(e,'.banner'))&&!q(e,'.pchart').hidden,'');
   document.getElementById('res').textContent=(fail?'FEHLER '+fail:'ALLE OK')+String.fromCharCode(10)+lines.join(String.fromCharCode(10));
 }
 if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}

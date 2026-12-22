@@ -493,6 +493,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
 .pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
 .pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.pc-bars.q15,.pc-lab.q15{gap:1px}.pc-bars.q15 .pb{border-radius:2px 2px 0 0}.pc-bars.q15 .pb.cur{outline-width:1.5px;outline-offset:0}.pc-bars.q15 .pb.sep,.pc-lab.q15 span.sep{margin-left:5px}
 .pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
 .pc-lab span.sep{text-align:left}
 .tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
@@ -686,6 +687,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pcv = this._c.price_chart, gp = this._c.grid_price;
     this._pcId = pcv === true ? (typeof gp === 'string' && /^sensor\./.test(gp) ? gp : null) : typeof pcv === 'string' && /^sensor\./.test(pcv) ? pcv : null;
     this._pcM = null; this._pcHr = null; this._pcAt = 0; this._pcSt = null;
+    // #110 (Wunni73), alles optional: price_chart_interval: 15 zeigt 96 Balken je Tag, price_chart_tibber: true holt die Preise für
+    // heute und morgen selbst über tibber.get_prices (alle 15 Minuten), price_chart_under_weather: true setzt die Leiste direkt unter das Wetterband
+    this._pcRes = parseInt(this._c.price_chart_interval, 10) === 15 ? 15 : 60;
+    this._pcTb = this._c.price_chart_tibber === true; this._tbData = null; this._tbAt = 0; this._tbBusy = false;
     // update_interval (optional, #158): höchstens alle N Sekunden neu zeichnen (1 bis 60), z. B. für langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde
     const ui = parseFloat(String(this._c.update_interval === undefined ? '' : this._c.update_interval).replace(',', '.'));
     this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
@@ -1421,8 +1426,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
         ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('flow.next'))}</div>` : ''}
       </header>
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
+      ${this._pcId && c.price_chart_under_weather === true ? '<div class="pchart pc-uw" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
-      ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
+      ${this._pcId && c.price_chart_under_weather !== true ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-w"><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><span class="tr-cur" hidden></span><span class="tr-tip" hidden></span></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
@@ -2359,6 +2365,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
 
   // price_chart (#110): abgeschlossene Stunden von heute einmal je Stunde aus der Statistik, neu zeichnen bei neuem Preis, neuer Stunde oder nach einer Minute
   _pcTick(h) {
+    if (this._pcTb && !this._tbBusy && Date.now() - this._tbAt > 15 * 60000) this._tbLoad(h);
     const st = h && h.states && h.states[this._pcId], now = new Date(), hr = WD.hourKey(now.getTime());
     if (hr !== this._pcHr) {
       this._pcHr = hr;
@@ -2375,11 +2382,25 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart');
     if (!el) return;
     this._pcAt = Date.now();
-    const r = WD.priceStrip(this._hass, this._pcId, this._pcM);
+    const r = WD.priceStrip(this._hass, this._pcId, this._pcM, this._pcRes === 15 || this._tbData ? { res: this._pcRes, extra: this._tbData } : undefined);
     el.hidden = !r;
     if (!r) return;
     el.querySelector('.pc-h').innerHTML = r.head;
     el.querySelector('.pc-b').innerHTML = r.body;
+  }
+  // price_chart_tibber (#110): Preise für heute und morgen über die Aktion tibber.get_prices, die Tibber-Sensoren haben sie nicht als Attribut.
+  // Antwort { prices: { "Zuhause": [{ start_time, price }, …] } }, Preis in Euro je kWh. Bei einem Fehler nach 15 Minuten neuer Versuch
+  async _tbLoad(h) {
+    this._tbBusy = true; this._tbAt = Date.now();
+    try {
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const end = new Date(d0.getTime() + 2 * 864e5);
+      const r = await h.callWS({ type: 'call_service', domain: 'tibber', service: 'get_prices', service_data: { start: d0.toISOString(), end: end.toISOString() }, return_response: true });
+      const homes = (r && r.response && r.response.prices) || (r && r.prices) || {};
+      const l = Object.values(homes).find((x) => Array.isArray(x) && x.length);
+      if (l) { this._tbData = l; this._pcAt = 0; this._pcDraw(); }
+    } catch (e) { /* Tibber nicht eingerichtet: ohne Vorschau wie bisher */ }
+    this._tbBusy = false;
   }
   // trend (#126): Proben im Speicher, höchstens eine je 15 Sekunden, älter als das Fenster fällt weg
   _trPush(pv, home) {

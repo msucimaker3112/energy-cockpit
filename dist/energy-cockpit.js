@@ -313,9 +313,12 @@ const WD = (() => {
   // Schlüssel je Stunde "JJJJ-MM-TT HH" (Ortszeit)
   const p2 = (n) => String(n).padStart(2, '0');
   const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}`; };
-  const priceForecast = (a) => {
-    const sum = {}, cnt = {};
-    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
+  // #110 (Wunni73): Schlüssel je Viertelstunde "JJJJ-MM-TT HH:MM" für price_chart_interval: 15
+  const qKey = (t) => { const d = new Date(t); return `${hourKey(t)}:${p2(Math.floor(d.getMinutes() / 15) * 15)}`; };
+  // extra: zusätzliche Liste (z. B. aus tibber.get_prices), res 15: je Viertelstunde statt gemittelt je Stunde
+  const priceForecast = (a, extra, res) => {
+    const sum = {}, cnt = {}, key = res === 15 ? qKey : hourKey;
+    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = key(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
     const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
     const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
     const list = (l, day) => {
@@ -325,27 +328,36 @@ const WD = (() => {
         else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
       });
     };
-    if (!a) return {};
-    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
-    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    if (Array.isArray(extra)) list(extra);
+    if (a) {
+      list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
+      ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
+    }
     const out = {};
     Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
     return out;
   };
   // Strompreis je Stunde als Balken (Statistik-Karte und Energiefluss, #110): abgeschlossene Stunden aus der Statistik (means: Schlüssel -> Mittelwert),
   // die laufende aus dem Sensor, kommende aus der Vorschau. Gibt { head, body } zurück oder null, wenn es nichts zu zeigen gibt
-  const priceStrip = (h, id, means) => {
+  const priceStrip = (h, id, means, opt) => {
     const T = WD.T, st = h && h.states && id && h.states[id];
     if (!st) return null;
+    // opt.res 15 (#110): 96 Balken je Tag. opt.extra: Preisliste aus tibber.get_prices. Ohne opt bleibt alles je Stunde wie bisher
+    const res = opt && opt.res === 15 ? 15 : 60, extra = opt && opt.extra, key = res === 15 ? qKey : hourKey;
     const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
-    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
-    const fc = priceForecast(st.attributes), vals = {};
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = key(new Date(y, mo, dd, now.getHours(), res === 15 ? Math.floor(now.getMinutes() / 15) * 15 : 0).getTime());
+    // Die Tibber-Liste ist immer in Euro je kWh, die Sensor-Attribute in der Einheit des Sensors
+    const fc = priceForecast(st.attributes, null, res), fx = extra ? priceForecast(null, extra, res) : {}, vals = {};
     Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
-    Object.keys(means || {}).forEach((k) => { vals[k] = { v: means[k] * f }; });
+    Object.keys(fx).forEach((k) => { vals[k] = { v: fx[k], fc: true }; fc[k] = fx[k]; });
+    // Stundenpreise und Stundenmittel aus der Statistik gelten im 15-Minuten-Raster für alle vier Viertel, genauere Werte gehen vor
+    const Q = res === 15 ? ['00', '15', '30', '45'] : null;
+    if (Q) Object.keys(fc).forEach((k) => { if (k.endsWith(':00')) Q.forEach((m) => { const qk = k.slice(0, -2) + m; if (!vals[qk]) vals[qk] = vals[k]; }); });
+    Object.keys(means || {}).forEach((k) => { if (Q) Q.forEach((m) => { const qk = k + ':' + m; if (!vals[qk] || vals[qk].fc) vals[qk] = { v: means[k] * f }; }); else vals[k] = { v: means[k] * f }; });
     const live = parseFloat(String(st.state).replace(',', '.'));
     if (isFinite(live)) vals[cur] = { v: live * f };
     const hours = [];
-    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
+    for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) for (let m = 0; m < 60; m += res) { const t = new Date(y, mo, dd + d, i, m), k = key(t.getTime()); hours.push({ k, d, i, m, x: vals[k] }); }
     // Morgen nur, wenn die Vorschau ihn hat
     const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
     const have = list.filter((x) => x.x);
@@ -354,18 +366,19 @@ const WD = (() => {
     // Fester Preis ohne Vorschau: nichts zu zeigen
     if (span < 0.0005 && !Object.keys(fc).length) return null;
     const ct = (v) => nf(v * 100, 1);
+    const sep = (x) => x.d && !x.i && !x.m;
     const bars = list.map((x) => {
-      if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
+      if (!x.x) return `<div class="pb${sep(x) ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
       const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
-      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
-      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
+      const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${p2(x.i)}:${p2(x.m)} · ${ct(x.x.v)} ct/kWh`;
+      return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${sep(x) ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
     }).join('');
     // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
-    const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
+    const lab = list.map((x) => `<span${sep(x) ? ' class="sep"' : ''}>${!x.m && x.i % 6 === 0 && !(x.d && x.i === 6) ? (sep(x) ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
     const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
     return {
-      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
-      body: `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`,
+      head: `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 * 60 / res ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`,
+      body: `<div class="pc-bars${res === 15 ? ' q15' : ''}" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab${res === 15 ? ' q15' : ''}">${lab}</div>`,
       cur,
     };
   };
@@ -422,7 +435,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -3105,6 +3118,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .pc-bars .pb.cur{outline:2px solid var(--txt);outline-offset:1px}
 .pc-bars .pb.sep,.pc-lab span.sep{margin-left:6px}
 .pc-lab{display:flex;gap:2px;margin-top:5px;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
+.pc-bars.q15,.pc-lab.q15{gap:1px}.pc-bars.q15 .pb{border-radius:2px 2px 0 0}.pc-bars.q15 .pb.cur{outline-width:1.5px;outline-offset:0}.pc-bars.q15 .pb.sep,.pc-lab.q15 span.sep{margin-left:5px}
 .pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
 .pc-lab span.sep{text-align:left}
 .tr-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
@@ -3298,6 +3312,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pcv = this._c.price_chart, gp = this._c.grid_price;
     this._pcId = pcv === true ? (typeof gp === 'string' && /^sensor\./.test(gp) ? gp : null) : typeof pcv === 'string' && /^sensor\./.test(pcv) ? pcv : null;
     this._pcM = null; this._pcHr = null; this._pcAt = 0; this._pcSt = null;
+    // #110 (Wunni73), alles optional: price_chart_interval: 15 zeigt 96 Balken je Tag, price_chart_tibber: true holt die Preise für
+    // heute und morgen selbst über tibber.get_prices (alle 15 Minuten), price_chart_under_weather: true setzt die Leiste direkt unter das Wetterband
+    this._pcRes = parseInt(this._c.price_chart_interval, 10) === 15 ? 15 : 60;
+    this._pcTb = this._c.price_chart_tibber === true; this._tbData = null; this._tbAt = 0; this._tbBusy = false;
     // update_interval (optional, #158): höchstens alle N Sekunden neu zeichnen (1 bis 60), z. B. für langsame Wandpanels. Ohne Angabe wie bisher einmal je Sekunde
     const ui = parseFloat(String(this._c.update_interval === undefined ? '' : this._c.update_interval).replace(',', '.'));
     this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
@@ -4033,8 +4051,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
         ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('flow.next'))}</div>` : ''}
       </header>
       ${c.weather ? '<div class="sky" role="button" tabindex="0" hidden><div class="sky-bar"></div><div class="sky-row"><span class="sky-lw"><span class="sky-l"></span><span class="sky-q" aria-hidden="true">?</span></span><span class="sky-r"></span></div><div class="sky-det"></div></div>' : ''}
+      ${this._pcId && c.price_chart_under_weather === true ? '<div class="pchart pc-uw" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       <div class="banner"><div class="b-ico"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></div><div class="b-txt"><span class="b-title"></span><span class="b-sub"></span></div><div class="b-chips"></div></div>
-      ${this._pcId ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
+      ${this._pcId && c.price_chart_under_weather !== true ? '<div class="pchart" hidden><div class="pc-h"></div><div class="pc-b"></div></div>' : ''}
       ${this._trM && !this._s3d ? `<div class="trend" hidden><div class="tr-h"><b>${T('trend.title', { m: this._trM })}</b><span class="tr-leg"><span style="--c:${PAL.pv}"><i></i>${T('trend.pv')}</span><span style="--c:${PAL.home}"><i></i>${T('trend.home')}</span><span style="--c:${PAL.exp}"><i class="a"></i>${T('trend.sur')}</span><span style="--c:${PAL.imp}"><i class="a"></i>${T('trend.def')}</span></span></div><div class="tr-w"><div class="tr-c" role="img" aria-label="${esc(T('trend.title', { m: this._trM }))}"></div><span class="tr-cur" hidden></span><span class="tr-tip" hidden></span></div><div class="tr-x"></div></div>` : ''}
       <div class="stage">
         <svg class="links">${links.map((k) => `<g class="link" data-l="${k}"><path class="track"/><path class="glow"/><path class="flow"/></g>`).join('')}</svg>
@@ -4971,6 +4990,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
 
   // price_chart (#110): abgeschlossene Stunden von heute einmal je Stunde aus der Statistik, neu zeichnen bei neuem Preis, neuer Stunde oder nach einer Minute
   _pcTick(h) {
+    if (this._pcTb && !this._tbBusy && Date.now() - this._tbAt > 15 * 60000) this._tbLoad(h);
     const st = h && h.states && h.states[this._pcId], now = new Date(), hr = WD.hourKey(now.getTime());
     if (hr !== this._pcHr) {
       this._pcHr = hr;
@@ -4987,11 +5007,25 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart');
     if (!el) return;
     this._pcAt = Date.now();
-    const r = WD.priceStrip(this._hass, this._pcId, this._pcM);
+    const r = WD.priceStrip(this._hass, this._pcId, this._pcM, this._pcRes === 15 || this._tbData ? { res: this._pcRes, extra: this._tbData } : undefined);
     el.hidden = !r;
     if (!r) return;
     el.querySelector('.pc-h').innerHTML = r.head;
     el.querySelector('.pc-b').innerHTML = r.body;
+  }
+  // price_chart_tibber (#110): Preise für heute und morgen über die Aktion tibber.get_prices, die Tibber-Sensoren haben sie nicht als Attribut.
+  // Antwort { prices: { "Zuhause": [{ start_time, price }, …] } }, Preis in Euro je kWh. Bei einem Fehler nach 15 Minuten neuer Versuch
+  async _tbLoad(h) {
+    this._tbBusy = true; this._tbAt = Date.now();
+    try {
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const end = new Date(d0.getTime() + 2 * 864e5);
+      const r = await h.callWS({ type: 'call_service', domain: 'tibber', service: 'get_prices', service_data: { start: d0.toISOString(), end: end.toISOString() }, return_response: true });
+      const homes = (r && r.response && r.response.prices) || (r && r.prices) || {};
+      const l = Object.values(homes).find((x) => Array.isArray(x) && x.length);
+      if (l) { this._tbData = l; this._pcAt = 0; this._pcDraw(); }
+    } catch (e) { /* Tibber nicht eingerichtet: ohne Vorschau wie bisher */ }
+    this._tbBusy = false;
   }
   // trend (#126): Proben im Speicher, höchstens eine je 15 Sekunden, älter als das Fenster fällt weg
   _trPush(pv, home) {
@@ -5680,7 +5714,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     feed_in_via_home: 'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)',
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
     grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte / Мова', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
-    daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', show_cost_rate: 'Kosten und Erlös pro Stunde anzeigen (Haus und Netz)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', sky_band: 'Farbiges Himmelsband', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', pv2_side: 'Zweite Solaranlage (PV 2): Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
+    daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', price_chart_under_weather: 'Strompreis-Balken direkt unter dem Wetter', price_chart_interval: 'Strompreis-Balken: Raster', price_chart_tibber: 'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', show_cost_rate: 'Kosten und Erlös pro Stunde anzeigen (Haus und Netz)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', sky_band: 'Farbiges Himmelsband', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', pv2_side: 'Zweite Solaranlage (PV 2): Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
     roof_color: 'Dachfarbe in der 3D-Ansicht', consumer_groups_sort: 'Reihenfolge der Geräte in Gruppen', decimals: 'Nachkommastellen bei kWh (leer = automatisch)',
     nav_path: 'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)', nav_label: 'Weiter-Schaltfläche: Text',
     secondary: 'Zusatzwert (Sensor, z. B. Temperatur)', secondary_name: 'Name vor dem Zusatzwert (z. B. SoC eAuto)', rest_name: 'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)', color: 'Farbe (z. B. #a78bfa)', image: 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -5950,6 +5984,10 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       numb('feed_in_ct', 0, 200, 0.1),
       bool('daily_from_total', false),
       ent('weather', ['weather']),
+      bool('price_chart', false),
+      bool('price_chart_under_weather', false),
+      { name: 'price_chart_interval', selector: { select: { mode: 'dropdown', options: [{ value: '60', label: 'Je Stunde (Standard)' }, { value: '15', label: 'Je Viertelstunde (96 Balken pro Tag)' }] } } },
+      bool('price_chart_tibber', false),
       { name: 'sky_band', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: 'Automatisch: in der Kurzansicht ausgeblendet (Standard)' }, { value: 'show', label: 'Immer zeigen' }, { value: 'hide', label: 'Nie zeigen' }] } } },
       sec('colors', 'Farben (z. B. #22c55e)', [txt('pv'), txt('grid_import'), txt('grid_export'), txt('battery'), txt('battery_charge'), txt('battery_discharge'), txt('home'), txt('text_muted'), txt('text')]),
       numb('label_size', 0.5, 4, 0.1),
@@ -5957,7 +5995,6 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       numb('home_label_size', 0.5, 4, 0.1),
       numb('home_percentage_size', 0.5, 4, 0.1),
       numb('trend', 15, 240, 5),
-      bool('price_chart', false),
       numb('update_interval', 1, 60, 1),
       bool('why', false),
       bool('show_clock', true),
@@ -6180,10 +6217,13 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'home_label_size', label: 'Größe von „Hausverbrauch“ unter der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 nur für die Beschriftung unter der Zahl am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'home_percentage_size', label: 'Größe der Prozente über der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 für die Anteile Solar, Batterie und Netz am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'update_interval', label: 'Aktualisierung höchstens alle … Sekunden', kind: 'number', optional: true, step: '1', help: 'Optional, 1 bis 60. Die Karte zeichnet dann höchstens so oft neu, zum Beispiel 5 für ruhigere Zahlen oder für Wandpanels, die schnelle Wechsel nicht schaffen. Leer: einmal je Sekunde wie bisher.' },
-      { path: 'price_chart', label: 'Strompreis je Stunde als Balken', kind: 'bool', help: 'Optional. Zeigt über dem Energiefluss den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Tibber, Nord Pool, EPEX Spot u. a.), auch für morgen. Grün ist günstig, rot teuer, die laufende Stunde ist umrandet. Nimmt den Sensor aus „Strompreis Bezug“. Ein anderer Sensor geht in YAML: price_chart: sensor.mein_preis' },
       { path: 'trend', label: 'Live-Linie über dem Haus (Minuten)', kind: 'number', optional: true, step: '5', help: 'Optional. Zeigt über dem Haus eine Linie für Erzeugung (gelb) und Verbrauch (türkis) der letzten Minuten, zum Beispiel 60. Grün ist Überschuss, rot Bezug aus Netz oder Batterie. Leer: keine Linie. Nicht in der 3D-Ansicht und der Kurzansicht.' },
       { path: 'compact', label: 'Kurzansicht', kind: 'choice', options: COMPACT, help: 'Kompakte Übersicht auf einen Blick: Solar, Netz und Batterie neben dem Ring, Gruppen ohne Geräteliste, ohne Zusatztexte. Ein Tipp auf eine Gruppe zeigt alle ihre Geräte. "Nur auf dem Handy" zeigt auf dem Tablet weiter die ausführliche Ansicht. "Immer, mit Zusatzinfos" ist für Tablets gedacht: alle Zeilen in den Kacheln (Ladestand, Strings, Voll um), aber flacher, so passt auch große Schrift ohne Scrollen auf den Bildschirm. Am Handy wirkt es wie "Immer".' },
       { path: 'weather', label: 'Wetter (Himmelsband)', kind: 'weather', optional: true, hints: H(/forecast|home|haus|zuhause|dwd|met|wetter/i), help: 'Optional. Zeigt unter der Kopfzeile ein Band mit dem Wetter der nächsten Stunden, dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage (zum Beispiel Met.no oder Deutscher Wetterdienst). Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' },
+      { path: 'price_chart', label: 'Strompreis je Stunde als Balken', kind: 'bool', help: 'Optional. Zeigt über dem Energiefluss den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Tibber, Nord Pool, EPEX Spot u. a.), auch für morgen. Grün ist günstig, rot teuer, die laufende Stunde ist umrandet. Nimmt den Sensor aus „Strompreis Bezug“. Ein anderer Sensor geht in YAML: price_chart: sensor.mein_preis' },
+      { path: 'price_chart_under_weather', label: 'Strompreis-Balken direkt unter dem Wetter', kind: 'bool', help: 'Optional. Setzt die Strompreis-Balken direkt unter das Wetterband statt unter den Hinweis. Ohne diese Option bleibt die Leiste, wo sie ist.' },
+      { path: 'price_chart_interval', label: 'Strompreis-Balken: Raster', kind: 'choice', options: [{ value: '60', label: 'Je Stunde (Standard)' }, { value: '15', label: 'Je Viertelstunde (96 Balken pro Tag)' }], help: 'Optional. Mit „Je Viertelstunde“ zeigt die Leiste 96 schmale Balken pro Tag, passend zu Tarifen mit 15-Minuten-Preisen (z. B. Tibber). Stundenpreise gelten dann für alle vier Viertel.' },
+      { path: 'price_chart_tibber', label: 'Strompreise von Tibber holen', kind: 'bool', help: 'Optional, nur mit der Tibber-Integration. Die Karte holt die Preise für heute und morgen alle 15 Minuten über die Aktion tibber.get_prices, weil der Tibber-Sensor sie nicht mitliefert. Ohne Tibber bleibt alles wie bisher.' },
       { path: 'why', label: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', kind: 'bool', help: 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' },
       { path: 'animations', label: 'Animationen', kind: 'choice', options: [{ value: 'auto', label: 'Wie am Gerät eingestellt (Standard)' }, { value: 'always', label: 'Immer, auch bei "Bewegung reduzieren"' }, { value: 'off', label: 'Aus (spart Rechenleistung, z. B. ältere Wandtablets)' }], help: 'Ist am Handy oder Tablet "Bewegung reduzieren" eingeschaltet (iPhone: Einstellungen → Bedienungshilfen → Bewegung), stehen Linien und Ring still. "Immer" animiert trotzdem. "Aus" hält alle Bewegungen an, auch das Hochzählen der Zahlen, und entlastet schwache Geräte.' },
       { path: 'text_size', label: 'Textgröße', kind: 'choice', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die Zahlen in den Kacheln)' }, { value: '3', label: 'Dreifach (3)' }], help: 'Groß und Sehr groß vergrößern die kleinen Texte, zum Beispiel Ladestand, Kennzahlen oben rechts und Beschriftungen. Doppelt und Dreifach (eine Zahl) vergrößern zusätzlich die Zahlen in den Kacheln. Im Formular unter Alle Felder kannst du auch eine eigene Zahl eintragen, zum Beispiel 1,5. Wird die Karte dadurch zu hoch, schalte Auf Bildschirmhöhe skalieren aus.' },
@@ -13258,6 +13298,15 @@ WD.addTranslations('uk', {
     'Aktualisierung höchstens alle … Sekunden': 'Update at most every … seconds',
     'Optional, 1 bis 60. Die Karte zeichnet dann höchstens so oft neu, zum Beispiel 5 für ruhigere Zahlen oder für Wandpanels, die schnelle Wechsel nicht schaffen. Leer: einmal je Sekunde wie bisher.': 'Optional, 1 to 60. The card then redraws at most that often, for example 5 for calmer numbers or wall panels that cannot keep up with fast changes. Empty: once per second as before.',
     'Strompreis je Stunde als Balken': 'Hourly electricity price as bars',
+    'Strompreis-Balken direkt unter dem Wetter': 'Electricity price bars directly below the weather',
+    'Strompreis-Balken: Raster': 'Electricity price bars: interval',
+    'Je Stunde (Standard)': 'Hourly (default)',
+    'Je Viertelstunde (96 Balken pro Tag)': 'Every 15 minutes (96 bars per day)',
+    'Strompreise von Tibber holen': 'Get electricity prices from Tibber',
+    'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)': 'Get prices for today and tomorrow from Tibber (tibber.get_prices)',
+    'Optional. Setzt die Strompreis-Balken direkt unter das Wetterband statt unter den Hinweis. Ohne diese Option bleibt die Leiste, wo sie ist.': 'Optional. Places the electricity price bars directly below the weather band instead of below the info banner. Without this option the bars stay where they are.',
+    'Optional. Mit „Je Viertelstunde“ zeigt die Leiste 96 schmale Balken pro Tag, passend zu Tarifen mit 15-Minuten-Preisen (z. B. Tibber). Stundenpreise gelten dann für alle vier Viertel.': 'Optional. With "Every 15 minutes" the bar shows 96 narrow bars per day, matching tariffs with 15-minute prices (e.g. Tibber). Hourly prices then apply to all four quarters.',
+    'Optional, nur mit der Tibber-Integration. Die Karte holt die Preise für heute und morgen alle 15 Minuten über die Aktion tibber.get_prices, weil der Tibber-Sensor sie nicht mitliefert. Ohne Tibber bleibt alles wie bisher.': 'Optional, Tibber integration only. Every 15 minutes the card fetches the prices for today and tomorrow via the tibber.get_prices action, because the Tibber sensor does not provide them. Without Tibber nothing changes.',
     'Strompreis je Stunde als Balken (aus dem Preis-Sensor)': 'Hourly electricity price as bars (from the price sensor)',
     'Optional. Zeigt über dem Energiefluss den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Tibber, Nord Pool, EPEX Spot u. a.), auch für morgen. Grün ist günstig, rot teuer, die laufende Stunde ist umrandet. Nimmt den Sensor aus „Strompreis Bezug“. Ein anderer Sensor geht in YAML: price_chart: sensor.mein_preis': 'Optional. Shows the hourly electricity price above the energy flow for today and, if the sensor has a forecast (Tibber, Nord Pool, EPEX Spot, etc.), also for tomorrow. Green is cheap, red is expensive, the current hour is outlined. Uses the “Import electricity price” sensor. Another sensor works in YAML: price_chart: sensor.mein_preis',
     'Live-Linie über dem Haus (Minuten)': 'Live line above the house (minutes)',
@@ -14145,6 +14194,15 @@ WD.edAdd('en', {
     'Aktualisierung höchstens alle … Sekunden': 'Оновлення щонайбільше кожні … секунд',
     'Optional, 1 bis 60. Die Karte zeichnet dann höchstens so oft neu, zum Beispiel 5 für ruhigere Zahlen oder für Wandpanels, die schnelle Wechsel nicht schaffen. Leer: einmal je Sekunde wie bisher.': 'Необов’язково, від 1 до 60. Картка тоді перемальовується щонайбільше так часто, наприклад 5 для спокійніших чисел або настінних панелей, яким важко з швидкими змінами. Порожньо: раз на секунду, як раніше.',
     'Strompreis je Stunde als Balken': 'Ціна електроенергії по годинах стовпчиками',
+    'Strompreis-Balken direkt unter dem Wetter': 'Стовпчики ціни на електроенергію одразу під погодою',
+    'Strompreis-Balken: Raster': 'Стовпчики ціни: інтервал',
+    'Je Stunde (Standard)': 'Щогодини (стандартно)',
+    'Je Viertelstunde (96 Balken pro Tag)': 'Кожні 15 хвилин (96 стовпчиків на день)',
+    'Strompreise von Tibber holen': 'Отримувати ціни з Tibber',
+    'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)': 'Отримувати ціни на сьогодні й завтра з Tibber (tibber.get_prices)',
+    'Optional. Setzt die Strompreis-Balken direkt unter das Wetterband statt unter den Hinweis. Ohne diese Option bleibt die Leiste, wo sie ist.': 'Необов’язково. Розміщує стовпчики ціни одразу під смугою погоди, а не під підказкою. Без цього параметра смуга залишається на своєму місці.',
+    'Optional. Mit „Je Viertelstunde“ zeigt die Leiste 96 schmale Balken pro Tag, passend zu Tarifen mit 15-Minuten-Preisen (z. B. Tibber). Stundenpreise gelten dann für alle vier Viertel.': 'Необов’язково. З параметром «Кожні 15 хвилин» смуга показує 96 вузьких стовпчиків на день, для тарифів із 15-хвилинними цінами (наприклад, Tibber). Погодинні ціни тоді діють для всіх чотирьох чвертей.',
+    'Optional, nur mit der Tibber-Integration. Die Karte holt die Preise für heute und morgen alle 15 Minuten über die Aktion tibber.get_prices, weil der Tibber-Sensor sie nicht mitliefert. Ohne Tibber bleibt alles wie bisher.': 'Необов’язково, лише з інтеграцією Tibber. Кожні 15 хвилин картка отримує ціни на сьогодні й завтра через дію tibber.get_prices, бо датчик Tibber їх не надає. Без Tibber нічого не змінюється.',
     'Strompreis je Stunde als Balken (aus dem Preis-Sensor)': 'Ціна електроенергії по годинах стовпчиками (з сенсора ціни)',
     'Optional. Zeigt über dem Energiefluss den Strompreis je Stunde für heute und, wenn der Sensor eine Vorschau hat (Tibber, Nord Pool, EPEX Spot u. a.), auch für morgen. Grün ist günstig, rot teuer, die laufende Stunde ist umrandet. Nimmt den Sensor aus „Strompreis Bezug“. Ein anderer Sensor geht in YAML: price_chart: sensor.mein_preis': 'Необов’язково. Над потоком енергії показує погодинну ціну на сьогодні і, якщо сенсор має прогноз (Tibber, Nord Pool, EPEX Spot тощо), також на завтра. Зелений — дешево, червоний — дорого, поточна година обведена. Бере сенсор із «Ціна імпорту». Інший сенсор — у YAML: price_chart: sensor.mein_preis',
     'Live-Linie über dem Haus (Minuten)': 'Жива лінія над будинком (хвилини)',
