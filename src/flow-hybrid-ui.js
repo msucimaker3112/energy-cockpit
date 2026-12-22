@@ -90,6 +90,13 @@ WD.flowHybridUI = (() => {
 .wrap.hy [data-hy-bank] .val [hidden],.wrap.hy [data-hy-bank] .socbox[hidden],.wrap.hy [data-hy-bank] .tag[hidden]{display:none!important}
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+/* Nur Verbrauchergruppen verdichten; der Hybridrenderer und seine Leistungsbilanz bleiben vollstaendig. */
+.wrap.hy.narrow .groups .grp:not(.rest) .its{display:none}
+.wrap.hy.narrow .grp[data-hy-group]{cursor:pointer;padding:8px 10px;border-radius:14px}
+.wrap.hy.narrow .grp[data-hy-group] .g-hd:after{content:'›';margin-left:auto;padding-left:4px;color:rgb(var(--mut));font-size:1.1rem;line-height:1}
+.wrap.hy.narrow .grp[data-hy-group] .val{margin-top:4px}
+.wrap.hy.narrow .grp[data-hy-group] .num{font-size:calc(1.05rem*var(--vs,1))}
+.wrap.hy.narrow .grp[data-hy-group]:focus-visible,.gdlg.hy-group [data-hy-e]:focus-visible{outline:2px solid rgb(var(--c));outline-offset:2px}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
 .wrap.hy.narrow.s3d .node.d3tall>.o3d svg{height:60px;margin-bottom:4px}
@@ -218,11 +225,79 @@ WD.flowHybridUI = (() => {
     dlg.setAttribute('aria-label',title);
     if(dlg.dataset.h!==html){const focused=dlg.getRootNode()?.activeElement?.closest?.('.d-x');dlg.dataset.h=html;dlg.innerHTML=html;if(focused&&dlg.open)dlg.querySelector('.d-x').focus();}
   }
+  function groupReading(states,x){
+    const items=list(x.items),parts=items.map(y=>consumer(states,y));
+    // Zusatzzeilen ohne Leistungssensor gehören nicht zur Leistungssumme.
+    // Ein ausgefallener Verbraucher darf die übrigen gemessenen Lasten nicht verdecken.
+    const powerParts=parts.filter((_,j)=>entity(items[j].entity));
+    const known=powerParts.filter(y=>good(y.valueW));
+    const partial=known.length<powerParts.length;
+    const sumKnown=known.reduce((a,y)=>a+y.valueW,0);
+    const s=known.length&&(!partial||sumKnown>0)?sumKnown:null;
+    const own=powerOf(states,x.entity);
+    const r=reading(x.entity?good(own)&&own>=0?own:null:s,!x.entity&&good(s));
+    r.incomplete=!x.entity&&partial;
+    return {items,parts,powerParts,partial,sumKnown,r};
+  }
+  function syncGroupAccess(card){
+    const width=card.getBoundingClientRect().width,narrow=width>0&&width<600;
+    (card._c.consumer_groups||[]).forEach((x,i)=>{
+      const el=card._$('[data-k="g'+i+'"]');if(!el)return;
+      el.toggleAttribute('data-hy-group',narrow);
+      if(narrow){
+        delete el.dataset.hyE;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-haspopup','dialog');
+      }else{
+        el.removeAttribute('aria-haspopup');tap(card,el,x.entity);
+      }
+    });
+    const dialog=card._$('.gdlg.hy-group');if(!narrow&&dialog?.open)dialog.close();
+  }
+  function renderGroupDetails(card,dialog){
+    const x=(card._c.consumer_groups||[])[card._dlg];if(!x||!card._hass)return;
+    const states=card._hass.states,{items,parts,powerParts,partial,sumKnown,r}=groupReading(states,x);
+    const threshold=y=>{const n=parseFloat(y?.on_w);return Number.isFinite(n)&&n>=0?n:WD.TH;};
+    items.forEach((y,j)=>{
+      const row=dialog.querySelector('[data-j="'+j+'"]');if(!row)return;
+      const p=parts[j];let txt=label(card,p);
+      const sec=states[y.secondary],n=numberOf(sec);
+      if(p.valueW===null&&good(n)){
+        txt=(y.secondary_name?y.secondary_name+' ':'')+WD.nf(n,y.secondary_decimals===undefined?1:y.secondary_decimals)+' '+(sec.attributes?.unit_of_measurement||'');
+        txt=txt.trim();
+      }
+      card._set('.in',card._nm(y),false,row);card._set('b',txt,false,row);
+      row.classList.toggle('on',good(p.valueW)&&p.valueW>threshold(y));tap(card,row,y.entity||y.secondary);
+    });
+    const rest=dialog.querySelector('[data-j="r"]');
+    if(rest){
+      const rw=good(r.valueW)&&!partial&&powerParts.length?Math.max(0,r.valueW-sumKnown):null;
+      rest.hidden=rw===null;rest.style.display=rw===null?'none':'';
+      card._set('b',rw===null?'—':'≈ '+card._fW(rw),false,rest);
+      rest.classList.toggle('on',rw!==null&&rw>0);tap(card,rest,rw===null?null:x.entity);
+    }
+    const total=r.valueW===null?'—':(r.incomplete?'≥ ':r.approximate?'≈ ':'')+card._fW(r.displayW);
+    card._set('.d-sum',total,false,dialog);
+    dialog.setAttribute('aria-label',x.name);
+  }
   function bind(card) {
     if (card._hyBound) return;
     card._hyBound = true;
     const act = (e) => {
       if (!card._hybrid || !e.target.closest) return;
+      const groupDialog=card._$('.gdlg.hy-group');
+      if(groupDialog?.open){
+        if(e.target===groupDialog||e.target.closest('.d-x')){groupDialog.close();return;}
+        const target=e.target.closest('[data-hy-e]');
+        if(target&&src(card,target.dataset.hyE)){
+          groupDialog.close();
+          card.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:target.dataset.hyE},bubbles:true,composed:true}));
+        }
+        return;
+      }
+      const group=e.target.closest('.grp[data-hy-group]');
+      if(group&&groupDialog){
+        card._openGroup(Number(group.dataset.k.slice(1)),dl=>renderGroupDetails(card,dl));
+        return;
+      }
       const cells=card._$('.wdlg.hy-cells');
       if(cells?.open&&(e.target===cells||e.target.closest('.d-x'))){cells.close();return;}
       const pack=e.target.closest('.hy-module[data-hy-cells]');
@@ -248,7 +323,7 @@ WD.flowHybridUI = (() => {
     };
     card.shadowRoot.addEventListener('click', act);
     card.shadowRoot.addEventListener('keydown', (e) => {
-      if (card._hybrid && (e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-hy-e]:not(button)')) {
+      if (card._hybrid && (e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-hy-e]:not(button),[data-hy-group]')) {
         e.preventDefault(); act(e);
       }
     });
@@ -386,6 +461,11 @@ WD.flowHybridUI = (() => {
         button.setAttribute('aria-label',tileName(card._hyConfig,t)+' · '+T('hy.measurements'));
         el.querySelector('.n-top').append(button);
       }
+    }
+    if((c.consumer_groups||[]).length){
+      const dialog=document.createElement('dialog');dialog.className='gdlg hy-group';
+      dialog.addEventListener('close',()=>{if(!dialog.open)card._dlg=null;});card.shadowRoot.append(dialog);
+      syncGroupAccess(card);
     }
     if(v.tiles.some(t=>whyEnabled(card._hyConfig,t))){
       const dialog=document.createElement('dialog');dialog.className='wdlg hy-why';card.shadowRoot.append(dialog);
@@ -556,24 +636,18 @@ WD.flowHybridUI = (() => {
       card._link('c'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
     });
     (c.consumer_groups||[]).forEach((x,i)=>{
-      const el=card._$('[data-k="g'+i+'"]'),items=list(x.items),parts=items.map(y=>consumer(states,y));if(!el)return;
-      // Zusatzzeilen ohne Leistungssensor gehören nicht zur Leistungssumme.
-      // Ein ausgefallener Verbraucher darf die übrigen gemessenen Lasten nicht verdecken.
-      const powerParts=parts.filter((_,j)=>entity(items[j].entity));
-      const known=powerParts.filter(y=>good(y.valueW));
-      const partial=known.length<powerParts.length;
-      const sumKnown=known.reduce((a,y)=>a+y.valueW,0);
-      const s=known.length&&(!partial||sumKnown>0)?sumKnown:null;
-      const own=powerOf(states,x.entity);
-      const r=reading(x.entity?good(own)&&own>=0?own:null:s,!x.entity&&good(s));
-      r.incomplete=!x.entity&&partial;
+      const el=card._$('[data-k="g'+i+'"]');if(!el)return;
+      const {items,parts,r}=groupReading(states,x);
       el.dataset.incomplete=String(r.incomplete);
       if(r.incomplete)el.setAttribute('title',T('hy.unavailable'));else el.removeAttribute('title');
       if(!el.querySelector('.hy-approx'))el.querySelector('.val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
-      value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);tap(card,el,x.entity);
+      value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);
       items.forEach((y,j)=>{const row=el.querySelector('[data-i="'+i+'-'+j+'"]');if(row){card._set('b',label(card,parts[j]),false,row);tap(card,row,y.entity);}});
       card._link('g'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
     });
+    syncGroupAccess(card);
+    const groupDialog=card._$('.gdlg.hy-group');
+    if(groupDialog?.open)renderGroupDetails(card,groupDialog);
     if(card._sam){
       card._set('.sam-w',allKnown?'≈ '+card._fW(sum):sum>0?'≥ '+card._fW(sum):'—');
       card._$('[data-k="bundle"]')?.classList.toggle('on',sum>0);
@@ -596,6 +670,7 @@ WD.flowHybridUI = (() => {
     if(card._hyMode!=='hybrid'||!card._hyView)return;
     // Native Skalierung, SVG-Koordinaten und Verbraucherpfade zuerst.
     card._layoutNative();
+    syncGroupAccess(card);
     const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$(card._s3d?'.hub .o3d':'.hub'),grid=card._$('.layout');
     if(!st||!svg||!h||!grid)return;
     const k=card._scale||1,sr=st.getBoundingClientRect();
