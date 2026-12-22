@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+Wünsche aus #205, #95 und #110. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
+- **E-Auto oben im Energiefluss** ([#205](https://github.com/msucimaker3112/energy-cockpit/issues/205), MacSnake): `ev: { top: true }` stellt das E-Auto als eigene, hervorgehobene Kachel über den Energiefluss statt zu den Verbrauchern. Anleitung in [docs/E-AUTO.md](docs/E-AUTO.md).
+- **Strompreis-Leiste** ([#110](https://github.com/msucimaker3112/energy-cockpit/issues/110), Wunni73): `price_chart_interval: 15` zeigt 96 Balken pro Tag, `price_chart_tibber: true` holt die Preise für heute und morgen selbst über `tibber.get_prices`, `price_chart_under_weather: true` setzt die Leiste direkt unter das Wetterband. Im Editor stehen die Schalter jetzt direkt unter „Wetter“.
+- **Verbraucher: Kosten pro Stunde in der Titelzeile** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): `secondary_position: title`.
+- **Statistik, Kosten pro Verbraucher** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Die Quellenzeile bricht nur noch um, wenn sie wirklich nicht passt. `light_captions: true` setzt „Netzkosten“ und „Ersparnis“ in dünne Schrift.
+
 ## 0.53.0-beta.16 (Vorabversion)
 Beiträge von Benny1496 für den AC/DC-Hybridmodus und eine Korrektur der Akku-Kachel.
 - **Mehrere Akkupakete an einer DC-Schiene** ([#221](https://github.com/msucimaker3112/energy-cockpit/pull/221), [#142](https://github.com/msucimaker3112/energy-cockpit/issues/142)): Mit `battery.modules` zeigt die Hybridansicht unter dem Energiefluss die einzelnen Pakete mit ihren BMS-Werten, in der normalen und der 3D-Ansicht. Die Gesamtspeicherkachel bleibt. Anleitung in [docs/KONFIGURATION.md](docs/KONFIGURATION.md).
