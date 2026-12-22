@@ -265,7 +265,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 .cc-bar i{display:block;width:0;background:rgb(var(--s));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 .cc-bar i+i{box-shadow:-1.5px 0 0 var(--panel)}
 .cc-leg{display:flex;flex-wrap:wrap;column-gap:11px;margin-top:8px;font-size:calc(.7rem*var(--ts,1));color:rgb(var(--mut));font-variant-numeric:tabular-nums}
-/* #95 (PV-Joe): Abstand als column-gap, ein Rand rechts am letzten Eintrag ließ die Zeile unnötig umbrechen */
+/* #95 (PV-Joe): Abstand als column-gap, ein Rand rechts am letzten Eintrag ließ die Zeile zu früh umbrechen */
 .cc-leg span{display:flex;align-items:center}
 .cc-leg i{width:6px;height:6px;border-radius:50%;background:rgb(var(--s));margin-right:5px}
 .cc-leg b{color:var(--txt);font-weight:600;margin-left:3px}
