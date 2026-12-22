@@ -57,6 +57,18 @@ function mount(opts={}){
     {name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'}]}
   ];
  }
+ if(opts.groupDialog){
+  c.groups_lines='direkt';c.groups_columns=3;
+  c.consumer_groups=[
+    {name:'Heizung & Pumpen',color:'#f59e0b',items:[{name:'Heizung',entity:'sensor.heat'},{name:'Pumpe',entity:'sensor.pump'}]},
+    {name:'Klimaanlage',items:[{name:'Klima',entity:'sensor.kettle'}]},
+    {name:'Küche',entity:'sensor.kitchen_total',items:[{name:'Kühlschrank',entity:'sensor.frost'},{name:'Wasserkocher',entity:'sensor.kettle'}]},
+    {name:'Wohnzimmer',items:[{name:'TV',entity:'sensor.tv'}]},
+    {name:'Kinderzimmer & Flur',items:[{name:'Licht',entity:'sensor.light'}]},
+    {name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'},{name:'Fahrrad laden',entity:'sensor.bike'},{name:'Temperatur',secondary:'sensor.bat_temp'}]}
+  ];
+  values.kitchen_total=1500;values.bike='unavailable';
+ }
  if(opts.groupFault){
   c.groups_lines=opts.groupFault;
   c.consumer_groups=[{name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'},{name:'Fahrrad laden',entity:'sensor.bike'},{name:'Temperatur',secondary:'sensor.bat_temp'}]}];
