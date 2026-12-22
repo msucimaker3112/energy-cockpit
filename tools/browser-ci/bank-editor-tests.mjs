@@ -96,6 +96,14 @@ try {
  await value(main,{...next,battery:{...base.battery,soc:'sensor.total2'}});
  check('Paketdaten bleiben bei Änderungen im Hauptformular', (await cfg()).battery.modules,[one,two,three]);
  check('Neuer Shunt-Sensor', (await cfg()).battery.soc,'sensor.total2');
+ const beforeAppearance=await cfg();
+ const schema=await main.evaluate(f=>{const b=f.schema.find(x=>x.name==='battery').schema;return [f.schema.find(x=>x.name==='consumer_lines').selector.select.options.map(x=>x.value),f.schema.find(x=>x.name==='hybrid_compact_groups').default,b.find(x=>x.name==='modules_compact').default];});
+ check('Drei optionale Darstellungsfelder im Karteneditor',schema,[['standard','compact'],false,false]);
+ await value(main,{...beforeAppearance,consumer_lines:'compact',hybrid_compact_groups:true,battery:{...beforeAppearance.battery,modules_compact:true}});
+ check('Alle Opt-ins speicherbar, Shunt, Module und Zellspannungen unverändert',await cfg(),{...beforeAppearance,consumer_lines:'compact',hybrid_compact_groups:true,battery:{...beforeAppearance.battery,modules_compact:true}});
+ await value(main,{...await cfg(),consumer_lines:'standard',hybrid_compact_groups:false,battery:{...(await cfg()).battery,modules_compact:false}});
+ check('Alle Optionen deaktivierbar, Originalkonfiguration wiederhergestellt',await cfg(),beforeAppearance);
+
  const projected=await page.evaluate(()=>{
   const states={};for(const [k,v] of Object.entries({pv:1800,dc:2500,mppt:2400,wrdc:1000,grid:0,wr:900,shunt:1400,total2:61,p0:-120,s0:60,s1:70,s2:80,in:300,out:0})){
     states['sensor.'+k]={state:String(v),attributes:{unit_of_measurement:/^(s[0-2]|total2)$/.test(k)?'%':'W'}};
