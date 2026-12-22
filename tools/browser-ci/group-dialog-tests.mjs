@@ -9,7 +9,7 @@ assert.ok(['desktop','phone'].includes(profile));assert.ok(['flach','3d'].includ
 const phone=profile==='phone',width=phone?393:1100;
 await mkdir(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'};
-const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://a').pathname));if(!p.startsWith(root+sep))throw Error('invalid path');res.writeHead(200,{'content-type':types[extname(p)]||'application/octet-stream'});res.end(await readFile(p));}catch(e){if(!res.headersSent)res.writeHead(404);res.end();}});
+const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://a').pathname));if(!p.startsWith(root+sep))throw Error('invalid path');const bytes=await readFile(p);res.writeHead(200,{'content-type':types[extname(p)]||'application/octet-stream'});res.end(bytes);}catch(e){if(!res.headersSent)res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await (phone?webkit:chromium).launch({headless:true});
 const report={sourceSha:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,profile,style,engine:phone?'webkit':'chromium',checks:[],errors:[]};
@@ -37,8 +37,11 @@ try{
  });
  await page.goto(origin+'/tools/browser-ci/fixtures/flow-hybrid-native.html',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__ecInterLoad?.status==='loaded',{},{timeout:10000});
- await page.evaluate(style=>!!window.mountNativeHybrid({style,groupDialog:true,animations:true,why:true,bank:{name:'Bank',power:'sensor.bat',soc:'sensor.soc',modules:[{name:'Akku 1',soc:'sensor.soc',power:'sensor.bat'},{name:'Akku 2',soc:'sensor.soc'},{name:'Akku 3',soc:'sensor.soc'}]}}),style);
- await cardReady(phone);
+ const bank={name:'Bank',power:'sensor.bat',soc:'sensor.soc',modules:[0,1,2].map(i=>({name:'Akku '+(i+1),soc:'sensor.test_pack'+i+'_soc',power:'sensor.test_pack'+i+'_power',capacity_kwh:10}))};
+ const bankStates=Object.fromEntries(bank.modules.flatMap((m,i)=>[[m.soc,{state:String(60+i),attributes:{unit_of_measurement:'%',device_class:'battery'}}],[m.power,{state:String([500,450,450][i]),attributes:{unit_of_measurement:'W',device_class:'power'}}]]));
+ const mounted=await page.evaluate(opts=>{const e=window.mountNativeHybrid(opts);return {mode:e._hyView?.mode,issues:e._hyView?.issues||[],width:e.getBoundingClientRect().width};},{style,groupDialog:true,animations:true,why:true,bank,bankStates});
+ assert.equal(mounted.mode,'hybrid','Invalid test configuration: '+JSON.stringify(mounted));
+ try{await cardReady(phone);}catch(e){const details=await page.evaluate(()=>{const el=document.querySelector('energy-cockpit-flow-card'),r=el?.shadowRoot;return {mode:el?._hyView?.mode,issues:el?._hyView?.issues,cardWidth:el?.getBoundingClientRect().width,wrap:r?.querySelector('.wrap')?.className,paths:r?.querySelectorAll('g.hy-line .track[d]').length,groups:[...(r?.querySelectorAll('.grp')||[])].map(g=>({key:g.dataset.k,group:g.hasAttribute('data-hy-group'),value:g.dataset.valueW}))};});await page.screenshot({path:resolve(out,'initial-error.png'),fullPage:true});throw Error(String(e)+'; '+JSON.stringify(details));}
  const initial=await state();
  check('Hybrid und Hausbilanz', [initial.core,initial.home],['hybrid',2700]);
  check('Sechs Gruppen und Messwerte',initial.groups.map(x=>x.value),['658','1200','1500','74','35','43']);
