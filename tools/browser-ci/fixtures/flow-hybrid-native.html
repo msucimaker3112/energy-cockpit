@@ -20,6 +20,7 @@ const base={title:'Energy Cockpit – Energiefluss',style:'flach',compact:false,
 function mount(opts={}){
  const c=structuredClone(base),values={...defaults,...opts.values};
  if(opts.style)c.style=opts.style;
+ if(opts.fitScreen!==undefined)c.fit_screen=opts.fitScreen;
  if(opts.animations!==undefined)c.animations=opts.animations;
  if(opts.houseStyle)c.house_style=opts.houseStyle;
  if(opts.compact!==undefined)c.compact=opts.compact;
