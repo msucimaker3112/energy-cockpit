@@ -34,7 +34,20 @@ WD.flowHybridUI = (() => {
 .wdlg.hy-why .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke);font-size:.85rem}
 .wdlg.hy-why .hy-detail-row b{font-variant-numeric:tabular-nums}
 .wdlg.hy-why .hy-note{font-size:.8rem;color:rgb(var(--mut));line-height:1.45;margin-top:12px}
-/* Zusätzliche Module bleiben außerhalb der Bühne: genau eine Leitung zur DC-Bank. */
+/* Zellspannungsdialog: bestehende Dialogform und Kartenfarbpalette. */
+.wdlg.hy-cells{width:min(92vw,540px)}
+.wdlg.hy-cells .cell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:7px;margin:6px 0 14px}
+.wdlg.hy-cells .cell-reading{min-width:0;border:1px solid var(--stroke);border-radius:10px;padding:8px;background:var(--glass);display:flex;flex-direction:column;gap:3px}
+.wdlg.hy-cells .cell-reading span{font-size:.72rem;color:rgb(var(--mut))}
+.wdlg.hy-cells .cell-reading b{font-size:.95rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wdlg.hy-cells .cell-reading.high{border-color:rgb(var(--pv));color:rgb(var(--pv))}
+.wdlg.hy-cells .cell-reading.low{border-color:rgb(var(--bat));color:rgb(var(--bat))}
+.wdlg.hy-cells .cell-reading.high.low{border-color:rgb(var(--mut));color:var(--txt)}
+.wdlg.hy-cells .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke)}
+.wrap.hy .hy-module[data-hy-cells]{cursor:pointer}
+.wrap.hy .hy-cell-open{appearance:none;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;min-width:0}
+.wrap.hy .hy-cell-open:focus-visible{outline:2px solid rgb(var(--bat));outline-offset:3px}
+ /* Zusätzliche Module bleiben außerhalb der Bühne: genau eine Leitung zur DC-Bank. */
 .wrap.hy .hy-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;margin:12px 0;min-width:0}
 .wrap.hy .hy-module.node{position:relative;min-width:0;max-width:100%;box-sizing:border-box;align-self:stretch;overflow:hidden;padding:10px}
 .wrap.hy .hy-module .lbl,.wrap.hy .hy-module .xr,.wrap.hy .hy-module .xr .xn,.wrap.hy .hy-module .xv{min-width:0;overflow-wrap:anywhere;white-space:normal}
@@ -165,11 +178,36 @@ WD.flowHybridUI = (() => {
     dialog.setAttribute('aria-label',name);
     if(dialog.dataset.h!==html){dialog.dataset.h=html;dialog.innerHTML=html;}
   }
+  function renderCells(card,dlg,m){
+    const c=m.cells,name=moduleName(m),f=n=>WD.nf(n,3)+' V';
+    const title=name+' · '+T('hy.cells');
+    const ids=indices=>indices.map(i=>T('hy.cell',{n:i+1})).join(', ');
+    const rows=c.values.map(x=>{
+      const low=c.lowest.includes(x.index),high=c.highest.includes(x.index);
+      return '<div class="cell-reading'+(low?' low':'')+(high?' high':'')+'" data-cell-index="'+x.index+'"><span>'+esc(T('hy.cell',{n:x.index+1}))+'</span><b>'+esc(x.valueV===null?'—':f(x.valueV))+'</b></div>';
+    }).join('');
+    const extremes=indices=>indices.length?ids(indices)+' · '+f(c.values.find(x=>x.index===indices[0]).valueV):'—';
+    const info=(key,value)=>'<div class="hy-detail-row"><span>'+esc(T(key))+'</span><b>'+esc(value)+'</b></div>';
+    const html='<div class="d-hd"><span class="d-name">'+esc(title)+'</span><button type="button" class="d-x" aria-label="'+esc(T('close'))+'">×</button></div><div class="wb"><div class="cell-grid">'+rows+'</div>'+
+      info('hy.cells.delta',c.deltaMv===null?'—':WD.nf(c.deltaMv,1)+' mV')+
+      info('hy.cells.high',extremes(c.highest))+info('hy.cells.low',extremes(c.lowest))+
+      '<div class="wsub">'+esc(T('hy.cells.count',{valid:c.validCount,total:c.values.length}))+'</div></div>';
+    dlg.setAttribute('aria-label',title);
+    if(dlg.dataset.h!==html){const focused=dlg.getRootNode()?.activeElement?.closest?.('.d-x');dlg.dataset.h=html;dlg.innerHTML=html;if(focused&&dlg.open)dlg.querySelector('.d-x').focus();}
+  }
   function bind(card) {
     if (card._hyBound) return;
     card._hyBound = true;
     const act = (e) => {
       if (!card._hybrid || !e.target.closest) return;
+      const cells=card._$('.wdlg.hy-cells');
+      if(cells?.open&&(e.target===cells||e.target.closest('.d-x'))){cells.close();return;}
+      const pack=e.target.closest('.hy-module[data-hy-cells]');
+      if(pack&&cells&&!e.target.closest('[data-hy-e]')){
+        const m=card._hyView?.batteryBank?.modules.find(m=>m.index===Number(pack.dataset.moduleIndex));
+        if(m?.cells){cells.dataset.moduleIndex=String(m.index);renderCells(card,cells,m);if(!cells.open)cells.showModal();}
+        return;
+      }
       const dlg=card._$('.wdlg.hy-why');
       if(dlg?.open&&(e.target===dlg||e.target.closest('.d-x'))){dlg.close();return;}
       const why=e.target.closest('[data-hy-why]');
@@ -232,7 +270,8 @@ WD.flowHybridUI = (() => {
     const soc=m.soc?'<div class="socbox hy-module-soc"><div class="soc"><div class="soc-fill"></div></div>'+row('soc',T('flow.soc'))+'</div>':'';
     const cap=m.capacity===null?'':'<div class="hy-capacity" data-field="capacity">'+esc(card._fk(m.capacity))+' kWh</div>';
     const aux=m.auxiliary||{};
-    return '<div class="node hy-module" data-module-index="'+m.index+'" style="--c:'+PAL.bat+'">'+picture+'<div class="n-top"><span class="ico"><ha-icon icon="'+esc(conf.icon||'mdi:home-battery-outline')+'"></ha-icon></span><span class="lbl">'+esc(name)+'</span></div>'+power+soc+cap+
+    const title=m.cells?'<button type="button" class="lbl hy-cell-open" aria-label="'+esc(name+' · '+T('hy.cells'))+'">'+esc(name)+'</button>':'<span class="lbl">'+esc(name)+'</span>';
+    return '<div class="node hy-module" data-module-index="'+m.index+'"'+(m.cells?' data-hy-cells':'')+' style="--c:'+PAL.bat+'">'+picture+'<div class="n-top"><span class="ico"><ha-icon icon="'+esc(conf.icon||'mdi:home-battery-outline')+'"></ha-icon></span>'+title+'</div>'+power+soc+cap+
       (aux.temp?row('temp',T('flow.temp')):'')+(aux.daily_charge?row('daily_charge',T('stat.batc')):'')+(aux.daily_discharge?row('daily_discharge',T('stat.batd')):'')+
       card._xtHtml({extra:m.extra,alarm:m.alarm})+'</div>';
   }
@@ -247,7 +286,7 @@ WD.flowHybridUI = (() => {
       if(power){
         value(card,power,{...r,displayW:r.valueW===null?null:Math.abs(r.valueW),approximate:r.valueW!==null&&r.status==='calculated'});
         card._set('.tag',T(d==='unknown'?'hy.unavailable':d==='idle'?'tag.standby':'tag.'+d),false,power);
-        tap(card,power,modulePowerId(m));
+        tap(card,power,m.cells?null:modulePowerId(m));
       }
       const soc=el.querySelector('.hy-module-soc'),s=m.socReading;
       if(card._s3d&&ready){
@@ -259,14 +298,14 @@ WD.flowHybridUI = (() => {
           card._withPal(()=>WD.D3.draw(pic,WD.D3.stack([pct],r.valueW??0,'hyMod'+m.index+'-',!!m.soc,moduleName(m))));
           pic.dataset.drawn=key;
         }
-        tap(card,pic,m.soc||modulePowerId(m));
+        tap(card,pic,m.cells?null:m.soc||modulePowerId(m));
       }
       if(soc){
         const fill=soc.querySelector('.soc-fill');
         fill.style.width=(s.valuePct??0)+'%';fill.style.setProperty('--sc',color);
         card._set('b',s.valuePct===null?'—':(s.status==='calculated'?'≈ ':'')+Math.round(s.valuePct)+' %',false,soc);
         soc.dataset.valuePct=s.valuePct===null?'':String(s.valuePct);
-        tap(card,soc,m.soc);
+        tap(card,soc,m.cells?null:m.soc);
       }
       for(const field of ['temp','daily_charge','daily_discharge']){
         const node=el.querySelector('[data-field="'+field+'"]'),id=m.auxiliary?.[field];if(!node||!id)continue;
@@ -335,6 +374,9 @@ WD.flowHybridUI = (() => {
       panel.innerHTML=v.batteryBank.modules.map(m=>moduleMarkup(card,m)).join('');
       // Die Zusatzkacheln stehen nach allen Leitungen und Verbrauchergruppen.
       wrap.querySelector('.stage').after(panel);
+      if(v.batteryBank.modules.some(m=>m.cells)){
+        const dialog=document.createElement('dialog');dialog.className='wdlg hy-cells';card.shadowRoot.append(dialog);
+      }
     }
     const home=card._$('.hub');home.dataset.hyRole='home';home.querySelector('.core .val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
     // Der neutrale Ring bleibt erhalten; unbekannte Herkunftsanteile sind ausgeblendet.
@@ -517,6 +559,11 @@ WD.flowHybridUI = (() => {
     const details=detailMarkup(card,v);if(card._hyDetails!==details){card._set('.hy-detail-body',details,true);card._hyDetails=details;}
     const dialog=card._$('.wdlg.hy-why');
     if(dialog?.open)renderWhy(card,dialog,v.tiles.find(t=>t.key===dialog.dataset.role));
+    const cellDialog=card._$('.wdlg.hy-cells');
+    if(cellDialog?.open){
+      const m=v.batteryBank?.modules.find(m=>m.index===Number(cellDialog.dataset.moduleIndex));
+      if(m?.cells)renderCells(card,cellDialog,m);else cellDialog.close();
+    }
     card._clock();card._schedLayout();
   }
   function layout(card){
@@ -542,6 +589,29 @@ WD.flowHybridUI = (() => {
     // knapp oberhalb der ersten Zusatzkachel geführt.
     const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
     const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
+    // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
+    // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
+    // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
+    const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
+      .map(l=>({l,b:box(l.el)}));
+    for(const {l,b} of consumers){
+      const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
+      if(!above.length)continue;
+      const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
+      const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
+      const lanes=[];
+      for(let i=1;i<edges.length;i++){
+        const x=(edges[i-1]+edges[i])/2;
+        if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+      }
+      const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
+      const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
+      const railY=Math.min(...above.map(a=>a.t))-5;
+      const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
+      const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
+      const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
+      l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
+    }
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
     const rail=svg.querySelector('.hy-rail'),mark=svg.querySelector('.hy-boundary');

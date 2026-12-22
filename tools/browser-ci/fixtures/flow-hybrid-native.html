@@ -45,6 +45,17 @@ function mount(opts={}){
   c.forecast_swap=opts.forecastSwap!==false;
  }
  if(opts.why!==undefined)c.why=opts.why;
+ if(opts.multiRowGroups){
+  c.groups_lines='direkt';c.groups_columns=3;
+  c.consumer_groups=[
+    {name:'Heizung & Pumpen',items:[{name:'Heizung',entity:'sensor.heat'}]},
+    {name:'Klimaanlage',items:[{name:'Klima',entity:'sensor.pump'}]},
+    {name:'Küche',items:[{name:'Kühlschrank',entity:'sensor.frost'}]},
+    {name:'Wohnzimmer',items:[{name:'TV',entity:'sensor.tv'}]},
+    {name:'Kinderzimmer & Flur',items:[{name:'Licht',entity:'sensor.light'}]},
+    {name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'}]}
+  ];
+ }
  if(opts.groupFault){
   c.groups_lines=opts.groupFault;
   c.consumer_groups=[{name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'},{name:'Fahrrad laden',entity:'sensor.bike'},{name:'Temperatur',secondary:'sensor.bat_temp'}]}];

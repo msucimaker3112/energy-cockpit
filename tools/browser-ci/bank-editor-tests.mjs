@@ -73,7 +73,7 @@ try {
  await bad({power_charge:'sensor.in'},'getrennten');
  await bad({power:'sensor.p0',power_charge:'sensor.in',power_discharge:'sensor.out'},'getrennten');
  await click('cancel');check('Abbruch und Fehler ändern nichts',await events(),n);
- const one={name:'Akku 1',soc:'sensor.s0',power:'sensor.p0',capacity_kwh:14.3,temp:'sensor.t0',daily_charge:'sensor.day',daily_discharge:'sensor.outday',alarm:'binary_sensor.alarm',extra:{0:{entity:'sensor.voltage',name:'Spannung'}}};
+ const one={name:'Akku 1',soc:'sensor.s0',power:'sensor.p0',cell_voltages:Object.fromEntries(Array.from({length:16},(_,i)=>[i,'sensor.cell_'+(i+1)])),capacity_kwh:14.3,temp:'sensor.t0',daily_charge:'sensor.day',daily_discharge:'sensor.outday',alarm:'binary_sensor.alarm',extra:{0:{entity:'sensor.voltage',name:'Spannung'}}};
  const two={name:'Akku 2',soc:'sensor.s1',power_charge:'sensor.in',power_discharge:'sensor.out',invert:true};
  const three={name:'Akku 3',soc:'sensor.s2'};
  await click('add');await save(one);
@@ -108,6 +108,8 @@ try {
  const object={...hybrid,battery:{...base.battery,modules:{0:advanced,3:three}}};
  await page.evaluate(c=>window.mount(c),object);await open();await click('edit',row(0));
  const d=await form.evaluate(f=>f.data);
+ assert.equal(d.cell_voltages['15'].entity,'sensor.cell_16','Zellnummer bleibt beim erneuten Öffnen erhalten');
+ assert.equal(await form.evaluate(f=>f.schema.find(x=>x.name==='cell_voltages').schema.at(-1).name),'16','freier Platz für weitere Zelle');
  check('Erweiterter Alarm als Sensor auswählbar',d.alarm,'binary_sensor.alarm');
  check('Kurzer Zusatzwert wird angezeigt',d.extra,[{entity:'sensor.voltage'}]);
  await save({...d,name:'<img src=x>',alarm:'binary_sensor.new'});

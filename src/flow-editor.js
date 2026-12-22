@@ -98,12 +98,19 @@
   ];
 
   // Ein Paket ist Teil desselben Speichers. Die Shunt-Sensoren bleiben direkt unter battery.
+  const cellSlots = (cells) => {
+    const keys=Object.keys(cells||{}).filter(k=>/^(0|[1-9]\d*)$/.test(k)&&Number.isSafeInteger(Number(k)+1));
+    let next=0;while(keys.includes(String(next))&&filled(cells[next]))next++;
+    if(!keys.includes(String(next)))keys.push(String(next));
+    return keys.sort((a,b)=>Number(a)-Number(b)).map(k=>sec(k,WD.ed('Zelle')+' '+(Number(k)+1),[Object.assign(ent('entity',['sensor']),{label:'Zellspannung (Sensor)'})]));
+  };
   const packageFields = (m) => [
     txt('name'), ent('soc', ['sensor']), ent('power', ['sensor']), bool('invert'),
     ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']),
     { name:'capacity_kwh', selector:{ number:{ min:0, step:'any', mode:'box' } } },
     ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']),
     ent('alarm', ['sensor','binary_sensor']),
+    sec('cell_voltages','Zellspannungen',cellSlots(m.cell_voltages)),
     sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, n => `Zusatzwert ${n}`, extraFields, m.extra || [])),
   ];
   const packageRows = modules => Object.keys(modules || {}).filter(k => /^(0|[1-9]\d*)$/.test(k) && filled(modules[k])).sort((a,b) => a-b);
@@ -114,6 +121,9 @@
       for (const k of Object.keys(data.extra)) {
         if (typeof data.extra[k] === 'string') data.extra[k] = { entity:data.extra[k] };
       }
+    }
+    if(data.cell_voltages&&typeof data.cell_voltages==='object'){
+      for(const k of Object.keys(data.cell_voltages))if(typeof data.cell_voltages[k]==='string')data.cell_voltages[k]={entity:data.cell_voltages[k]};
     }
     return data;
   };
@@ -137,6 +147,13 @@
       if (v == null || v === '') delete item[name];
       else if (name === 'alarm' && previous.alarm && typeof previous.alarm === 'object') item.alarm = { ...previous.alarm, entity:v };
       else if (name === 'extra' && JSON.stringify(v) === JSON.stringify(packageData(previous).extra)) item.extra = previous.extra;
+      else if(name==='cell_voltages'){
+        if(JSON.stringify(v)===JSON.stringify(packageData(previous).cell_voltages))item.cell_voltages=previous.cell_voltages;
+        else {
+          const cells=Object.fromEntries(Object.entries(v||{}).filter(([,x])=>typeof x==='string'?x:x?.entity).map(([k,x])=>[k,typeof x==='string'?x:x.entity]));
+          if(Object.keys(cells).length)item.cell_voltages=cells;else delete item.cell_voltages;
+        }
+      }
       else item[name] = v;
     }
     if (item.power && (item.power_charge || item.power_discharge) || !!item.power_charge !== !!item.power_discharge) {
@@ -239,7 +256,9 @@
         form.data = ev.detail.value;
         const extras = form.schema.find(s => s.name === 'extra');
         const next = packageFields(form.data);
-        if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length) form.schema = WD.trSchema(next);
+        const names=s=>JSON.stringify(s?.schema.map(x=>x.name));
+        if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length ||
+          names(form.schema.find(s=>s.name==='cell_voltages'))!==names(next.find(s=>s.name==='cell_voltages'))) form.schema = WD.trSchema(next);
       });
       body.append(title, form, error);
       button(body, 'Übernehmen', 'apply', () => commit(key, form.data, error));

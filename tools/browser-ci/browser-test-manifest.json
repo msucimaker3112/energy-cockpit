@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "nodeTests": 202,
+  "nodeTests": 204,
   "files": [
     {
       "path": "test/devices-nav.html"

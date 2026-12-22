@@ -214,7 +214,22 @@ WD.flowHybrid = (() => {
       if (!entity(id)) { issues.push(key); return null; }
       dependencies.add(id); return id;
     }
-    function item(raw, key) {
+    // Zellsensoren sind reine Zusatzmesswerte. Die numerische Position ist die Zellnummer.
+    function cells(raw, key) {
+      if (!has(raw)) return [];
+      if (!Array.isArray(raw) && !object(raw)) { issues.push(key); return []; }
+      const keys=Object.keys(raw);
+      if (!keys.every(k=>/^(0|[1-9]\d*)$/.test(k)&&Number.isSafeInteger(Number(k)+1))) { issues.push(key); return []; }
+      const out=[], seen=new Set();
+      for(const k of keys.sort((a,b)=>Number(a)-Number(b))){
+        const value=raw[k], id=object(value)?value.entity:value;
+        if(!has(id))continue;
+        if(seen.has(id)){issues.push(key+'.duplicate_cell');continue;}
+        const e=sensor(id,key+'.'+k);if(e){seen.add(e);out.push({index:Number(k),entity:e});}
+      }
+      return out;
+    }
+    function item(raw, key, isModule=false) {
       const o = object(raw) ? raw : {};
       const power = sensor(o.power,key+'.power');
       const charge = sensor(o.power_charge,key+'.power_charge');
@@ -247,8 +262,9 @@ WD.flowHybrid = (() => {
         const id = sensor(a,key+'.extra.entity');
         if (id) extra.push(object(x)?{...x,entity:id}:{entity:id});
       }
+      const cellVoltages=isModule?cells(o.cell_voltages,key+'.cell_voltages'):[];
       return {name:typeof o.name==='string'?o.name:'',power,charge,discharge,soc,capacity,
-        invert:yes(o.invert),calculated:yes(o.calculated),auxiliary,extra,alarm,
+        invert:yes(o.invert),calculated:yes(o.calculated),auxiliary,extra,alarm,...(cellVoltages.length?{cellVoltages}:{}),
         presentation:Object.fromEntries(['icon','tap','reserve_pct','max_pct','soc_display'].filter(f=>has(o[f])).map(f=>[f,o[f]]))};
     }
     const bank = item(battery,'battery');
@@ -260,9 +276,9 @@ WD.flowHybrid = (() => {
       const active = ['power','power_charge','power_discharge','soc',...auxKeys].some(k=>has(o[k])) ||
         has(object(o.alarm)?o.alarm.entity:o.alarm) ||
         (list(o.extra)||[]).some(x=>has(extraEntity(x)));
-      if (!active && !has(o.extra)) continue;
-      const module=item(o,'battery.modules.'+i);
-      if (active) modules.push({...module,index:i});
+      if (!active && !has(o.extra) && !has(o.cell_voltages)) continue;
+      const module=item(o,'battery.modules.'+i,true);
+      if (active || module.cellVoltages?.length) modules.push({...module,index:i});
     }
     if (issues.length) return {mode:'invalid',issues};
     if (!modules.length) return {mode:'inactive'};
@@ -290,7 +306,27 @@ WD.flowHybrid = (() => {
       const value=read({[o.soc]:adapted},o.soc,false,false,o.calculated,policy);
       return value.valueW!==null&&(value.valueW<0||value.valueW>100)?missing('invalid'):value;
     }
-    function measure(o) { return {...o, powerReading:power(o),socReading:soc(o)}; }
+    function measure(o) {
+      const out={...o,powerReading:power(o),socReading:soc(o)};
+      if(o.cellVoltages?.length){
+        const values=o.cellVoltages.map(c=>{
+          const s=states&&owns(states,c.entity)?states[c.entity]:null, a=s?.attributes||{}, raw=s?.state;
+          const unit=String(a.unit_of_measurement??'').trim();
+          // Nur Spannungsmessungen mit eindeutiger Einheit verwenden (keine Leistungswerte).
+          const valid=(typeof raw==='number'||typeof raw==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim())) &&
+            (!s?.entity_id||s.entity_id===c.entity)&&(!a.device_class||a.device_class==='voltage')&&['V','mV'].includes(unit);
+          const n=valid?Number(raw)/(unit==='mV'?1000:1):NaN;
+          return {...c,valueV:Number.isFinite(n)&&n>=0?n:null};
+        });
+        const known=values.filter(c=>c.valueV!==null);
+        const complete=known.length===values.length&&known.length>=2;
+        const low=complete?Math.min(...known.map(c=>c.valueV)):null,high=complete?Math.max(...known.map(c=>c.valueV)):null;
+        out.cells={values,validCount:known.length,deltaMv:complete?(high-low)*1000:null,
+          lowest:complete?known.filter(c=>c.valueV===low).map(c=>c.index):[],
+          highest:complete?known.filter(c=>c.valueV===high).map(c=>c.index):[]};
+      }
+      return out;
+    }
     const bank=measure(normalized.bank), modules=normalized.modules.map(measure);
     const allPower=modules.map(m=>m.powerReading);
     const sumPower=modules.some(m=>m.power||m.charge||m.discharge)?combine(allPower,v=>v.reduce((a,b)=>a+b,0),policy):missing();

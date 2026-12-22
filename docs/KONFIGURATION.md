@@ -102,6 +102,20 @@ battery:
 | `capacity_kwh` | Positive Kapazität in kWh. Nur für einen berechneten Gesamtladestand sind die Kapazitäten aller Pakete erforderlich |
 | `temp`, `daily_charge`, `daily_discharge` | Optionale Temperatur und Tageswerte |
 | `extra`, `alarm` | Optional weitere Messwerte und Alarm, beispielsweise Spannung oder Strom |
+| `cell_voltages` | Optionale Liste der Zellspannungssensoren in Reihenfolge der Zellnummer (V oder mV). Im Editor je Akkupaket auswählbar. |
+
+Ein Tipp auf ein Paket mit konfigurierten Zellspannungen öffnet dessen Detaildialog. Die höchste/niedrigste Zellspannung und der Abstand in mV werden aus den gültigen konfigurierten Messungen bestimmt. Die Zusammenfassung wird nur bei mindestens zwei verfügbaren und vollständigen Werten angezeigt; fehlende Werte bleiben „—“. Gleiche Extremwerte werden gemeinsam markiert. Zellnummern bleiben auch bei Lücken in der Liste erhalten. Ohne `cell_voltages` bleibt die bisherige Bedienung erhalten.
+
+```yaml
+battery:
+  modules:
+    - name: Akku 1
+      soc: sensor.bms_1_soc
+      cell_voltages:
+        - sensor.bms_1_cell_1
+        - sensor.bms_1_cell_2
+        # Weitere Zellen nach Bedarf
+```
 
 Ein Paket benötigt mindestens einen Sensor. Der gemeinsame Shunt und die einzelnen Leistungssensoren dürfen nicht mehrfach verwendet werden. Sind die Gesamtwerte gültig, haben sie Vorrang, auch bei 0 W oder 0 %. Fehlt der Gesamtleistungssensor oder sein Wert, kann die Summe aller vollständigen, gültigen Paketleistungen als Ersatz dienen. Der Gesamtladestand wird bei Bedarf aus den einzelnen Ladeständen gewichtet nach den Kapazitäten berechnet. Dafür braucht jedes Paket einen eigenen gültigen SoC-Sensor und eine positive Kapazität. Berechnete Gesamtwerte tragen ein ≈. Bei unvollständigen Messungen bleibt der betreffende Gesamtwert unbekannt.
 
