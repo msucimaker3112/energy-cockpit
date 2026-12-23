@@ -547,7 +547,7 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 
 **A personal request:** I build Energy-Cockpit in my free time, it is free and has no ads. If you like it, a ⭐ at the top right of this page means a lot to me. It helps others find the card and tells me the work is worth it. Thank you!
 
-Card runtime text is available in **German, English, Dutch, French, Finnish, Spanish and Ukrainian**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es`, `uk` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. A language switch at the top of the wizard sets the same language: wizard and card forms follow German, English or Ukrainian; other editor languages stay German. Issues and pull requests in English are welcome.
+Card runtime text is available in **German, English, Dutch, French, Finnish, Spanish, Ukrainian and Danish**, selected from Home Assistant's language. Missing texts and unsupported languages fall back to German. You can fix the language per card with `language: de`, `en`, `nl`, `fr`, `fi`, `es`, `uk`, `da` or `auto` (default), and numbers and clock follow the number and time format of your Home Assistant profile. A language switch at the top of the wizard sets the same language: wizard and card forms follow German, English or Ukrainian; other editor languages stay German. Issues and pull requests in English are welcome.
 
 Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/fi/ASENNUS.md).
 
@@ -575,7 +575,7 @@ Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https:
 
 **Прохання автора:** Energy-Cockpit зібрано у вільний час, без реклами. Зірка ⭐ угорі праворуч допомагає іншим знайти картку.
 
-Тексти карток є **німецькою, англійською, нідерландською, французькою, фінською, іспанською й українською** — за мовою профілю Home Assistant. Відсутні рядки й непідтримувані мови показують німецьку. Мову картки можна зафіксувати: `language: de`, `en`, `nl`, `fr`, `fi`, `es`, `uk` або `auto` (стандарт). Угорі майстра є перемикач мови: майстер і форми йдуть німецькою, англійською або українською; інші мови редактора лишаються німецькими.
+Тексти карток є **німецькою, англійською, нідерландською, французькою, фінською, іспанською, українською й данською** — за мовою профілю Home Assistant. Відсутні рядки й непідтримувані мови показують німецьку. Мову картки можна зафіксувати: `language: de`, `en`, `nl`, `fr`, `fi`, `es`, `uk`, `da` або `auto` (стандарт). Угорі майстра є перемикач мови: майстер і форми йдуть німецькою, англійською або українською; інші мови редактора лишаються німецькими.
 
 ## Lizenz
 

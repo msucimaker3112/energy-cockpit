@@ -38,7 +38,7 @@ const ORDER = [
   'ev-editor.js',
 ];
 
-const LANGS = ['en', 'nl', 'fr', 'fi', 'es', 'uk'];
+const LANGS = ['en', 'nl', 'fr', 'fi', 'es', 'uk', 'da'];
 
 const coreParts = ORDER.filter((f) => existsSync(src(f))).map((f) => `/* ---- ${f} ---- */\n` + read(f));
 if (!coreParts.length) {

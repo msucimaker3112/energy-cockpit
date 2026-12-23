@@ -39,12 +39,14 @@ const captured = { de: new Set(), tr: {} };
 }
 load('src/devices-i18n.js');
 load('src/stats-i18n.js');
+load('src/ev-i18n.js');
 load('src/i18n-en.js');
 load('src/i18n-nl.js');
 load('src/i18n-fr.js');
 load('src/i18n-fi.js');
 load('src/i18n-es.js');
 load('src/i18n-uk.js');
+load('src/i18n-da.js');
 load('src/editor-i18n.js');
 load('src/editor-i18n-forms.js');
 load('src/editor-i18n-forms-uk.js');
@@ -352,7 +354,7 @@ test('translates every editor field into Ukrainian and English', () => {
       i = j;
     }
   }
-  const skip = /^(de|en|nl|fr|fi|es|uk|auto|dunkel|any|box|sensor|switch|light|power|energy|true|false|import|avg|kWh|Deutsch|English|Français|Nederlands|Suomi|Español|Українська|Home Assistant|narrowSymbol)$/;
+  const skip = /^(de|en|nl|fr|fi|es|uk|auto|dunkel|any|box|sensor|switch|light|power|energy|true|false|import|avg|kWh|Deutsch|English|Français|Nederlands|Suomi|Español|Українська|Dansk|Home Assistant|narrowSymbol)$/;
   const sameInEnglish = /^(Solar|Solar:|Name|Warm)$/;
   const code = (s) => /Math\.|style\.|^\s|[;{}]|=>|function |const |return |document\.|Object\.|this\.|===/.test(s);
   const ui = [...strings].filter((s) => s.length >= 2 && s.length < 900 && !skip.test(s) && !code(s) && (/[äöüÄÖÜß]/.test(s) || /[A-ZÄÖÜ][a-zäöüß]/.test(s)));
@@ -385,6 +387,8 @@ test('names the cards in the card picker in the Home Assistant language', () => 
   assert.equal(pick('de')['energy-cockpit-room-card'].name, 'Energy-Cockpit Raum-Abrechnung');
   assert.equal(pick('pt-BR')['energy-cockpit-flow-card'].name, 'energy-cockpit Energiefluss');
   for (const lang of ['en', 'nl', 'fr', 'fi', 'es', 'uk']) for (const c of Object.values(pick(lang))) assert.doesNotMatch(c.name + c.description, /Verbrauch\b|Raum-|Amortisation,|Statistik\b/);
+  assert.equal(pick('da-DK')['energy-cockpit-flow-card'].name, 'energy-cockpit Energiflow');
+  assert.equal(pick('da')['energy-cockpit-stats-card'].name, 'energy-cockpit Statistik');
   delete context.document.querySelector;
 });
 
@@ -400,5 +404,15 @@ test('shows the setup hint in the Home Assistant language once hass is known', (
     card.setConfig({ language: 'fr' });
     assert.match(card.shadowRoot.innerHTML, /Pas encore/, type);
   }
+  WD.setLocale({ language: 'de' });
+});
+
+test('Danish card language works automatically and explicitly', () => {
+  WD.setLocale({ language: 'da-DK' });
+  assert.equal(WD.state.lang, 'da');
+  assert.equal(WD.T('flow.title'), 'Energiflow');
+  WD.setLocale({ language: 'en-GB' }, { language: 'da' });
+  assert.equal(WD.T('flow.grid'), 'Elnet');
+  assert.equal(WD.T('flow.restpct', { n: 42 }), '42 % målt');
   WD.setLocale({ language: 'de' });
 });
