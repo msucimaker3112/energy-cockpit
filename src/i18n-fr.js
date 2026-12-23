@@ -133,7 +133,7 @@ WD.addTranslations('fr', {
   'flow.pv2': "PV 2",
   'ctl.on': "marche",
   'ctl.off': "arrêt",
-  'gen.title': "Groupe électrogène", 'gen.run': "En marche", 'gen.today': "Produit aujourd’hui", 'gen.fuel': "Réservoir", 'sth.title': "Solaire thermique",
+  'grid2.main': "Compteur principal", 'gen.title': "Groupe électrogène", 'gen.run': "En marche", 'gen.today': "Produit aujourd’hui", 'gen.fuel': "Réservoir", 'sth.title': "Solaire thermique",
   'sth.collector': "Capteur",
   'sth.tank': "Ballon",
   'sth.pump.on': "Pompe en marche",

@@ -712,7 +712,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       console.warn('energy-cockpit: grid2 nutzt denselben Sensor wie grid (' + this._c.grid2.entity + ') und wird ignoriert, sonst zählt der Bezug doppelt. Bei zwei Zählern in Reihe siehe docs/ZWEI-ZAEHLER.md.');
       this._c.grid2 = null;
     }
-    if (this._c.grid2) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
+    // #122 grid2.placement: grid: keine Kachel bei den Verbrauchern, der zweite Bezug steht als Zeile in der Netz-Kachel (zwei Netzbezüge auf einen Blick)
+    this._g2InGrid = !!(this._c.grid2 && this._c.grid && /^(grid|netz)$/i.test(String(this._c.grid2.placement || '').trim()));
+    if (this._c.grid2 && !this._g2InGrid) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
     this._c.consumer_groups = arr(this._c.consumer_groups)
       .map((g) => Object.assign({}, g, { items: arr(g && g.items).filter(used) }))
       .filter((g) => g.name || g.items.length);
@@ -986,7 +988,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const imp = y.gImp > TH, exp = !imp && y.gExp > TH;
     const items = (this._wyItems || []).filter((x) => x.w >= 5).slice().sort((a, b) => b.w - a.w);
     const known = (this._wyItems || []).reduce((a, x) => a + x.w, 0);
-    const rest = Math.max(0, y.home - known - y.bmChg);
+    const rest = Math.max(0, y.home - known - y.bmChg - (this._g2Off || 0));
     const now = new Date(), clk = WD.hhmm(now);
     const rowsHtml = (rows) => { const max = Math.max(1, ...rows.map((r) => r.w)); return rows.map((r) => `<div class="wr"><span class="wn">${esc(r.n)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="wbar"><i style="width:${Math.max(2, Math.round(r.w / max * 100))}%;background:${r.c}"></i></span><span class="wv">${fW(r.w)}</span></div>`).join(''); };
     const col = (x, d) => `rgb(${rgb(x, d)})`;
@@ -2674,6 +2676,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
+    // #122: steht grid2 in der Netz-Kachel, fehlt seine Verbraucherkachel; „Nicht erfasst“ zieht ihn deshalb selbst ab
+    this._g2Off = this._g2InGrid ? g2w : 0;
     // #216 grid.deadband_w (optional): kleine Netzleistung um 0 W (Speicher mit Nullregelung) nur in der Anzeige als 0 W, ohne Richtung und Animation.
     // Hausverbrauch oben ist schon aus dem Originalwert gerechnet; Antippen öffnet weiter den echten Sensor
     { const db = c.grid ? parseFloat(String(c.grid.deadband_w ?? '').replace(',', '.')) : NaN; if (db > 0 && grid !== null && Math.abs(grid) < db) grid = 0; }
@@ -2789,13 +2793,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (di !== null) g.push(row(T('stat.imp'), `${this._fk(di)} kWh`));
         if (de !== null) g.push(row(T('stat.expd'), `${this._fk(de)} kWh`));
       }
+      // #122: zweiter Netzbezug (grid2.placement: grid) als eigene Zeilen: Hauptzähler und zweiter Zähler, mit Kosten pro Stunde zum eigenen Preis
+      if (this._g2InGrid) {
+        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), grid === null ? '—' : this._fW(Math.max(0, grid))), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+      }
       if (c.grid.co2_intensity || c.grid.co2_fossil) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
-      } else if (costOn || c.grid.show_daily === true) this._set('.grid .sub', g.join(''), true);
+      } else if (costOn || c.grid.show_daily === true || this._g2InGrid) this._set('.grid .sub', g.join(''), true);
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -2978,7 +2987,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // Kachel "Nicht erfasst" bei einzelnen Verbrauchern (show_rest: true): Hausverbrauch minus Summe der Verbraucher
     const crel = this._$('[data-k="crest"]');
     if (crel) {
-      const restW = Math.max(0, home - sumAll - bmChg), restMin = parseFloat(c.rest_min) || 0;
+      const restW = Math.max(0, home - sumAll - bmChg - (this._g2Off || 0)), restMin = parseFloat(c.rest_min) || 0;
       const show = restMin <= 0 || (home > TH && restW / home * 100 >= restMin), on = show && restW > TH;
       crel.style.display = show ? '' : 'none';
       crel.classList.toggle('on', on);
@@ -3041,7 +3050,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
-      const restW = Math.max(0, home - known - bmChg);
+      const restW = Math.max(0, home - known - bmChg - (this._g2Off || 0));
       const restMin = parseFloat(c.rest_min) || 0;
       const restShow = !!rel && (restMin <= 0 || (home > TH && restW / home * 100 >= restMin));
       if (rel) { rel.style.display = restShow ? '' : 'none'; if (restShow) vis++; }
@@ -3052,7 +3061,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._schedLayout();
       }
       if (rel) {
-        const rest = Math.max(0, home - known - bmChg);
+        const rest = Math.max(0, home - known - bmChg - (this._g2Off || 0));
         const on = rest > TH;
         rel.classList.toggle('on', on);
         this._anim('grest', rest, rel);

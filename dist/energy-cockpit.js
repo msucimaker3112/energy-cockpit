@@ -477,7 +477,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       'hy.line.mppt': 'MPPT zur DC-Schiene',
       'hy.line.inverterAc': 'Wechselrichter AC',
       'hy.line.inverterDc': 'Wechselrichter DC',
-      'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'an', 'ctl.off': 'aus', 'gen.title': 'Generator', 'gen.run': 'Läuft', 'gen.today': 'Heute erzeugt', 'gen.fuel': 'Tank', 'sth.title': 'Solarthermie', 'sth.collector': 'Kollektor', 'sth.tank': 'Speicher', 'sth.pump.on': 'Pumpe läuft', 'sth.pump.off': 'Pumpe aus', 'sth.on': 'Erwärmt', 'sth.today': 'Wärme heute', 'sth.saved': 'Strom gespart', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
+      'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'an', 'ctl.off': 'aus', 'grid2.main': 'Hauptzähler', 'gen.title': 'Generator', 'gen.run': 'Läuft', 'gen.today': 'Heute erzeugt', 'gen.fuel': 'Tank', 'sth.title': 'Solarthermie', 'sth.collector': 'Kollektor', 'sth.tank': 'Speicher', 'sth.pump.on': 'Pumpe läuft', 'sth.pump.off': 'Pumpe aus', 'sth.on': 'Erwärmt', 'sth.today': 'Wärme heute', 'sth.saved': 'Strom gespart', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
       'flow.cons_total': 'Verbraucher', 'flow.rest': 'Nicht erfasst', 'flow.grest': 'Rest', 'flow.restpct': '{n} % gemessen', 'flow.soc': 'Ladestand', 'flow.temp': 'Temperatur',
       'flow.next': 'Weiter →', 'flow.error': 'Mindestens pv oder grid konfigurieren',
       'pill.aut': 'Autarkie', 'pill.self': 'Eigenverbrauch', 'pv.use.home': 'Haus', 'pv.use.bat': 'Batterie', 'pv.use.grid': 'Netz', 'pv.use.store': 'Speicher',
@@ -3572,7 +3572,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       console.warn('energy-cockpit: grid2 nutzt denselben Sensor wie grid (' + this._c.grid2.entity + ') und wird ignoriert, sonst zählt der Bezug doppelt. Bei zwei Zählern in Reihe siehe docs/ZWEI-ZAEHLER.md.');
       this._c.grid2 = null;
     }
-    if (this._c.grid2) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
+    // #122 grid2.placement: grid: keine Kachel bei den Verbrauchern, der zweite Bezug steht als Zeile in der Netz-Kachel (zwei Netzbezüge auf einen Blick)
+    this._g2InGrid = !!(this._c.grid2 && this._c.grid && /^(grid|netz)$/i.test(String(this._c.grid2.placement || '').trim()));
+    if (this._c.grid2 && !this._g2InGrid) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
     this._c.consumer_groups = arr(this._c.consumer_groups)
       .map((g) => Object.assign({}, g, { items: arr(g && g.items).filter(used) }))
       .filter((g) => g.name || g.items.length);
@@ -3846,7 +3848,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const imp = y.gImp > TH, exp = !imp && y.gExp > TH;
     const items = (this._wyItems || []).filter((x) => x.w >= 5).slice().sort((a, b) => b.w - a.w);
     const known = (this._wyItems || []).reduce((a, x) => a + x.w, 0);
-    const rest = Math.max(0, y.home - known - y.bmChg);
+    const rest = Math.max(0, y.home - known - y.bmChg - (this._g2Off || 0));
     const now = new Date(), clk = WD.hhmm(now);
     const rowsHtml = (rows) => { const max = Math.max(1, ...rows.map((r) => r.w)); return rows.map((r) => `<div class="wr"><span class="wn">${esc(r.n)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="wbar"><i style="width:${Math.max(2, Math.round(r.w / max * 100))}%;background:${r.c}"></i></span><span class="wv">${fW(r.w)}</span></div>`).join(''); };
     const col = (x, d) => `rgb(${rgb(x, d)})`;
@@ -5534,6 +5536,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
+    // #122: steht grid2 in der Netz-Kachel, fehlt seine Verbraucherkachel; „Nicht erfasst“ zieht ihn deshalb selbst ab
+    this._g2Off = this._g2InGrid ? g2w : 0;
     // #216 grid.deadband_w (optional): kleine Netzleistung um 0 W (Speicher mit Nullregelung) nur in der Anzeige als 0 W, ohne Richtung und Animation.
     // Hausverbrauch oben ist schon aus dem Originalwert gerechnet; Antippen öffnet weiter den echten Sensor
     { const db = c.grid ? parseFloat(String(c.grid.deadband_w ?? '').replace(',', '.')) : NaN; if (db > 0 && grid !== null && Math.abs(grid) < db) grid = 0; }
@@ -5649,13 +5653,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (di !== null) g.push(row(T('stat.imp'), `${this._fk(di)} kWh`));
         if (de !== null) g.push(row(T('stat.expd'), `${this._fk(de)} kWh`));
       }
+      // #122: zweiter Netzbezug (grid2.placement: grid) als eigene Zeilen: Hauptzähler und zweiter Zähler, mit Kosten pro Stunde zum eigenen Preis
+      if (this._g2InGrid) {
+        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), grid === null ? '—' : this._fW(Math.max(0, grid))), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+      }
       if (c.grid.co2_intensity || c.grid.co2_fossil) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
-      } else if (costOn || c.grid.show_daily === true) this._set('.grid .sub', g.join(''), true);
+      } else if (costOn || c.grid.show_daily === true || this._g2InGrid) this._set('.grid .sub', g.join(''), true);
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -5838,7 +5847,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // Kachel "Nicht erfasst" bei einzelnen Verbrauchern (show_rest: true): Hausverbrauch minus Summe der Verbraucher
     const crel = this._$('[data-k="crest"]');
     if (crel) {
-      const restW = Math.max(0, home - sumAll - bmChg), restMin = parseFloat(c.rest_min) || 0;
+      const restW = Math.max(0, home - sumAll - bmChg - (this._g2Off || 0)), restMin = parseFloat(c.rest_min) || 0;
       const show = restMin <= 0 || (home > TH && restW / home * 100 >= restMin), on = show && restW > TH;
       crel.style.display = show ? '' : 'none';
       crel.classList.toggle('on', on);
@@ -5901,7 +5910,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
-      const restW = Math.max(0, home - known - bmChg);
+      const restW = Math.max(0, home - known - bmChg - (this._g2Off || 0));
       const restMin = parseFloat(c.rest_min) || 0;
       const restShow = !!rel && (restMin <= 0 || (home > TH && restW / home * 100 >= restMin));
       if (rel) { rel.style.display = restShow ? '' : 'none'; if (restShow) vis++; }
@@ -5912,7 +5921,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._schedLayout();
       }
       if (rel) {
-        const rest = Math.max(0, home - known - bmChg);
+        const rest = Math.max(0, home - known - bmChg - (this._g2Off || 0));
         const on = rest > TH;
         rel.classList.toggle('on', on);
         this._anim('grest', rest, rel);
@@ -6267,8 +6276,8 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
-      sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
+      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), { name: 'placement', label: 'Anzeige', selector: { select: { mode: 'dropdown', options: [{ value: 'consumers', label: 'Als Kachel bei den Verbrauchern (Standard)' }, { value: 'grid', label: 'Als Zeile in der Netz-Kachel' }] } } }, ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
         { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
@@ -11589,7 +11598,7 @@ WD.edAdd('uk', {
 /* ---- i18n-en.js ---- */
 /* Englische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('en', {
-  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'on', 'ctl.off': 'off', 'gen.title': 'Generator', 'gen.run': 'Running', 'gen.today': 'Generated today', 'gen.fuel': 'Tank', 'sth.title': 'Solar thermal', 'sth.collector': 'Collector', 'sth.tank': 'Tank', 'sth.pump.on': 'Pump on', 'sth.pump.off': 'Pump off', 'sth.on': 'Heating', 'sth.today': 'Heat today', 'sth.saved': 'Power saved', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
+  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'on', 'ctl.off': 'off', 'grid2.main': 'Main meter', 'gen.title': 'Generator', 'gen.run': 'Running', 'gen.today': 'Generated today', 'gen.fuel': 'Tank', 'sth.title': 'Solar thermal', 'sth.collector': 'Collector', 'sth.tank': 'Tank', 'sth.pump.on': 'Pump on', 'sth.pump.off': 'Pump off', 'sth.on': 'Heating', 'sth.today': 'Heat today', 'sth.saved': 'Power saved', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
   'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'fuel.cost': "Cost today", 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
@@ -11785,7 +11794,7 @@ WD.addTranslations('en', {
 /* ---- i18n-nl.js ---- */
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('nl', {
-  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'ctl.on': 'aan', 'ctl.off': 'uit', 'gen.title': 'Generator', 'gen.run': 'Draait', 'gen.today': 'Vandaag opgewekt', 'gen.fuel': 'Tank', 'sth.title': 'Zonneboiler', 'sth.collector': 'Collector', 'sth.tank': 'Boiler', 'sth.pump.on': 'Pomp aan', 'sth.pump.off': 'Pomp uit', 'sth.on': 'Verwarmt', 'sth.today': 'Warmte vandaag', 'sth.saved': 'Stroom bespaard', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
+  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'ctl.on': 'aan', 'ctl.off': 'uit', 'grid2.main': 'Hoofdmeter', 'gen.title': 'Generator', 'gen.run': 'Draait', 'gen.today': 'Vandaag opgewekt', 'gen.fuel': 'Tank', 'sth.title': 'Zonneboiler', 'sth.collector': 'Collector', 'sth.tank': 'Boiler', 'sth.pump.on': 'Pomp aan', 'sth.pump.off': 'Pomp uit', 'sth.on': 'Verwarmt', 'sth.today': 'Warmte vandaag', 'sth.saved': 'Stroom bespaard', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
   'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'fuel.cost': "Kosten vandaag", 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
@@ -12114,7 +12123,7 @@ WD.addTranslations('fr', {
   'flow.pv2': "PV 2",
   'ctl.on': "marche",
   'ctl.off': "arrêt",
-  'gen.title': "Groupe électrogène", 'gen.run': "En marche", 'gen.today': "Produit aujourd’hui", 'gen.fuel': "Réservoir", 'sth.title': "Solaire thermique",
+  'grid2.main': "Compteur principal", 'gen.title': "Groupe électrogène", 'gen.run': "En marche", 'gen.today': "Produit aujourd’hui", 'gen.fuel': "Réservoir", 'sth.title': "Solaire thermique",
   'sth.collector': "Capteur",
   'sth.tank': "Ballon",
   'sth.pump.on': "Pompe en marche",
@@ -12636,7 +12645,7 @@ WD.addTranslations('fi', {
   'flow.pv2': "Aurinko 2",
   'ctl.on': "päällä",
   'ctl.off': "pois",
-  'gen.title': "Generaattori", 'gen.run': "Käy", 'gen.today': "Tuotettu tänään", 'gen.fuel': "Säiliö", 'sth.title': "Aurinkolämpö",
+  'grid2.main': "Päämittari", 'gen.title': "Generaattori", 'gen.run': "Käy", 'gen.today': "Tuotettu tänään", 'gen.fuel': "Säiliö", 'sth.title': "Aurinkolämpö",
   'sth.collector': "Keräin",
   'sth.tank': "Varaaja",
   'sth.pump.on': "Pumppu käy",
@@ -12956,7 +12965,7 @@ WD.addTranslations('fi', {
 /* ---- i18n-es.js ---- */
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
 WD.addTranslations('es', {
-  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'encendido', 'ctl.off': 'apagado', 'gen.title': 'Generador', 'gen.run': 'En marcha', 'gen.today': 'Generado hoy', 'gen.fuel': 'Depósito', 'sth.title': 'Solar térmica', 'sth.collector': 'Colector', 'sth.tank': 'Depósito', 'sth.pump.on': 'Bomba en marcha', 'sth.pump.off': 'Bomba parada', 'sth.on': 'Calentando', 'sth.today': 'Calor hoy', 'sth.saved': 'Electricidad ahorrada', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
+  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'encendido', 'ctl.off': 'apagado', 'grid2.main': 'Contador principal', 'gen.title': 'Generador', 'gen.run': 'En marcha', 'gen.today': 'Generado hoy', 'gen.fuel': 'Depósito', 'sth.title': 'Solar térmica', 'sth.collector': 'Colector', 'sth.tank': 'Depósito', 'sth.pump.on': 'Bomba en marcha', 'sth.pump.off': 'Bomba parada', 'sth.on': 'Calentando', 'sth.today': 'Calor hoy', 'sth.saved': 'Electricidad ahorrada', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'fuel.cost': "Coste hoy", 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
@@ -13155,7 +13164,7 @@ WD.addTranslations('es', {
 /* Українські переклади текстів карток. Неперекладені ключі лишаються німецькими.
    Список прогалин: npm run missing -- uk */
 WD.addTranslations('uk', {
-  'gen.title': 'Генератор', 'gen.run': 'Працює', 'gen.today': 'Вироблено сьогодні', 'gen.fuel': 'Бак', 'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
+  'grid2.main': 'Основний лічильник', 'gen.title': 'Генератор', 'gen.run': 'Працює', 'gen.today': 'Вироблено сьогодні', 'gen.fuel': 'Бак', 'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
   'flow.cons_total': 'Споживачі', 'flow.rest': 'Не враховано', 'flow.grest': 'Інше', 'flow.restpct': 'виміряно {n} %', 'flow.soc': 'Рівень заряду', 'flow.temp': 'Температура',
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
   'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'fuel.cost': "Вартість сьогодні", 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
@@ -13771,6 +13780,10 @@ WD.addTranslations('uk', {
     'Ausblenden, solange er nichts liefert': 'Hide while it delivers nothing',
     'Zum berechneten Hausverbrauch zählen': 'Add to the calculated home consumption',
     'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)': 'Extra values (up to 6, e.g. voltage, current, apparent power)',
+    'Anzeige': 'Display',
+    'Als Kachel bei den Verbrauchern (Standard)': 'As a tile with the consumers (default)',
+    'Als Zeile in der Netz-Kachel': 'As a row in the grid tile',
+    'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)': 'Name of the main meter (only with the second meter in the grid tile)',
     'Netzalarm anzeigen': 'Show grid alert',
     'Überschuss-Banner anzeigen': 'Show surplus banner',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'From grid import (W, default 1000, 0 = as soon as power comes from the grid)',
@@ -14701,6 +14714,10 @@ WD.edAdd('en', {
     'Ausblenden, solange er nichts liefert': 'Приховувати, поки нічого не віддає',
     'Zum berechneten Hausverbrauch zählen': 'Додавати до розрахованого споживання будинку',
     'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)': 'Додаткові значення (до 6, напр. напруга, струм, повна потужність)',
+    'Anzeige': 'Відображення',
+    'Als Kachel bei den Verbrauchern (Standard)': 'Як плитка серед споживачів (типово)',
+    'Als Zeile in der Netz-Kachel': 'Як рядок у плитці мережі',
+    'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)': 'Назва основного лічильника (лише з другим лічильником у плитці мережі)',
     'Netzalarm anzeigen': 'Показувати сповіщення мережі',
     'Überschuss-Banner anzeigen': 'Показувати банер надлишку',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'Від імпорту з мережі (Вт, типово 1000, 0 = щойно енергія надходить з мережі)',

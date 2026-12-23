@@ -1415,6 +1415,18 @@ grid2:
 - **Mehrere Phasen:** `entity` ist ein einzelner Sensor. Bei einem dreiphasigen Zähler legst du dir in Home Assistant einen Summen-Sensor an (Helfer „Min/Max“ mit Typ „Summe“). Das Saldieren von Bezug und Einspeisung auf verschiedenen Phasen ist bei einem reinen Verbraucher wie einer Wärmepumpe nicht nötig.
 - **Statistik:** Dort gibt es dazu `grid2_total` (kWh-Zähler), `grid2_name`, `grid2_price` und `grid2_price_ct`, siehe Statistik-Karte unten.
 - Die Kachel steht in der Reihe der Verbraucher, nicht neben dem Netz. Ein Eintrag unter `consumers` ist dafür nicht nötig.
+- **In der Netz-Kachel statt bei den Verbrauchern (optional, #122):** Mit `placement: grid` gibt es keine Verbraucherkachel und keine Linie vom Haus. Die Netz-Kachel zeigt dann zwei Zeilen: den Hauptzähler und den zweiten Zähler mit seinen Kosten pro Stunde. So sieht man auf einen Blick, dass es zwei Netzbezüge gibt und die Wärmepumpe nie PV- oder Akkustrom bekommt. Hausverbrauch und Ring rechnen wie bisher, „Nicht erfasst“ zieht den zweiten Zähler ab. Den Namen der ersten Zeile (Standard „Hauptzähler“) setzt du mit `grid.main_name`. Im Editor unter „Zweiter Netzzähler“, Feld „Anzeige“.
+
+```yaml
+grid:
+  entity: sensor.netz_leistung
+  main_name: Haus                 # optional
+grid2:
+  name: Wärmepumpe
+  entity: sensor.waermepumpe_leistung_summe
+  price_ct: 20.20
+  placement: grid
+```
 
 ### Farbe der Zahl beim Haus: `home_color: source`
 
