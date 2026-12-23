@@ -954,6 +954,8 @@ export_today: sensor.einspeisung_heute
 charge_today: sensor.batterie_geladen_heute
 discharge_today: sensor.batterie_entladen_heute
 home_power: sensor.hausverbrauch          # für die Grundlast nachts
+# baseload_start: 0                        # optional (#160): Grundlast-Fenster in vollen Stunden, Standard 0 bis 6 Uhr
+# baseload_end: 3                          # Ende ausschließlich, auch über Mitternacht (z. B. 22 bis 4)
 grid_price: input_number.strompreis
 feed_in: input_number.einspeiseverguetung
 investment_eur: 18000                      # Anschaffungskosten in Euro für die Amortisation ...

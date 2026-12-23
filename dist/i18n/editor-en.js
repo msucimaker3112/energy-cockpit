@@ -578,6 +578,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Grün': 'Green',
     'Grundgebühr je Monat (€)': 'Standing charge per month (€)',
     'Grundlast (nachts)': 'Base load (at night)',
+    'Grundlast: Fenster ab (Uhr, Standard 0)': 'Base load: window from (hour, default 0)',
+    'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)': 'Base load: window until (hour, exclusive, default 6)',
     'Grundlast zum 7-Tage-Durchschnittspreis': 'Base load at the 7-day average price',
     'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)': 'Base load at the 7-day average price (only with hour-by-hour money values)',
     'Grundpreis Strom (Euro pro Monat, optional)': 'Electricity standing charge (euros per month, optional)',

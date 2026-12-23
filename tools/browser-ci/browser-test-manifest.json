@@ -237,6 +237,9 @@
       "path": "test/stats-baseload.html"
     },
     {
+      "path": "test/stats-glwin.html"
+    },
+    {
       "path": "test/stats-batloss.html"
     },
     {
@@ -1483,6 +1486,16 @@
       "fontMode": "inter"
     },
     {
+      "id": "stats-glwin",
+      "path": "test/stats-glwin.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 240000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
       "id": "stats-batloss",
       "path": "test/stats-batloss.html",
       "query": "test=1&still=1",
@@ -2264,6 +2277,7 @@
         "stats-battery",
         "stats-cc-cap",
         "stats-ccgroup",
+        "stats-glwin",
         "stats-grid2",
         "stats-gridcharge",
         "stats-history",
@@ -2271,7 +2285,7 @@
         "stats-longterm",
         "stats-startdate"
       ],
-      "nominalChecks": 214,
+      "nominalChecks": 220,
       "scenarios": 11
     },
     {
@@ -2488,10 +2502,11 @@
         "stats-batloss",
         "stats-battery",
         "stats-ccgroup",
+        "stats-glwin",
         "stats-gridcharge",
         "stats-startdate"
       ],
-      "nominalChecks": 115,
+      "nominalChecks": 121,
       "timeoutMs": 540000,
       "planningMs": 780000
     },
@@ -2571,5 +2586,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2084
+  "nominalChecks": 2090
 }

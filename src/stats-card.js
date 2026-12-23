@@ -413,6 +413,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._c._gla = this._c._hp ? gla : '';
       // baseload_import_entity (optional): eigener Bezugszähler nur für die Gewichtung bei 'import', z. B. ohne Wallbox. Sonst grid_import_total
       this._c._gli = typeof c.baseload_import_entity === 'string' ? c.baseload_import_entity.trim() : '';
+      // #160 baseload_start / baseload_end (optional): Zeitfenster der Grundlast in vollen Stunden (Zahl oder "HH:MM"), Ende ausschließlich, auch über Mitternacht. Ohne: 0 bis 5 Uhr wie bisher
+      { const hr = (v) => { if (v === undefined || v === null || v === '') return null; const m = String(v).trim().match(/^(\d{1,2})(?::(\d{2}))?$/); const n = m ? +m[1] : NaN; return n >= 0 && n <= 24 ? n % 24 : null; };
+        const a = hr(c.baseload_start), b = hr(c.baseload_end); this._c._glw = a !== null || b !== null ? { a: a === null ? 0 : a, b: b === null ? 6 : b } : null; }
       this._noYear = false; this._noHist = false; this._noPast = false; this._co2NoPast = false; this._histData = null;
       this._ccY = null; this._ccV = null; this._hpV = null; this._hpOld = null; this._h5 = {}; this._glAvg = null; this._glMode = '';
       // grid2_total (optional, #29): zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Tarif, nur Bezug) in kWh. Eigener Preis: grid2_price oder grid2_price_ct, sonst der normale
@@ -1253,8 +1256,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         const nights = {};
         (hr[c.home_power] || []).forEach((r) => {
           const t = new Date(typeof r.start === 'number' ? r.start : Date.parse(r.start));
-          if (t.getHours() > 5 || r.mean === null || r.mean === undefined) return;
-          const k = t.toDateString();
+          if (r.mean === null || r.mean === undefined) return;
+          const w = c._glw, hh = t.getHours();
+          if (w ? !(w.a < w.b ? hh >= w.a && hh < w.b : w.a > w.b ? hh >= w.a || hh < w.b : true) : hh > 5) return;
+          // Fenster über Mitternacht (z. B. 22 bis 4 Uhr) zählt zur Nacht, in der es beginnt
+          const k = w && w.a > w.b && hh >= w.a ? new Date(t.getTime() + 864e5).toDateString() : t.toDateString();
           if (!nights[k] || r.mean < nights[k].v) nights[k] = { v: r.mean, t };
         });
         this._nights = Object.values(nights).sort((a, b) => a.t - b.t).slice(-7);
@@ -1756,7 +1762,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         // #95 (gzander): Beim Darüberfahren zeigt jeder Balken Nacht und Wert, wie die Balken im Verlauf
         const glT = (x) => `${x.t.toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' })}: ${Math.round(x.v).toLocaleString(WD.state.loc)} W`;
         requestAnimationFrame(() => N.forEach((x, i) => { const b = bars.children[i]; b.style.height = Math.max(6, x.v / mx * 100) + '%'; const tt = glT(x); if (b.title !== tt) { b.title = tt; b.setAttribute('aria-label', tt); } }));
-        this._f('glTip', T('st.gltip', { n: N.length }) + (glPrice > 0 ? ' · ' + T('st.gl100' + glK, { x: fEur(0.1 * 8760 * glPrice), cur: CUR }) : ''));
+        this._f('glTip', (c._glw ? T('st.gltip', { n: N.length }).replace(/0\s*[–-]\s*5/, `${c._glw.a}–${c._glw.b}`) : T('st.gltip', { n: N.length })) + (glPrice > 0 ? ' · ' + T('st.gl100' + glK, { x: fEur(0.1 * 8760 * glPrice), cur: CUR }) : ''));
       }
       // Monatsbalken
       const chart = this._$('.chart'), bars0 = this._$('.bars');
