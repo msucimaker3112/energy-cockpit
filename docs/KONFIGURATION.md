@@ -708,6 +708,29 @@ colors:
 
 **Tipp:** Netzbezug ist standardmäßig rot. Wer die Batterie beim Entladen ebenfalls rot färbt, kann beides im Ring verwechseln. Dann hilft eine andere Farbe für `grid_import`, zum Beispiel Orange.
 
+### Generator oder Notstromaggregat: `generator`
+
+Wunsch aus [#229](https://github.com/msucimaker3112/energy-cockpit/issues/229). Eine eigene Kachel rechts bei der Batterie (ohne Batterie an ihrer Stelle), mit Linie zum Haus. Ohne `generator` ändert sich nichts. Im Editor unter „Generator / Notstromaggregat“.
+
+```yaml
+generator:
+  entity: sensor.generator_leistung        # Leistung (W oder kW)
+  name: Notstrom                            # optional, Standard „Generator“
+  icon: mdi:engine                          # optional
+  daily: sensor.generator_energie_heute     # optional: „Heute erzeugt“ (kWh)
+  fuel: sensor.generator_tank               # optional: Tankfüllstand in %, als Balken
+  hide_zero: true                           # optional: Kachel nur zeigen, solange er liefert
+  add_to_home: true                         # optional: Leistung zählt zum berechneten Hausverbrauch
+  extra:                                    # optional: bis zu 6 Zusatzwerte wie bei Netz und Batterie
+    - entity: sensor.generator_spannung
+      name: Spannung
+    - entity: sensor.generator_scheinleistung
+      name: Scheinleistung
+  alarm: binary_sensor.generator_stoerung   # optional
+```
+
+`add_to_home` nur setzen, wenn der Generator am Netzzähler vorbei ins Haus speist und es keinen eigenen Hausverbrauchs-Sensor (`home`) gibt. Speist er über den Wechselrichter oder ein Netzteil in die Batterie (zum Beispiel DC-seitig bei Victron), misst die Anlage ihn schon mit, dann bleibt die Option aus. Die Kachel ist dann eine reine Anzeige.
+
 ### Gas, Öl und Wasser: `gas`, `water`
 
 Optional. Gas (oder Öl) und Wasser bekommen je eine eigene Kachel mit Linie zum Haus, rechts unter der Batterie (ohne Batterie an ihrer Stelle, mit `pv_to_battery: direkt` unter dem Netz). Sie zählen **nicht** zum Strom: Hausverbrauch, Ring, Autarkie und Eigenverbrauch bleiben unverändert. In der 3D-Ansicht stehen dort eine Gastherme und ein Wasserzähler.

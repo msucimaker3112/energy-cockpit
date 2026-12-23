@@ -1333,6 +1333,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const gridRight = !this._via && /^(right|rechts)$/i.test(String(c.grid_side || '').trim());
     const pv2Right = hasPv2 && /^(right|rechts)$/i.test(String(c.pv2_side || (c.pv2 && c.pv2.side) || '').trim());
     let util = '';
+    // generator (optional, #229): Generator oder Notstromaggregat als eigene Quelle rechts bei der Batterie. Leistung, Tageswert, Tank, Zusatzwerte.
+    // Zählt nur mit add_to_home: true zum berechneten Hausverbrauch; hide_zero: true blendet die Kachel aus, solange er nichts liefert
+    const gen = c.generator && typeof c.generator === 'object' && (c.generator.entity || c.generator.daily) ? c.generator : null;
+    this._gen = gen;
+    if (gen) {
+      const fuel = gen.fuel ? `<div class="socbox gen-fuel" data-e="${esc(gen.fuel)}"><div class="soc"><div class="soc-fill"></div></div><div class="soc-row"><span>${esc(gen.fuel_name || T('gen.fuel'))}</span><b class="soc-txt">—</b></div></div>` : '';
+      util += node('gen', 'util gen', gen.icon || 'mdi:engine', gen.name || T('gen.title'), PAL.gen, gen.entity || gen.daily, fuel, gen); links.push('gen');
+    }
     if (gas) { util += node('gas', 'util gas', gas.icon || (oil ? 'mdi:oil' : 'mdi:fire'), gas.name || T(oil ? 'flow.oil' : 'flow.gas'), PAL.gas, gas.entity || gas.daily || gas.heating || gas.hot_water, '', gas); links.push('gas'); }
     wats.forEach((w) => { util += node(w._k, 'util water', w.icon || 'mdi:water', w.name || (T('flow.water') + (w._i ? ' ' + (w._i + 1) : '')), PAL.wat, w.entity || w.daily, '', w); links.push(w._k); });
     if (util) {
@@ -1724,7 +1732,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -2056,6 +2064,36 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const h = this._hass, out = {};
     const row = (label, v) => `<div class="sr"><span>${label}</span> <b>${v}</b></div>`;
     const big = (el, n, u) => { const ne = el.querySelector('.num'), ue = el.querySelector('.unit'); if (ne.textContent !== n) ne.textContent = n; if (ue.textContent !== u) ue.textContent = u; };
+    // #229 Generator: Leistung groß, „Läuft“ als Schlagwort, Tageswert als Zeile, Tankfüllstand als Balken
+    const gn = this._gen;
+    if (gn) {
+      const el = this._$('[data-k="gen"]');
+      if (el) {
+        let p = gn.entity ? watt(h, gn.entity) : null;
+        if (p !== null && (gn.invert === true || String(gn.invert).toLowerCase() === 'true')) p = -p;
+        if (p !== null) p = Math.max(0, p);
+        const on = p !== null && p > TH;
+        const hide = gn.hide_zero === true && !on;
+        if ((el.style.display === 'none') !== hide) { el.style.display = hide ? 'none' : ''; this._schedLayout(); }
+        el.classList.toggle('on', on);
+        el.style.setProperty('--c', on ? PAL.gen : PAL.mut);
+        const dv = gn.daily ? (WD.kwh ? WD.kwh(h, gn.daily) : null) : null;
+        if (p !== null) this._anim('gen', p, el);
+        else if (dv !== null && dv !== undefined) big(el, this._fk(dv), 'kWh');
+        else big(el, '—', '');
+        this._set('.gen .tag', p !== null ? (on ? T('gen.run') : T('tag.idle')) : T('tag.today'));
+        this._set('.gen .sub', gn.daily && p !== null ? row(T('gen.today'), dv !== null && dv !== undefined ? this._fk(dv) + ' kWh' : '—') : '', true);
+        if (gn.fuel) {
+          const fs = h.states[gn.fuel], fv = fs ? parseFloat(String(fs.state).replace(',', '.')) : NaN, fu = fs && fs.attributes ? String(fs.attributes.unit_of_measurement || '') : '';
+          const pct = fu === '%' || fu === '' ? fv : NaN;
+          const fill = el.querySelector('.gen-fuel .soc-fill');
+          if (fill) fill.style.width = (isNaN(pct) ? 0 : Math.max(0, Math.min(100, pct))) + '%';
+          this._set('.gen-fuel .soc-txt', isNaN(fv) ? '—' : nf(fv, 0) + ' ' + (fu || '%'));
+        }
+        this._link('gen', on, true, PAL.gen, p !== null ? p : 0);
+        out.gen = { p, on };
+      }
+    }
     const g = this._gas;
     if (g) {
       const oil = this._oil, el = this._$('[data-k="gas"]'), f = parseFloat(String(oil ? (g.kwh_per_l === undefined ? 10 : g.kwh_per_l) : g.kwh_per_m3 || '').replace(',', '.')) || 0;
@@ -2476,7 +2514,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pv2Via = this._via2 >= 0 ? Math.max(0, pv2 || 0) : 0;
     let home = c.home && c.home.entity ? watt(h, c.home.entity) : null;
     if (home !== null && home < 0) home = null;
-    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    // #229 generator.add_to_home: Leistung des Generators zählt zum berechneten Hausverbrauch (Generator speist am Netzzähler vorbei ins Haus)
+    const genIn = this._gen && this._gen.add_to_home === true && this._gen.entity ? Math.max(0, (this._gen.invert === true ? -1 : 1) * (watt(h, this._gen.entity) || 0)) : 0;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis + genIn);
     else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
     home += c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     if (pv === null && grid === null && !(c.home && c.home.entity)) return null;
@@ -2626,7 +2666,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (home !== null && home < 0) home = null;
     // Mit eigenem Sensor gilt dessen Wert, die Abgabe käme sonst im Ring dazu, nicht aber in der Zahl
     const bmDis = home === null ? bats.reduce((a, x) => (x.b.behind_meter === true ? a + (x.i === this._via2 ? (x.out || 0) : Math.max(0, -(x.p || 0))) : a), 0) : 0;
-    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    // #229 generator.add_to_home: Leistung des Generators zählt zum berechneten Hausverbrauch (Generator speist am Netzzähler vorbei ins Haus)
+    const genIn = this._gen && this._gen.add_to_home === true && this._gen.entity ? Math.max(0, (this._gen.invert === true ? -1 : 1) * (watt(h, this._gen.entity) || 0)) : 0;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis + genIn);
     else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
 
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer

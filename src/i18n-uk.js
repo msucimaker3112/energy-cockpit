@@ -1,7 +1,7 @@
 /* Українські переклади текстів карток. Неперекладені ключі лишаються німецькими.
    Список прогалин: npm run missing -- uk */
 WD.addTranslations('uk', {
-  'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
+  'gen.title': 'Генератор', 'gen.run': 'Працює', 'gen.today': 'Вироблено сьогодні', 'gen.fuel': 'Бак', 'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
   'flow.cons_total': 'Споживачі', 'flow.rest': 'Не враховано', 'flow.grest': 'Інше', 'flow.restpct': 'виміряно {n} %', 'flow.soc': 'Рівень заряду', 'flow.temp': 'Температура',
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
   'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'fuel.cost': "Вартість сьогодні", 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',

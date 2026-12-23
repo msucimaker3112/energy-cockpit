@@ -1,0 +1,49 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Generator-Kachel (#229) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px;width:1000px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #229: generator als eigene Kachel rechts bei der Batterie: Leistung, „Läuft“, Tageswert, Tankfüllstand, Zusatzwerte;
+   hide_zero blendet ihn aus, solange er nichts liefert; add_to_home zählt ihn zum berechneten Hausverbrauch. Ohne generator: wie bisher.
+   Aufruf: ?test=1&still=1 (ohne test: Karte, ?w=Breite) */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u===undefined?'W':u},last_updated:'x'});
+const hassFor=(gw)=>({states:{'sensor.pv':S(300),'sensor.grid':S(200),'sensor.bat':S(0),'sensor.soc':S(60,'%'),'sensor.gen':S(gw),'sensor.gen_day':S(4.2,'kWh'),'sensor.tank':S(65,'%'),'sensor.gen_v':S(231,'V')},language:'de',locale:{language:'de'},config:{currency:'EUR'}});
+const GEN={entity:'sensor.gen',daily:'sensor.gen_day',fuel:'sensor.tank',extra:[{entity:'sensor.gen_v',name:'Spannung'}]};
+const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5},fit_screen:false},o||{});
+function mount(c,gw){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor(gw);return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const R=(e,s)=>{const x=q(e,s);return x?x.getBoundingClientRect():null;};
+const txt=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():'';};
+const home=(e)=>txt(e,'.hub .num');
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(cfg(),1500);await wait(1200);
+  ok('ohne generator: keine Generator-Kachel (wie bisher)',!q(e,'[data-k="gen"]'));
+  const h0=home(e);
+  e=mount(cfg({generator:GEN}),1500);await wait(1500);
+  const g=q(e,'[data-k="gen"]');
+  ok('Generator-Kachel vorhanden mit Standardnamen',!!g&&/Generator/.test(txt(e,'[data-k="gen"] .lbl')),txt(e,'[data-k="gen"] .lbl'));
+  ok('Leistung 1,5 kW',/1,50?\s?kW|1500\s?W/.test(txt(e,'[data-k="gen"] .val')),txt(e,'[data-k="gen"] .val'));
+  ok('Schlagwort „Läuft“',txt(e,'[data-k="gen"] .tag')==='Läuft',txt(e,'[data-k="gen"] .tag'));
+  ok('Tageswert 4,2 kWh',/4,2 kWh/.test(txt(e,'[data-k="gen"] .sub')),txt(e,'[data-k="gen"] .sub'));
+  ok('Tank 65 %',/65 %/.test(txt(e,'[data-k="gen"] .gen-fuel')),txt(e,'[data-k="gen"] .gen-fuel'));
+  ok('Zusatzwert Spannung',/Spannung/.test(txt(e,'[data-k="gen"] .xt'))&&/231/.test(txt(e,'[data-k="gen"] .xt')),txt(e,'[data-k="gen"] .xt'));
+  ok('rechts beim Akku (unter der Batterie)',R(e,'[data-k="gen"]').left>=R(e,'[data-k="bat"]').left-2&&R(e,'[data-k="gen"]').top>=R(e,'[data-k="bat"]').bottom-2,Math.round(R(e,'[data-k="gen"]').left)+' '+Math.round(R(e,'[data-k="bat"]').left));
+  ok('Linie zum Haus aktiv',q(e,'g[data-l="gen"]')&&q(e,'g[data-l="gen"]').classList.contains('on'),q(e,'g[data-l="gen"]')?q(e,'g[data-l="gen"]').className.baseVal:'fehlt');
+  ok('ohne add_to_home: Hausverbrauch unverändert',home(e)===h0,home(e)+' = '+h0);
+  e=mount(cfg({generator:{...GEN,add_to_home:true}}),1500);await wait(1200);
+  ok('add_to_home: Hausverbrauch + 1,5 kW',home(e)!==h0,home(e)+' statt '+h0);
+  e=mount(cfg({generator:{...GEN,hide_zero:true}}),0);await wait(1200);
+  ok('hide_zero, 0 W: Kachel ausgeblendet',q(e,'[data-k="gen"]').style.display==='none');
+  e.hass=hassFor(800);await wait(1500);
+  ok('hide_zero, 800 W: Kachel wieder sichtbar',q(e,'[data-k="gen"]').style.display!=='none'&&R(e,'[data-k="gen"]').width>0);
+  e=mount(cfg({generator:GEN}),0);await wait(1200);
+  ok('ohne hide_zero, 0 W: sichtbar mit Bereit/Aus-Status',q(e,'[data-k="gen"]').style.display!=='none'&&txt(e,'[data-k="gen"] .tag')!=='Läuft',txt(e,'[data-k="gen"] .tag'));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run();}
+else{document.getElementById('host').style.width=(P.get('w')||1000)+'px';mount(cfg({generator:GEN}),1500);}
+</script></body></html>

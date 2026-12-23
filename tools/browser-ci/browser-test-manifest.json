@@ -105,6 +105,9 @@
       "path": "test/flow-gridside.html"
     },
     {
+      "path": "test/flow-generator.html"
+    },
+    {
       "path": "test/flow-deadband.html"
     },
     {
@@ -863,6 +866,16 @@
       "timeoutMs": 60000,
       "expectedAssertions": 17,
       "januaryAssertions": 17,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-generator",
+      "path": "test/flow-generator.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
       "resultFormat": "german",
       "fontMode": "inter"
     },
@@ -2198,6 +2211,7 @@
         "flow-feedin-home",
         "flow-fuel-water",
         "flow-gas",
+        "flow-generator",
         "flow-grid2",
         "flow-gridside",
         "flow-price",
@@ -2214,7 +2228,7 @@
         "flow-via",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 502,
+      "nominalChecks": 516,
       "scenarios": 27
     },
     {
@@ -2395,6 +2409,7 @@
         "flow-deadband",
         "flow-feedin-home",
         "flow-gas",
+        "flow-generator",
         "flow-gridside",
         "flow-pv-invert",
         "flow-pv2-gridcharge",
@@ -2403,7 +2418,7 @@
         "flow-sth",
         "flow-via"
       ],
-      "nominalChecks": 259,
+      "nominalChecks": 273,
       "timeoutMs": 840000,
       "planningMs": 1360000
     },
@@ -2620,5 +2635,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2104
+  "nominalChecks": 2118
 }

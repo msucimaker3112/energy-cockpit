@@ -28,7 +28,7 @@ const WD = (() => {
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
-  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', sth: '251,146,60' };
+  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', sth: '251,146,60', gen: '163,230,53' };
   const TH = 10;
   // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water.
   // Ohne battery_discharge entlaedt die Batterie in der Farbe der Batterie. Ungueltige Werte werden ignoriert
@@ -477,7 +477,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       'hy.line.mppt': 'MPPT zur DC-Schiene',
       'hy.line.inverterAc': 'Wechselrichter AC',
       'hy.line.inverterDc': 'Wechselrichter DC',
-      'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'an', 'ctl.off': 'aus', 'sth.title': 'Solarthermie', 'sth.collector': 'Kollektor', 'sth.tank': 'Speicher', 'sth.pump.on': 'Pumpe läuft', 'sth.pump.off': 'Pumpe aus', 'sth.on': 'Erwärmt', 'sth.today': 'Wärme heute', 'sth.saved': 'Strom gespart', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
+      'flow.title': 'Energiefluss', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'an', 'ctl.off': 'aus', 'gen.title': 'Generator', 'gen.run': 'Läuft', 'gen.today': 'Heute erzeugt', 'gen.fuel': 'Tank', 'sth.title': 'Solarthermie', 'sth.collector': 'Kollektor', 'sth.tank': 'Speicher', 'sth.pump.on': 'Pumpe läuft', 'sth.pump.off': 'Pumpe aus', 'sth.on': 'Erwärmt', 'sth.today': 'Wärme heute', 'sth.saved': 'Strom gespart', 'flow.grid2': 'Zweiter Zähler', 'flow.grid': 'Netz', 'flow.battery': 'Batterie', 'flow.home': 'Verbrauch',
       'flow.cons_total': 'Verbraucher', 'flow.rest': 'Nicht erfasst', 'flow.grest': 'Rest', 'flow.restpct': '{n} % gemessen', 'flow.soc': 'Ladestand', 'flow.temp': 'Temperatur',
       'flow.next': 'Weiter →', 'flow.error': 'Mindestens pv oder grid konfigurieren',
       'pill.aut': 'Autarkie', 'pill.self': 'Eigenverbrauch', 'pv.use.home': 'Haus', 'pv.use.bat': 'Batterie', 'pv.use.grid': 'Netz', 'pv.use.store': 'Speicher',
@@ -4193,6 +4193,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const gridRight = !this._via && /^(right|rechts)$/i.test(String(c.grid_side || '').trim());
     const pv2Right = hasPv2 && /^(right|rechts)$/i.test(String(c.pv2_side || (c.pv2 && c.pv2.side) || '').trim());
     let util = '';
+    // generator (optional, #229): Generator oder Notstromaggregat als eigene Quelle rechts bei der Batterie. Leistung, Tageswert, Tank, Zusatzwerte.
+    // Zählt nur mit add_to_home: true zum berechneten Hausverbrauch; hide_zero: true blendet die Kachel aus, solange er nichts liefert
+    const gen = c.generator && typeof c.generator === 'object' && (c.generator.entity || c.generator.daily) ? c.generator : null;
+    this._gen = gen;
+    if (gen) {
+      const fuel = gen.fuel ? `<div class="socbox gen-fuel" data-e="${esc(gen.fuel)}"><div class="soc"><div class="soc-fill"></div></div><div class="soc-row"><span>${esc(gen.fuel_name || T('gen.fuel'))}</span><b class="soc-txt">—</b></div></div>` : '';
+      util += node('gen', 'util gen', gen.icon || 'mdi:engine', gen.name || T('gen.title'), PAL.gen, gen.entity || gen.daily, fuel, gen); links.push('gen');
+    }
     if (gas) { util += node('gas', 'util gas', gas.icon || (oil ? 'mdi:oil' : 'mdi:fire'), gas.name || T(oil ? 'flow.oil' : 'flow.gas'), PAL.gas, gas.entity || gas.daily || gas.heating || gas.hot_water, '', gas); links.push('gas'); }
     wats.forEach((w) => { util += node(w._k, 'util water', w.icon || 'mdi:water', w.name || (T('flow.water') + (w._i ? ' ' + (w._i + 1) : '')), PAL.wat, w.entity || w.daily, '', w); links.push(w._k); });
     if (util) {
@@ -4584,7 +4592,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -4916,6 +4924,36 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const h = this._hass, out = {};
     const row = (label, v) => `<div class="sr"><span>${label}</span> <b>${v}</b></div>`;
     const big = (el, n, u) => { const ne = el.querySelector('.num'), ue = el.querySelector('.unit'); if (ne.textContent !== n) ne.textContent = n; if (ue.textContent !== u) ue.textContent = u; };
+    // #229 Generator: Leistung groß, „Läuft“ als Schlagwort, Tageswert als Zeile, Tankfüllstand als Balken
+    const gn = this._gen;
+    if (gn) {
+      const el = this._$('[data-k="gen"]');
+      if (el) {
+        let p = gn.entity ? watt(h, gn.entity) : null;
+        if (p !== null && (gn.invert === true || String(gn.invert).toLowerCase() === 'true')) p = -p;
+        if (p !== null) p = Math.max(0, p);
+        const on = p !== null && p > TH;
+        const hide = gn.hide_zero === true && !on;
+        if ((el.style.display === 'none') !== hide) { el.style.display = hide ? 'none' : ''; this._schedLayout(); }
+        el.classList.toggle('on', on);
+        el.style.setProperty('--c', on ? PAL.gen : PAL.mut);
+        const dv = gn.daily ? (WD.kwh ? WD.kwh(h, gn.daily) : null) : null;
+        if (p !== null) this._anim('gen', p, el);
+        else if (dv !== null && dv !== undefined) big(el, this._fk(dv), 'kWh');
+        else big(el, '—', '');
+        this._set('.gen .tag', p !== null ? (on ? T('gen.run') : T('tag.idle')) : T('tag.today'));
+        this._set('.gen .sub', gn.daily && p !== null ? row(T('gen.today'), dv !== null && dv !== undefined ? this._fk(dv) + ' kWh' : '—') : '', true);
+        if (gn.fuel) {
+          const fs = h.states[gn.fuel], fv = fs ? parseFloat(String(fs.state).replace(',', '.')) : NaN, fu = fs && fs.attributes ? String(fs.attributes.unit_of_measurement || '') : '';
+          const pct = fu === '%' || fu === '' ? fv : NaN;
+          const fill = el.querySelector('.gen-fuel .soc-fill');
+          if (fill) fill.style.width = (isNaN(pct) ? 0 : Math.max(0, Math.min(100, pct))) + '%';
+          this._set('.gen-fuel .soc-txt', isNaN(fv) ? '—' : nf(fv, 0) + ' ' + (fu || '%'));
+        }
+        this._link('gen', on, true, PAL.gen, p !== null ? p : 0);
+        out.gen = { p, on };
+      }
+    }
     const g = this._gas;
     if (g) {
       const oil = this._oil, el = this._$('[data-k="gas"]'), f = parseFloat(String(oil ? (g.kwh_per_l === undefined ? 10 : g.kwh_per_l) : g.kwh_per_m3 || '').replace(',', '.')) || 0;
@@ -5336,7 +5374,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pv2Via = this._via2 >= 0 ? Math.max(0, pv2 || 0) : 0;
     let home = c.home && c.home.entity ? watt(h, c.home.entity) : null;
     if (home !== null && home < 0) home = null;
-    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    // #229 generator.add_to_home: Leistung des Generators zählt zum berechneten Hausverbrauch (Generator speist am Netzzähler vorbei ins Haus)
+    const genIn = this._gen && this._gen.add_to_home === true && this._gen.entity ? Math.max(0, (this._gen.invert === true ? -1 : 1) * (watt(h, this._gen.entity) || 0)) : 0;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis + genIn);
     else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
     home += c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     if (pv === null && grid === null && !(c.home && c.home.entity)) return null;
@@ -5486,7 +5526,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (home !== null && home < 0) home = null;
     // Mit eigenem Sensor gilt dessen Wert, die Abgabe käme sonst im Ring dazu, nicht aber in der Zahl
     const bmDis = home === null ? bats.reduce((a, x) => (x.b.behind_meter === true ? a + (x.i === this._via2 ? (x.out || 0) : Math.max(0, -(x.p || 0))) : a), 0) : 0;
-    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    // #229 generator.add_to_home: Leistung des Generators zählt zum berechneten Hausverbrauch (Generator speist am Netzzähler vorbei ins Haus)
+    const genIn = this._gen && this._gen.add_to_home === true && this._gen.entity ? Math.max(0, (this._gen.invert === true ? -1 : 1) * (watt(h, this._gen.entity) || 0)) : 0;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis + genIn);
     else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
 
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
@@ -6242,6 +6284,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
         sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
       ] : []),
       sec('home', 'Haus (optional)', [ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
+      sec('generator', 'Generator / Notstromaggregat (eigene Kachel rechts)', [ent('entity', ['sensor']), txt('name'), { name: 'icon', selector: { icon: {} } }, ent('daily', ['sensor']), Object.assign(ent('fuel', ['sensor', 'input_number', 'number']), { label: 'Tankfüllstand (%)' }), Object.assign(bool('hide_zero', false), { label: 'Ausblenden, solange er nichts liefert' }), Object.assign(bool('add_to_home', false), { label: 'Zum berechneten Hausverbrauch zählen' }), bool('invert', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.generator, 'extra'))), ent('alarm', ['sensor', 'binary_sensor'])]),
       sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
@@ -11546,7 +11589,7 @@ WD.edAdd('uk', {
 /* ---- i18n-en.js ---- */
 /* Englische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('en', {
-  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'on', 'ctl.off': 'off', 'sth.title': 'Solar thermal', 'sth.collector': 'Collector', 'sth.tank': 'Tank', 'sth.pump.on': 'Pump on', 'sth.pump.off': 'Pump off', 'sth.on': 'Heating', 'sth.today': 'Heat today', 'sth.saved': 'Power saved', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
+  'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'on', 'ctl.off': 'off', 'gen.title': 'Generator', 'gen.run': 'Running', 'gen.today': 'Generated today', 'gen.fuel': 'Tank', 'sth.title': 'Solar thermal', 'sth.collector': 'Collector', 'sth.tank': 'Tank', 'sth.pump.on': 'Pump on', 'sth.pump.off': 'Pump off', 'sth.on': 'Heating', 'sth.today': 'Heat today', 'sth.saved': 'Power saved', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
   'flow.via.miss': '⚠ “Solar runs through the battery” also needs the output power to the house (<b>battery.power_out</b>); until then the normal layout is used.', 'flow.gas': 'Gas', 'flow.oil': 'Oil', 'flow.water': 'Water', 'gas.heat': 'Heating', 'gas.hw': 'Hot water', 'gas.today': 'Today', 'fuel.cost': "Cost today", 'tag.gas.on': 'Heating', 'tag.water.on': 'Flowing', 'tag.today': 'Today',
@@ -11742,7 +11785,7 @@ WD.addTranslations('en', {
 /* ---- i18n-nl.js ---- */
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
 WD.addTranslations('nl', {
-  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'ctl.on': 'aan', 'ctl.off': 'uit', 'sth.title': 'Zonneboiler', 'sth.collector': 'Collector', 'sth.tank': 'Boiler', 'sth.pump.on': 'Pomp aan', 'sth.pump.off': 'Pomp uit', 'sth.on': 'Verwarmt', 'sth.today': 'Warmte vandaag', 'sth.saved': 'Stroom bespaard', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
+  'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'ctl.on': 'aan', 'ctl.off': 'uit', 'gen.title': 'Generator', 'gen.run': 'Draait', 'gen.today': 'Vandaag opgewekt', 'gen.fuel': 'Tank', 'sth.title': 'Zonneboiler', 'sth.collector': 'Collector', 'sth.tank': 'Boiler', 'sth.pump.on': 'Pomp aan', 'sth.pump.off': 'Pomp uit', 'sth.on': 'Verwarmt', 'sth.today': 'Warmte vandaag', 'sth.saved': 'Stroom bespaard', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
   'flow.via.miss': '⚠ “Zonne-energie loopt via de batterij” heeft ook het uitgangsvermogen naar het huis nodig (<b>battery.power_out</b>); tot dan geldt de normale weergave.', 'flow.gas': 'Gas', 'flow.oil': 'Olie', 'flow.water': 'Water', 'gas.heat': 'Verwarming', 'gas.hw': 'Warm water', 'gas.today': 'Vandaag', 'fuel.cost': "Kosten vandaag", 'tag.gas.on': 'Verwarmt', 'tag.water.on': 'Stroomt', 'tag.today': 'Vandaag',
@@ -12071,7 +12114,7 @@ WD.addTranslations('fr', {
   'flow.pv2': "PV 2",
   'ctl.on': "marche",
   'ctl.off': "arrêt",
-  'sth.title': "Solaire thermique",
+  'gen.title': "Groupe électrogène", 'gen.run': "En marche", 'gen.today': "Produit aujourd’hui", 'gen.fuel': "Réservoir", 'sth.title': "Solaire thermique",
   'sth.collector': "Capteur",
   'sth.tank': "Ballon",
   'sth.pump.on': "Pompe en marche",
@@ -12593,7 +12636,7 @@ WD.addTranslations('fi', {
   'flow.pv2': "Aurinko 2",
   'ctl.on': "päällä",
   'ctl.off': "pois",
-  'sth.title': "Aurinkolämpö",
+  'gen.title': "Generaattori", 'gen.run': "Käy", 'gen.today': "Tuotettu tänään", 'gen.fuel': "Säiliö", 'sth.title': "Aurinkolämpö",
   'sth.collector': "Keräin",
   'sth.tank': "Varaaja",
   'sth.pump.on': "Pumppu käy",
@@ -12913,7 +12956,7 @@ WD.addTranslations('fi', {
 /* ---- i18n-es.js ---- */
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
 WD.addTranslations('es', {
-  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'encendido', 'ctl.off': 'apagado', 'sth.title': 'Solar térmica', 'sth.collector': 'Colector', 'sth.tank': 'Depósito', 'sth.pump.on': 'Bomba en marcha', 'sth.pump.off': 'Bomba parada', 'sth.on': 'Calentando', 'sth.today': 'Calor hoy', 'sth.saved': 'Electricidad ahorrada', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
+  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'ctl.on': 'encendido', 'ctl.off': 'apagado', 'gen.title': 'Generador', 'gen.run': 'En marcha', 'gen.today': 'Generado hoy', 'gen.fuel': 'Depósito', 'sth.title': 'Solar térmica', 'sth.collector': 'Colector', 'sth.tank': 'Depósito', 'sth.pump.on': 'Bomba en marcha', 'sth.pump.off': 'Bomba parada', 'sth.on': 'Calentando', 'sth.today': 'Calor hoy', 'sth.saved': 'Electricidad ahorrada', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'fuel.cost': "Coste hoy", 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
@@ -13112,7 +13155,7 @@ WD.addTranslations('es', {
 /* Українські переклади текстів карток. Неперекладені ключі лишаються німецькими.
    Список прогалин: npm run missing -- uk */
 WD.addTranslations('uk', {
-  'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
+  'gen.title': 'Генератор', 'gen.run': 'Працює', 'gen.today': 'Вироблено сьогодні', 'gen.fuel': 'Бак', 'flow.title': 'Потік енергії', 'flow.pv': 'Сонце', 'flow.pv2': 'Сонце 2', 'flow.grid2': 'Другий лічильник', 'flow.grid': 'Мережа', 'flow.battery': 'Акумулятор', 'flow.home': 'Споживання будинку',
   'flow.cons_total': 'Споживачі', 'flow.rest': 'Не враховано', 'flow.grest': 'Інше', 'flow.restpct': 'виміряно {n} %', 'flow.soc': 'Рівень заряду', 'flow.temp': 'Температура',
   'flow.next': 'Далі →', 'flow.error': 'Потрібно вказати принаймні pv або grid',
   'flow.via.miss': '⚠ Для режиму «Сонце йде через акумулятор» потрібна також вихідна потужність у будинок (<b>battery.power_out</b>); доти використовується звичайна схема.', 'flow.gas': 'Газ', 'flow.oil': 'Олива', 'flow.water': 'Вода', 'gas.heat': 'Опалення', 'gas.hw': 'Гаряча вода', 'gas.today': 'Сьогодні', 'fuel.cost': "Вартість сьогодні", 'tag.gas.on': 'Гріє', 'tag.water.on': 'Тече', 'tag.today': 'Сьогодні',
@@ -13723,6 +13766,11 @@ WD.addTranslations('uk', {
     'Netzalarm (Banner bei hohem Netzbezug)': 'Grid alert (banner for high grid import)',
     'Überschuss-Banner': 'Surplus banner',
     'Totband in W (kleine Werte um 0 als 0 W anzeigen)': 'Dead band in W (show small values around 0 as 0 W)',
+    'Generator / Notstromaggregat (eigene Kachel rechts)': 'Generator / backup generator (own tile on the right)',
+    'Tankfüllstand (%)': 'Tank level (%)',
+    'Ausblenden, solange er nichts liefert': 'Hide while it delivers nothing',
+    'Zum berechneten Hausverbrauch zählen': 'Add to the calculated home consumption',
+    'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)': 'Extra values (up to 6, e.g. voltage, current, apparent power)',
     'Netzalarm anzeigen': 'Show grid alert',
     'Überschuss-Banner anzeigen': 'Show surplus banner',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'From grid import (W, default 1000, 0 = as soon as power comes from the grid)',
@@ -14648,6 +14696,11 @@ WD.edAdd('en', {
     'Netzalarm (Banner bei hohem Netzbezug)': 'Сповіщення мережі (банер при великому імпорті)',
     'Überschuss-Banner': 'Банер надлишку',
     'Totband in W (kleine Werte um 0 als 0 W anzeigen)': 'Мертва зона у Вт (малі значення біля 0 показувати як 0 Вт)',
+    'Generator / Notstromaggregat (eigene Kachel rechts)': 'Генератор / резервний агрегат (окрема плитка праворуч)',
+    'Tankfüllstand (%)': 'Рівень у баку (%)',
+    'Ausblenden, solange er nichts liefert': 'Приховувати, поки нічого не віддає',
+    'Zum berechneten Hausverbrauch zählen': 'Додавати до розрахованого споживання будинку',
+    'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)': 'Додаткові значення (до 6, напр. напруга, струм, повна потужність)',
     'Netzalarm anzeigen': 'Показувати сповіщення мережі',
     'Überschuss-Banner anzeigen': 'Показувати банер надлишку',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'Від імпорту з мережі (Вт, типово 1000, 0 = щойно енергія надходить з мережі)',

@@ -157,7 +157,7 @@ WD.addTranslations('fi', {
   'flow.pv2': "Aurinko 2",
   'ctl.on': "päällä",
   'ctl.off': "pois",
-  'sth.title': "Aurinkolämpö",
+  'gen.title': "Generaattori", 'gen.run': "Käy", 'gen.today': "Tuotettu tänään", 'gen.fuel': "Säiliö", 'sth.title': "Aurinkolämpö",
   'sth.collector': "Keräin",
   'sth.tank': "Varaaja",
   'sth.pump.on': "Pumppu käy",
