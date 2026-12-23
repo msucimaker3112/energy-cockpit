@@ -1136,6 +1136,20 @@ budget_profile: history   # optional: linear (Standard) oder history
 
 **Amortisation:** Ohne `investment` oder `investment_eur` blendet die Karte die Kachel „Amortisation“ aus, die Grundlast nimmt dann die ganze Breite.
 
+### Gas in der Statistik: `gas_total`
+
+Wunsch aus [#140](https://github.com/msucimaker3112/energy-cockpit/issues/140) und [#189](https://github.com/msucimaker3112/energy-cockpit/issues/189). Mit `gas_total` (Gesamtzähler mit Langzeitstatistik, in m³ oder kWh) zeigt die Statistik-Karte einen eigenen Bereich **Gas**: Verbrauch und Kosten des gewählten Reiters (Heute, Woche, Monat, Jahr, Gesamt, Zeitraum), die Monatsbalken des laufenden Jahres und den Vergleich mit dem Vorjahr bis zum selben Monat. Auch nachträglich importierte Werte zählen, wenn sie in der Langzeitstatistik stehen. Ohne `gas_total` bleibt die Karte wie bisher. Im Editor unter „Alle Felder“.
+
+```yaml
+gas_total: sensor.gaszaehler            # m³ oder kWh
+gas_kwh_per_m3: 10.3                     # optional: m³ in kWh umrechnen (Brennwert × Zustandszahl, steht auf der Gasrechnung)
+gas_price_ct: 11.5                       # Preis je kWh in Cent ... oder gas_price: input_number.gaspreis (Euro je kWh)
+gas_base_fee: 14.90                      # optional: Grundpreis in Euro pro Monat, anteilig je Tag
+# gas_name: Heizung                      # optional: Name des Bereichs
+```
+
+Ein m³-Zähler ohne `gas_kwh_per_m3` wird in m³ angezeigt, der Preis gilt dann je m³.
+
 ### Frei wählbarer Zeitraum: `period_range`
 
 Wunsch aus [#169](https://github.com/msucimaker3112/energy-cockpit/issues/169). Mit `period_range: true` bekommt die Statistik-Karte den Reiter **Zeitraum** mit zwei Datumsfeldern (Von, Bis; Standard: Monatsanfang bis heute). Stromkosten, Einspeiseerlös, Ersparnis, Eigenverbrauch, Autarkie und der Donut gelten dann für genau diese Tage. Die Karte holt dafür die Tageswerte der Hauszähler aus der Langzeitstatistik. Jeder Tag zählt zum damaligen Preis (`grid_price_history`, `feed_in_history`), sonst zum heutigen; der Grundpreis anteilig je Tag. Stundenpreise (`hourly_pricing`) und „Kosten pro Verbraucher“ gibt es für den freien Zeitraum noch nicht. Ohne die Option bleibt die Karte wie bisher. Im Editor unter „Alle Felder“.

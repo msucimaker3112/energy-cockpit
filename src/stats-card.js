@@ -241,6 +241,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 .cc-sum b{color:rgb(var(--imp));font-weight:700}
 .cc-sum b.s{color:rgb(var(--sav))}
 .narrow .cc-sum .cc-gc{order:1}
+.gas .gs-top{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end;margin-top:8px}.gas .gs-v{display:flex;align-items:baseline;gap:4px}.gas .gs-v .num{font-size:calc(1.8rem*var(--vs,1));font-weight:800;color:rgb(var(--gas));font-variant-numeric:tabular-nums}.gas .gs-v .unit{color:rgb(var(--mut));font-weight:600}.gas .gs-cap{display:block;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
+.gas .gs-bars{display:flex;align-items:flex-end;gap:5px;height:70px;margin-top:14px}.gas .gs-bars div{flex:1;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,rgba(var(--gas),.9),rgba(var(--gas),.25));min-height:2px;transition:height 1s cubic-bezier(.2,.8,.2,1)}.gas .gs-bars div.cur{box-shadow:0 0 0 1px rgba(var(--gas),.9)}.gas .gs-lb{display:flex;gap:5px;margin-top:4px}.gas .gs-lb span{flex:1;text-align:center;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut))}.gas .gs-meta{margin-top:8px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut))}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));grid-gap:12px;gap:12px}
 .ccard{position:relative;min-width:0;padding:14px 15px 13px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2);transition:opacity .4s}
 .ccard.idle{opacity:.62}
@@ -398,6 +400,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._c._msel = c.month_select === true;
       // #169 period_range (optional): Reiter „Zeitraum“ mit frei wählbarem Von/Bis. Rechnet Geldkacheln, Autarkie und Donut aus den Tageswerten der Zähler
       this._c._rg = c.period_range === true;
+      // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
+      // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
+      this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';
       this._msel = null;
       // co2_intensity (g/kWh) und co2_fossil (%), z. B. Electricity Maps (#115)
       this._c._co2 = typeof c.co2_intensity === 'string' ? c.co2_intensity.trim() : '';
@@ -590,6 +595,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
             <div class="cc-bar">${['--imp', '--bat', '--pv'].map((s) => `<i style="--s:var(${s})"></i>`).join('')}</div>
             <div class="cc-leg" data-f="ccK${i}"></div><span class="cc-live" data-f="ccL${i}"></span>${x._parts ? `<div class="cc-parts" data-f="ccD${i}"></div>` : ''}
           </div>`).join('')}</div>
+        </div>` : ''}
+        ${c._gas ? `<div class="panel gas" style="--gas:249,115,22"><span class="lbl" style="--c:var(--gas)"><i></i>${esc(c.gas_name || T('st.gas'))}</span>
+          <div class="gs-top"><div><div class="gs-v"><span class="num" data-t="gasE">—</span><span class="unit" data-f="gasU">kWh</span></div><span class="gs-cap" data-f="gasEc"></span></div>
+          <div><div class="gs-v"><span class="num" data-t="gasC">—</span><span class="unit">${cur()}</span></div><span class="gs-cap">${T('st.gas.cost')}</span></div></div>
+          <div class="gs-bars"></div><div class="gs-lb"></div><div class="gs-meta" data-f="gasMeta"></div>
         </div>` : ''}
         <div class="duo">
           <div class="panel amo"><span class="lbl" style="--c:var(--sav)"><i></i>${T('st.amo')}</span>
@@ -1592,6 +1602,54 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     }
     // #169: Werte für den frei gewählten Zeitraum aus den Tageswerten (Statistik „change“ je Tag) der Hauszähler.
     // Geld je Tag mit dem damaligen Preis (grid_price_history, feed_in_history), sonst dem heutigen. Ohne Stundenpreise
+    // #140 Gas: Monatswerte (10 Jahre zurück) und Tageswerte der laufenden Woche, alle 15 Minuten neu. Werte in der Einheit des Zählers
+    async _loadGas() {
+      const c = this._c, h = this._hass;
+      if (!h || !h.callWS || this._gasLoading) return;
+      this._gasLoading = true;
+      const n = new Date(), y0 = new Date(n.getFullYear() - 10, 0, 1), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), w0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - (d0.getDay() + 6) % 7);
+      const q = (period, start) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), period, statistic_ids: [c._gas], types: ['change'] }).catch(() => ({}));
+      const [m, d] = await Promise.all([q('month', y0), q('day', w0 < new Date(n.getFullYear(), n.getMonth(), 1) ? w0 : new Date(n.getFullYear(), n.getMonth(), 1))]);
+      const st = (r) => (r[c._gas] || []).map((x) => ({ t: typeof x.start === 'number' ? x.start : Date.parse(x.start), v: Math.max(0, x.change || 0) }));
+      this._gasM = {}; st(m).forEach((x) => { const dt = new Date(x.t); this._gasM[key(dt.getFullYear(), dt.getMonth())] = (this._gasM[key(dt.getFullYear(), dt.getMonth())] || 0) + x.v; });
+      const D = st(d);
+      this._gasD = { day: D.filter((x) => x.t >= d0.getTime()).reduce((a, x) => a + x.v, 0), week: D.filter((x) => x.t >= w0.getTime()).reduce((a, x) => a + x.v, 0) };
+      this._gasT = Date.now(); this._gasLoading = false;
+      this._renderGas();
+    }
+    _renderGas() {
+      const c = this._c, h = this._hass, el = this._$('.panel.gas');
+      if (!el || !h) return;
+      if (!this._gasT || Date.now() - this._gasT > 15 * 60e3) { this._loadGas(); if (!this._gasT) return; }
+      const st = h.states[c._gas], unit = st && st.attributes ? String(st.attributes.unit_of_measurement || '') : '';
+      const m3 = /m³|m3|ft³|ft3/i.test(unit), f = parseFloat(String(c.gas_kwh_per_m3 ?? '').replace(',', '.')) || 0;
+      // kWh-Zähler in Wh oder MWh: Statistik liefert die Einheit des Zählers
+      const toKwh = (v) => (m3 ? (f > 0 ? v * f : null) : /^wh$/i.test(unit) ? v / 1000 : /^mwh$/i.test(unit) ? v * 1000 : v);
+      const now = new Date(), yr = now.getFullYear(), M = this._gasM || {}, p = this._period;
+      const sumY = (y) => Array.from({ length: 12 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0);
+      const raw = p === 'day' ? this._gasD.day : p === 'week' ? this._gasD.week : p === 'month' ? (this._msel ? M[this._msel.k] || 0 : M[key(yr, now.getMonth())] || 0)
+        : p === 'year' ? sumY(c._lt ? this._years().cur : yr) : p === 'all' ? Object.values(M).reduce((a, v) => a + v, 0) : p === 'range' ? this._gasRng : null;
+      const kwh = raw === null || raw === undefined ? null : toKwh(raw);
+      const shown = kwh !== null ? kwh : raw;
+      this._count('gasE', shown === null || shown === undefined ? null : shown, shown !== null && shown < 100 ? 1 : 0);
+      this._f('gasU', kwh !== null ? 'kWh' : esc(unit || 'm³'));
+      this._f('gasEc', m3 && raw !== null && raw !== undefined && kwh !== null ? `${nf(raw, raw < 100 ? 1 : 0)} ${esc(unit)}` : T('st.gas.used'));
+      // Kosten: Preis je kWh (mit m³ ohne Umrechnung je m³), dazu der Grundpreis anteilig wie beim Strom
+      const pr = WD.price(h, c.gas_price, c.gas_price_ct, 0), bf = parseFloat(String(c.gas_base_fee ?? '').replace(',', '.')) || 0;
+      const days = p === 'day' ? 1 : p === 'week' ? (now.getDay() + 6) % 7 + 1 : p === 'month' ? (this._msel ? new Date(this._msel.y, this._msel.i + 1, 0).getDate() : now.getDate())
+        : p === 'year' ? ((c._lt ? this._years().cur : yr) === yr ? Math.floor((now - new Date(yr, 0, 1)) / 864e5) + 1 : 365) : p === 'range' && this._rng ? this._rng.days.length : p === 'all' ? Object.keys(M).length * 30.4 : 0;
+      const fee = bf * 12 / 365 * days;
+      const cost = raw === null || raw === undefined || (pr <= 0 && fee <= 0) ? null : (kwh !== null ? kwh : raw) * pr + fee;
+      this._count('gasC', cost, cost !== null && cost < 100 ? 2 : 0);
+      // Monatsbalken des laufenden Jahres und Vergleich mit dem Vorjahr bis zum selben Monat
+      const vals = Array.from({ length: 12 }, (x, i) => M[key(yr, i)] || 0), mx = Math.max(...vals, 1e-9);
+      const bars = el.querySelector('.gs-bars'), lb = el.querySelector('.gs-lb');
+      if (bars.children.length !== 12) { bars.innerHTML = vals.map(() => '<div></div>').join(''); lb.innerHTML = MON.map((x) => `<span>${esc(String(x).slice(0, 1))}</span>`).join(''); }
+      vals.forEach((v, i) => { const b = bars.children[i]; b.style.height = Math.max(2, v / mx * 70) + 'px'; b.classList.toggle('cur', i === now.getMonth()); const k1 = toKwh(v); b.title = `${MON[i]}: ${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; });
+      const ytd = (y) => Array.from({ length: now.getMonth() + 1 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0), a1 = ytd(yr), a0 = ytd(yr - 1);
+      const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
+      this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');
+    }
     async _loadRange() {
       const c = this._c, h = this._hass;
       if (!h || !h.callWS || !this._rgFrom || !this._rgTo) return;
@@ -1599,13 +1657,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (b < a) [a, b] = [b, a];
       const end = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1), tok = (this._rgTok || 0) + 1;
       this._rgTok = tok; this._rng = null; this._render();
-      const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].concat(c._chg, c._dis).filter(Boolean);
+      const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2, c._gas].concat(c._chg, c._dis).filter(Boolean);
       let r = {};
       try { r = await WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: a.toISOString(), end_time: end.toISOString(), period: 'day', statistic_ids: [...new Set(ids)], types: ['change'], ...WD.statUnits(c) }); } catch (e) { r = {}; }
       if (this._rgTok !== tok) return;
       const pad = (n) => String(n).padStart(2, '0'), ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
       const per = {}, put = (id, k) => (r[id] || []).forEach((x) => { if (x.change === null || x.change === undefined) return; const t = typeof x.start === 'number' ? x.start : Date.parse(x.start), d = ymd(t); (per[d] = per[d] || { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0, g2: 0 })[k] += Math.max(0, x.change); });
       put(c.pv_total, 'pv'); put(c.grid_import_total, 'imp'); put(c.grid_export_total, 'exp'); if (c._g2) put(c._g2, 'g2');
+      { let gs = 0; (r[c._gas] || []).forEach((x) => { if (x.change > 0) gs += x.change; }); this._gasRng = c._gas ? gs : null; }
       c._chg.forEach((id) => put(id, 'chg')); c._dis.forEach((id) => put(id, 'dis'));
       const days = Object.keys(per).sort(), h2 = this._hass, price = WD.priceNow(h2, c, 0), feed = WD.price(h2, c.feed_in, c.feed_in_ct, 0);
       const out = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0, g2: 0, days: [], rngEur: { imp: 0, sav: 0, feed: 0 } };
@@ -1680,6 +1739,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         if (mt) mt.textContent = s ? MON[s.i] + (s.y !== ny ? ' ' + String(s.y).slice(2) : '') : MON[new Date().getMonth()];
       }
       this._renderCO2();
+      if (c._gas) this._renderGas();
       this._renderCC(price);
       this._renderBud(price);
       // Geld
