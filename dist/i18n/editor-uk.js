@@ -597,6 +597,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Grün': 'Зелений',
     'Grundgebühr je Monat (€)': 'Абонплата на місяць (€)',
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
+    'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Grundlast: Fenster ab (Uhr, Standard 0)': 'Базове навантаження: вікно з (година, типово 0)',
     'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)': 'Базове навантаження: вікно до (година, не включно, типово 6)',
     'Grundlast zum 7-Tage-Durchschnittspreis': 'Базове навантаження за середньою ціною 7 днів',

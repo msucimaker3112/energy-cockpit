@@ -1136,6 +1136,14 @@ budget_profile: history   # optional: linear (Standard) oder history
 
 **Amortisation:** Ohne `investment` oder `investment_eur` blendet die Karte die Kachel „Amortisation“ aus, die Grundlast nimmt dann die ganze Breite.
 
+### Frei wählbarer Zeitraum: `period_range`
+
+Wunsch aus [#169](https://github.com/msucimaker3112/energy-cockpit/issues/169). Mit `period_range: true` bekommt die Statistik-Karte den Reiter **Zeitraum** mit zwei Datumsfeldern (Von, Bis; Standard: Monatsanfang bis heute). Stromkosten, Einspeiseerlös, Ersparnis, Eigenverbrauch, Autarkie und der Donut gelten dann für genau diese Tage. Die Karte holt dafür die Tageswerte der Hauszähler aus der Langzeitstatistik. Jeder Tag zählt zum damaligen Preis (`grid_price_history`, `feed_in_history`), sonst zum heutigen; der Grundpreis anteilig je Tag. Stundenpreise (`hourly_pricing`) und „Kosten pro Verbraucher“ gibt es für den freien Zeitraum noch nicht. Ohne die Option bleibt die Karte wie bisher. Im Editor unter „Alle Felder“.
+
+```yaml
+period_range: true
+```
+
 ### Kosten pro Verbraucher (optional)
 
 ![Kosten pro Verbraucher: Reiter Woche](img/kosten-woche.png)

@@ -42,6 +42,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .title .ico{margin-right:10px}
 .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c,var(--home)),.16);color:rgb(var(--c,var(--home)));flex:none}
 .ico ha-icon{--mdc-icon-size:19px;display:flex}
+.rng{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;font-size:calc(.8rem*var(--ts,1));color:rgb(var(--mut))}.rng.on{display:flex}.rng input{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:10px;color:var(--txt);padding:6px 9px;font:inherit;color-scheme:dark light}
 .tabs{display:flex;background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px;margin-left:8px}
 .tab{padding:7px 14px;border-radius:999px;font-size:calc(.8rem*var(--ts,1));font-weight:650;color:rgb(var(--mut));cursor:pointer;transition:all .35s;-webkit-tap-highlight-color:transparent}
 .tab.on{background:rgba(var(--home),.18);color:rgb(var(--home));box-shadow:0 0 0 1px rgba(var(--home),.35)}
@@ -395,6 +396,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
       // month_select (optional, #117): Monatsbalken antippen, dann zeigen die Geldkacheln diesen Monat
       this._c._msel = c.month_select === true;
+      // #169 period_range (optional): Reiter „Zeitraum“ mit frei wählbarem Von/Bis. Rechnet Geldkacheln, Autarkie und Donut aus den Tageswerten der Zähler
+      this._c._rg = c.period_range === true;
       this._msel = null;
       // co2_intensity (g/kWh) und co2_fossil (%), z. B. Electricity Maps (#115)
       this._c._co2 = typeof c.co2_intensity === 'string' ? c.co2_intensity.trim() : '';
@@ -562,10 +565,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
           <div class="title"><span class="ico"><ha-icon icon="mdi:chart-box-outline"></ha-icon></span>${esc(c.title || T('st.title'))}</div>
           <div class="load" aria-live="polite"></div>
           <div class="tabs">
-            <div class="tab" data-p="day">${T('st.today')}</div>${c._cc.length ? `<div class="tab" data-p="week">${T('st.week')}</div>` : ''}<div class="tab" data-p="month">${MON[now.getMonth()]}</div><div class="tab" data-p="year" data-f="yrTab">${now.getFullYear()}</div>${c._lt ? `<div class="tab" data-p="all">${T('st.all')}</div>` : ''}
+            <div class="tab" data-p="day">${T('st.today')}</div>${c._cc.length ? `<div class="tab" data-p="week">${T('st.week')}</div>` : ''}<div class="tab" data-p="month">${MON[now.getMonth()]}</div><div class="tab" data-p="year" data-f="yrTab">${now.getFullYear()}</div>${c._lt ? `<div class="tab" data-p="all">${T('st.all')}</div>` : ''}${c._rg ? `<div class="tab" data-p="range">${T('st.range')}</div>` : ''}
           </div>
           ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('st.next'))}</div>` : ''}
         </header>
+        ${c._rg ? `<div class="rng"><span>${T('st.range.from')}</span><input type="date" data-r="from"><span>${T('st.range.to')}</span><input type="date" data-r="to"></div>` : ''}
         <div class="money${c._feedCard === 'hidden' ? ' three' : ''}">
           ${m('pvsav', T('st.pvsav'), 'var(--pv)')}
           ${c._feedCard === 'hidden' ? '' : c._feedCard === 'pv_self_consumption' ? m('selfc', T('st.selfc'), 'var(--pv)') : m('feed', T('st.feed'), 'var(--exp)')}
@@ -630,7 +634,17 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         </footer>
         <div class="note" data-f="note"></div>
       </div></ha-card>`;
-      this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { this._msel = null; this._period = t.dataset.p; this._render(); }));
+      this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { this._msel = null; this._period = t.dataset.p; if (this._period === 'range') this._loadRange(); this._render(); }));
+      // #169: Von/Bis. Standard: Monatsanfang bis heute. Ein Wechsel lädt die Tageswerte neu
+      if (c._rg) {
+        const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, n0 = new Date();
+        if (!this._rgFrom) { this._rgFrom = iso(new Date(n0.getFullYear(), n0.getMonth(), 1)); this._rgTo = iso(n0); }
+        this.shadowRoot.querySelectorAll('.rng input').forEach((inp) => {
+          inp.value = inp.dataset.r === 'from' ? this._rgFrom : this._rgTo; inp.max = iso(n0);
+          inp.addEventListener('change', () => { if (!inp.value) return; if (inp.dataset.r === 'from') this._rgFrom = inp.value; else this._rgTo = inp.value; this._loadRange(); });
+        });
+        if (this._period === 'range') this._loadRange();
+      }
       // Verlauf: Verbrauch / Erzeugung umschalten (Knöpfe werden mit dem Verlauf neu gezeichnet, daher am Panel)
       const dnp = this.shadowRoot.querySelector('.dn');
       if (dnp) dnp.addEventListener('click', (e) => { const b = e.target.closest('[data-scm]'); if (b) { this._scMode = b.dataset.scm; this._render(); } });
@@ -1527,6 +1541,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         return s;
       };
       if (this._period === 'day') return dayFee(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      if (this._period === 'range') { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
       if (this._period === 'week') {
         const back = (now.getDay() + 6) % 7;
         let s = 0;
@@ -1575,11 +1590,45 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const c = this._c, n = new Date();
       return k === key(n.getFullYear(), n.getMonth()) ? { pv: this._gap([c.pv_total]), imp: this._gap([c.grid_import_total]), exp: this._gap([c.grid_export_total]) } : { pv: 0, imp: 0, exp: 0 };
     }
+    // #169: Werte für den frei gewählten Zeitraum aus den Tageswerten (Statistik „change“ je Tag) der Hauszähler.
+    // Geld je Tag mit dem damaligen Preis (grid_price_history, feed_in_history), sonst dem heutigen. Ohne Stundenpreise
+    async _loadRange() {
+      const c = this._c, h = this._hass;
+      if (!h || !h.callWS || !this._rgFrom || !this._rgTo) return;
+      let a = new Date(this._rgFrom + 'T00:00:00'), b = new Date(this._rgTo + 'T00:00:00');
+      if (b < a) [a, b] = [b, a];
+      const end = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1), tok = (this._rgTok || 0) + 1;
+      this._rgTok = tok; this._rng = null; this._render();
+      const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].concat(c._chg, c._dis).filter(Boolean);
+      let r = {};
+      try { r = await WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: a.toISOString(), end_time: end.toISOString(), period: 'day', statistic_ids: [...new Set(ids)], types: ['change'], ...WD.statUnits(c) }); } catch (e) { r = {}; }
+      if (this._rgTok !== tok) return;
+      const pad = (n) => String(n).padStart(2, '0'), ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+      const per = {}, put = (id, k) => (r[id] || []).forEach((x) => { if (x.change === null || x.change === undefined) return; const t = typeof x.start === 'number' ? x.start : Date.parse(x.start), d = ymd(t); (per[d] = per[d] || { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0, g2: 0 })[k] += Math.max(0, x.change); });
+      put(c.pv_total, 'pv'); put(c.grid_import_total, 'imp'); put(c.grid_export_total, 'exp'); if (c._g2) put(c._g2, 'g2');
+      c._chg.forEach((id) => put(id, 'chg')); c._dis.forEach((id) => put(id, 'dis'));
+      const days = Object.keys(per).sort(), h2 = this._hass, price = WD.priceNow(h2, c, 0), feed = WD.price(h2, c.feed_in, c.feed_in_ct, 0);
+      const out = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0, g2: 0, days: [], rngEur: { imp: 0, sav: 0, feed: 0 } };
+      // Alle Tage des Zeitraums (auch ohne Werte) zählen für den Grundpreis
+      for (let d = new Date(a); d < end; d.setDate(d.getDate() + 1)) out.days.push(ymd(d.getTime()));
+      days.forEach((d) => {
+        const v = per[d], ph = c._ph.find((x) => d.slice(0, x.until.length) <= x.until), fh = c._fh.find((x) => d.slice(0, x.until.length) <= x.until);
+        const pr = ph ? ph.eur : price, fd = fh ? fh.eur : feed, self = Math.max(0, v.pv - v.exp);
+        ['pv', 'imp', 'exp', 'chg', 'dis', 'g2'].forEach((k) => { out[k] += v[k]; });
+        out.rngEur.imp += v.imp * pr; out.rngEur.sav += self * pr; out.rngEur.feed += v.exp * fd;
+      });
+      if (!c.pv_total) out.pv = null;
+      const f = (s) => new Date(s + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: '2-digit' });
+      out.label = `${f(ymd(a.getTime()))} – ${f(ymd(b.getTime()))}`;
+      this._rng = days.length ? out : null;
+      if (this._period === 'range') this._render();
+    }
     _periodVals() {
       const c = this._c, h = this._hass, M = this._m, now = new Date();
       // Jahr und Gesamt nicht aus zwei Monaten rechnen, solange der Rest lädt
       if (this._past()) return null;
       if (this._period === 'day') return this._dayVals();
+      if (this._period === 'range') return this._rng || null;
       if (this._period === 'week') return this._ccW ? { ...this._ccW, label: T('st.week') } : null;
       if (!M) return null;
       // Laufender Monat, laufendes Jahr und Gesamt: die laufende Stunde dazu. Ein gewählter früherer Monat oder ein früheres Jahr bleibt unberührt
@@ -1625,6 +1674,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (!h) return;
       const price = WD.priceNow(h, c, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0), CUR = cur();
       this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.p === this._period));
+      { const rg = this._$('.rng'); if (rg) rg.classList.toggle('on', this._period === 'range'); }
       if (c._msel) {
         const mt = this._$('.tab[data-p="month"]'), s = this._msel, ny = new Date().getFullYear();
         if (mt) mt.textContent = s ? MON[s.i] + (s.y !== ny ? ' ' + String(s.y).slice(2) : '') : MON[new Date().getMonth()];
@@ -1644,6 +1694,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         let impEur = p.imp * price, savEur = self * price, feedEur = p.exp * feed;
         const hr = this._hourly(p, price, feed);
         this._hpUsed = !!hr;
+        if (!hr && p.rngEur) { impEur = p.rngEur.imp; savEur = p.rngEur.sav; feedEur = p.rngEur.feed; }
         if (hr) { impEur = hr.cost; savEur = hr.sav; feedEur = hr.feed; } else if (p.ks && c._ph.length && price > 0) {
           const M = this._m;
           let ie = 0, se = 0, sk = 0;
@@ -1651,7 +1702,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
           impEur = ie; savEur = sk > 0 ? se / sk * self : savEur;
         }
         // #188: feed_in_history ohne Stundenwerte: Einspeisung je Monat (Jahr, Gesamt, Monat) bzw. des Tages zur damaligen Vergütung
-        if (!hr && c._fh.length) {
+        if (!hr && c._fh.length && !p.rngEur) {
           if (p.ks) { const M = this._m; let fe = 0, ex = 0; p.ks.forEach((k) => { const e1 = (M.exp[k] || 0) + this._gapMonth(k).exp; fe += e1 * this._monthFeed(k, feed); ex += e1; }); if (ex > 0) feedEur = fe / ex * p.exp; }
           else if (this._period === 'day') { const d = new Date(); feedEur = p.exp * this._feedOn(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, feed); }
         }
