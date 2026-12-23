@@ -45,5 +45,5 @@ async function run(){
 }
 const P=new URLSearchParams(location.search);
 if(P.get('test')){run();}
-else{document.getElementById('host').style.width=(P.get('w')||1000)+'px';mount(cfg({generator:GEN}),1500);}
+else{document.getElementById('host').style.width=(P.get('w')||1000)+'px';mount(cfg(P.get('s3d')?{style:'3d',generator:GEN}:{generator:GEN}),1500);}
 </script></body></html>
