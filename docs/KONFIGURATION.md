@@ -1548,12 +1548,12 @@ Die Summe in der Plakette ist die Summe der Messwerte der Einzelverbraucher und 
 
 ## Sprache, Zahlen und Uhrzeit
 
-Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Spanisch und Ukrainisch**. Fehlt in einer Sprache ein Text, erscheint er auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
+Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Spanisch, Ukrainisch und Dänisch**. Fehlt in einer Sprache ein Text, erscheint er auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
 
 Läuft dein Home Assistant auf Englisch, du möchtest die Karte aber auf Deutsch lesen, legst du die Sprache in der Karte fest. Steht im Profil Ukrainisch, folgt die Karte dem automatisch (`uk`):
 
 ```yaml
-language: de        # auto (Standard), de, en, nl, fr, fi, es oder uk
+language: de        # auto (Standard), de, en, nl, fr, fi, es, uk oder da
 ```
 
 Im Assistenten steht das Feld im Schritt „Aussehen“ als **Sprache der Karte / Мова**. Jede Karte hat ihre eigene Einstellung. Mischst du Karten mit verschiedenen Sprachen auf einer Ansicht, sind Texte, die erst beim Antippen entstehen (zum Beispiel das „?“-Fenster), unter Umständen in der Sprache der zuletzt aktualisierten Karte.
