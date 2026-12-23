@@ -2164,6 +2164,8 @@ WD.flowHybridUI = (() => {
 .wrap.hy .hy-capacity{font-size:.72rem;color:rgb(var(--mut));margin-top:5px}
 /* Smartphone: identisches Dreispaltenraster wie die Verbrauchergruppen. */
 .wrap.hy.hy-compact-packs.narrow .hy-modules,.wrap.hy.hy-compact-packs.s3d.narrow .hy-modules{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Sammel-Linie: Gruppen stehen im Rahmen (Innenabstand + Rand), die Pakete rücken gleich weit ein. */
+.wrap.hy.hy-compact-packs.sam-on.narrow .hy-modules{padding-left:13px;padding-right:13px}
 .wrap.hy.hy-compact-packs.narrow .hy-module.node{padding:9px 7px;border-radius:17px}
 .wrap.hy.hy-compact-packs.narrow .hy-module .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.04em}
 .wrap.hy.hy-compact-packs.narrow .hy-module .ico{width:20px;height:20px;border-radius:7px;margin-right:4px}
