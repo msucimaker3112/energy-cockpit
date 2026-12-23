@@ -33,6 +33,9 @@
       "path": "test/ev-card.html"
     },
     {
+      "path": "test/ev-ring.html"
+    },
+    {
       "path": "test/flow-3d-size.html"
     },
     {
@@ -514,6 +517,20 @@
       "timeoutMs": 60000,
       "expectedAssertions": 53,
       "januaryAssertions": 53,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "ev-ring",
+      "path": "test/ev-ring.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 19,
+      "januaryAssertions": 19,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2342,6 +2359,7 @@
         "edge",
         "editor-lists",
         "ev-card",
+        "ev-ring",
         "flow",
         "flow-anim",
         "flow-banner-thr",
@@ -2380,8 +2398,8 @@
         "wizard-room",
         "wizard-stats"
       ],
-      "nominalChecks": 564,
-      "scenarios": 46
+      "nominalChecks": 583,
+      "scenarios": 47
     },
     {
       "id": "S4",
@@ -2579,6 +2597,8 @@
       "group": "S3",
       "caseIds": [
         "devices-textsize",
+        "ev-card",
+        "ev-ring",
         "flow-anim",
         "flow-daily-on",
         "flow-sky",
@@ -2587,12 +2607,11 @@
         "room-stale",
         "stats",
         "wizard-minus",
-        "wizard-room",
-        "ev-card"
+        "wizard-room"
       ],
-      "nominalChecks": 140,
-      "timeoutMs": 900000,
-      "planningMs": 1340000
+      "nominalChecks": 159,
+      "timeoutMs": 960000,
+      "planningMs": 1440000
     },
     {
       "id": "S3-4",
@@ -2711,5 +2730,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2153
+  "nominalChecks": 2172
 }

@@ -74,6 +74,7 @@ company_car:                               # optional, siehe unten
 | `company_car` | Dienstwagen-Abrechnung, siehe unten |
 | `on_w` | Ab dieser Leistung gilt „lädt“ (Standard 100 W) |
 | `car_image` | Auto mit Wallbox als Grafik (Standard an, `false` blendet sie aus) |
+| `car_style` | `car` (Standard): Auto mit Wallbox. `ring`: Ladering mit Ziel-Markierung und aktueller Herkunft, daneben vier Datenfelder (Reichweite, diese bzw. letzte Ladung, Fahrzeug, Ladestand der letzten 24 Stunden). Die große Leistungsanzeige darunter entfällt dann, Leistung und Ladestand stehen im Ring |
 | `fit_screen` | Karte füllt die Bildschirmhöhe (Standard an) |
 | `theme` | Farbschema wie bei den anderen Karten |
 
