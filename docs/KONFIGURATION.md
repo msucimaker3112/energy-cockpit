@@ -547,7 +547,7 @@ grid_alert:
   delay: 120           # Sekunden stabil, bevor es erscheint; 0 = sofort
 ```
 
-Beide Schwellen lassen sich frei setzen, zum Beispiel `grid_alert: { threshold: 300, delay: 30 }` für einen Haushalt ohne Solaranlage. Wer die Kosten pro Stunde ohne Banner sehen will, nimmt `show_cost_rate: true`.
+Beide Banner lassen sich auch im Karteneditor unter „Netzalarm“ und „Überschuss-Banner“ ein- und ausschalten und einstellen; `enabled: false` blendet sie ganz aus. Beide Schwellen lassen sich frei setzen, zum Beispiel `grid_alert: { threshold: 300, delay: 30 }` für einen Haushalt ohne Solaranlage. Wer die Kosten pro Stunde ohne Banner sehen will, nimmt `show_cost_rate: true`.
 
 ### Warum?-Erklärung: `why`
 
