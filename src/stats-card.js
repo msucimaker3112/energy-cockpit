@@ -42,6 +42,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .title .ico{margin-right:10px}
 .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c,var(--home)),.16);color:rgb(var(--c,var(--home)));flex:none}
 .ico ha-icon{--mdc-icon-size:19px;display:flex}
+.pnav{display:none;align-items:center;justify-content:center;gap:10px;margin:-4px 0 14px;font-size:calc(.85rem*var(--ts,1));color:rgb(var(--mut))}.pnav.on{display:flex}.pnav span{min-width:150px;text-align:center;color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}.pnav button{width:30px;height:30px;border-radius:10px;border:1px solid var(--stroke);background:rgba(var(--ov),.05);color:var(--txt);font-size:18px;line-height:1;cursor:pointer;padding:0}.pnav button:disabled{opacity:.3;cursor:default}
 .rng{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;font-size:calc(.8rem*var(--ts,1));color:rgb(var(--mut))}.rng.on{display:flex}.rng input{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:10px;color:var(--txt);padding:6px 9px;font:inherit;color-scheme:dark light}
 .tabs{display:flex;background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px;margin-left:8px}
 .tab{padding:7px 14px;border-radius:999px;font-size:calc(.8rem*var(--ts,1));font-weight:650;color:rgb(var(--mut));cursor:pointer;transition:all .35s;-webkit-tap-highlight-color:transparent}
@@ -405,6 +406,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._c._msel = c.month_select === true;
       // #169 period_range (optional): Reiter „Zeitraum“ mit frei wählbarem Von/Bis. Rechnet Geldkacheln, Autarkie und Donut aus den Tageswerten der Zähler
       this._c._rg = c.period_range === true;
+      // #235/#206 period_nav (optional): Pfeile zum Blättern bei Heute, Woche, Monat und Jahr. Frühere Zeiträume rechnen wie „Zeitraum“ aus den Tageswerten
+      this._c._nav = c.period_nav === true; this._off = 0;
       // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
       // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
       this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';
@@ -579,6 +582,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
           </div>
           ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('st.next'))}</div>` : ''}
         </header>
+        ${c._nav ? `<div class="pnav"><button data-n="-1" aria-label="${T('st.nav.prev')}">‹</button><span data-f="pnavL"></span><button data-n="1" aria-label="${T('st.nav.next')}">›</button></div>` : ''}
         ${c._rg ? `<div class="rng"><span>${T('st.range.from')}</span><input type="date" data-r="from"><span>${T('st.range.to')}</span><input type="date" data-r="to"></div>` : ''}
         <div class="money${c._feedCard === 'hidden' ? ' three' : ''}">
           ${m('pvsav', T('st.pvsav'), 'var(--pv)')}
@@ -649,7 +653,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         </footer>
         <div class="note" data-f="note"></div>
       </div></ha-card>`;
-      this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { this._msel = null; this._period = t.dataset.p; if (this._period === 'range') this._loadRange(); this._render(); }));
+      this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { this._msel = null; this._off = 0; this._period = t.dataset.p; if (this._period === 'range') this._loadRange(); this._render(); }));
+      this.shadowRoot.querySelectorAll('.pnav button').forEach((b) => b.addEventListener('click', () => { const o = Math.min(0, this._off + Number(b.dataset.n)); if (o === this._off) return; this._off = o; this._msel = null; if (o < 0) this._loadNav(); this._render(); }));
       // #169: Von/Bis. Standard: Monatsanfang bis heute. Ein Wechsel lädt die Tageswerte neu
       if (c._rg) {
         const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, n0 = new Date();
@@ -1073,8 +1078,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (!el) return;
       // Nur das aktuelle Jahr: Für "Gesamt" und frühere Jahre gibt es keine Stundenwerte
       // Früherer Monat oder (Langzeit) früheres Jahr gewählt: Der Hinweis nennt das statt „Gesamt“ (#95)
-      const past = (this._period === 'month' && !!this._msel) || (c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear());
-      const set = V && ['day', 'week', 'month', 'year'].includes(this._period) && !(this._period === 'month' && this._msel) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
+      const past = this._navOn() || (this._period === 'month' && !!this._msel) || (c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear());
+      const set = V && !this._navOn() && ['day', 'week', 'month', 'year'].includes(this._period) && !(this._period === 'month' && this._msel) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
       // Ohne Stundenwerte bleibt der Bereich stehen und nennt den Grund: Verschwindet er, springen Höhe und Maßstab der ganzen Karte
       el.style.display = V || this._ccLoading ? '' : 'none';
       if (!V) { if (this._ccLoading) { const t = this._$('.tab.on'); this._f('ccP', t ? esc(t.textContent) : ''); this._f('ccSum', T('st.cc.loading')); } return; }
@@ -1556,7 +1561,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         return s;
       };
       if (this._period === 'day') return dayFee(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      if (this._period === 'range') { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
+      if (this._rngMode()) { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
       if (this._period === 'week') {
         const back = (now.getDay() + 6) % 7;
         let s = 0;
@@ -1569,7 +1574,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     // Monate ohne Preisstatistik wie bisher. null, wenn im Zeitraum keine Stunde eine Preisstatistik hat
     _hourly(p, price, feed) {
       const V = this._hpV;
-      if (!V || !this._c._hp) return null;
+      if (!V || !this._c._hp || this._navOn()) return null;
       const one = (b, imp, self, exp, pr) => (b && b.n ? { cost: b.cost + Math.max(0, imp - b.imp) * pr, sav: b.sav + Math.max(0, self - b.self) * pr, feed: b.feed + Math.max(0, exp - b.exp) * feed, fs: b.fn > 0, self: Math.max(b.self, self) } : null);
       if (!p.ks) return one(this._period === 'day' ? V.day : this._period === 'week' ? V.week : null, p.imp, Math.max(0, p.pv - p.exp), p.exp, price);
       const M = this._m, out = { cost: 0, sav: 0, feed: 0, fs: false, self: 0 };
@@ -1587,6 +1592,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     // Fehlt für den gewählten Zeitraum noch etwas? Jahr: die Monate dieses Jahres, Gesamt: auch die Vorjahre. Mit Stundenpreisen zusätzlich die Stunden abgeschlossener Monate
     _past() {
       const p = this._period, hp = this._c._hp && this._noPast;
+      if (this._navOn()) return false;
       if (p === 'year') return !!(this._noYear || hp || (this._c._lt && this._noHist && this._years().cur !== new Date().getFullYear()));
       return p === 'all' && !!(this._noHist || hp);
     }
@@ -1632,7 +1638,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const toKwh = (v) => (m3 ? (f > 0 ? v * f : null) : /^wh$/i.test(unit) ? v / 1000 : /^mwh$/i.test(unit) ? v * 1000 : v);
       const now = new Date(), yr = now.getFullYear(), M = this._gasM || {}, p = this._period;
       const sumY = (y) => Array.from({ length: 12 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0);
-      const raw = p === 'day' ? this._gasD.day : p === 'week' ? this._gasD.week : p === 'month' ? (this._msel ? M[this._msel.k] || 0 : M[key(yr, now.getMonth())] || 0)
+      const raw = this._navOn() ? this._gasRng : p === 'day' ? this._gasD.day : p === 'week' ? this._gasD.week : p === 'month' ? (this._msel ? M[this._msel.k] || 0 : M[key(yr, now.getMonth())] || 0)
         : p === 'year' ? sumY(c._lt ? this._years().cur : yr) : p === 'all' ? Object.values(M).reduce((a, v) => a + v, 0) : p === 'range' ? this._gasRng : null;
       const kwh = raw === null || raw === undefined ? null : toKwh(raw);
       const shown = kwh !== null ? kwh : raw;
@@ -1641,8 +1647,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._f('gasEc', m3 && raw !== null && raw !== undefined && kwh !== null ? `${nf(raw, raw < 100 ? 1 : 0)} ${esc(unit)}` : T('st.gas.used'));
       // Kosten: Preis je kWh (mit m³ ohne Umrechnung je m³), dazu der Grundpreis anteilig wie beim Strom
       const pr = WD.price(h, c.gas_price, c.gas_price_ct, 0), bf = parseFloat(String(c.gas_base_fee ?? '').replace(',', '.')) || 0;
-      const days = p === 'day' ? 1 : p === 'week' ? (now.getDay() + 6) % 7 + 1 : p === 'month' ? (this._msel ? new Date(this._msel.y, this._msel.i + 1, 0).getDate() : now.getDate())
-        : p === 'year' ? ((c._lt ? this._years().cur : yr) === yr ? Math.floor((now - new Date(yr, 0, 1)) / 864e5) + 1 : 365) : p === 'range' && this._rng ? this._rng.days.length : p === 'all' ? Object.keys(M).length * 30.4 : 0;
+      const days = this._rngMode() && this._rng ? this._rng.days.length : p === 'day' ? 1 : p === 'week' ? (now.getDay() + 6) % 7 + 1 : p === 'month' ? (this._msel ? new Date(this._msel.y, this._msel.i + 1, 0).getDate() : now.getDate())
+        : p === 'year' ? ((c._lt ? this._years().cur : yr) === yr ? Math.floor((now - new Date(yr, 0, 1)) / 864e5) + 1 : 365) : this._rngMode() && this._rng ? this._rng.days.length : p === 'all' ? Object.keys(M).length * 30.4 : 0;
       const fee = bf * 12 / 365 * days;
       const cost = raw === null || raw === undefined || (pr <= 0 && fee <= 0) ? null : (kwh !== null ? kwh : raw) * pr + fee;
       this._count('gasC', cost, cost !== null && cost < 100 ? 2 : 0);
@@ -1658,10 +1664,21 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
       this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');
     }
-    async _loadRange() {
+    _loadRange() { if (this._rgFrom && this._rgTo) this._loadSpan(new Date(this._rgFrom + 'T00:00:00'), new Date(this._rgTo + 'T00:00:00')); }
+    // Blättern (period_nav): Anfang, Ende (beide Tage eingeschlossen) und Bezeichnung des gewählten früheren Zeitraums
+    _navOn() { return !!this._c._nav && this._off < 0 && ['day', 'week', 'month', 'year'].includes(this._period); }
+    _rngMode() { return this._period === 'range' || this._navOn(); }
+    _navSpan() {
+      const n = new Date(), o = this._off, P = this._period, L = WD.state.loc;
+      if (P === 'day') { const a = new Date(n.getFullYear(), n.getMonth(), n.getDate() + o); return { a, b: a, label: o === 0 ? T('st.today') : a.toLocaleDateString(L, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) }; }
+      if (P === 'week') { const a = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getDay() + 6) % 7 + 7 * o), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6), f = (d) => d.toLocaleDateString(L, { day: '2-digit', month: '2-digit' }); return { a, b: o === 0 ? n : b, label: o === 0 ? T('st.week') : `${f(a)} – ${f(b)}${b.getFullYear() !== n.getFullYear() ? ' ' + b.getFullYear() : ''}` }; }
+      if (P === 'month') { const a = new Date(n.getFullYear(), n.getMonth() + o, 1); return { a, b: new Date(a.getFullYear(), a.getMonth() + 1, 0), label: MONL[a.getMonth()] + ' ' + a.getFullYear() }; }
+      const y = n.getFullYear() + o; return { a: new Date(y, 0, 1), b: new Date(y, 11, 31), label: String(y) };
+    }
+    _loadNav() { if (!this._navOn()) return; const s = this._navSpan(); this._loadSpan(s.a, s.b, s.label); }
+    async _loadSpan(a, b, label) {
       const c = this._c, h = this._hass;
-      if (!h || !h.callWS || !this._rgFrom || !this._rgTo) return;
-      let a = new Date(this._rgFrom + 'T00:00:00'), b = new Date(this._rgTo + 'T00:00:00');
+      if (!h || !h.callWS) return;
       if (b < a) [a, b] = [b, a];
       const end = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1), tok = (this._rgTok || 0) + 1;
       this._rgTok = tok; this._rng = null; this._render();
@@ -1686,16 +1703,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       });
       if (!c.pv_total) out.pv = null;
       const f = (s) => new Date(s + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: '2-digit' });
-      out.label = `${f(ymd(a.getTime()))} – ${f(ymd(b.getTime()))}`;
+      out.label = label || `${f(ymd(a.getTime()))} – ${f(ymd(b.getTime()))}`;
       this._rng = days.length ? out : null;
-      if (this._period === 'range') this._render();
+      if (this._rngMode()) this._render();
     }
     _periodVals() {
       const c = this._c, h = this._hass, M = this._m, now = new Date();
       // Jahr und Gesamt nicht aus zwei Monaten rechnen, solange der Rest lädt
       if (this._past()) return null;
+      if (this._rngMode()) return this._rng || null;
       if (this._period === 'day') return this._dayVals();
-      if (this._period === 'range') return this._rng || null;
       if (this._period === 'week') return this._ccW ? { ...this._ccW, label: T('st.week') } : null;
       if (!M) return null;
       // Laufender Monat, laufendes Jahr und Gesamt: die laufende Stunde dazu. Ein gewählter früherer Monat oder ein früheres Jahr bleibt unberührt
@@ -1742,6 +1759,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const price = WD.priceNow(h, c, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0), CUR = cur();
       this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.p === this._period));
       { const rg = this._$('.rng'); if (rg) rg.classList.toggle('on', this._period === 'range'); }
+      { const pn = this._$('.pnav'), on = !!c._nav && ['day', 'week', 'month', 'year'].includes(this._period); if (pn) { pn.classList.toggle('on', on); if (on) { this._f('pnavL', esc(this._navSpan().label)); const nx = pn.querySelector('[data-n="1"]'); if (nx) nx.disabled = this._off >= 0; } } }
       if (c._msel) {
         const mt = this._$('.tab[data-p="month"]'), s = this._msel, ny = new Date().getFullYear();
         if (mt) mt.textContent = s ? MON[s.i] + (s.y !== ny ? ' ' + String(s.y).slice(2) : '') : MON[new Date().getMonth()];
@@ -1816,7 +1834,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         if (d) d.style.display = okD || okS || okP ? '' : 'none';
         if (!okD) this._f('dnP', esc(p && p.label ? p.label : ''));
       }
-      const hn = this._$('[data-f="dHint"]'), hl = this._period === 'day' ? this._dHints || [] : [];
+      const hn = this._$('[data-f="dHint"]'), hl = this._period === 'day' && !this._navOn() ? this._dHints || [] : [];
       if (hn) { hn.style.display = hl.length ? '' : 'none'; this._f('dHint', hl.map((x) => `<span><ha-icon icon="mdi:alert-outline"></ha-icon>${x}</span>`).join('')); }
       // Amortisation (Lebensdauer-Zähler, heutige Preise)
       const inv = val(h, c.investment, typeof c.investment_eur === 'number' ? c.investment_eur : 0);
@@ -1984,6 +2002,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     // Balken je Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage, Jahr 12 Monate, Gesamt die Jahre. null: Daten fehlen noch
     _srcBuckets() {
       const c = this._c, M = this._m, P = this._period, now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate();
+      if (this._navOn()) return null; // Früherer Zeitraum (period_nav): kein Verlauf, wie beim freien Zeitraum
       // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
       const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, h: x.h, cur: x.cur, o, v: o ? this._split(o) : null }; });
       // #95 (PV-Joe): Wochentag in der ersten Zeile des Hinweises

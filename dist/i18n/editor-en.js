@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.20 - MIT License */
+/*! energy-cockpit v0.53.0-beta.21 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -599,6 +599,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Grundgebühr je Monat (€)': 'Standing charge per month (€)',
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
+    'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Gas: meter (m³ or kWh, total counter)',
     'Gas: Name des Bereichs': 'Gas: section name',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Gas: kWh per m³ (calorific value × correction factor, e.g. 10.3)',

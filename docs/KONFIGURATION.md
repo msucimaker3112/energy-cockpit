@@ -1154,6 +1154,16 @@ gas_base_fee: 14.90                      # optional: Grundpreis in Euro pro Mona
 
 Ein m³-Zähler ohne `gas_kwh_per_m3` wird in m³ angezeigt, der Preis gilt dann je m³.
 
+### Blättern: `period_nav`
+
+Wunsch aus [#235](https://github.com/msucimaker3112/energy-cockpit/issues/235) und [#206](https://github.com/msucimaker3112/energy-cockpit/issues/206). Mit `period_nav: true` stehen unter den Reitern **Heute**, **Woche**, **Monat** und **Jahr** zwei Pfeile, mit denen du tage-, wochen-, monats- oder jahresweise zurück und wieder vor blätterst. Ein Wechsel des Reiters springt zurück zum laufenden Zeitraum. Im Editor heißt der Schalter „Pfeile zum Blättern …“.
+
+```yaml
+period_nav: true
+```
+
+Frühere Zeiträume rechnet die Karte wie den freien Zeitraum aus den Tageswerten der Zähler: Geldkacheln, Autarkie, Eigenverbrauch, Donut und Gas, mit `grid_price_history` zum damaligen Preis, der Grundpreis anteilig je Tag. Stundenpreise, Kosten pro Verbraucher und der Verlauf gelten nur für den laufenden Zeitraum und erscheinen beim Blättern nicht. Wie weit du zurückkommst, hängt davon ab, wie lange Home Assistant die Langzeitstatistik der Zähler hat. Ohne die Einstellung bleibt die Karte wie bisher.
+
 ### Frei wählbarer Zeitraum: `period_range`
 
 Wunsch aus [#169](https://github.com/msucimaker3112/energy-cockpit/issues/169). Mit `period_range: true` bekommt die Statistik-Karte den Reiter **Zeitraum** mit zwei Datumsfeldern (Von, Bis; Standard: Monatsanfang bis heute). Stromkosten, Einspeiseerlös, Ersparnis, Eigenverbrauch, Autarkie und der Donut gelten dann für genau diese Tage. Die Karte holt dafür die Tageswerte der Hauszähler aus der Langzeitstatistik. Jeder Tag zählt zum damaligen Preis (`grid_price_history`, `feed_in_history`), sonst zum heutigen; der Grundpreis anteilig je Tag. Stundenpreise (`hourly_pricing`) und „Kosten pro Verbraucher“ gibt es für den freien Zeitraum noch nicht. Ohne die Option bleibt die Karte wie bisher. Im Editor unter „Alle Felder“.

@@ -1,0 +1,60 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik: Blättern (#235) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #235/#206: period_nav: true zeigt Pfeile bei Heute, Monat und Jahr. Tage mit Werten: gestern, Mitte Vormonat, Mitte Juni Vorjahr, je PV 10, Bezug 4, Einspeisung 3 kWh.
+   Preis 30 ct: je Tag Kosten 1,20. Ohne Option keine Pfeile. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const N=new Date(),iso=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const DAYS=[iso(new Date(N.getFullYear(),N.getMonth(),N.getDate()-1)),iso(new Date(N.getFullYear(),N.getMonth()-1,15)),iso(new Date(N.getFullYear()-1,5,15))];
+const inSpan=(a,b)=>DAYS.filter(d=>d>=iso(a)&&d<=iso(b)).length,eur=(n)=>(n*1.2).toFixed(2).replace('.',',');
+const row={pv:10,imp:4,exp:3};
+const map={'sensor.pv':'pv','sensor.imp':'imp','sensor.exp':'exp'};
+const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{
+  if(m.period!=='day'||!(m.types||[]).includes('change'))return {};
+  const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):1e15,r={};
+  (m.statistic_ids||[]).forEach(id=>{if(!map[id])return;r[id]=DAYS.map(d=>new Date(d+'T00:00:00').getTime()).filter(t=>t>=from&&t<to).map(t=>({start:t,change:row[map[id]]}));});return r;}};
+const base={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8};
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const t=(e,k)=>{const x=q(e,`[data-t="${k}"]`);return x?x.textContent.trim():null;};
+const setRange=async(e,a,b)=>{for(const [k,v] of [['from',a],['to',b]]){const i=q(e,`.rng input[data-r="${k}"]`);i.value=v;i.dispatchEvent(new Event('change'));}await wait(1800);};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(base);await wait(800);
+  ok('ohne period_nav: keine Pfeile (wie bisher)',!q(e,'.pnav'));
+  e=mount({...base,period_nav:true});await wait(800);
+  q(e,'.tab[data-p="day"]').click();await wait(300);
+  const pn=q(e,'.pnav'),lab=()=>q(e,'[data-f="pnavL"]').textContent.trim(),prev=()=>q(e,'.pnav [data-n="-1"]'),next=()=>q(e,'.pnav [data-n="1"]');
+  ok('Heute: Pfeile sichtbar, Bezeichnung „Heute“, vor gesperrt',!!pn&&pn.classList.contains('on')&&lab()==='Heute'&&next().disabled,lab());
+  prev().click();await wait(1500);
+  const y=new Date(N.getFullYear(),N.getMonth(),N.getDate()-1);
+  ok('zurück: gestern mit Datum',lab().includes(y.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})),lab());
+  ok('gestern: Kosten 4 kWh × 30 ct = 1,20',t(e,'cost')==='1,20',t(e,'cost'));
+  ok('gestern: Ersparnis 7 kWh × 30 ct = 2,10',t(e,'pvsav')==='2,10',t(e,'pvsav'));
+  ok('vor jetzt frei',!next().disabled);
+  prev().click();await wait(1500);
+  ok('vorgestern ohne Werte: keine Kosten',t(e,'cost')!=='1,20',t(e,'cost'));
+  next().click();next().click();await wait(800);
+  ok('zweimal vor: wieder Heute',lab()==='Heute'&&next().disabled,lab());
+  q(e,'.tab[data-p="month"]').click();await wait(800);
+  ok('Monat: Pfeile da',q(e,'.pnav').classList.contains('on'));
+  prev().click();await wait(1500);
+  const pm=new Date(N.getFullYear(),N.getMonth()-1,1),pme=new Date(N.getFullYear(),N.getMonth(),0);
+  ok('Vormonat: Name und Jahr',lab()===pm.toLocaleDateString('de-DE',{month:'long'})+' '+pm.getFullYear(),lab());
+  ok('Vormonat: Kosten',t(e,'cost')===eur(inSpan(pm,pme)),t(e,'cost')+' erwartet '+eur(inSpan(pm,pme)));
+  q(e,'.tab[data-p="year"]').click();await wait(800);
+  ok('Reiterwechsel: zurück auf den laufenden Zeitraum',lab()===String(N.getFullYear()),lab());
+  prev().click();await wait(1800);
+  const ya=new Date(N.getFullYear()-1,0,1),yb=new Date(N.getFullYear()-1,11,31);
+  ok('Vorjahr: Bezeichnung',lab()===String(N.getFullYear()-1),lab());
+  ok('Vorjahr: Kosten',t(e,'cost')===eur(inSpan(ya,yb)),t(e,'cost')+' erwartet '+eur(inSpan(ya,yb)));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run();}
+else{mount({...base,period_nav:true});}
+</script></body></html>

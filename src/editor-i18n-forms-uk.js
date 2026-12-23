@@ -185,6 +185,7 @@
     'Grundgebühr je Monat (€)': 'Абонплата на місяць (€)',
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
+    'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Газ: лічильник (м³ або кВт·год, загальний)',
     'Gas: Name des Bereichs': 'Газ: назва розділу',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Газ: кВт·год на м³ (теплотворність × коефіцієнт, напр. 10,3)',

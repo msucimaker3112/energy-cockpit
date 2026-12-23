@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.21 (Vorabversion)
+- **Statistik: Blättern** ([#235](https://github.com/msucimaker3112/energy-cockpit/issues/235), clajog; [#206](https://github.com/msucimaker3112/energy-cockpit/issues/206)): `period_nav: true` zeigt Pfeile unter den Reitern Heute, Woche, Monat und Jahr. Damit blätterst du tage-, wochen-, monats- oder jahresweise zurück. Frühere Zeiträume rechnen aus den Tageswerten wie der freie Zeitraum. Ohne die Einstellung bleibt die Karte wie bisher.
+
 ## 0.53.0-beta.20 (Vorabversion)
 - **E-Auto-Karte: Ladering mit Datenfeldern**: `car_style: ring` (im Editor „Darstellung der Grafik“) zeigt statt des Autos einen Ladering mit Ladestand, Ziel-Markierung, Leistung und aktueller Herkunft. Daneben stehen vier Datenfelder: Reichweite, diese bzw. letzte Ladung mit Herkunft, Dauer und Netzkosten, Fahrzeug mit Kilometerstand und Verbrauch, Ladestand der letzten 24 Stunden als Verlauf. Ohne die Einstellung bleibt das Auto wie bisher.
 - **Zweiter Netzzähler in der Netz-Kachel** ([#122](https://github.com/msucimaker3112/energy-cockpit/issues/122), Mirco): Mit `grid2.placement: grid` steht groß jetzt der Bezug beider Zähler, darunter die Aufteilung. Beide Zeilen zeigen die Kosten pro Stunde zum eigenen Tarif und erscheinen auch in der Kurzansicht (dort ohne Kosten).

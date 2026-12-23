@@ -303,6 +303,9 @@
       "path": "test/stats-range.html"
     },
     {
+      "path": "test/stats-nav.html"
+    },
+    {
       "path": "test/stats-ccgrid.html"
     },
     {
@@ -1823,6 +1826,20 @@
       "fontMode": "inter"
     },
     {
+      "id": "stats-nav",
+      "path": "test/stats-nav.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
       "id": "stats-ccgrid",
       "path": "test/stats-ccgrid.html",
       "query": "test=1&still=1",
@@ -2450,6 +2467,7 @@
         "stats-gas",
         "stats-hide",
         "stats-loading",
+        "stats-nav",
         "stats-polish",
         "stats-pvlist",
         "stats-range",
@@ -2460,8 +2478,8 @@
         "stats-timezone",
         "v0490"
       ],
-      "nominalChecks": 222,
-      "scenarios": 16
+      "nominalChecks": 236,
+      "scenarios": 17
     }
   ],
   "fullParts": [
@@ -2692,14 +2710,15 @@
         "stats-colors",
         "stats-fit",
         "stats-loading",
+        "stats-nav",
         "stats-range",
         "stats-start",
         "stats-textsize",
         "stats-timezone"
       ],
-      "nominalChecks": 96,
-      "timeoutMs": 660000,
-      "planningMs": 980000
+      "nominalChecks": 110,
+      "timeoutMs": 720000,
+      "planningMs": 1080000
     },
     {
       "id": "S6-2",
@@ -2730,5 +2749,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2183
+  "nominalChecks": 2197
 }
