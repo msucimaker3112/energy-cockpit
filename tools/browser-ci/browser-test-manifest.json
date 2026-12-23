@@ -893,8 +893,8 @@
       "path": "test/flow-grid2-place.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 8,
-      "januaryAssertions": 8,
+      "expectedAssertions": 16,
+      "januaryAssertions": 16,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -1799,8 +1799,8 @@
       "path": "test/stats-gas.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 12,
-      "januaryAssertions": 12,
+      "expectedAssertions": 13,
+      "januaryAssertions": 13,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2343,7 +2343,7 @@
         "flow-top",
         "flow-why"
       ],
-      "nominalChecks": 444,
+      "nominalChecks": 452,
       "scenarios": 24
     },
     {
@@ -2460,7 +2460,7 @@
         "stats-timezone",
         "v0490"
       ],
-      "nominalChecks": 221,
+      "nominalChecks": 222,
       "scenarios": 16
     }
   ],
@@ -2527,7 +2527,7 @@
         "flow-sort",
         "flow-top"
       ],
-      "nominalChecks": 127,
+      "nominalChecks": 135,
       "timeoutMs": 780000,
       "planningMs": 1260000
     },
@@ -2714,7 +2714,7 @@
         "stats-stable",
         "v0490"
       ],
-      "nominalChecks": 125,
+      "nominalChecks": 126,
       "timeoutMs": 660000,
       "planningMs": 980000
     }
@@ -2730,5 +2730,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2174
+  "nominalChecks": 2183
 }

@@ -4310,8 +4310,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const fe = (k) => (c.pv && c.pv[k]) || (c.pv2 && c.pv2[k]) || '';
     if (fe('forecast_tomorrow')) stats += d('fc1', T(fsw ? 'stat.fc1p' : 'stat.fc1'), PAL.pv, fe('forecast_tomorrow'));
     if (fe('forecast_day_after')) stats += d('fc2', T(fsw ? 'stat.fc2p' : 'stat.fc2'), PAL.pv, fe('forecast_day_after'));
-    if (c.grid && c.grid.daily_import) stats += d('imp', T('stat.imp'), PAL.imp);
-    if (c.grid && c.grid.daily_export) stats += d('exp', T('stat.exp'), PAL.exp);
+    // #126 (Georg): grid.daily_tiles: false blendet „Bezug heute“ und „Einspeisung heute“ unten aus, z. B. wenn sie mit show_daily schon in der Netz-Kachel stehen
+    if (c.grid && c.grid.daily_import && c.grid.daily_tiles !== false) stats += d('imp', T('stat.imp'), PAL.imp);
+    if (c.grid && c.grid.daily_export && c.grid.daily_tiles !== false) stats += d('exp', T('stat.exp'), PAL.exp);
     // Tageswert je Verbraucher (optional, #106): eigene Kachel "<Name> heute" mit dem Sensor consumers[].daily (kWh)
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
     // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
@@ -5658,6 +5659,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._link('pv', on, true, PAL.pv, pv1);
     }
     if (c.grid) {
+      // #122 (Mirco): mit grid2.placement: grid steht groß der Bezug beider Zähler, die Zeilen darunter teilen ihn auf
+      const gridM = grid; if (this._g2InGrid && grid !== null) grid += g2w;
       const el = this._$('[data-k="grid"]'), on = Math.abs(grid || 0) > TH, imp = (grid || 0) > 0;
       const col = imp ? PAL.imp : PAL.exp;
       el.style.setProperty('--c', on ? col : PAL.mut);
@@ -5670,7 +5673,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const costOn = c.show_cost_rate === true, g = [];
       if (costOn) {
         const gp = WD.priceNow(h, c, null), fp = WD.price(h, c.feed_in, c.feed_in_ct, 0);
-        if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
+        if (this._g2InGrid) { /* Kosten stehen in den beiden Zeilen */ } else if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
         else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
         this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
       }
@@ -5683,16 +5686,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
       }
       // #122: zweiter Netzbezug (grid2.placement: grid) als eigene Zeilen: Hauptzähler und zweiter Zähler, mit Kosten pro Stunde zum eigenen Preis
       if (this._g2InGrid) {
-        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
-        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), grid === null ? '—' : this._fW(Math.max(0, grid))), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+        // Kosten pro Stunde je Zeile zum eigenen Tarif; in der Kurzansicht nur die beiden Zeilen ohne Kosten
+        const cmpG = !!this._cmp, gpM = WD.priceNow(h, c, null), mW = gridM === null ? null : Math.max(0, gridM);
+        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = !cmpG && g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
+        const costM = !cmpG && mW !== null && mW > TH && gpM > 0 ? ` · ${nf(mW / 1000 * gpM, 2)} ${cur()}/h` : '';
+        if (cmpG) g.length = 0;
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), mW === null ? '—' : this._fW(mW) + costM), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
       }
-      if (c.grid.co2_intensity || c.grid.co2_fossil) {
+      if ((c.grid.co2_intensity || c.grid.co2_fossil) && !(this._g2InGrid && this._cmp)) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
       } else if (costOn || c.grid.show_daily === true || this._g2InGrid) this._set('.grid .sub', g.join(''), true);
+      if (this._g2InGrid) { const se = this._$('.grid .sub'); if (se) se.classList.toggle('fco', !!this._cmp && g.length > 0); }
+      grid = gridM;
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -6304,7 +6313,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(bool('daily_tiles', true), { label: 'Bezug und Einspeisung heute auch unten als Kacheln' }), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), { name: 'placement', label: 'Anzeige', selector: { select: { mode: 'dropdown', options: [{ value: 'consumers', label: 'Als Kachel bei den Verbrauchern (Standard)' }, { value: 'grid', label: 'Als Zeile in der Netz-Kachel' }] } } }, ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
@@ -10187,7 +10196,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const vals = Array.from({ length: 12 }, (x, i) => M[key(yr, i)] || 0), mx = Math.max(...vals, 1e-9);
       const bars = el.querySelector('.gs-bars'), lb = el.querySelector('.gs-lb');
       if (bars.children.length !== 12) { bars.innerHTML = vals.map(() => '<div></div>').join(''); lb.innerHTML = MON.map((x) => `<span>${esc(String(x).slice(0, 1))}</span>`).join(''); }
-      vals.forEach((v, i) => { const b = bars.children[i]; b.style.height = Math.max(2, v / mx * 70) + 'px'; b.classList.toggle('cur', i === now.getMonth()); const k1 = toKwh(v); b.title = `${MON[i]}: ${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; });
+      vals.forEach((v, i) => { const b = bars.children[i]; b.style.height = Math.max(2, v / mx * 70) + 'px'; b.classList.toggle('cur', i === now.getMonth()); const k1 = toKwh(v);
+        // #140 (Thomas): Kosten des Monats im Tooltip, Grundpreis im laufenden Monat anteilig
+        const mc = v > 0 && (pr > 0 || bf > 0) && i <= now.getMonth() ? (k1 !== null ? k1 : v) * pr + (i === now.getMonth() ? bf * 12 / 365 * now.getDate() : bf) : null;
+        b.title = `${MON[i]}: ${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}${mc !== null ? ` · ${nf(mc, 2)} ${cur()}` : ''}`; });
       const ytd = (y) => Array.from({ length: now.getMonth() + 1 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0), a1 = ytd(yr), a0 = ytd(yr - 1);
       const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
       this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');
@@ -14077,6 +14089,7 @@ WD.addTranslations('uk', {
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
     'Bezug und Einspeisung heute in der Kachel zeigen': 'Show today\'s import and export in the tile',
+    'Bezug und Einspeisung heute auch unten als Kacheln': 'Show today\'s import and export as tiles at the bottom too',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
     'Wasser: Preis je m³ (€)': 'Water: price per m³ (€)',
     'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Optional. The water tile then also shows today’s cost (consumption today × price). A sensor as the price works in YAML with cost_per_m3_entity.',
@@ -15017,6 +15030,7 @@ WD.edAdd('en', {
     'Zweite Solaranlage (PV 2): Seite': 'Друга сонячна установка (PV 2): сторона',
     'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
     'Bezug und Einspeisung heute in der Kachel zeigen': 'Показувати імпорт і віддачу за сьогодні в плитці',
+    'Bezug und Einspeisung heute auch unten als Kacheln': 'Показувати імпорт і віддачу за сьогодні також плитками внизу',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Показувати розподіл (дім, батарея, мережа)',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Необов’язково, типово увімкнено. Вимкніть, якщо дім і батарея вже мають власні плитки: тоді з плитки сонця зникнуть рядки «Дім», «Батарея» та «Мережа». Стрінги та прогноз залишаються.',
     'Wasser: Preis je m³ (€)': 'Вода: ціна за м³ (€)',

@@ -38,6 +38,7 @@ async function run(){
   const feeM=12*12/365*now.getDate(),costM=100*0.1+feeM;
   ok('Monat: Kosten 100 × 0,10 + Grundpreis anteilig',t(e,'gasC')===de(costM,costM<100?2:0),t(e,'gasC')+' erwartet '+de(costM,2));
   ok('12 Monatsbalken, aktueller Monat markiert',q(e,'.gs-bars').children.length===12&&q(e,'.gs-bars').children[now.getMonth()].classList.contains('cur'));
+  {const bt=q(e,'.gs-bars').children[now.getMonth()].title,feeM=12*12/365*now.getDate();ok('Tooltip Monatsbalken mit Kosten',bt.includes(de(100*0.1+feeM,2)+' €')&&/100 kWh/.test(bt),bt);}
   ok('Vorjahresvergleich',/Vorjahr/.test(f(e,'gasMeta'))&&/−17 %/.test(f(e,'gasMeta')),f(e,'gasMeta'));
   await tab(e,'year');
   ok('Jahr: 100 × Monate',t(e,'gasE')===de(100*(now.getMonth()+1),0),t(e,'gasE'));

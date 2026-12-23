@@ -1422,8 +1422,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const fe = (k) => (c.pv && c.pv[k]) || (c.pv2 && c.pv2[k]) || '';
     if (fe('forecast_tomorrow')) stats += d('fc1', T(fsw ? 'stat.fc1p' : 'stat.fc1'), PAL.pv, fe('forecast_tomorrow'));
     if (fe('forecast_day_after')) stats += d('fc2', T(fsw ? 'stat.fc2p' : 'stat.fc2'), PAL.pv, fe('forecast_day_after'));
-    if (c.grid && c.grid.daily_import) stats += d('imp', T('stat.imp'), PAL.imp);
-    if (c.grid && c.grid.daily_export) stats += d('exp', T('stat.exp'), PAL.exp);
+    // #126 (Georg): grid.daily_tiles: false blendet „Bezug heute“ und „Einspeisung heute“ unten aus, z. B. wenn sie mit show_daily schon in der Netz-Kachel stehen
+    if (c.grid && c.grid.daily_import && c.grid.daily_tiles !== false) stats += d('imp', T('stat.imp'), PAL.imp);
+    if (c.grid && c.grid.daily_export && c.grid.daily_tiles !== false) stats += d('exp', T('stat.exp'), PAL.exp);
     // Tageswert je Verbraucher (optional, #106): eigene Kachel "<Name> heute" mit dem Sensor consumers[].daily (kWh)
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
     // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
@@ -2770,6 +2771,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._link('pv', on, true, PAL.pv, pv1);
     }
     if (c.grid) {
+      // #122 (Mirco): mit grid2.placement: grid steht groß der Bezug beider Zähler, die Zeilen darunter teilen ihn auf
+      const gridM = grid; if (this._g2InGrid && grid !== null) grid += g2w;
       const el = this._$('[data-k="grid"]'), on = Math.abs(grid || 0) > TH, imp = (grid || 0) > 0;
       const col = imp ? PAL.imp : PAL.exp;
       el.style.setProperty('--c', on ? col : PAL.mut);
@@ -2782,7 +2785,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const costOn = c.show_cost_rate === true, g = [];
       if (costOn) {
         const gp = WD.priceNow(h, c, null), fp = WD.price(h, c.feed_in, c.feed_in_ct, 0);
-        if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
+        if (this._g2InGrid) { /* Kosten stehen in den beiden Zeilen */ } else if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
         else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
         this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
       }
@@ -2795,16 +2798,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
       }
       // #122: zweiter Netzbezug (grid2.placement: grid) als eigene Zeilen: Hauptzähler und zweiter Zähler, mit Kosten pro Stunde zum eigenen Preis
       if (this._g2InGrid) {
-        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
-        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), grid === null ? '—' : this._fW(Math.max(0, grid))), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+        // Kosten pro Stunde je Zeile zum eigenen Tarif; in der Kurzansicht nur die beiden Zeilen ohne Kosten
+        const cmpG = !!this._cmp, gpM = WD.priceNow(h, c, null), mW = gridM === null ? null : Math.max(0, gridM);
+        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = !cmpG && g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
+        const costM = !cmpG && mW !== null && mW > TH && gpM > 0 ? ` · ${nf(mW / 1000 * gpM, 2)} ${cur()}/h` : '';
+        if (cmpG) g.length = 0;
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), mW === null ? '—' : this._fW(mW) + costM), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
       }
-      if (c.grid.co2_intensity || c.grid.co2_fossil) {
+      if ((c.grid.co2_intensity || c.grid.co2_fossil) && !(this._g2InGrid && this._cmp)) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
       } else if (costOn || c.grid.show_daily === true || this._g2InGrid) this._set('.grid .sub', g.join(''), true);
+      if (this._g2InGrid) { const se = this._$('.grid .sub'); if (se) se.classList.toggle('fco', !!this._cmp && g.length > 0); }
+      grid = gridM;
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
