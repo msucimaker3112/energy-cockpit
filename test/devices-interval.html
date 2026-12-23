@@ -1,0 +1,38 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Geräte: Aktualisierungsintervall und Standby-Ausnahme Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #135: update_interval (Sekunden) beruhigt das Neuzeichnen, der neueste Wert erscheint nach Ablauf; standby_hint: false nimmt ein Gerät vom Standby-Hinweis aus.
+   Ohne die Optionen bleibt alles wie bisher. Aufruf: ?test=1&still=1 */
+const S=(state,attrs)=>({state:String(state),attributes:Object.assign({},attrs||{}),last_changed:new Date(Date.now()-3600e3).toISOString(),last_updated:'x'});
+const hassW=(w,gw)=>({states:{'sensor.house':S(1400,{unit_of_measurement:'W'}),'switch.tv':S('on'),'sensor.tv_p':S(w,{unit_of_measurement:'W'}),'switch.gw':S('on'),'sensor.gw_p':S(gw===undefined?13:gw,{unit_of_measurement:'W'})},
+ language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({}),callService:async()=>{}});
+const cfg=(o,gw)=>Object.assign({home:'sensor.house',rooms:[{name:'Wohnen',devices:[{name:'TV',type:'plug',entity:'switch.tv',power:'sensor.tv_p'},Object.assign({name:'Gateway',type:'plug',entity:'switch.gw',power:'sensor.gw_p'},gw||{})]}]},o||{});
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-devices-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+const dv=(e,n)=>[...e.shadowRoot.querySelectorAll('.dv')].find((x)=>x.querySelector('.nm').textContent.indexOf(n)===0);
+const pw=(e,n)=>{const d=dv(e,n);return d?d.textContent.replace(/\s+/g,' '):'';};
+const pill=(e)=>{const p=e.shadowRoot.querySelector('.pill.sb');return p?p.textContent.trim():'';};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(cfg(),hassW(100));await wait(600);
+  e.hass=hassW(250);await wait(1300);
+  ok('ohne update_interval: neuer Wert nach spätestens 1 s (wie bisher)',/250/.test(pw(e,'TV')),pw(e,'TV'));
+  e=mount(cfg({update_interval:2}),hassW(100));await wait(600);
+  ok('mit update_interval: erster Stand sofort',/100/.test(pw(e,'TV')),pw(e,'TV'));
+  e.hass=hassW(250);await wait(100);e.hass=hassW(300);await wait(700);
+  ok('mit update_interval 2 s: nach 1,4 s noch der erste Stand',/100/.test(pw(e,'TV'))&&!/300/.test(pw(e,'TV')),pw(e,'TV'));
+  await wait(1200);
+  ok('nach Ablauf: neuester Wert (300 W, 250 W übersprungen)',/300/.test(pw(e,'TV')),pw(e,'TV'));
+  e=mount(cfg(),hassW(100,13));await wait(800);
+  ok('ohne standby_hint: Gateway mit 13 W im Standby-Hinweis (wie bisher)',/Gateway/.test(pill(e)),pill(e));
+  e=mount(cfg({},{standby_hint:false}),hassW(100,13));await wait(800);
+  ok('standby_hint: false: kein Hinweis für das Gateway',!/Gateway/.test(pill(e)),pill(e)||'(kein Hinweis)');
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run();}
+else{mount(cfg(),hassW(100,13));}
+</script></body></html>

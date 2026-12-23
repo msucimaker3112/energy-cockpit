@@ -203,6 +203,14 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       WD.applyTheme(this, null, h);
       setLocale(h, this._c);
       if (!this._c) { this._hass = h; WD.setupHint(this, 'devices'); return; }
+      // #135 update_interval (optional, Sekunden): ruhigeres Neuzeichnen bei vielen Leistungssensoren. Der neueste Stand wird nach Ablauf gezeigt. Ohne: wie bisher
+      const iv = parseFloat(String(this._c.update_interval ?? '').replace(',', '.')) * 1000;
+      if (iv > 0 && this._hass) {
+        this._hPend = h;
+        const wait = iv - (Date.now() - (this._uLast || 0));
+        if (wait > 0) { if (!this._uT) this._uT = setTimeout(() => { this._uT = null; const hh = this._hPend; this._hPend = null; if (hh) this.hass = hh; }, wait); return; }
+      }
+      this._uLast = Date.now();
       const run = () => {
         // Sprache erst jetzt bekannt: statische Texte neu aufbauen
         if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
@@ -453,7 +461,10 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const ids = [];
       c.rooms.forEach((r) => (r.devices || []).forEach((d) => { if (d.energy && ids.indexOf(d.energy) < 0) ids.push(d.energy); }));
       (c.extra_consumers || []).forEach((x) => { if (x.energy && ids.indexOf(x.energy) < 0) ids.push(x.energy); });
-      const he = c.home_energy || {};
+      let he = c.home_energy || {}, cs = c;
+      // #144 home_energy.pv als Liste: mehrere PV-Zähler mit eigener Historie, WD.statCall addiert sie je Zeitabschnitt
+      { const pl = (Array.isArray(he.pv) ? he.pv : he.pv && typeof he.pv === 'object' ? Object.keys(he.pv).sort((a, b) => a - b).map((k) => he.pv[k]) : []).map((x) => (typeof x === 'string' ? x : x && x.entity)).filter(Boolean);
+        if (pl.length > 1) { he = Object.assign({}, he, { pv: WD.PV_SUM }); cs = Object.assign({}, c, { _vsum: { [WD.PV_SUM]: [...new Set(pl)] } }); } else if (pl.length === 1) he = Object.assign({}, he, { pv: pl[0] }); }
       ['pv', 'import', 'export', 'charge', 'discharge'].forEach((k) => { if (he[k] && ids.indexOf(he[k]) < 0) ids.push(he[k]); });
       if (!ids.length || !h.callWS) return;
       // Startdatum je Zähler (z. B. Steckdose, die vorher ein anderes Gerät gemessen hat)
@@ -467,7 +478,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
         // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
         const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
-        const r = await WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        const r = await WD.statCall(h, cs, { type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
         if (per !== this._per || off !== this._off) { this._eLoading = false; return; }
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
         Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime() && (!end || ts(x) < end.getTime())); });
@@ -556,7 +567,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         // PV-Überschuss: dieses Gerät könnte jetzt mit Sonnenstrom laufen
         el.classList.toggle('sunok', !!(d.pv_w && !run && surplus >= d.pv_w));
         // Standby-Detektiv: an, aber kaum Leistung
-        if (!d.lock && !d.ro && (d.type === 'media' ? !tvOn : on) && w !== null && w > 0.5 && w < c.standby_w && ['plug', 'strip', 'tv', 'console', 'media'].indexOf(d.type || 'plug') >= 0 && (!standby || w > standby.w)) standby = { d, w };
+        if (!d.lock && !d.ro && d.standby_hint !== false && (d.type === 'media' ? !tvOn : on) && w !== null && w > 0.5 && w < c.standby_w && ['plug', 'strip', 'tv', 'console', 'media'].indexOf(d.type || 'plug') >= 0 && (!standby || w > standby.w)) standby = { d, w };
         if (d.type === 'media') { el.classList.toggle('tvon', tvOn); this._renderMedia(d, el, w, tvOn); }
       });
       // Schalter-Chips (Steckdosen-Kanäle, Ambilight, Ton aus …) und Szenen

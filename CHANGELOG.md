@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.19 (Vorabversion)
+Viele Wünsche aus der Liste in einem Paket. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
+- **Generator oder Notstromaggregat** ([#229](https://github.com/msucimaker3112/energy-cockpit/issues/229), uzi2312): `generator` zeigt eine eigene Kachel rechts bei der Batterie mit Leistung, „Heute erzeugt“, Tankfüllstand als Balken und bis zu sechs Zusatzwerten. `hide_zero: true` blendet sie aus, solange er nichts liefert, `add_to_home: true` zählt ihn zum berechneten Hausverbrauch.
+- **Zweiter Netzzähler in der Netz-Kachel** ([#122](https://github.com/msucimaker3112/energy-cockpit/issues/122)): `grid2.placement: grid` zeigt Hauptzähler und zweiten Zähler (z. B. Wärmepumpe) als zwei Zeilen in der Netz-Kachel statt als Verbraucher.
+- **Totband für die Netzanzeige** ([#216](https://github.com/msucimaker3112/energy-cockpit/issues/216), MarkoBolt): `grid.deadband_w` zeigt kleine Werte um 0 W als 0 W ohne Richtung, für Speicher mit Nullregelung. Rechnungen bleiben beim Originalwert.
+- **Netzalarm und Überschuss-Banner im Editor** ([#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), Moosbueffel): eigene Abschnitte zum Ein- und Ausschalten und Einstellen.
+- **Statistik: Gas** ([#140](https://github.com/msucimaker3112/energy-cockpit/issues/140), [#189](https://github.com/msucimaker3112/energy-cockpit/issues/189)): `gas_total` mit Verbrauch und Kosten je Reiter, Monatsbalken und Vorjahresvergleich, in m³ oder kWh, mit Preis und Grundpreis.
+- **Statistik: frei wählbarer Zeitraum** ([#169](https://github.com/msucimaker3112/energy-cockpit/issues/169), kardaman): `period_range: true` fügt den Reiter „Zeitraum“ mit Von/Bis hinzu.
+- **Statistik und Geräte: mehrere PV-Zähler** ([#144](https://github.com/msucimaker3112/energy-cockpit/issues/144), PV-Joe): `pv_total` und `home_energy.pv` nehmen eine Liste von Gesamtzählern, jeder mit eigener Historie.
+- **Statistik: Netzbezug je Verbraucher** ([#199](https://github.com/msucimaker3112/energy-cockpit/issues/199), Grashuepfer18): `grid_energy` bei `cost_consumers` nimmt die Netzkosten aus dem eigenen Zähler des Geräts statt aus dem Haus-Mix.
+- **Statistik: Grundlast-Zeitfenster** ([#160](https://github.com/msucimaker3112/energy-cockpit/issues/160), dermike1309): `baseload_start` und `baseload_end`.
+- **Geräte-Karte** ([#135](https://github.com/msucimaker3112/energy-cockpit/issues/135), gemoaut-prog): `update_interval` für ruhigeres Neuzeichnen, `standby_hint: false` nimmt einzelne Geräte vom Standby-Hinweis aus.
+
 ## 0.53.0-beta.18 (Vorabversion)
 Beiträge von Benny1496 für den AC/DC-Hybridmodus. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
 - **Zellspannungen je Akkupaket** ([#227](https://github.com/msucimaker3112/energy-cockpit/pull/227), [#145](https://github.com/msucimaker3112/energy-cockpit/issues/145)): Mit `cell_voltages` an einem Paket unter `battery.modules` öffnet ein Tipp auf das Paket ein Fenster mit allen Zellspannungen. Höchste und niedrigste Zelle sind farbig markiert, darunter steht die Zelldifferenz in mV. Beliebig viele Zellen, herstellerunabhängig, im Editor je Paket einstellbar.

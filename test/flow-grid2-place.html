@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Zweiter Netzzähler Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #122: grid2.placement: grid. Der zweite Netzbezug steht als Zeile in der Netz-Kachel statt als Verbraucherkachel. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hassFor=(o)=>({states:Object.assign({'sensor.pv':S(1000),'sensor.grid':S(200),'sensor.bat':S(0),'sensor.soc':S(60,'%'),'sensor.wp':S(1500),'sensor.preis':S(0.2545,'EUR/kWh'),'sensor.dose':S(300)},o||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
+const base={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10}};
+const g2={entity:'sensor.wp',name:'Wärmepumpe',price_ct:25.45};
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  const q=(e,s)=>e.shadowRoot.querySelector(s),t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
+  let e=mount({...base,grid2:g2},hassFor());await wait(1500);
+  ok('ohne placement: Kachel bei den Verbrauchern (wie bisher)',!!q(e,'[data-k="c0"]')&&/Wärmepumpe/.test(t(e,'[data-k="c0"]')),t(e,'[data-k="c0"]'));
+  e=mount({...base,grid2:{...g2,placement:'grid'}},hassFor());await wait(1500);
+  ok('placement grid: keine Verbraucherkachel',!q(e,'[data-k="c0"]'));
+  ok('placement grid: Netz-Kachel zeigt Hauptzähler 200 W',/Hauptzähler 200 W/.test(t(e,'[data-k="grid"] .sub')),t(e,'[data-k="grid"] .sub'));
+  ok('placement grid: Netz-Kachel zeigt Wärmepumpe 1,5 kW mit Kosten 0,38 €/h',/Wärmepumpe 1,50? kW · 0,38 €\/h/.test(t(e,'[data-k="grid"] .sub')),t(e,'[data-k="grid"] .sub'));
+  ok('placement grid: Hausverbrauch weiter 2,7 kW',/2,7/.test(t(e,'.core .num')),t(e,'.core .num'));
+  ok('placement grid: Netzanteil im Ring weiter 63 %',t(e,'[data-m="grid"]')==='63 %',t(e,'[data-m="grid"]'));
+  e=mount({...base,grid2:{...g2,placement:'grid'},grid:{entity:'sensor.grid',main_name:'Haus'},consumers:[{name:'Dose',entity:'sensor.dose'}],show_rest:true},hassFor());await wait(1500);
+  ok('main_name: eigener Name für den Hauptzähler',/Haus 200 W/.test(t(e,'[data-k="grid"] .sub')),t(e,'[data-k="grid"] .sub'));
+  ok('„Nicht erfasst“ ohne den zweiten Zähler: 2,7 − 1,5 − 0,3 = 900 W',/900/.test(t(e,'[data-k="crest"] .num')),t(e,'[data-k="crest"] .num'));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run();}
+else{mount({...base,grid2:{...g2,placement:'grid'}},hassFor());}
+</script></body></html>

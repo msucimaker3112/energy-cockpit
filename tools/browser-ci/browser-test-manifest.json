@@ -12,6 +12,9 @@
       "path": "test/devices-sensor.html"
     },
     {
+      "path": "test/devices-interval.html"
+    },
+    {
       "path": "test/devices-textsize.html"
     },
     {
@@ -99,7 +102,16 @@
       "path": "test/flow-grid2.html"
     },
     {
+      "path": "test/flow-grid2-place.html"
+    },
+    {
       "path": "test/flow-gridside.html"
+    },
+    {
+      "path": "test/flow-generator.html"
+    },
+    {
+      "path": "test/flow-deadband.html"
     },
     {
       "path": "test/flow-groupnames.html"
@@ -237,6 +249,9 @@
       "path": "test/stats-baseload.html"
     },
     {
+      "path": "test/stats-glwin.html"
+    },
+    {
       "path": "test/stats-batloss.html"
     },
     {
@@ -274,6 +289,18 @@
     },
     {
       "path": "test/stats-grid2cost.html"
+    },
+    {
+      "path": "test/stats-pvlist.html"
+    },
+    {
+      "path": "test/stats-gas.html"
+    },
+    {
+      "path": "test/stats-range.html"
+    },
+    {
+      "path": "test/stats-ccgrid.html"
     },
     {
       "path": "test/stats-gridcharge.html"
@@ -389,6 +416,20 @@
       "timeoutMs": 60000,
       "expectedAssertions": 13,
       "januaryAssertions": 13,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "devices-interval",
+      "path": "test/devices-interval.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -831,12 +872,46 @@
       "fontMode": "inter"
     },
     {
+      "id": "flow-grid2-place",
+      "path": "test/flow-grid2-place.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
       "id": "flow-gridside",
       "path": "test/flow-gridside.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
       "expectedAssertions": 17,
       "januaryAssertions": 17,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-generator",
+      "path": "test/flow-generator.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 14,
+      "januaryAssertions": 14,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-deadband",
+      "path": "test/flow-deadband.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
       "resultFormat": "german",
       "fontMode": "inter"
     },
@@ -1480,6 +1555,16 @@
       "fontMode": "inter"
     },
     {
+      "id": "stats-glwin",
+      "path": "test/stats-glwin.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
       "id": "stats-batloss",
       "path": "test/stats-batloss.html",
       "query": "test=1&still=1",
@@ -1671,6 +1756,62 @@
       "timeoutMs": 60000,
       "expectedAssertions": 3,
       "januaryAssertions": 3,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-pvlist",
+      "path": "test/stats-pvlist.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 4,
+      "januaryAssertions": 4,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-gas",
+      "path": "test/stats-gas.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 12,
+      "januaryAssertions": 12,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-range",
+      "path": "test/stats-range.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 11,
+      "januaryAssertions": 11,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "stats-ccgrid",
+      "path": "test/stats-ccgrid.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 6,
+      "januaryAssertions": 6,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2125,8 +2266,8 @@
       "id": "S1",
       "label": "Energiefluss / PV / Speicher / 3D",
       "caseIds": [
-        "flow-3d-size",
         "flow-3d",
+        "flow-3d-size",
         "flow-bat-bigvalue",
         "flow-bat-gridcharge",
         "flow-batrow",
@@ -2147,8 +2288,8 @@
         "flow-share-soc",
         "flow-shared",
         "flow-solarbank",
-        "flow-sth-3d",
         "flow-sth",
+        "flow-sth-3d",
         "flow-temp",
         "flow-via",
         "flow-why-pvbat"
@@ -2164,7 +2305,10 @@
         "flow-colors",
         "flow-compact-info",
         "flow-ctl",
+        "flow-deadband",
         "flow-extra",
+        "flow-generator",
+        "flow-grid2-place",
         "flow-groupnames",
         "flow-groupsum",
         "flow-hidezero",
@@ -2177,40 +2321,43 @@
         "flow-phonerows",
         "flow-rest-consumers",
         "flow-ring",
+        "flow-show-split",
         "flow-sort",
         "flow-top",
-        "flow-why",
-        "flow-show-split"
+        "flow-why"
       ],
-      "nominalChecks": 414,
-      "scenarios": 21
+      "nominalChecks": 444,
+      "scenarios": 24
     },
     {
       "id": "S3",
       "label": "Aktualisierung / Geräte / Editor / Raum / Smoke",
       "caseIds": [
+        "devices",
+        "devices-interval",
         "devices-oneroom",
         "devices-sensor",
         "devices-textsize",
         "devices-year",
-        "devices",
         "edge",
         "editor-lists",
+        "ev-card",
+        "flow",
         "flow-anim",
         "flow-banner-thr",
         "flow-compact-forecast",
+        "flow-daily-error",
         "flow-daily-off",
         "flow-daily-on",
-        "flow-daily-error",
         "flow-forecast",
         "flow-interval",
         "flow-sky",
         "flow-trend",
         "flow-update",
         "flow-victron",
-        "flow",
         "i18n-lang",
         "prices",
+        "room",
         "room-cache",
         "room-extra",
         "room-kaskade",
@@ -2218,25 +2365,23 @@
         "room-kaskade-ohne",
         "room-stale",
         "room-verify",
-        "room",
+        "stats",
         "stats-charts",
         "stats-charts-night",
-        "stats",
         "v0452-wishes",
         "v0453-wishes",
         "v0470-big",
         "v0480-wishes",
+        "wizard",
+        "wizard-devices",
         "wizard-forecast",
         "wizard-help",
         "wizard-minus",
-        "wizard",
-        "wizard-devices",
-        "wizard-stats",
         "wizard-room",
-        "ev-card"
+        "wizard-stats"
       ],
-      "nominalChecks": 558,
-      "scenarios": 45
+      "nominalChecks": 564,
+      "scenarios": 46
     },
     {
       "id": "S4",
@@ -2247,6 +2392,7 @@
         "stats-battery",
         "stats-cc-cap",
         "stats-ccgroup",
+        "stats-glwin",
         "stats-grid2",
         "stats-gridcharge",
         "stats-history",
@@ -2254,8 +2400,8 @@
         "stats-longterm",
         "stats-startdate"
       ],
-      "nominalChecks": 214,
-      "scenarios": 11
+      "nominalChecks": 220,
+      "scenarios": 12
     },
     {
       "id": "S5",
@@ -2280,11 +2426,15 @@
       "label": "Statistik Layout / Sprache / Stabilität / Navigation",
       "caseIds": [
         "devices-nav",
+        "stats-ccgrid",
         "stats-colors",
         "stats-fit",
+        "stats-gas",
         "stats-hide",
         "stats-loading",
         "stats-polish",
+        "stats-pvlist",
+        "stats-range",
         "stats-revisit",
         "stats-stable",
         "stats-start",
@@ -2292,8 +2442,8 @@
         "stats-timezone",
         "v0490"
       ],
-      "nominalChecks": 188,
-      "scenarios": 12
+      "nominalChecks": 221,
+      "scenarios": 16
     }
   ],
   "fullParts": [
@@ -2348,19 +2498,20 @@
       "caseIds": [
         "flow-colors",
         "flow-compact-info",
+        "flow-grid2-place",
         "flow-groupnames",
         "flow-groupsum",
         "flow-homecolor",
         "flow-homeicon",
         "flow-phonefit",
         "flow-phonerows",
+        "flow-show-split",
         "flow-sort",
-        "flow-top",
-        "flow-show-split"
+        "flow-top"
       ],
-      "nominalChecks": 119,
-      "timeoutMs": 720000,
-      "planningMs": 1160000
+      "nominalChecks": 127,
+      "timeoutMs": 780000,
+      "planningMs": 1260000
     },
     {
       "id": "S2-2",
@@ -2368,7 +2519,9 @@
       "caseIds": [
         "flow-big",
         "flow-ctl",
+        "flow-deadband",
         "flow-extra",
+        "flow-generator",
         "flow-hidezero",
         "flow-hints",
         "flow-joe95",
@@ -2377,9 +2530,9 @@
         "flow-ring",
         "flow-why"
       ],
-      "nominalChecks": 295,
-      "timeoutMs": 660000,
-      "planningMs": 1060000
+      "nominalChecks": 317,
+      "timeoutMs": 780000,
+      "planningMs": 1260000
     },
     {
       "id": "S3-1",
@@ -2445,22 +2598,23 @@
       "id": "S3-4",
       "group": "S3",
       "caseIds": [
-        "devices-sensor",
         "devices",
+        "devices-interval",
+        "devices-sensor",
+        "flow",
         "flow-daily-off",
         "flow-forecast",
-        "flow",
-        "room-extra",
         "room",
+        "room-extra",
         "stats-charts",
         "stats-charts-night",
         "v0453-wishes",
         "wizard-forecast",
         "wizard-stats"
       ],
-      "nominalChecks": 127,
-      "timeoutMs": 840000,
-      "planningMs": 1320000
+      "nominalChecks": 133,
+      "timeoutMs": 900000,
+      "planningMs": 1420000
     },
     {
       "id": "S4-1",
@@ -2470,12 +2624,13 @@
         "stats-batloss",
         "stats-battery",
         "stats-ccgroup",
+        "stats-glwin",
         "stats-gridcharge",
         "stats-startdate"
       ],
-      "nominalChecks": 115,
-      "timeoutMs": 540000,
-      "planningMs": 780000
+      "nominalChecks": 121,
+      "timeoutMs": 600000,
+      "planningMs": 880000
     },
     {
       "id": "S4-2",
@@ -2514,31 +2669,35 @@
       "id": "S6-1",
       "group": "S6",
       "caseIds": [
+        "stats-ccgrid",
         "stats-colors",
         "stats-fit",
         "stats-loading",
+        "stats-range",
         "stats-start",
         "stats-textsize",
         "stats-timezone"
       ],
-      "nominalChecks": 79,
-      "timeoutMs": 540000,
-      "planningMs": 780000
+      "nominalChecks": 96,
+      "timeoutMs": 660000,
+      "planningMs": 980000
     },
     {
       "id": "S6-2",
       "group": "S6",
       "caseIds": [
         "devices-nav",
+        "stats-gas",
         "stats-hide",
         "stats-polish",
+        "stats-pvlist",
         "stats-revisit",
         "stats-stable",
         "v0490"
       ],
-      "nominalChecks": 109,
-      "timeoutMs": 540000,
-      "planningMs": 780000
+      "nominalChecks": 125,
+      "timeoutMs": 660000,
+      "planningMs": 980000
     }
   ],
   "fontPolicy": {
@@ -2552,5 +2711,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2078
+  "nominalChecks": 2153
 }

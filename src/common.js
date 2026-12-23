@@ -26,7 +26,7 @@ const WD = (() => {
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
-  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', sth: '251,146,60' };
+  const PAL = { pv: '255,197,61', imp: '255,92,122', exp: '52,211,153', bat: '96,165,250', chg: '56,189,248', dis: '96,165,250', home: '34,211,238', mut: '139,151,179', gas: '249,115,22', wat: '59,130,246', sth: '251,146,60', gen: '163,230,53' };
   const TH = 10;
   // colors (optional, Energiefluss): eigene Farben je Karte. Schluessel: pv, grid_import, grid_export, battery, battery_charge, battery_discharge, home, gas, water.
   // Ohne battery_discharge entlaedt die Batterie in der Farbe der Batterie. Ungueltige Werte werden ignoriert
@@ -96,7 +96,35 @@ const WD = (() => {
     const m = c && String(c.start_date == null ? '' : c.start_date).trim().match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
     return m ? new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 1).getTime() : 0;
   };
+  // #144: virtuelle Summenzähler (c._vsum: { virtuelle ID: [echte IDs] }). Die Statistik der echten Zähler wird je Zeitabschnitt addiert
+  const PV_SUM = '__energy_cockpit_pv_sum__';
+  const vsumHass = (h, c) => {
+    if (!h || !c || !c._vsum) return h;
+    const raw = rawUnits(c), states = Object.assign({}, h.states);
+    Object.keys(c._vsum).forEach((vid) => {
+      let t = 0, bad = false;
+      c._vsum[vid].forEach((id) => { const v = kwh(h, id, raw); if (v === null || v === undefined) bad = true; else t += v; });
+      states[vid] = { entity_id: vid, state: bad ? 'unavailable' : String(t), attributes: { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' }, last_updated: '' };
+    });
+    const out = Object.create(h); out.states = states; return out;
+  };
   const statCall = async (h, c, p) => {
+    if (c && c._vsum && Array.isArray(p.statistic_ids) && p.statistic_ids.some((id) => c._vsum[id])) {
+      const real = [...new Set(p.statistic_ids.flatMap((id) => c._vsum[id] || [id]))];
+      const res = await statCall(h, Object.assign({}, c, { _vsum: null }), Object.assign({}, p, { statistic_ids: real }));
+      const out = {};
+      p.statistic_ids.forEach((id) => {
+        if (!c._vsum[id]) { if (res && res[id]) out[id] = res[id]; return; }
+        const by = {};
+        c._vsum[id].forEach((rid) => ((res && res[rid]) || []).forEach((r) => {
+          const k = typeof r.start === 'number' ? r.start : Date.parse(r.start), o = by[k] || (by[k] = { start: r.start, end: r.end });
+          ['change', 'sum', 'state'].forEach((f) => { if (typeof r[f] === 'number') o[f] = (o[f] || 0) + r[f]; });
+        }));
+        const rows = Object.keys(by).map(Number).sort((a, b) => a - b).map((k) => by[k]);
+        if (rows.length) out[id] = rows;
+      });
+      return out;
+    }
     const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0, sd = startDateOf(c);
     const chg = Array.isArray(p.types) && p.types.indexOf('change') >= 0;
     if (!sd && (!lim || !chg)) return h.callWS(p);
@@ -433,7 +461,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

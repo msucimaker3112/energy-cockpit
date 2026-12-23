@@ -712,7 +712,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       console.warn('energy-cockpit: grid2 nutzt denselben Sensor wie grid (' + this._c.grid2.entity + ') und wird ignoriert, sonst zählt der Bezug doppelt. Bei zwei Zählern in Reihe siehe docs/ZWEI-ZAEHLER.md.');
       this._c.grid2 = null;
     }
-    if (this._c.grid2) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
+    // #122 grid2.placement: grid: keine Kachel bei den Verbrauchern, der zweite Bezug steht als Zeile in der Netz-Kachel (zwei Netzbezüge auf einen Blick)
+    this._g2InGrid = !!(this._c.grid2 && this._c.grid && /^(grid|netz)$/i.test(String(this._c.grid2.placement || '').trim()));
+    if (this._c.grid2 && !this._g2InGrid) this._c.consumers.unshift({ entity: g2.entity, name: g2.name || '', icon: g2.icon || 'mdi:heat-pump-outline', color: '#ff5c7a', _g2: true });
     this._c.consumer_groups = arr(this._c.consumer_groups)
       .map((g) => Object.assign({}, g, { items: arr(g && g.items).filter(used) }))
       .filter((g) => g.name || g.items.length);
@@ -986,7 +988,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const imp = y.gImp > TH, exp = !imp && y.gExp > TH;
     const items = (this._wyItems || []).filter((x) => x.w >= 5).slice().sort((a, b) => b.w - a.w);
     const known = (this._wyItems || []).reduce((a, x) => a + x.w, 0);
-    const rest = Math.max(0, y.home - known - y.bmChg);
+    const rest = Math.max(0, y.home - known - y.bmChg - (this._g2Off || 0));
     const now = new Date(), clk = WD.hhmm(now);
     const rowsHtml = (rows) => { const max = Math.max(1, ...rows.map((r) => r.w)); return rows.map((r) => `<div class="wr"><span class="wn">${esc(r.n)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="wbar"><i style="width:${Math.max(2, Math.round(r.w / max * 100))}%;background:${r.c}"></i></span><span class="wv">${fW(r.w)}</span></div>`).join(''); };
     const col = (x, d) => `rgb(${rgb(x, d)})`;
@@ -1333,6 +1335,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const gridRight = !this._via && /^(right|rechts)$/i.test(String(c.grid_side || '').trim());
     const pv2Right = hasPv2 && /^(right|rechts)$/i.test(String(c.pv2_side || (c.pv2 && c.pv2.side) || '').trim());
     let util = '';
+    // generator (optional, #229): Generator oder Notstromaggregat als eigene Quelle rechts bei der Batterie. Leistung, Tageswert, Tank, Zusatzwerte.
+    // Zählt nur mit add_to_home: true zum berechneten Hausverbrauch; hide_zero: true blendet die Kachel aus, solange er nichts liefert
+    const gen = c.generator && typeof c.generator === 'object' && (c.generator.entity || c.generator.daily) ? c.generator : null;
+    this._gen = gen;
+    if (gen) {
+      const fuel = gen.fuel ? `<div class="socbox gen-fuel" data-e="${esc(gen.fuel)}"><div class="soc"><div class="soc-fill"></div></div><div class="soc-row"><span>${esc(gen.fuel_name || T('gen.fuel'))}</span><b class="soc-txt">—</b></div></div>` : '';
+      util += node('gen', 'util gen', gen.icon || 'mdi:engine', gen.name || T('gen.title'), PAL.gen, gen.entity || gen.daily, fuel, gen); links.push('gen');
+    }
     if (gas) { util += node('gas', 'util gas', gas.icon || (oil ? 'mdi:oil' : 'mdi:fire'), gas.name || T(oil ? 'flow.oil' : 'flow.gas'), PAL.gas, gas.entity || gas.daily || gas.heating || gas.hot_water, '', gas); links.push('gas'); }
     wats.forEach((w) => { util += node(w._k, 'util water', w.icon || 'mdi:water', w.name || (T('flow.water') + (w._i ? ' ' + (w._i + 1) : '')), PAL.wat, w.entity || w.daily, '', w); links.push(w._k); });
     if (util) {
@@ -1724,7 +1734,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -2056,6 +2066,36 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const h = this._hass, out = {};
     const row = (label, v) => `<div class="sr"><span>${label}</span> <b>${v}</b></div>`;
     const big = (el, n, u) => { const ne = el.querySelector('.num'), ue = el.querySelector('.unit'); if (ne.textContent !== n) ne.textContent = n; if (ue.textContent !== u) ue.textContent = u; };
+    // #229 Generator: Leistung groß, „Läuft“ als Schlagwort, Tageswert als Zeile, Tankfüllstand als Balken
+    const gn = this._gen;
+    if (gn) {
+      const el = this._$('[data-k="gen"]');
+      if (el) {
+        let p = gn.entity ? watt(h, gn.entity) : null;
+        if (p !== null && (gn.invert === true || String(gn.invert).toLowerCase() === 'true')) p = -p;
+        if (p !== null) p = Math.max(0, p);
+        const on = p !== null && p > TH;
+        const hide = gn.hide_zero === true && !on;
+        if ((el.style.display === 'none') !== hide) { el.style.display = hide ? 'none' : ''; this._schedLayout(); }
+        el.classList.toggle('on', on);
+        el.style.setProperty('--c', on ? PAL.gen : PAL.mut);
+        const dv = gn.daily ? (WD.kwh ? WD.kwh(h, gn.daily) : null) : null;
+        if (p !== null) this._anim('gen', p, el);
+        else if (dv !== null && dv !== undefined) big(el, this._fk(dv), 'kWh');
+        else big(el, '—', '');
+        this._set('.gen .tag', p !== null ? (on ? T('gen.run') : T('tag.idle')) : T('tag.today'));
+        this._set('.gen .sub', gn.daily && p !== null ? row(T('gen.today'), dv !== null && dv !== undefined ? this._fk(dv) + ' kWh' : '—') : '', true);
+        if (gn.fuel) {
+          const fs = h.states[gn.fuel], fv = fs ? parseFloat(String(fs.state).replace(',', '.')) : NaN, fu = fs && fs.attributes ? String(fs.attributes.unit_of_measurement || '') : '';
+          const pct = fu === '%' || fu === '' ? fv : NaN;
+          const fill = el.querySelector('.gen-fuel .soc-fill');
+          if (fill) fill.style.width = (isNaN(pct) ? 0 : Math.max(0, Math.min(100, pct))) + '%';
+          this._set('.gen-fuel .soc-txt', isNaN(fv) ? '—' : nf(fv, 0) + ' ' + (fu || '%'));
+        }
+        this._link('gen', on, true, PAL.gen, p !== null ? p : 0);
+        out.gen = { p, on };
+      }
+    }
     const g = this._gas;
     if (g) {
       const oil = this._oil, el = this._$('[data-k="gas"]'), f = parseFloat(String(oil ? (g.kwh_per_l === undefined ? 10 : g.kwh_per_l) : g.kwh_per_m3 || '').replace(',', '.')) || 0;
@@ -2476,7 +2516,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const pv2Via = this._via2 >= 0 ? Math.max(0, pv2 || 0) : 0;
     let home = c.home && c.home.entity ? watt(h, c.home.entity) : null;
     if (home !== null && home < 0) home = null;
-    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    // #229 generator.add_to_home: Leistung des Generators zählt zum berechneten Hausverbrauch (Generator speist am Netzzähler vorbei ins Haus)
+    const genIn = this._gen && this._gen.add_to_home === true && this._gen.entity ? Math.max(0, (this._gen.invert === true ? -1 : 1) * (watt(h, this._gen.entity) || 0)) : 0;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis + genIn);
     else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
     home += c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     if (pv === null && grid === null && !(c.home && c.home.entity)) return null;
@@ -2626,12 +2668,19 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (home !== null && home < 0) home = null;
     // Mit eigenem Sensor gilt dessen Wert, die Abgabe käme sonst im Ring dazu, nicht aber in der Zahl
     const bmDis = home === null ? bats.reduce((a, x) => (x.b.behind_meter === true ? a + (x.i === this._via2 ? (x.out || 0) : Math.max(0, -(x.p || 0))) : a), 0) : 0;
-    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis);
+    // #229 generator.add_to_home: Leistung des Generators zählt zum berechneten Hausverbrauch (Generator speist am Netzzähler vorbei ins Haus)
+    const genIn = this._gen && this._gen.add_to_home === true && this._gen.entity ? Math.max(0, (this._gen.invert === true ? -1 : 1) * (watt(h, this._gen.entity) || 0)) : 0;
+    if (home === null) home = Math.max(0, (pv || 0) - pv2Via + (grid || 0) - (bat || 0) + bmDis + genIn);
     else if (c.pv2 && c.pv2.add_to_home) home += Math.max(0, pv2 || 0);
 
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
+    // #122: steht grid2 in der Netz-Kachel, fehlt seine Verbraucherkachel; „Nicht erfasst“ zieht ihn deshalb selbst ab
+    this._g2Off = this._g2InGrid ? g2w : 0;
+    // #216 grid.deadband_w (optional): kleine Netzleistung um 0 W (Speicher mit Nullregelung) nur in der Anzeige als 0 W, ohne Richtung und Animation.
+    // Hausverbrauch oben ist schon aus dem Originalwert gerechnet; Antippen öffnet weiter den echten Sensor
+    { const db = c.grid ? parseFloat(String(c.grid.deadband_w ?? '').replace(',', '.')) : NaN; if (db > 0 && grid !== null && Math.abs(grid) < db) grid = 0; }
     if (this._trM && !this._s3d) this._trPush(pv, home);
     if (this._pcId) this._pcTick(h);
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
@@ -2744,13 +2793,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (di !== null) g.push(row(T('stat.imp'), `${this._fk(di)} kWh`));
         if (de !== null) g.push(row(T('stat.expd'), `${this._fk(de)} kWh`));
       }
+      // #122: zweiter Netzbezug (grid2.placement: grid) als eigene Zeilen: Hauptzähler und zweiter Zähler, mit Kosten pro Stunde zum eigenen Preis
+      if (this._g2InGrid) {
+        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), grid === null ? '—' : this._fW(Math.max(0, grid))), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+      }
       if (c.grid.co2_intensity || c.grid.co2_fossil) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
-      } else if (costOn || c.grid.show_daily === true) this._set('.grid .sub', g.join(''), true);
+      } else if (costOn || c.grid.show_daily === true || this._g2InGrid) this._set('.grid .sub', g.join(''), true);
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -2933,7 +2987,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // Kachel "Nicht erfasst" bei einzelnen Verbrauchern (show_rest: true): Hausverbrauch minus Summe der Verbraucher
     const crel = this._$('[data-k="crest"]');
     if (crel) {
-      const restW = Math.max(0, home - sumAll - bmChg), restMin = parseFloat(c.rest_min) || 0;
+      const restW = Math.max(0, home - sumAll - bmChg - (this._g2Off || 0)), restMin = parseFloat(c.rest_min) || 0;
       const show = restMin <= 0 || (home > TH && restW / home * 100 >= restMin), on = show && restW > TH;
       crel.style.display = show ? '' : 'none';
       crel.classList.toggle('on', on);
@@ -2996,7 +3050,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
-      const restW = Math.max(0, home - known - bmChg);
+      const restW = Math.max(0, home - known - bmChg - (this._g2Off || 0));
       const restMin = parseFloat(c.rest_min) || 0;
       const restShow = !!rel && (restMin <= 0 || (home > TH && restW / home * 100 >= restMin));
       if (rel) { rel.style.display = restShow ? '' : 'none'; if (restShow) vis++; }
@@ -3007,7 +3061,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         this._schedLayout();
       }
       if (rel) {
-        const rest = Math.max(0, home - known - bmChg);
+        const rest = Math.max(0, home - known - bmChg - (this._g2Off || 0));
         const on = rest > TH;
         rel.classList.toggle('on', on);
         this._anim('grest', rest, rel);

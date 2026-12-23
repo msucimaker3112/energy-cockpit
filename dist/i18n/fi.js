@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.18 - MIT License */
+/*! energy-cockpit v0.53.0-beta.19 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fi.js ---- */
@@ -89,7 +89,7 @@ WD.addTranslations('fi', {
   'st.import': "Osto",
   'st.export': "Myynti",
   'pv.wkwp': "Per kWp", 'cost.rate.cost': "Kustannus nyt", 'cost.rate.earn': "Tuotto nyt", 'grid.fossil': "Fossiilinen", 'st.cc.loading': "Ladataan …", 'st.load.now': "Ladataan:", 'st.load.update': "Edellinen käynti, päivitetään:", 'st.load.month': "kuukausiarvot", 'st.load.day': "päiväarvot", 'st.load.base': "pohjakuorma", 'st.load.today': "tämä päivä", 'st.load.cc': "kustannukset kohteittain", 'st.load.prices': "tuntihinnat", 'st.load.co2': "CO₂", 'st.load.hy': "tämä vuosi", 'st.load.hv': "aiemmat vuodet", 'st.load.hc': "vuoden tuntiarvot", 'st.past.loading': "Historiaa ladataan …", 'st.load.done': "Ladattu {s} sekunnissa, hitain: {n} ({t} s)", 'st.cc.gridchg': 'josta akun verkkolataus', 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.src': "CO₂-arvot tulevat integraatiosta", 'st.co2.since': "CO₂-arvot alkaen {d}",
-  'st.week': "Viikko",
+  'st.gas': "Kaasu", 'st.gas.cost': "Kustannus perusmaksulla", 'st.gas.used': "Kulutus", 'st.gas.cmp': "Tammikuusta {a}, edellinen vuosi samana aikana {b} ({p} %)", 'st.range': "Aikaväli", 'st.range.from': "Alkaen", 'st.range.to': "asti", 'st.week': "Viikko",
   'st.g2name': "Toinen mittari",
   'st.bud.title': "Ostosähkön vuosibudjetti",
   'st.bud.of': "{ist} / {goal} kWh ostosähköä",
@@ -102,7 +102,7 @@ WD.addTranslations('fi', {
   'st.bud.goal': "Vuositavoite",
   'st.cc.title': "Kustannukset laitteittain",
   'st.cc.meas': "mitattu",
-  'st.cc.est': "arvio talon sähkölähteiden jakaumasta",
+  'st.cc.est': "arvio talon sähkölähteiden jakaumasta", 'st.cc.measg': "verkko mitattu",
   'st.cc.cost': "Ostosähkön kustannus",
   'st.cc.saved': "Säästö",
   'st.cc.nohist.p': 'Saatavilla vain päivälle, viikolle, kuluvalle kuukaudelle ja kuluvalle vuodelle. Aiemmille kuukausille ja vuosille arvoja ei ole.', 'st.cc.nohist': "Saatavilla vain päivälle, viikolle, kuukaudelle ja kuluvalle vuodelle. Yhteensä-näkymässä arvoja ei ole.",
@@ -161,7 +161,7 @@ WD.addTranslations('fi', {
   'flow.pv2': "Aurinko 2",
   'ctl.on': "päällä",
   'ctl.off': "pois",
-  'sth.title': "Aurinkolämpö",
+  'grid2.main': "Päämittari", 'gen.title': "Generaattori", 'gen.run': "Käy", 'gen.today': "Tuotettu tänään", 'gen.fuel': "Säiliö", 'sth.title': "Aurinkolämpö",
   'sth.collector': "Keräin",
   'sth.tank': "Varaaja",
   'sth.pump.on': "Pumppu käy",

@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.18 - MIT License */
+/*! energy-cockpit v0.53.0-beta.19 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fr.js ---- */
@@ -89,7 +89,7 @@ WD.addTranslations('fr', {
   'st.import': "Soutirage",
   'st.export': "Injection",
   'pv.wkwp': "Par kWc", 'cost.rate.cost': "Coût actuel", 'cost.rate.earn': "Gain actuel", 'grid.fossil': "Fossile", 'st.cc.loading': "Chargement …", 'st.load.now': "Chargement :", 'st.load.update': "Dernière visite, actualisation :", 'st.load.month': "valeurs mensuelles", 'st.load.day': "valeurs journalières", 'st.load.base': "talon de consommation", 'st.load.today': "aujourd’hui", 'st.load.cc': "coût par consommateur", 'st.load.prices': "prix horaires", 'st.load.co2': "CO₂", 'st.load.hy': "cette année", 'st.load.hv': "années précédentes", 'st.load.hc': "valeurs horaires de l’année", 'st.past.loading': "Chargement de l’historique …", 'st.load.done': "Chargé en {s} s, le plus long : {n} ({t} s)", 'st.cc.gridchg': 'dont charge batterie réseau', 'st.cc.rest': "Non attribué", 'st.co2.grid': "Soutirage", 'st.co2.avoid': "Évité", 'st.co2.fossil': "Fossile", 'st.co2.help': "Soutirage : CO₂ dû à l’électricité tirée du réseau. Évité : CO₂ évité grâce au solaire autoconsommé. Calculé heure par heure avec l’intensité CO₂.", 'st.co2.help.f': "Fossile : part d’énergie fossile dans le soutirage (vert jusqu’à 20 %, jaune jusqu’à 50 %, rouge au-delà).", 'st.co2.src': "Les valeurs CO₂ viennent de l’intégration", 'st.co2.since': "Valeurs CO₂ depuis le {d}",
-  'st.week': "Semaine",
+  'st.gas': "Gaz", 'st.gas.cost': "Coût avec abonnement", 'st.gas.used': "Consommation", 'st.gas.cmp': "Depuis janvier {a}, année précédente même période {b} ({p} %)", 'st.range': "Période", 'st.range.from': "Du", 'st.range.to': "au", 'st.week': "Semaine",
   'st.g2name': "Deuxième compteur",
   'st.bud.title': "Budget annuel soutirage réseau",
   'st.bud.of': "{ist} sur {goal} kWh soutirés",
@@ -103,7 +103,7 @@ WD.addTranslations('fr', {
   'st.bud.since': "Données disponibles depuis {d} : objectif et projection valent pour cette période et sont provisoires",
   'st.cc.title': "Coûts par consommateur",
   'st.cc.meas': "mesuré",
-  'st.cc.est': "selon mix maison",
+  'st.cc.est': "selon mix maison", 'st.cc.measg': "réseau mesuré",
   'st.cc.cost': "Coût réseau",
   'st.cc.saved': "Économie",
   'st.cc.nohist.p': 'Uniquement pour Aujourd\'hui, Semaine, le mois en cours et l\'année en cours. Pas de valeurs pour les mois et années précédents', 'st.cc.nohist': "Uniquement pour Aujourd'hui, Semaine, Mois et l'année en cours. Pas de valeurs pour « Total »",
@@ -137,7 +137,7 @@ WD.addTranslations('fr', {
   'flow.pv2': "PV 2",
   'ctl.on': "marche",
   'ctl.off': "arrêt",
-  'sth.title': "Solaire thermique",
+  'grid2.main': "Compteur principal", 'gen.title': "Groupe électrogène", 'gen.run': "En marche", 'gen.today': "Produit aujourd’hui", 'gen.fuel': "Réservoir", 'sth.title': "Solaire thermique",
   'sth.collector': "Capteur",
   'sth.tank': "Ballon",
   'sth.pump.on': "Pompe en marche",

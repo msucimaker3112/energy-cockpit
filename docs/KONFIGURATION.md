@@ -162,6 +162,7 @@ Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusät
 | `grid.power_import`, `grid.power_export` | Sensoren | Statt `grid.entity`: zwei getrennte Sensoren für Bezug und Einspeisung (beide positiv, in W oder kW), zum Beispiel Growatt über Solax Modbus. Die Karte rechnet Bezug minus Einspeisung. Ist `grid.entity` gesetzt, gilt `grid.entity`. Tippen auf die Netz-Kachel öffnet den Bezugssensor |
 | `grid.daily_import`, `grid.daily_export` | Sensor | Bezug / Einspeisung heute (kWh) |
 | `grid.show_daily` | `true` / `false` (Standard) | Zeigt in der Netz-Kachel „Bezug heute“ und „Einspeisung heute“ (aus `grid.daily_import` und `grid.daily_export`), wie Solar und Batterie ihre Tageswerte zeigen; auch in der 2D- und 3D-Hybridansicht. Im Editor unter „Netz“. Wunsch aus [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126) |
+| `grid.deadband_w` | Zahl (W), Standard aus | Totband für die Anzeige (normale und 3D-Ansicht): Liegt die Netzleistung in beide Richtungen unter diesem Wert, zeigt die Netz-Kachel 0 W ohne Richtung, und die Linie zum Netz ruht. Gedacht für Speicher mit Nullregelung, bei denen der Wert um 0 W schwankt. Hausverbrauch, Kosten und Tageswerte rechnen weiter mit dem Originalwert, Antippen öffnet den echten Sensor. Im Editor unter „Netz“. Wunsch aus [#216](https://github.com/msucimaker3112/energy-cockpit/issues/216) |
 | `grid.co2_intensity`, `grid.co2_fossil` | Sensor | CO₂-Intensität (g/kWh) und fossiler Anteil (%), zum Beispiel aus der Integration „Electricity Maps“. Beim Netzbezug zeigt die Netz-Kachel, wie viel CO₂ pro Stunde entsteht, dazu den fossilen Anteil. Wunsch aus [#115](https://github.com/msucimaker3112/energy-cockpit/issues/115) |
 | `daily_from_total` | `true` / `false` (Standard) | Alle Tageswerte (`pv.daily`, `pv2.daily`, `grid.daily_import`, `grid.daily_export`, `daily_charge`, `daily_discharge`, `home.daily`, Verbraucher `daily`, seit 0.51 auch `gas.daily`, `gas.heating`, `gas.hot_water` und `water.daily`) kommen aus **Gesamtzählern**, auch in Wh. Gas, Öl und Wasser bleiben dabei in der Einheit des Sensors (m³, L oder kWh). Die Karte berechnet den Wert von heute aus der Langzeitstatistik, wie das Energie-Dashboard. Die Sensoren brauchen `state_class: total_increasing` (oder `total`). Ohne Statistik zeigt die Kachel "—". Fällt die Abfrage ganz aus, gilt der Sensorwert wie bisher |
 | `batteries` | Liste von Speichern | Weitere Speicher: `battery` ist der erste Speicher, `batteries` enthält die weiteren (zweiter, dritter …). Wer alle Speicher in `batteries` führen will, lässt `battery` weg. Jeder Eintrag hat dieselben Felder wie `battery` (`name`, `power` oder `power_charge`/`power_discharge`, `soc`, `capacity_kwh`, `reserve_pct`/`max_pct`, `daily_charge`, `daily_discharge`, `invert`, `tap`, `soc_display`). Es erscheint **eine Kachel je Speicher** mit eigenem Status, Ladebalken und eigener Prognose. Ring, Autarkie, Banner und Tageswerte rechnen mit der Summe (Ladestand als nach Kapazität gewichteter Mittelwert). Ohne `batteries` gilt der einzelne Eintrag `battery` wie bisher. Im Assistenten (Schritt "Weitere Speicher") und im Formular (Alle Felder) einstellbar. Auf dem Handy: `compact: auto` zeigt die Speicher in der Kurzansicht übersichtlich |
@@ -547,7 +548,7 @@ grid_alert:
   delay: 120           # Sekunden stabil, bevor es erscheint; 0 = sofort
 ```
 
-Beide Schwellen lassen sich frei setzen, zum Beispiel `grid_alert: { threshold: 300, delay: 30 }` für einen Haushalt ohne Solaranlage. Wer die Kosten pro Stunde ohne Banner sehen will, nimmt `show_cost_rate: true`.
+Beide Banner lassen sich auch im Karteneditor unter „Netzalarm“ und „Überschuss-Banner“ ein- und ausschalten und einstellen; `enabled: false` blendet sie ganz aus. Beide Schwellen lassen sich frei setzen, zum Beispiel `grid_alert: { threshold: 300, delay: 30 }` für einen Haushalt ohne Solaranlage. Wer die Kosten pro Stunde ohne Banner sehen will, nimmt `show_cost_rate: true`.
 
 ### Warum?-Erklärung: `why`
 
@@ -706,6 +707,29 @@ colors:
 ```
 
 **Tipp:** Netzbezug ist standardmäßig rot. Wer die Batterie beim Entladen ebenfalls rot färbt, kann beides im Ring verwechseln. Dann hilft eine andere Farbe für `grid_import`, zum Beispiel Orange.
+
+### Generator oder Notstromaggregat: `generator`
+
+Wunsch aus [#229](https://github.com/msucimaker3112/energy-cockpit/issues/229). Eine eigene Kachel rechts bei der Batterie (ohne Batterie an ihrer Stelle), mit Linie zum Haus. Ohne `generator` ändert sich nichts. Im Editor unter „Generator / Notstromaggregat“.
+
+```yaml
+generator:
+  entity: sensor.generator_leistung        # Leistung (W oder kW)
+  name: Notstrom                            # optional, Standard „Generator“
+  icon: mdi:engine                          # optional
+  daily: sensor.generator_energie_heute     # optional: „Heute erzeugt“ (kWh)
+  fuel: sensor.generator_tank               # optional: Tankfüllstand in %, als Balken
+  hide_zero: true                           # optional: Kachel nur zeigen, solange er liefert
+  add_to_home: true                         # optional: Leistung zählt zum berechneten Hausverbrauch
+  extra:                                    # optional: bis zu 6 Zusatzwerte wie bei Netz und Batterie
+    - entity: sensor.generator_spannung
+      name: Spannung
+    - entity: sensor.generator_scheinleistung
+      name: Scheinleistung
+  alarm: binary_sensor.generator_stoerung   # optional
+```
+
+`add_to_home` nur setzen, wenn der Generator am Netzzähler vorbei ins Haus speist und es keinen eigenen Hausverbrauchs-Sensor (`home`) gibt. Speist er über den Wechselrichter oder ein Netzteil in die Batterie (zum Beispiel DC-seitig bei Victron), misst die Anlage ihn schon mit, dann bleibt die Option aus. Die Kachel ist dann eine reine Anzeige.
 
 ### Gas, Öl und Wasser: `gas`, `water`
 
@@ -875,11 +899,12 @@ grid_price: input_number.strompreis
 feed_in: input_number.einspeiseverguetung
 surplus: sensor.pv_ueberschuss
 standby_w: 15                      # Standby-Hinweis: Geräte zwischen 0,5 W und diesem Wert; 0 schaltet den Hinweis ab
+# update_interval: 5                        # optional (#135): höchstens alle 5 Sekunden neu zeichnen, ruhiger bei vielen Steckdosen
 # period_nav: true                         # Pfeile ‹ › zum Zurückblättern: Vortag, Vorwoche, Vormonat, Vorjahr (#138)
 # text_size: sehr_gross                     # normal | gross | sehr_gross | eine Zahl, z. B. 2 (vergrößert auch die großen Werte)
 # label_size: 1.5                           # nur Raum- und Gerätenamen, Zeilen und Beschriftungen größer
 home_energy:                       # für Strommix je Zeitraum
-  pv: sensor.pv_gesamt_kwh
+  pv: sensor.pv_gesamt_kwh          # mehrere Anlagen (#144): Liste von Gesamtzählern, z. B. [sensor.pv_1_energie, sensor.pv_2_energie]
   import: sensor.netzbezug_gesamt_kwh
   export: sensor.einspeisung_gesamt_kwh
   charge: sensor.batterie_geladen_kwh
@@ -894,6 +919,10 @@ rooms:
         power: sensor.kuehlschrank_leistung
         energy: sensor.kuehlschrank_energie
         lock: true                 # nur Anzeige
+      - name: Gateway-Server
+        entity: switch.server
+        power: sensor.server_leistung
+        standby_hint: false        # optional (#135): nie im Standby-Hinweis, z. B. Dauerläufer mit wenig Verbrauch
 ```
 
 **„Haus gesamt“ bleibt leer?** Dieses Feld und die Aufteilung Sonne/Netz brauchen `home_energy`, die Zähler des ganzen Hauses in kWh (Zählerstände mit Langzeitstatistik, nicht die Leistung in W), am einfachsten dieselben wie im Energie-Dashboard von Home Assistant. Ohne `home_energy.import` bleibt „Haus gesamt“ leer und „Heute gemessen“ zählt alles als Netzstrom. Wer PV hat, trägt auch `pv` und `export` ein, mit Batterie dazu `charge` und `discharge`, sonst stimmt der Hausverbrauch nicht. Nicht vorhandene Zeilen weglassen. Der Editor hat dafür keine Felder: Karte bearbeiten, unten „Code-Editor anzeigen“ und den Block ohne Einrückung ergänzen.
@@ -941,6 +970,9 @@ extra_consumers:
 type: custom:energy-cockpit-stats-card
 title: Statistik
 pv_total: sensor.pv_gesamt_kwh
+# pv_total:                                # #144: mehrere PV-Anlagen mit eigenen Gesamtzählern als Liste, jede mit voller Historie
+#   - sensor.pv_anlage_1_energie
+#   - sensor.pv_anlage_2_energie
 grid_import_total: sensor.netzbezug_gesamt_kwh
 grid_export_total: sensor.einspeisung_gesamt_kwh       # optional: leer lassen bei einer Inselanlage ohne Einspeisung
 battery_charge_total: sensor.batterie_geladen_kwh      # bei mehreren Speichern auch als Liste: [sensor.a, sensor.b]
@@ -954,6 +986,8 @@ export_today: sensor.einspeisung_heute
 charge_today: sensor.batterie_geladen_heute
 discharge_today: sensor.batterie_entladen_heute
 home_power: sensor.hausverbrauch          # für die Grundlast nachts
+# baseload_start: 0                        # optional (#160): Grundlast-Fenster in vollen Stunden, Standard 0 bis 6 Uhr
+# baseload_end: 3                          # Ende ausschließlich, auch über Mitternacht (z. B. 22 bis 4)
 grid_price: input_number.strompreis
 feed_in: input_number.einspeiseverguetung
 investment_eur: 18000                      # Anschaffungskosten in Euro für die Amortisation ...
@@ -1105,6 +1139,28 @@ budget_profile: history   # optional: linear (Standard) oder history
 
 **Amortisation:** Ohne `investment` oder `investment_eur` blendet die Karte die Kachel „Amortisation“ aus, die Grundlast nimmt dann die ganze Breite.
 
+### Gas in der Statistik: `gas_total`
+
+Wunsch aus [#140](https://github.com/msucimaker3112/energy-cockpit/issues/140) und [#189](https://github.com/msucimaker3112/energy-cockpit/issues/189). Mit `gas_total` (Gesamtzähler mit Langzeitstatistik, in m³ oder kWh) zeigt die Statistik-Karte einen eigenen Bereich **Gas**: Verbrauch und Kosten des gewählten Reiters (Heute, Woche, Monat, Jahr, Gesamt, Zeitraum), die Monatsbalken des laufenden Jahres und den Vergleich mit dem Vorjahr bis zum selben Monat. Auch nachträglich importierte Werte zählen, wenn sie in der Langzeitstatistik stehen. Ohne `gas_total` bleibt die Karte wie bisher. Im Editor unter „Alle Felder“.
+
+```yaml
+gas_total: sensor.gaszaehler            # m³ oder kWh
+gas_kwh_per_m3: 10.3                     # optional: m³ in kWh umrechnen (Brennwert × Zustandszahl, steht auf der Gasrechnung)
+gas_price_ct: 11.5                       # Preis je kWh in Cent ... oder gas_price: input_number.gaspreis (Euro je kWh)
+gas_base_fee: 14.90                      # optional: Grundpreis in Euro pro Monat, anteilig je Tag
+# gas_name: Heizung                      # optional: Name des Bereichs
+```
+
+Ein m³-Zähler ohne `gas_kwh_per_m3` wird in m³ angezeigt, der Preis gilt dann je m³.
+
+### Frei wählbarer Zeitraum: `period_range`
+
+Wunsch aus [#169](https://github.com/msucimaker3112/energy-cockpit/issues/169). Mit `period_range: true` bekommt die Statistik-Karte den Reiter **Zeitraum** mit zwei Datumsfeldern (Von, Bis; Standard: Monatsanfang bis heute). Stromkosten, Einspeiseerlös, Ersparnis, Eigenverbrauch, Autarkie und der Donut gelten dann für genau diese Tage. Die Karte holt dafür die Tageswerte der Hauszähler aus der Langzeitstatistik. Jeder Tag zählt zum damaligen Preis (`grid_price_history`, `feed_in_history`), sonst zum heutigen; der Grundpreis anteilig je Tag. Stundenpreise (`hourly_pricing`) und „Kosten pro Verbraucher“ gibt es für den freien Zeitraum noch nicht. Ohne die Option bleibt die Karte wie bisher. Im Editor unter „Alle Felder“.
+
+```yaml
+period_range: true
+```
+
 ### Kosten pro Verbraucher (optional)
 
 ![Kosten pro Verbraucher: Reiter Woche](img/kosten-woche.png)
@@ -1134,6 +1190,7 @@ cost_consumers:
 |---|---|
 | `energy` | Zähler in kWh. Die Karte teilt den Verbrauch jeder Stunde so auf, wie das Haus in dieser Stunde versorgt wurde. Das ist eine Schätzung: Ein Gerät, das gezielt mit Überschuss läuft, hat in Wahrheit mehr PV-Anteil. Auch eine Liste mehrerer Zähler ist möglich, siehe unten |
 | `grid`, `battery`, `pv` | Eigene Zähler je Quelle in kWh. Dann misst die Karte statt zu schätzen |
+| `grid_energy` | Optional, zusammen mit `energy`: eigener Netzbezugszähler des Geräts (kWh), zum Beispiel ein zweiter Stromzähler für die Wärmepumpe. Die Netzkosten kommen dann aus diesem Zähler, der Rest des Verbrauchs zählt als Ersparnis durch Solar und Batterie (aufgeteilt wie im Haus). Ist es derselbe Zähler wie `grid2_total`, gilt `grid2_price`. Die Kachel zeigt „Netz gemessen“. Wunsch aus [#199](https://github.com/msucimaker3112/energy-cockpit/issues/199) |
 | `power` | Leistung. Läuft das Gerät, steht dort die Leistung und "bis x €/h": die Kosten pro Stunde, wenn alles aus dem Netz käme |
 | `on_w` | Ab welcher Leistung das Gerät als laufend gilt (Standard 10 W) |
 | `name`, `icon`, `color` | Anzeige. Ohne `icon` und `color` wählt die Karte sie selbst, das Symbol nach dem Namen |
@@ -1383,6 +1440,18 @@ grid2:
 - **Mehrere Phasen:** `entity` ist ein einzelner Sensor. Bei einem dreiphasigen Zähler legst du dir in Home Assistant einen Summen-Sensor an (Helfer „Min/Max“ mit Typ „Summe“). Das Saldieren von Bezug und Einspeisung auf verschiedenen Phasen ist bei einem reinen Verbraucher wie einer Wärmepumpe nicht nötig.
 - **Statistik:** Dort gibt es dazu `grid2_total` (kWh-Zähler), `grid2_name`, `grid2_price` und `grid2_price_ct`, siehe Statistik-Karte unten.
 - Die Kachel steht in der Reihe der Verbraucher, nicht neben dem Netz. Ein Eintrag unter `consumers` ist dafür nicht nötig.
+- **In der Netz-Kachel statt bei den Verbrauchern (optional, #122):** Mit `placement: grid` gibt es keine Verbraucherkachel und keine Linie vom Haus. Die Netz-Kachel zeigt dann zwei Zeilen: den Hauptzähler und den zweiten Zähler mit seinen Kosten pro Stunde. So sieht man auf einen Blick, dass es zwei Netzbezüge gibt und die Wärmepumpe nie PV- oder Akkustrom bekommt. Hausverbrauch und Ring rechnen wie bisher, „Nicht erfasst“ zieht den zweiten Zähler ab. Den Namen der ersten Zeile (Standard „Hauptzähler“) setzt du mit `grid.main_name`. Im Editor unter „Zweiter Netzzähler“, Feld „Anzeige“.
+
+```yaml
+grid:
+  entity: sensor.netz_leistung
+  main_name: Haus                 # optional
+grid2:
+  name: Wärmepumpe
+  entity: sensor.waermepumpe_leistung_summe
+  price_ct: 20.20
+  placement: grid
+```
 
 ### Farbe der Zahl beim Haus: `home_color: source`
 
