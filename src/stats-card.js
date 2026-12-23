@@ -359,6 +359,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const lst = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : (v ? [v] : []))).filter(Boolean);
       this._c._chg = lst(c.battery_charge_total); this._c._dis = lst(c.battery_discharge_total);
       this._c._chgD = lst(c.charge_today); this._c._disD = lst(c.discharge_today);
+      // #144 pv_total als Liste: mehrere PV-Gesamtzähler, jeder mit eigener Historie. Die Karte rechnet mit einem virtuellen Summenzähler,
+      // WD.statCall fragt die einzelnen Zähler ab und addiert sie je Zeitabschnitt, der Live-Wert ist die Summe der Zählerstände
+      { const pl = lst(c.pv_total).map((x) => (typeof x === 'string' ? x : x && x.entity)).filter((x) => typeof x === 'string' && x);
+        this._c._vsum = null;
+        if (pl.length > 1) { this._c.pv_total = WD.PV_SUM; this._c._vsum = { [WD.PV_SUM]: [...new Set(pl)] }; } else if (pl.length === 1) this._c.pv_total = pl[0]; }
       this._c.battery_capacity_kwh = lst(c.battery_capacity_kwh).reduce((a, v) => a + (parseFloat(v) || 0), 0);
       // long_term (optional): ganze Historie, Jahre blättern, Reiter "Gesamt", pv_history. Ohne die Option bleibt alles wie bisher
       this._c._lt = c.long_term === true;
@@ -454,7 +459,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         // Sprache erst jetzt bekannt: Monatsnamen und statische Texte neu aufbauen
         const languageChanged = this._bl !== WD.state.lang;
         if (languageChanged) { this._bl = WD.state.lang; fillMon(); this._build(); }
-        this._hass = h;
+        this._hass = this._c._vsum ? WD.vsumHass(h, this._c) : h;
         // Neuer Tag: Stunden seit Mitternacht neu laden, sonst fehlt "Heute" aus den Gesamtzählern bis zum nächsten Laden
         const dn = new Date(), today = new Date(dn.getFullYear(), dn.getMonth(), dn.getDate()).getTime();
         if (!this._loading && (Date.now() - (this._loaded || 0) > 30 * 60 * 1000 || (this._loaded && this._tdDay !== today))) { this._tdDay = today; this._load(); return; }

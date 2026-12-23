@@ -904,7 +904,7 @@ standby_w: 15                      # Standby-Hinweis: Geräte zwischen 0,5 W und
 # text_size: sehr_gross                     # normal | gross | sehr_gross | eine Zahl, z. B. 2 (vergrößert auch die großen Werte)
 # label_size: 1.5                           # nur Raum- und Gerätenamen, Zeilen und Beschriftungen größer
 home_energy:                       # für Strommix je Zeitraum
-  pv: sensor.pv_gesamt_kwh
+  pv: sensor.pv_gesamt_kwh          # mehrere Anlagen (#144): Liste von Gesamtzählern, z. B. [sensor.pv_1_energie, sensor.pv_2_energie]
   import: sensor.netzbezug_gesamt_kwh
   export: sensor.einspeisung_gesamt_kwh
   charge: sensor.batterie_geladen_kwh
@@ -970,6 +970,9 @@ extra_consumers:
 type: custom:energy-cockpit-stats-card
 title: Statistik
 pv_total: sensor.pv_gesamt_kwh
+# pv_total:                                # #144: mehrere PV-Anlagen mit eigenen Gesamtzählern als Liste, jede mit voller Historie
+#   - sensor.pv_anlage_1_energie
+#   - sensor.pv_anlage_2_energie
 grid_import_total: sensor.netzbezug_gesamt_kwh
 grid_export_total: sensor.einspeisung_gesamt_kwh       # optional: leer lassen bei einer Inselanlage ohne Einspeisung
 battery_charge_total: sensor.batterie_geladen_kwh      # bei mehreren Speichern auch als Liste: [sensor.a, sensor.b]

@@ -1,0 +1,41 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Statistik: mehrere PV-Zähler (pv_total als Liste, #144) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #144: pv_total als Liste. Anlage 1 je Tag 6 kWh, Anlage 2 je Tag 4 kWh (Anlage 2 erst ab 11.11. in der Statistik).
+   10. bis 12.11.: PV 6 + 10 + 10 = 26 kWh. Ein einzelner Zähler als Liste verhält sich wie bisher. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
+const DAYS=['2026-11-09','2026-11-10','2026-11-11','2026-11-12','2026-11-13'];
+const row={pv1:6,pv2:4,imp:4,exp:3};
+const map={'sensor.pv1':'pv1','sensor.pv2':'pv2','sensor.imp':'imp','sensor.exp':'exp'};
+let calls=[];
+const hass={states:{'sensor.pv1':S(20000),'sensor.pv2':S(4000),'sensor.imp':S(7800),'sensor.exp':S(13600)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{
+  if(m.period!=='day'||!(m.types||[]).includes('change'))return {};
+  const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):1e15,r={};
+  calls.push(m.statistic_ids);(m.statistic_ids||[]).forEach(id=>{if(!map[id])return;r[id]=DAYS.map(d=>new Date(d+'T00:00:00').getTime()).filter(t=>t>=from&&t<to&&(id!=='sensor.pv2'||t>=new Date('2026-11-11T00:00:00').getTime())).map(t=>({start:t,change:row[map[id]]}));});return r;}};
+const base={title:'Statistik',pv_total:['sensor.pv1','sensor.pv2'],period_range:true,grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8};
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const t=(e,k)=>{const x=q(e,`[data-t="${k}"]`);return x?x.textContent.trim():null;};
+const setRange=async(e,a,b)=>{for(const [k,v] of [['from',a],['to',b]]){const i=q(e,`.rng input[data-r="${k}"]`);i.value=v;i.dispatchEvent(new Event('change'));}await wait(1800);};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(base);await wait(800);
+  q(e,'.tab[data-p="range"]').click();await wait(300);await setRange(e,'2026-11-10','2026-11-12');
+  const sub=q(e,'[data-f="pvsavSub"]').textContent.replace(/\s+/g,' ');
+  ok('Liste: Erzeugung 6 + 10 + 10 = 26 kWh (Anlage 2 mit eigener Historie)',/26,0 kWh/.test(sub),sub);
+  ok('Abfrage nennt die echten Zähler, nicht den Summenzähler',calls.some(l=>l.includes('sensor.pv1')&&l.includes('sensor.pv2'))&&!calls.some(l=>l.some(x=>/__energy_cockpit/.test(x))),JSON.stringify(calls.slice(-1)));
+  ok('Ersparnis (26 − 9) × 0,30 = 5,10',t(e,'pvsav')==='5,10',t(e,'pvsav'));
+  e=mount({...base,pv_total:['sensor.pv1']});await wait(800);
+  q(e,'.tab[data-p="range"]').click();await wait(300);await setRange(e,'2026-11-10','2026-11-12');
+  const sub1=q(e,'[data-f="pvsavSub"]').textContent.replace(/\s+/g,' ');
+  ok('Liste mit einem Zähler: wie ein einzelner Zähler (18 kWh)',/18,0 kWh/.test(sub1),sub1);
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run();}
+else{mount(base);}
+</script></body></html>

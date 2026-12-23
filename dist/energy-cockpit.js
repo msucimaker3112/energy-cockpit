@@ -98,7 +98,35 @@ const WD = (() => {
     const m = c && String(c.start_date == null ? '' : c.start_date).trim().match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
     return m ? new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 1).getTime() : 0;
   };
+  // #144: virtuelle Summenzähler (c._vsum: { virtuelle ID: [echte IDs] }). Die Statistik der echten Zähler wird je Zeitabschnitt addiert
+  const PV_SUM = '__energy_cockpit_pv_sum__';
+  const vsumHass = (h, c) => {
+    if (!h || !c || !c._vsum) return h;
+    const raw = rawUnits(c), states = Object.assign({}, h.states);
+    Object.keys(c._vsum).forEach((vid) => {
+      let t = 0, bad = false;
+      c._vsum[vid].forEach((id) => { const v = kwh(h, id, raw); if (v === null || v === undefined) bad = true; else t += v; });
+      states[vid] = { entity_id: vid, state: bad ? 'unavailable' : String(t), attributes: { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' }, last_updated: '' };
+    });
+    const out = Object.create(h); out.states = states; return out;
+  };
   const statCall = async (h, c, p) => {
+    if (c && c._vsum && Array.isArray(p.statistic_ids) && p.statistic_ids.some((id) => c._vsum[id])) {
+      const real = [...new Set(p.statistic_ids.flatMap((id) => c._vsum[id] || [id]))];
+      const res = await statCall(h, Object.assign({}, c, { _vsum: null }), Object.assign({}, p, { statistic_ids: real }));
+      const out = {};
+      p.statistic_ids.forEach((id) => {
+        if (!c._vsum[id]) { if (res && res[id]) out[id] = res[id]; return; }
+        const by = {};
+        c._vsum[id].forEach((rid) => ((res && res[rid]) || []).forEach((r) => {
+          const k = typeof r.start === 'number' ? r.start : Date.parse(r.start), o = by[k] || (by[k] = { start: r.start, end: r.end });
+          ['change', 'sum', 'state'].forEach((f) => { if (typeof r[f] === 'number') o[f] = (o[f] || 0) + r[f]; });
+        }));
+        const rows = Object.keys(by).map(Number).sort((a, b) => a - b).map((k) => by[k]);
+        if (rows.length) out[id] = rows;
+      });
+      return out;
+    }
     const lim = c && Number(c.jump_limit_kw) > 0 ? Number(c.jump_limit_kw) : 0, sd = startDateOf(c);
     const chg = Array.isArray(p.types) && p.types.indexOf('change') >= 0;
     if (!sd && (!lim || !chg)) return h.callWS(p);
@@ -435,7 +463,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -7092,7 +7120,10 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const ids = [];
       c.rooms.forEach((r) => (r.devices || []).forEach((d) => { if (d.energy && ids.indexOf(d.energy) < 0) ids.push(d.energy); }));
       (c.extra_consumers || []).forEach((x) => { if (x.energy && ids.indexOf(x.energy) < 0) ids.push(x.energy); });
-      const he = c.home_energy || {};
+      let he = c.home_energy || {}, cs = c;
+      // #144 home_energy.pv als Liste: mehrere PV-Zähler mit eigener Historie, WD.statCall addiert sie je Zeitabschnitt
+      { const pl = (Array.isArray(he.pv) ? he.pv : he.pv && typeof he.pv === 'object' ? Object.keys(he.pv).sort((a, b) => a - b).map((k) => he.pv[k]) : []).map((x) => (typeof x === 'string' ? x : x && x.entity)).filter(Boolean);
+        if (pl.length > 1) { he = Object.assign({}, he, { pv: WD.PV_SUM }); cs = Object.assign({}, c, { _vsum: { [WD.PV_SUM]: [...new Set(pl)] } }); } else if (pl.length === 1) he = Object.assign({}, he, { pv: pl[0] }); }
       ['pv', 'import', 'export', 'charge', 'discharge'].forEach((k) => { if (he[k] && ids.indexOf(he[k]) < 0) ids.push(he[k]); });
       if (!ids.length || !h.callWS) return;
       // Startdatum je Zähler (z. B. Steckdose, die vorher ein anderes Gerät gemessen hat)
@@ -7106,7 +7137,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
         // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
         const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
-        const r = await WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        const r = await WD.statCall(h, cs, { type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
         if (per !== this._per || off !== this._off) { this._eLoading = false; return; }
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
         Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime() && (!end || ts(x) < end.getTime())); });
@@ -8865,6 +8896,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const lst = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : (v ? [v] : []))).filter(Boolean);
       this._c._chg = lst(c.battery_charge_total); this._c._dis = lst(c.battery_discharge_total);
       this._c._chgD = lst(c.charge_today); this._c._disD = lst(c.discharge_today);
+      // #144 pv_total als Liste: mehrere PV-Gesamtzähler, jeder mit eigener Historie. Die Karte rechnet mit einem virtuellen Summenzähler,
+      // WD.statCall fragt die einzelnen Zähler ab und addiert sie je Zeitabschnitt, der Live-Wert ist die Summe der Zählerstände
+      { const pl = lst(c.pv_total).map((x) => (typeof x === 'string' ? x : x && x.entity)).filter((x) => typeof x === 'string' && x);
+        this._c._vsum = null;
+        if (pl.length > 1) { this._c.pv_total = WD.PV_SUM; this._c._vsum = { [WD.PV_SUM]: [...new Set(pl)] }; } else if (pl.length === 1) this._c.pv_total = pl[0]; }
       this._c.battery_capacity_kwh = lst(c.battery_capacity_kwh).reduce((a, v) => a + (parseFloat(v) || 0), 0);
       // long_term (optional): ganze Historie, Jahre blättern, Reiter "Gesamt", pv_history. Ohne die Option bleibt alles wie bisher
       this._c._lt = c.long_term === true;
@@ -8960,7 +8996,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         // Sprache erst jetzt bekannt: Monatsnamen und statische Texte neu aufbauen
         const languageChanged = this._bl !== WD.state.lang;
         if (languageChanged) { this._bl = WD.state.lang; fillMon(); this._build(); }
-        this._hass = h;
+        this._hass = this._c._vsum ? WD.vsumHass(h, this._c) : h;
         // Neuer Tag: Stunden seit Mitternacht neu laden, sonst fehlt "Heute" aus den Gesamtzählern bis zum nächsten Laden
         const dn = new Date(), today = new Date(dn.getFullYear(), dn.getMonth(), dn.getDate()).getTime();
         if (!this._loading && (Date.now() - (this._loaded || 0) > 30 * 60 * 1000 || (this._loaded && this._tdDay !== today))) { this._tdDay = today; this._load(); return; }
