@@ -203,6 +203,14 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       WD.applyTheme(this, null, h);
       setLocale(h, this._c);
       if (!this._c) { this._hass = h; WD.setupHint(this, 'devices'); return; }
+      // #135 update_interval (optional, Sekunden): ruhigeres Neuzeichnen bei vielen Leistungssensoren. Der neueste Stand wird nach Ablauf gezeigt. Ohne: wie bisher
+      const iv = parseFloat(String(this._c.update_interval ?? '').replace(',', '.')) * 1000;
+      if (iv > 0 && this._hass) {
+        this._hPend = h;
+        const wait = iv - (Date.now() - (this._uLast || 0));
+        if (wait > 0) { if (!this._uT) this._uT = setTimeout(() => { this._uT = null; const hh = this._hPend; this._hPend = null; if (hh) this.hass = hh; }, wait); return; }
+      }
+      this._uLast = Date.now();
       const run = () => {
         // Sprache erst jetzt bekannt: statische Texte neu aufbauen
         if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
@@ -556,7 +564,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         // PV-Überschuss: dieses Gerät könnte jetzt mit Sonnenstrom laufen
         el.classList.toggle('sunok', !!(d.pv_w && !run && surplus >= d.pv_w));
         // Standby-Detektiv: an, aber kaum Leistung
-        if (!d.lock && !d.ro && (d.type === 'media' ? !tvOn : on) && w !== null && w > 0.5 && w < c.standby_w && ['plug', 'strip', 'tv', 'console', 'media'].indexOf(d.type || 'plug') >= 0 && (!standby || w > standby.w)) standby = { d, w };
+        if (!d.lock && !d.ro && d.standby_hint !== false && (d.type === 'media' ? !tvOn : on) && w !== null && w > 0.5 && w < c.standby_w && ['plug', 'strip', 'tv', 'console', 'media'].indexOf(d.type || 'plug') >= 0 && (!standby || w > standby.w)) standby = { d, w };
         if (d.type === 'media') { el.classList.toggle('tvon', tvOn); this._renderMedia(d, el, w, tvOn); }
       });
       // Schalter-Chips (Steckdosen-Kanäle, Ambilight, Ton aus …) und Szenen

@@ -45,7 +45,7 @@ Ab Version 0.49.18 rechnet die **Statistik-Karte** in der Zeitzone von Home Assi
 ## Geräte & Verbrauch
 
 **Was bedeutet der gelbe „Standby“-Hinweis, und wie schalte ich ihn ab?**
-Er erscheint für ein eingeschaltetes Gerät (Steckdose, Leiste, TV, Konsole, Media), dessen gemessene Leistung über 0,5 W und unter der Standby-Schwelle liegt (Standard 15 W). Die Karte kann nicht wissen, ob ein Gerät wirklich im Standby ist oder einfach wenig braucht, zum Beispiel ein Server. Ein Tipp auf den Hinweis schaltet das Gerät aus. Abschalten: Schwelle im Editor auf **0** setzen (`standby_w: 0`). Oder die Schwelle unter den Verbrauch deines Dauerläufers legen.
+Er erscheint für ein eingeschaltetes Gerät (Steckdose, Leiste, TV, Konsole, Media), dessen gemessene Leistung über 0,5 W und unter der Standby-Schwelle liegt (Standard 15 W). Die Karte kann nicht wissen, ob ein Gerät wirklich im Standby ist oder einfach wenig braucht, zum Beispiel ein Server. Ein Tipp auf den Hinweis schaltet das Gerät aus. Abschalten: Schwelle im Editor auf **0** setzen (`standby_w: 0`). Oder die Schwelle unter den Verbrauch deines Dauerläufers legen. Ein einzelnes Gerät nimmst du mit `standby_hint: false` aus (im Editor beim Gerät: „Standby-Hinweis für dieses Gerät“ ausschalten).
 
 **Die Karte zeigt „100 % Netz“ und „Haus gesamt —“.**
 Für den Strommix braucht die Geräte-Karte die Zähler des ganzen Hauses. Sie lassen sich bisher nur im YAML eintragen:

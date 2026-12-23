@@ -876,6 +876,7 @@ grid_price: input_number.strompreis
 feed_in: input_number.einspeiseverguetung
 surplus: sensor.pv_ueberschuss
 standby_w: 15                      # Standby-Hinweis: Geräte zwischen 0,5 W und diesem Wert; 0 schaltet den Hinweis ab
+# update_interval: 5                        # optional (#135): höchstens alle 5 Sekunden neu zeichnen, ruhiger bei vielen Steckdosen
 # period_nav: true                         # Pfeile ‹ › zum Zurückblättern: Vortag, Vorwoche, Vormonat, Vorjahr (#138)
 # text_size: sehr_gross                     # normal | gross | sehr_gross | eine Zahl, z. B. 2 (vergrößert auch die großen Werte)
 # label_size: 1.5                           # nur Raum- und Gerätenamen, Zeilen und Beschriftungen größer
@@ -895,6 +896,10 @@ rooms:
         power: sensor.kuehlschrank_leistung
         energy: sensor.kuehlschrank_energie
         lock: true                 # nur Anzeige
+      - name: Gateway-Server
+        entity: switch.server
+        power: sensor.server_leistung
+        standby_hint: false        # optional (#135): nie im Standby-Hinweis, z. B. Dauerläufer mit wenig Verbrauch
 ```
 
 **„Haus gesamt“ bleibt leer?** Dieses Feld und die Aufteilung Sonne/Netz brauchen `home_energy`, die Zähler des ganzen Hauses in kWh (Zählerstände mit Langzeitstatistik, nicht die Leistung in W), am einfachsten dieselben wie im Energie-Dashboard von Home Assistant. Ohne `home_energy.import` bleibt „Haus gesamt“ leer und „Heute gemessen“ zählt alles als Netzstrom. Wer PV hat, trägt auch `pv` und `export` ein, mit Batterie dazu `charge` und `discharge`, sonst stimmt der Hausverbrauch nicht. Nicht vorhandene Zeilen weglassen. Der Editor hat dafür keine Felder: Karte bearbeiten, unten „Code-Editor anzeigen“ und den Block ohne Einrückung ergänzen.

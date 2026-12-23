@@ -781,6 +781,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Spielkonsole': 'Game console',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',
     'Standby-Schwelle (W)': 'Standby threshold (W)',
+    'Neu zeichnen höchstens alle … Sekunden (leer = sofort)': 'Redraw at most every … seconds (empty = immediately)',
+    'Standby-Hinweis für dieses Gerät': 'Standby hint for this device',
     'Standby-Schwelle nachts (W, Zahl oder input_number)': 'Night standby threshold (W, a number or input_number)',
     'Standby-Schwelle nachts (W)': 'Night standby threshold (W)',
     'Status: EIN, AUS oder Unbekannt': 'Status: ON, OFF or unknown',

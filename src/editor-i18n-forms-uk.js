@@ -367,6 +367,8 @@
     'Spielkonsole': 'Ігрова консоль',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Типово вимкнено. Увімкнене показує всі роки з довгої статистики Home Assistant: гортання років, вкладка «Усього» і підказки про пропущені місяці. Вимкнене лишає картку як раніше.',
     'Standby-Schwelle (W)': 'Поріг очікування (Вт)',
+    'Neu zeichnen höchstens alle … Sekunden (leer = sofort)': 'Перемальовувати не частіше ніж раз на … секунд (порожньо = одразу)',
+    'Standby-Hinweis für dieses Gerät': 'Підказка очікування для цього пристрою',
     'Standby-Schwelle nachts (W, Zahl oder input_number)': 'Нічний поріг очікування (Вт, число або input_number)',
     'Standby-Schwelle nachts (W)': 'Нічний поріг очікування (Вт)',
     'Status: EIN, AUS oder Unbekannt': 'Статус: УВІМК, ВИМК або невідомо',
