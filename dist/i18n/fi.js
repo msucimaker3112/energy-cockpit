@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fi.js ---- */
@@ -451,6 +451,12 @@ WD.addTranslations('fi', {
       'hy.converter': 'INV',
       'hy.connections': 'AC/DC-liitäntöjen tehot',
       'hy.measurements': 'Mittausarvot ja mittauspisteet',
+      'hy.cells': "Kennojännitteet",
+      'hy.cell': "Kenno {n}",
+      'hy.cells.delta': "Kennojännitteiden ero",
+      'hy.cells.high': "Korkein kennojännite",
+      'hy.cells.low': "Matalin kennojännite",
+      'hy.cells.count': "{valid}/{total} määritetystä kennoarvosta saatavilla",
       'hy.no-mix': 'Arvot ovat liitäntöjen nettotehoja. Yksittäisten osavirtojen alkuperää ei voi määrittää yksiselitteisesti, joten lähteiden osuuksia ei lasketa.',
       'hy.measured': 'Mitattu',
       'hy.calculated': 'Laskettu',

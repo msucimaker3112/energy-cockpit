@@ -138,3 +138,31 @@ test('stale or time-mismatched module readings cannot create a complete fallback
   assert.equal(model(battery,states,{sampleTimes:times,nowMs:200,maxSkewMs:10}).power.valueW,null);
   assert.equal(model(battery,states,{sampleTimes:times,nowMs:200,maxAgeMs:20}).power.valueW,null);
 });
+
+test('cell readings stay separate per pack and never change energy balance',()=>{
+  const {battery,states}=setup(3),before=model(battery,states);
+  const a=Array.from({length:16},(_,i)=>'sensor.a_cell_'+(i+1));
+  battery.modules[0].cell_voltages=a;
+  battery.modules[1].cell_voltages={0:'sensor.b_cell_1',2:{entity:'sensor.b_cell_3'}};
+  a.forEach((id,i)=>states[id]={state:i===3?'3320':i===9?'3300':'3310',attributes:{unit_of_measurement:'mV',device_class:'voltage'}});
+  states['sensor.b_cell_1']={state:3.1,attributes:{unit_of_measurement:'V'}};
+  states['sensor.b_cell_3']={state:'3.1',attributes:{unit_of_measurement:'V'}};
+  const v=model(battery,states),c=v.modules[0].cells,b=v.modules[1].cells;
+  assert.equal(c.validCount,16);assert.ok(Math.abs(c.deltaMv-20)<1e-8);
+  assert.deepEqual(Array.from(c.highest),[3]);assert.deepEqual(Array.from(c.lowest),[9]);
+  assert.deepEqual(Array.from(b.values,x=>x.index),[0,2]);assert.equal(b.deltaMv,0);
+  assert.deepEqual(Array.from(b.highest),[0,2]);assert.deepEqual(Array.from(b.lowest),[0,2]);
+  assert.equal(v.modules[2].cells,undefined);assert.equal(v.power.valueW,before.power.valueW);assert.equal(v.soc.valuePct,before.soc.valuePct);
+  assert.ok(normalize(battery).dependencies.includes(a[15]));
+});
+test('cell delta is unknown for incomplete, invalid or singular readings',()=>{
+  const m={modules:[{cell_voltages:['sensor.a','sensor.b']}]};
+  const s={'sensor.a':{state:3.3,attributes:{unit_of_measurement:'V'}},'sensor.b':{state:3.2,attributes:{unit_of_measurement:'V'}}};
+  assert.equal(model(m,s).modules[0].cells.validCount,2);
+  for(const bad of [undefined,{state:'unavailable',attributes:{unit_of_measurement:'V'}},{state:'3.2 W',attributes:{unit_of_measurement:'V'}},{state:3.2,attributes:{unit_of_measurement:'W'}},{state:-3.2,attributes:{unit_of_measurement:'V'}}]){
+    const c=model(m,{...s,'sensor.b':bad}).modules[0].cells;
+    assert.equal(c.values[1].valueV,null);assert.equal(c.deltaMv,null);assert.equal(c.highest.length,0);assert.equal(c.lowest.length,0);
+  }
+  assert.equal(model({modules:[{cell_voltages:['sensor.a']}]},s).modules[0].cells.deltaMv,null);
+  assert.equal(normalize({modules:[{cell_voltages:['sensor.a','sensor.a']}]}).mode,'invalid');
+});

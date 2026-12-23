@@ -59,6 +59,25 @@ Die Linien zeigen die Anschlussleistungen an der AC-Verteilung und DC-Schiene mi
 **Grenzen der ersten Beta:** normale Ansicht oder `style: 3d` mit `grid: home`, maximal eine DC-PV-Rolle und ein saldierter Akkuanschluss (oder getrennte Lade-/Entladesensoren, beide erforderlich, falls kein Netto-Sensor vorhanden ist). Optional lassen sich Akkupakete an diesem gemeinsamen Anschluss darstellen. Ein zusätzlicher Netzanschluss oder inkompatible alte Topologieoptionen werden nicht mit dem Hybridpfad gemischt. Bei Kurzansicht und `compact: auto` unter 600 px erscheint ein Hinweis statt einer falschen AC-Bilanz. Für die normale oder 3D-Hybridansicht am Handy `compact: false` verwenden. Die 3D-Ansicht nutzt die bisherigen Haus-, PV-, Netz- und Akkugrafiken sowie den neutralen Hausring ohne unbelegte Herkunftsanteile. Die Hybridansicht zeigt die Live-Leistungen, den Ladestand, unabhängige Verbraucher und Gruppen. Die bisherigen Herkunftsprozente, Überschuss-Tipps, abgeleitete Tagesbilanz, Live-Trend und weitere Spezialfunktionen des alten AC-Modus sind im Hybridmodus nicht aktiv. Mit `why: true` öffnen die Fragezeichen an AC-PV, DC-PV, Netz und Akku messpunktbezogene Zusatzinformationen (Leistung, Richtung, Messstatus und verfügbare Prognose-/Akkuwerte). Sie zeigen bewusst keine unbelegten Herkunftsanteile. Fällt ein Leistungssensor in einer Verbrauchergruppe ohne eigenen Gesamtleistungssensor aus, bleiben bekannte positive Teilleistungen sichtbar und animiert; `≥` kennzeichnet die unvollständige Summe. `forecast_swap: true` stellt die Tagesprognosen für heute, morgen und übermorgen auch im Hybridmodus nebeneinander dar. Historie und PV-Ertragsstatistik bleiben separat (#144). Das Entfernen des `inverter`-Blocks kehrt zur bisherigen AC-Ansicht zurück; die übrigen Sensoren müssen dann zur AC-Bilanz passen.
 
 
+### Optionale Darstellung der Hybridansicht
+
+Ohne die folgenden Einstellungen bleibt die bisherige Darstellung unverändert. Die Optionen gelten nur für AC/DC-Hybridkarten und lassen sich unabhängig voneinander im Karteneditor unter **Alle Felder** auswählen.
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `consumer_lines` | `standard` (Standard) oder `compact`: Führt einzelne Verbraucherleitungen zu tieferen Rasterzeilen durch freie Fugen, statt durch andere Kacheln. `groups_lines: sammel` bleibt unverändert. |
+| `battery.modules_compact` | `false` (Standard) oder `true`: Unter 600 px Kartenbreite drei gleich breite Akkupakete je Reihe und „SoC“ statt „Ladestand“. Im Abschnitt **Batterie** einstellbar. |
+| `hybrid_compact_groups` | `false` (Standard) oder `true`: Unter 600 px Kartenbreite nur Name und Gesamtleistung je Verbrauchergruppe; Antippen öffnet das bekannte Detailfenster mit live aktualisierten Einzelverbräuchen. Die ausführliche Desktop-Ansicht und die Haupt-Hybridkacheln bleiben erhalten. Nicht mit `compact` (gesamte Kurzansicht) verwechseln. |
+
+Beispiel für alle drei Opt-ins (die vorhandenen Sensoren und Module bleiben eingetragen):
+
+```yaml
+consumer_lines: compact
+hybrid_compact_groups: true
+battery:
+  modules_compact: true
+```
+
 ### Akkupakete in der Hybridansicht
 
 Wenn mehrere Akkupakete parallel an derselben DC-Schiene angeschlossen sind, kann die Gesamtspeicherkachel weiterhin die Messwerte eines gemeinsamen Shunts verwenden. Unterhalb der Energieflussansicht lassen sich zusätzlich die Werte der einzelnen BMS anzeigen. Das funktioniert in der normalen und der 3D-Ansicht unabhängig vom BMS-Hersteller.
@@ -102,6 +121,20 @@ battery:
 | `capacity_kwh` | Positive Kapazität in kWh. Nur für einen berechneten Gesamtladestand sind die Kapazitäten aller Pakete erforderlich |
 | `temp`, `daily_charge`, `daily_discharge` | Optionale Temperatur und Tageswerte |
 | `extra`, `alarm` | Optional weitere Messwerte und Alarm, beispielsweise Spannung oder Strom |
+| `cell_voltages` | Optionale Liste der Zellspannungssensoren in Reihenfolge der Zellnummer (V oder mV). Im Editor je Akkupaket auswählbar. |
+
+Ein Tipp auf ein Paket mit konfigurierten Zellspannungen öffnet dessen Detaildialog. Die höchste/niedrigste Zellspannung und der Abstand in mV werden aus den gültigen konfigurierten Messungen bestimmt. Die Zusammenfassung wird nur bei mindestens zwei verfügbaren und vollständigen Werten angezeigt; fehlende Werte bleiben „—“. Gleiche Extremwerte werden gemeinsam markiert. Zellnummern bleiben auch bei Lücken in der Liste erhalten. Ohne `cell_voltages` bleibt die bisherige Bedienung erhalten.
+
+```yaml
+battery:
+  modules:
+    - name: Akku 1
+      soc: sensor.bms_1_soc
+      cell_voltages:
+        - sensor.bms_1_cell_1
+        - sensor.bms_1_cell_2
+        # Weitere Zellen nach Bedarf
+```
 
 Ein Paket benötigt mindestens einen Sensor. Der gemeinsame Shunt und die einzelnen Leistungssensoren dürfen nicht mehrfach verwendet werden. Sind die Gesamtwerte gültig, haben sie Vorrang, auch bei 0 W oder 0 %. Fehlt der Gesamtleistungssensor oder sein Wert, kann die Summe aller vollständigen, gültigen Paketleistungen als Ersatz dienen. Der Gesamtladestand wird bei Bedarf aus den einzelnen Ladeständen gewichtet nach den Kapazitäten berechnet. Dafür braucht jedes Paket einen eigenen gültigen SoC-Sensor und eine positive Kapazität. Berechnete Gesamtwerte tragen ein ≈. Bei unvollständigen Messungen bleibt der betreffende Gesamtwert unbekannt.
 
@@ -128,7 +161,7 @@ Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusät
 | `grid.invert` | Ja/Nein | Vorzeichen umkehren |
 | `grid.power_import`, `grid.power_export` | Sensoren | Statt `grid.entity`: zwei getrennte Sensoren für Bezug und Einspeisung (beide positiv, in W oder kW), zum Beispiel Growatt über Solax Modbus. Die Karte rechnet Bezug minus Einspeisung. Ist `grid.entity` gesetzt, gilt `grid.entity`. Tippen auf die Netz-Kachel öffnet den Bezugssensor |
 | `grid.daily_import`, `grid.daily_export` | Sensor | Bezug / Einspeisung heute (kWh) |
-| `grid.show_daily` | `true` / `false` (Standard) | Zeigt in der Netz-Kachel „Bezug heute“ und „Einspeisung heute“ (aus `grid.daily_import` und `grid.daily_export`), wie Solar und Batterie ihre Tageswerte zeigen. Im Editor unter „Netz“. Wunsch aus [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126) |
+| `grid.show_daily` | `true` / `false` (Standard) | Zeigt in der Netz-Kachel „Bezug heute“ und „Einspeisung heute“ (aus `grid.daily_import` und `grid.daily_export`), wie Solar und Batterie ihre Tageswerte zeigen; auch in der 2D- und 3D-Hybridansicht. Im Editor unter „Netz“. Wunsch aus [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126) |
 | `grid.co2_intensity`, `grid.co2_fossil` | Sensor | CO₂-Intensität (g/kWh) und fossiler Anteil (%), zum Beispiel aus der Integration „Electricity Maps“. Beim Netzbezug zeigt die Netz-Kachel, wie viel CO₂ pro Stunde entsteht, dazu den fossilen Anteil. Wunsch aus [#115](https://github.com/msucimaker3112/energy-cockpit/issues/115) |
 | `daily_from_total` | `true` / `false` (Standard) | Alle Tageswerte (`pv.daily`, `pv2.daily`, `grid.daily_import`, `grid.daily_export`, `daily_charge`, `daily_discharge`, `home.daily`, Verbraucher `daily`, seit 0.51 auch `gas.daily`, `gas.heating`, `gas.hot_water` und `water.daily`) kommen aus **Gesamtzählern**, auch in Wh. Gas, Öl und Wasser bleiben dabei in der Einheit des Sensors (m³, L oder kWh). Die Karte berechnet den Wert von heute aus der Langzeitstatistik, wie das Energie-Dashboard. Die Sensoren brauchen `state_class: total_increasing` (oder `total`). Ohne Statistik zeigt die Kachel "—". Fällt die Abfrage ganz aus, gilt der Sensorwert wie bisher |
 | `batteries` | Liste von Speichern | Weitere Speicher: `battery` ist der erste Speicher, `batteries` enthält die weiteren (zweiter, dritter …). Wer alle Speicher in `batteries` führen will, lässt `battery` weg. Jeder Eintrag hat dieselben Felder wie `battery` (`name`, `power` oder `power_charge`/`power_discharge`, `soc`, `capacity_kwh`, `reserve_pct`/`max_pct`, `daily_charge`, `daily_discharge`, `invert`, `tap`, `soc_display`). Es erscheint **eine Kachel je Speicher** mit eigenem Status, Ladebalken und eigener Prognose. Ring, Autarkie, Banner und Tageswerte rechnen mit der Summe (Ladestand als nach Kapazität gewichteter Mittelwert). Ohne `batteries` gilt der einzelne Eintrag `battery` wie bisher. Im Assistenten (Schritt "Weitere Speicher") und im Formular (Alle Felder) einstellbar. Auf dem Handy: `compact: auto` zeigt die Speicher in der Kurzansicht übersichtlich |

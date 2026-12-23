@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-uk.js ---- */
@@ -167,6 +167,12 @@ WD.addTranslations('uk', {
       'hy.converter': 'ІНВ',
       'hy.connections': 'Потужності підключень AC/DC',
       'hy.measurements': 'Вимірювання та точки вимірювання',
+      'hy.cells': "Напруги комірок",
+      'hy.cell': "Комірка {n}",
+      'hy.cells.delta': "Різниця напруг",
+      'hy.cells.high': "Комірки з найбільшою напругою",
+      'hy.cells.low': "Комірки з найменшою напругою",
+      'hy.cells.count': "Доступно {valid} з {total} налаштованих значень комірок",
       'hy.no-mix': 'Значення показують чисті потужності підключень. Джерело окремих часткових потоків неможливо однозначно визначити, тому частки джерел не розраховуються.',
       'hy.measured': 'Виміряно',
       'hy.calculated': 'Розраховано',

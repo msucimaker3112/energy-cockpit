@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -453,6 +453,12 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       'hy.converter': 'WR',
       'hy.connections': 'AC/DC-Anschlussleistungen',
       'hy.measurements': 'Messwerte und Messpunkte',
+      'hy.cells': "Zellspannungen",
+      'hy.cell': "Zelle {n}",
+      'hy.cells.delta': "Zelldifferenz",
+      'hy.cells.high': "Höchste Zelle(n)",
+      'hy.cells.low': "Niedrigste Zelle(n)",
+      'hy.cells.count': "{valid} von {total} konfigurierten Zellwerten verfügbar",
       'hy.no-mix': 'Angezeigt werden Netto-Anschlussleistungen. Die Herkunft einzelner Teilflüsse ist nicht eindeutig bestimmbar; Quellanteile werden deshalb nicht berechnet.',
       'hy.measured': 'Gemessen',
       'hy.calculated': 'Berechnet',
@@ -525,7 +531,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.17';
+  const V = '0.53.0-beta.18';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -1852,7 +1858,22 @@ WD.flowHybrid = (() => {
       if (!entity(id)) { issues.push(key); return null; }
       dependencies.add(id); return id;
     }
-    function item(raw, key) {
+    // Zellsensoren sind reine Zusatzmesswerte. Die numerische Position ist die Zellnummer.
+    function cells(raw, key) {
+      if (!has(raw)) return [];
+      if (!Array.isArray(raw) && !object(raw)) { issues.push(key); return []; }
+      const keys=Object.keys(raw);
+      if (!keys.every(k=>/^(0|[1-9]\d*)$/.test(k)&&Number.isSafeInteger(Number(k)+1))) { issues.push(key); return []; }
+      const out=[], seen=new Set();
+      for(const k of keys.sort((a,b)=>Number(a)-Number(b))){
+        const value=raw[k], id=object(value)?value.entity:value;
+        if(!has(id))continue;
+        if(seen.has(id)){issues.push(key+'.duplicate_cell');continue;}
+        const e=sensor(id,key+'.'+k);if(e){seen.add(e);out.push({index:Number(k),entity:e});}
+      }
+      return out;
+    }
+    function item(raw, key, isModule=false) {
       const o = object(raw) ? raw : {};
       const power = sensor(o.power,key+'.power');
       const charge = sensor(o.power_charge,key+'.power_charge');
@@ -1885,8 +1906,9 @@ WD.flowHybrid = (() => {
         const id = sensor(a,key+'.extra.entity');
         if (id) extra.push(object(x)?{...x,entity:id}:{entity:id});
       }
+      const cellVoltages=isModule?cells(o.cell_voltages,key+'.cell_voltages'):[];
       return {name:typeof o.name==='string'?o.name:'',power,charge,discharge,soc,capacity,
-        invert:yes(o.invert),calculated:yes(o.calculated),auxiliary,extra,alarm,
+        invert:yes(o.invert),calculated:yes(o.calculated),auxiliary,extra,alarm,...(cellVoltages.length?{cellVoltages}:{}),
         presentation:Object.fromEntries(['icon','tap','reserve_pct','max_pct','soc_display'].filter(f=>has(o[f])).map(f=>[f,o[f]]))};
     }
     const bank = item(battery,'battery');
@@ -1898,9 +1920,9 @@ WD.flowHybrid = (() => {
       const active = ['power','power_charge','power_discharge','soc',...auxKeys].some(k=>has(o[k])) ||
         has(object(o.alarm)?o.alarm.entity:o.alarm) ||
         (list(o.extra)||[]).some(x=>has(extraEntity(x)));
-      if (!active && !has(o.extra)) continue;
-      const module=item(o,'battery.modules.'+i);
-      if (active) modules.push({...module,index:i});
+      if (!active && !has(o.extra) && !has(o.cell_voltages)) continue;
+      const module=item(o,'battery.modules.'+i,true);
+      if (active || module.cellVoltages?.length) modules.push({...module,index:i});
     }
     if (issues.length) return {mode:'invalid',issues};
     if (!modules.length) return {mode:'inactive'};
@@ -1928,7 +1950,27 @@ WD.flowHybrid = (() => {
       const value=read({[o.soc]:adapted},o.soc,false,false,o.calculated,policy);
       return value.valueW!==null&&(value.valueW<0||value.valueW>100)?missing('invalid'):value;
     }
-    function measure(o) { return {...o, powerReading:power(o),socReading:soc(o)}; }
+    function measure(o) {
+      const out={...o,powerReading:power(o),socReading:soc(o)};
+      if(o.cellVoltages?.length){
+        const values=o.cellVoltages.map(c=>{
+          const s=states&&owns(states,c.entity)?states[c.entity]:null, a=s?.attributes||{}, raw=s?.state;
+          const unit=String(a.unit_of_measurement??'').trim();
+          // Nur Spannungsmessungen mit eindeutiger Einheit verwenden (keine Leistungswerte).
+          const valid=(typeof raw==='number'||typeof raw==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim())) &&
+            (!s?.entity_id||s.entity_id===c.entity)&&(!a.device_class||a.device_class==='voltage')&&['V','mV'].includes(unit);
+          const n=valid?Number(raw)/(unit==='mV'?1000:1):NaN;
+          return {...c,valueV:Number.isFinite(n)&&n>=0?n:null};
+        });
+        const known=values.filter(c=>c.valueV!==null);
+        const complete=known.length===values.length&&known.length>=2;
+        const low=complete?Math.min(...known.map(c=>c.valueV)):null,high=complete?Math.max(...known.map(c=>c.valueV)):null;
+        out.cells={values,validCount:known.length,deltaMv:complete?(high-low)*1000:null,
+          lowest:complete?known.filter(c=>c.valueV===low).map(c=>c.index):[],
+          highest:complete?known.filter(c=>c.valueV===high).map(c=>c.index):[]};
+      }
+      return out;
+    }
     const bank=measure(normalized.bank), modules=normalized.modules.map(measure);
     const allPower=modules.map(m=>m.powerReading);
     const sumPower=modules.some(m=>m.power||m.charge||m.discharge)?combine(allPower,v=>v.reduce((a,b)=>a+b,0),policy):missing();
@@ -2090,7 +2132,20 @@ WD.flowHybridUI = (() => {
 .wdlg.hy-why .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke);font-size:.85rem}
 .wdlg.hy-why .hy-detail-row b{font-variant-numeric:tabular-nums}
 .wdlg.hy-why .hy-note{font-size:.8rem;color:rgb(var(--mut));line-height:1.45;margin-top:12px}
-/* Zusätzliche Module bleiben außerhalb der Bühne: genau eine Leitung zur DC-Bank. */
+/* Zellspannungsdialog: bestehende Dialogform und Kartenfarbpalette. */
+.wdlg.hy-cells{width:min(92vw,540px)}
+.wdlg.hy-cells .cell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:7px;margin:6px 0 14px}
+.wdlg.hy-cells .cell-reading{min-width:0;border:1px solid var(--stroke);border-radius:10px;padding:8px;background:var(--glass);display:flex;flex-direction:column;gap:3px}
+.wdlg.hy-cells .cell-reading span{font-size:.72rem;color:rgb(var(--mut))}
+.wdlg.hy-cells .cell-reading b{font-size:.95rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wdlg.hy-cells .cell-reading.high{border-color:rgb(var(--pv));color:rgb(var(--pv))}
+.wdlg.hy-cells .cell-reading.low{border-color:rgb(var(--bat));color:rgb(var(--bat))}
+.wdlg.hy-cells .cell-reading.high.low{border-color:rgb(var(--mut));color:var(--txt)}
+.wdlg.hy-cells .hy-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--stroke)}
+.wrap.hy .hy-module[data-hy-cells]{cursor:pointer}
+.wrap.hy .hy-cell-open{appearance:none;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;min-width:0}
+.wrap.hy .hy-cell-open:focus-visible{outline:2px solid rgb(var(--bat));outline-offset:3px}
+ /* Zusätzliche Module bleiben außerhalb der Bühne: genau eine Leitung zur DC-Bank. */
 .wrap.hy .hy-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;margin:12px 0;min-width:0}
 .wrap.hy .hy-module.node{position:relative;min-width:0;max-width:100%;box-sizing:border-box;align-self:stretch;overflow:hidden;padding:10px}
 .wrap.hy .hy-module .lbl,.wrap.hy .hy-module .xr,.wrap.hy .hy-module .xr .xn,.wrap.hy .hy-module .xv{min-width:0;overflow-wrap:anywhere;white-space:normal}
@@ -2107,9 +2162,41 @@ WD.flowHybridUI = (() => {
 .wrap.hy .hy-module [data-hy-e]{cursor:pointer}
 .wrap.hy .hy-module [data-hy-e]:focus-visible{outline:2px solid rgb(var(--bat));outline-offset:2px}
 .wrap.hy .hy-capacity{font-size:.72rem;color:rgb(var(--mut));margin-top:5px}
+/* Smartphone: identisches Dreispaltenraster wie die Verbrauchergruppen. */
+.wrap.hy.hy-compact-packs.narrow .hy-modules,.wrap.hy.hy-compact-packs.s3d.narrow .hy-modules{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Sammel-Linie: Gruppen stehen im Rahmen (Innenabstand + Rand), die Pakete rücken gleich weit ein. */
+.wrap.hy.hy-compact-packs.sam-on.narrow .hy-modules{padding-left:13px;padding-right:13px}
+.wrap.hy.hy-compact-packs.narrow .hy-module.node{padding:9px 7px;border-radius:17px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .n-top{font-size:calc(.58rem*var(--ts,1));letter-spacing:.04em}
+.wrap.hy.hy-compact-packs.narrow .hy-module .ico{width:20px;height:20px;border-radius:7px;margin-right:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .ico ha-icon{--mdc-icon-size:14px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .val{margin-top:7px;gap:1px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .val .num{font-size:calc(1.05rem*var(--vs,1))}
+.wrap.hy.hy-compact-packs.narrow .hy-module .unit{font-size:calc(.64rem*var(--vs,1));margin-left:2px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .tag{font-size:calc(.54rem*var(--ts,1));letter-spacing:.02em;padding:2px 5px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .soc-row,.wrap.hy.hy-compact-packs.narrow .hy-module .xt{font-size:calc(.64rem*var(--ts,1));column-gap:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .soc-row[data-field="soc"]{flex-wrap:nowrap;align-items:baseline;white-space:nowrap}
+.wrap.hy.hy-compact-packs.narrow .hy-module .soc-row[data-field="soc"] b{flex:none;white-space:nowrap}
+.wrap.hy .hy-module .hy-soc-short{display:none}
+.wrap.hy.hy-compact-packs.narrow .hy-module .hy-soc-full{display:none}
+.wrap.hy.hy-compact-packs.narrow .hy-module .hy-soc-short{display:inline}
+.wrap.hy.hy-compact-packs.narrow .hy-module .xr{flex-wrap:wrap;column-gap:4px}
+.wrap.hy.hy-compact-packs.narrow .hy-module .xr .xl{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.wrap.hy.hy-compact-packs.narrow .hy-module .xr b{margin-left:auto}
+.wrap.hy.hy-compact-packs.narrow .hy-module .hy-capacity{font-size:calc(.64rem*var(--ts,1))}
+.wrap.hy.hy-compact-packs.s3d.narrow .hy-module.node{grid-template-columns:minmax(0,1fr);column-gap:0}
+.wrap.hy.hy-compact-packs.s3d.narrow .hy-module.node>*,.wrap.hy.hy-compact-packs.s3d.narrow .hy-module.node>.o3d{grid-column:1;grid-row:auto}
+.wrap.hy.hy-compact-packs.s3d.narrow .hy-module>.o3d svg{height:60px;margin-bottom:4px}
 .wrap.hy [data-hy-bank] .val [hidden],.wrap.hy [data-hy-bank] .socbox[hidden],.wrap.hy [data-hy-bank] .tag[hidden]{display:none!important}
 /* Auch bei gesetzten groups_columns muss die Gerätespalte in ihre eigene Kachel passen. */
 .wrap.hy .groups.gc-fixed .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+/* Nur Verbrauchergruppen verdichten; der Hybridrenderer und seine Leistungsbilanz bleiben vollstaendig. */
+.wrap.hy.hy-compact-groups.narrow .groups .grp:not(.rest) .its{display:none}
+.wrap.hy.narrow .grp[data-hy-group]{cursor:pointer;padding:8px 10px;border-radius:14px}
+.wrap.hy.narrow .grp[data-hy-group] .g-hd:after{content:'›';margin-left:auto;padding-left:4px;color:rgb(var(--mut));font-size:1.1rem;line-height:1}
+.wrap.hy.narrow .grp[data-hy-group] .val{margin-top:4px}
+.wrap.hy.narrow .grp[data-hy-group] .num{font-size:calc(1.05rem*var(--vs,1))}
+.wrap.hy.narrow .grp[data-hy-group]:focus-visible,.gdlg.hy-group [data-hy-e]:focus-visible{outline:2px solid rgb(var(--c));outline-offset:2px}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2{grid-template-areas:"pv hub grid" "pv2 hub bat";grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(0,1fr);gap:14px 8px;margin-bottom:40px}
 .wrap.hy.narrow .layout.gr.gr-bat.has-pv2.hy-with-utils{grid-template-areas:"pv hub grid" "pv2 hub bat" ". . utils";grid-template-rows:1fr 1fr auto}
 .wrap.hy.narrow.s3d .node.d3tall>.o3d svg{height:60px;margin-bottom:4px}
@@ -2221,11 +2308,104 @@ WD.flowHybridUI = (() => {
     dialog.setAttribute('aria-label',name);
     if(dialog.dataset.h!==html){dialog.dataset.h=html;dialog.innerHTML=html;}
   }
+  function renderCells(card,dlg,m){
+    const c=m.cells,name=moduleName(m),f=n=>WD.nf(n,3)+' V';
+    const title=name+' · '+T('hy.cells');
+    const ids=indices=>indices.map(i=>T('hy.cell',{n:i+1})).join(', ');
+    const rows=c.values.map(x=>{
+      const low=c.lowest.includes(x.index),high=c.highest.includes(x.index);
+      return '<div class="cell-reading'+(low?' low':'')+(high?' high':'')+'" data-cell-index="'+x.index+'"><span>'+esc(T('hy.cell',{n:x.index+1}))+'</span><b>'+esc(x.valueV===null?'—':f(x.valueV))+'</b></div>';
+    }).join('');
+    const extremes=indices=>indices.length?ids(indices)+' · '+f(c.values.find(x=>x.index===indices[0]).valueV):'—';
+    const info=(key,value)=>'<div class="hy-detail-row"><span>'+esc(T(key))+'</span><b>'+esc(value)+'</b></div>';
+    const html='<div class="d-hd"><span class="d-name">'+esc(title)+'</span><button type="button" class="d-x" aria-label="'+esc(T('close'))+'">×</button></div><div class="wb"><div class="cell-grid">'+rows+'</div>'+
+      info('hy.cells.delta',c.deltaMv===null?'—':WD.nf(c.deltaMv,1)+' mV')+
+      info('hy.cells.high',extremes(c.highest))+info('hy.cells.low',extremes(c.lowest))+
+      '<div class="wsub">'+esc(T('hy.cells.count',{valid:c.validCount,total:c.values.length}))+'</div></div>';
+    dlg.setAttribute('aria-label',title);
+    if(dlg.dataset.h!==html){const focused=dlg.getRootNode()?.activeElement?.closest?.('.d-x');dlg.dataset.h=html;dlg.innerHTML=html;if(focused&&dlg.open)dlg.querySelector('.d-x').focus();}
+  }
+  function groupReading(states,x){
+    const items=list(x.items),parts=items.map(y=>consumer(states,y));
+    // Zusatzzeilen ohne Leistungssensor gehören nicht zur Leistungssumme.
+    // Ein ausgefallener Verbraucher darf die übrigen gemessenen Lasten nicht verdecken.
+    const powerParts=parts.filter((_,j)=>entity(items[j].entity));
+    const known=powerParts.filter(y=>good(y.valueW));
+    const partial=known.length<powerParts.length;
+    const sumKnown=known.reduce((a,y)=>a+y.valueW,0);
+    const s=known.length&&(!partial||sumKnown>0)?sumKnown:null;
+    const own=powerOf(states,x.entity);
+    const r=reading(x.entity?good(own)&&own>=0?own:null:s,!x.entity&&good(s));
+    r.incomplete=!x.entity&&partial;
+    return {items,parts,powerParts,partial,sumKnown,r};
+  }
+  function syncGroupAccess(card){
+    const width=card.getBoundingClientRect().width,narrow=card._hyConfig.hybrid_compact_groups===true&&width>0&&width<600;
+    (card._c.consumer_groups||[]).forEach((x,i)=>{
+      const el=card._$('[data-k="g'+i+'"]');if(!el)return;
+      el.toggleAttribute('data-hy-group',narrow);
+      if(narrow){
+        delete el.dataset.hyE;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-haspopup','dialog');
+      }else{
+        el.removeAttribute('aria-haspopup');tap(card,el,x.entity);
+      }
+    });
+    const dialog=card._$('.gdlg.hy-group');if(!narrow&&dialog?.open)dialog.close();
+  }
+  function renderGroupDetails(card,dialog){
+    const x=(card._c.consumer_groups||[])[card._dlg];if(!x||!card._hass)return;
+    const states=card._hass.states,{items,parts,powerParts,partial,sumKnown,r}=groupReading(states,x);
+    const threshold=y=>{const n=parseFloat(y?.on_w);return Number.isFinite(n)&&n>=0?n:WD.TH;};
+    items.forEach((y,j)=>{
+      const row=dialog.querySelector('[data-j="'+j+'"]');if(!row)return;
+      const p=parts[j];let txt=label(card,p);
+      const sec=states[y.secondary],n=numberOf(sec);
+      if(p.valueW===null&&good(n)){
+        txt=(y.secondary_name?y.secondary_name+' ':'')+WD.nf(n,y.secondary_decimals===undefined?1:y.secondary_decimals)+' '+(sec.attributes?.unit_of_measurement||'');
+        txt=txt.trim();
+      }
+      card._set('.in',card._nm(y),false,row);card._set('b',txt,false,row);
+      row.classList.toggle('on',good(p.valueW)&&p.valueW>threshold(y));tap(card,row,y.entity||y.secondary);
+    });
+    const rest=dialog.querySelector('[data-j="r"]');
+    if(rest){
+      const rw=good(r.valueW)&&!partial&&powerParts.length?Math.max(0,r.valueW-sumKnown):null;
+      rest.hidden=rw===null;rest.style.display=rw===null?'none':'';
+      card._set('b',rw===null?'—':'≈ '+card._fW(rw),false,rest);
+      rest.classList.toggle('on',rw!==null&&rw>0);tap(card,rest,rw===null?null:x.entity);
+    }
+    const total=r.valueW===null?'—':(r.incomplete?'≥ ':r.approximate?'≈ ':'')+card._fW(r.displayW);
+    card._set('.d-sum',total,false,dialog);
+    dialog.setAttribute('aria-label',x.name);
+  }
   function bind(card) {
     if (card._hyBound) return;
     card._hyBound = true;
     const act = (e) => {
       if (!card._hybrid || !e.target.closest) return;
+      const groupDialog=card._$('.gdlg.hy-group');
+      if(groupDialog?.open){
+        if(e.target===groupDialog||e.target.closest('.d-x')){groupDialog.close();return;}
+        const target=e.target.closest('[data-hy-e]');
+        if(target&&src(card,target.dataset.hyE)){
+          groupDialog.close();
+          card.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:target.dataset.hyE},bubbles:true,composed:true}));
+        }
+        return;
+      }
+      const group=e.target.closest('.grp[data-hy-group]');
+      if(group&&groupDialog){
+        card._openGroup(Number(group.dataset.k.slice(1)),dl=>renderGroupDetails(card,dl));
+        return;
+      }
+      const cells=card._$('.wdlg.hy-cells');
+      if(cells?.open&&(e.target===cells||e.target.closest('.d-x'))){cells.close();return;}
+      const pack=e.target.closest('.hy-module[data-hy-cells]');
+      if(pack&&cells&&!e.target.closest('[data-hy-e]')){
+        const m=card._hyView?.batteryBank?.modules.find(m=>m.index===Number(pack.dataset.moduleIndex));
+        if(m?.cells){cells.dataset.moduleIndex=String(m.index);renderCells(card,cells,m);if(!cells.open)cells.showModal();}
+        return;
+      }
       const dlg=card._$('.wdlg.hy-why');
       if(dlg?.open&&(e.target===dlg||e.target.closest('.d-x'))){dlg.close();return;}
       const why=e.target.closest('[data-hy-why]');
@@ -2243,7 +2423,7 @@ WD.flowHybridUI = (() => {
     };
     card.shadowRoot.addEventListener('click', act);
     card.shadowRoot.addEventListener('keydown', (e) => {
-      if (card._hybrid && (e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-hy-e]:not(button)')) {
+      if (card._hybrid && (e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-hy-e]:not(button),[data-hy-group]')) {
         e.preventDefault(); act(e);
       }
     });
@@ -2278,7 +2458,7 @@ WD.flowHybridUI = (() => {
   const svgNode=(name,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
   const modulePowerId=(m)=>m.power||(m.powerReading.valueW!==null&&(m.powerReading.valueW<0?!m.invert:m.invert)?m.discharge:m.charge)||m.discharge;
   const moduleHasPower=m=>!!(m.power||m.charge||m.discharge);
-  const row=(key,name)=>'<div class="soc-row hy-module-row" data-field="'+key+'"><span>'+esc(name)+'</span><b>—</b></div>';
+  const row=(key,name)=>'<div class="soc-row hy-module-row" data-field="'+key+'">'+(key==='soc'?'<span class="hy-soc-full">'+esc(name)+'</span><span class="hy-soc-short" title="'+esc(name)+'">SoC</span>':'<span>'+esc(name)+'</span>')+'<b>—</b></div>';
   const moduleName=m=>m.name||T('flow.battery')+' '+(m.index+1);
   function moduleMarkup(card, m){
     const conf=m.presentation||{};
@@ -2288,7 +2468,8 @@ WD.flowHybridUI = (() => {
     const soc=m.soc?'<div class="socbox hy-module-soc"><div class="soc"><div class="soc-fill"></div></div>'+row('soc',T('flow.soc'))+'</div>':'';
     const cap=m.capacity===null?'':'<div class="hy-capacity" data-field="capacity">'+esc(card._fk(m.capacity))+' kWh</div>';
     const aux=m.auxiliary||{};
-    return '<div class="node hy-module" data-module-index="'+m.index+'" style="--c:'+PAL.bat+'">'+picture+'<div class="n-top"><span class="ico"><ha-icon icon="'+esc(conf.icon||'mdi:home-battery-outline')+'"></ha-icon></span><span class="lbl">'+esc(name)+'</span></div>'+power+soc+cap+
+    const title=m.cells?'<button type="button" class="lbl hy-cell-open" aria-label="'+esc(name+' · '+T('hy.cells'))+'">'+esc(name)+'</button>':'<span class="lbl">'+esc(name)+'</span>';
+    return '<div class="node hy-module" data-module-index="'+m.index+'"'+(m.cells?' data-hy-cells':'')+' style="--c:'+PAL.bat+'">'+picture+'<div class="n-top"><span class="ico"><ha-icon icon="'+esc(conf.icon||'mdi:home-battery-outline')+'"></ha-icon></span>'+title+'</div>'+power+soc+cap+
       (aux.temp?row('temp',T('flow.temp')):'')+(aux.daily_charge?row('daily_charge',T('stat.batc')):'')+(aux.daily_discharge?row('daily_discharge',T('stat.batd')):'')+
       card._xtHtml({extra:m.extra,alarm:m.alarm})+'</div>';
   }
@@ -2303,7 +2484,7 @@ WD.flowHybridUI = (() => {
       if(power){
         value(card,power,{...r,displayW:r.valueW===null?null:Math.abs(r.valueW),approximate:r.valueW!==null&&r.status==='calculated'});
         card._set('.tag',T(d==='unknown'?'hy.unavailable':d==='idle'?'tag.standby':'tag.'+d),false,power);
-        tap(card,power,modulePowerId(m));
+        tap(card,power,m.cells?null:modulePowerId(m));
       }
       const soc=el.querySelector('.hy-module-soc'),s=m.socReading;
       if(card._s3d&&ready){
@@ -2315,14 +2496,14 @@ WD.flowHybridUI = (() => {
           card._withPal(()=>WD.D3.draw(pic,WD.D3.stack([pct],r.valueW??0,'hyMod'+m.index+'-',!!m.soc,moduleName(m))));
           pic.dataset.drawn=key;
         }
-        tap(card,pic,m.soc||modulePowerId(m));
+        tap(card,pic,m.cells?null:m.soc||modulePowerId(m));
       }
       if(soc){
         const fill=soc.querySelector('.soc-fill');
         fill.style.width=(s.valuePct??0)+'%';fill.style.setProperty('--sc',color);
         card._set('b',s.valuePct===null?'—':(s.status==='calculated'?'≈ ':'')+Math.round(s.valuePct)+' %',false,soc);
         soc.dataset.valuePct=s.valuePct===null?'':String(s.valuePct);
-        tap(card,soc,m.soc);
+        tap(card,soc,m.cells?null:m.soc);
       }
       for(const field of ['temp','daily_charge','daily_discharge']){
         const node=el.querySelector('[data-field="'+field+'"]'),id=m.auxiliary?.[field];if(!node||!id)continue;
@@ -2344,6 +2525,8 @@ WD.flowHybridUI = (() => {
     card._withPal(()=>card._build0());
     const wrap=card._$('.wrap'), layout=card._$('.layout');
     wrap.classList.add('hy');wrap.dataset.hybridMode='hybrid';
+    wrap.classList.toggle('hy-compact-packs',card._hyConfig.battery?.modules_compact===true);
+    wrap.classList.toggle('hy-compact-groups',card._hyConfig.hybrid_compact_groups===true);
     card._$('style').textContent+=CSS;
     layout.classList.add('hy-layout');
     // Die native Seiten-Spalte enthält sonst Akku und Medien gemeinsam in Rasterzeile 2.
@@ -2381,6 +2564,11 @@ WD.flowHybridUI = (() => {
         el.querySelector('.n-top').append(button);
       }
     }
+    if(card._hyConfig.hybrid_compact_groups===true&&(c.consumer_groups||[]).length){
+      const dialog=document.createElement('dialog');dialog.className='gdlg hy-group';
+      dialog.addEventListener('close',()=>{if(!dialog.open)card._dlg=null;});card.shadowRoot.append(dialog);
+      syncGroupAccess(card);
+    }
     if(v.tiles.some(t=>whyEnabled(card._hyConfig,t))){
       const dialog=document.createElement('dialog');dialog.className='wdlg hy-why';card.shadowRoot.append(dialog);
     }
@@ -2391,6 +2579,9 @@ WD.flowHybridUI = (() => {
       panel.innerHTML=v.batteryBank.modules.map(m=>moduleMarkup(card,m)).join('');
       // Die Zusatzkacheln stehen nach allen Leitungen und Verbrauchergruppen.
       wrap.querySelector('.stage').after(panel);
+      if(v.batteryBank.modules.some(m=>m.cells)){
+        const dialog=document.createElement('dialog');dialog.className='wdlg hy-cells';card.shadowRoot.append(dialog);
+      }
     }
     const home=card._$('.hub');home.dataset.hyRole='home';home.querySelector('.core .val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
     // Der neutrale Ring bleibt erhalten; unbekannte Herkunftsanteile sind ausgeblendet.
@@ -2419,6 +2610,24 @@ WD.flowHybridUI = (() => {
   const powerForecast=(card,id)=>{const v=powerOf(card._hass?.states||{},id);return good(v)?card._fW(v):'—';};
   // Gesamtzähler sind keine Tageserträge; bei daily_from_total nur den Statistikwert verwenden.
   const pvDaily=(card,co)=>!co.daily?null:card._c.daily_from_total?(card._dTot?.[co.daily]??null):kwhOf(card,co.daily,card._c);
+  // Netz-Tageswerte teilen sich dieselbe Messbasis in Kachel und Statistikzeile.
+  // Bei Gesamtzählern niemals den kumulierten Sensorwert als Tageswert ausgeben.
+  const gridDaily=(card,id)=>{
+    if(!id)return null;
+    const c=card._c;
+    const v=c.daily_from_total
+      ? (!card._dErr&&card._dDay===new Date().toDateString()?card._dTot?.[id]:null)
+      : kwhOf(card,id,c);
+    return good(v)&&v>=0?v:null;
+  };
+  function updateGridSub(card,el,co){
+    let out='';
+    if(co.show_daily===true)for(const [field,key] of [['daily_import','stat.imp'],['daily_export','stat.expd']]){
+      const v=gridDaily(card,co[field]);
+      if(v!==null)out+='<div class="sr"><span>'+esc(T(key))+'</span><b>'+esc(energyLabel(card,v))+'</b></div>';
+    }
+    card._set('.sub',out,true,el);
+  }
   function updatePvSub(card,el,t,co){
     const row=(k,v)=>'<div class="sr"><span>'+esc(T(k))+'</span><b>'+esc(v)+'</b></div>';
     let out='';
@@ -2438,8 +2647,8 @@ WD.flowHybridUI = (() => {
     tap(card,card._$('[data-s="fc0"]'),card._fcSwapEntity());
     for(const [k,field] of [['fc1','forecast_tomorrow'],['fc2','forecast_day_after']])
       tap(card,card._$('[data-s="'+k+'"]'),[c.pv?.[field],c.pv2?.[field]].find(id=>src(card,id)));
-    set('imp',kwhOf(card,c.grid&&c.grid.daily_import,c));
-    set('exp',kwhOf(card,c.grid&&c.grid.daily_export,c));
+    set('imp',gridDaily(card,c.grid?.daily_import));
+    set('exp',gridDaily(card,c.grid?.daily_export));
     const ch=kwhOf(card,c.battery&&c.battery.daily_charge,c),dis=kwhOf(card,c.battery&&c.battery.daily_discharge,c);
     if(ch!==null&&dis!==null)html('bat','+'+card._fk(ch)+'<small>/</small> −'+card._fk(dis)+'<small>kWh</small>');else if(card._$('[data-s="bat"]'))set('bat',null);
     set('batc',ch);set('batd',dis);set('home',kwhOf(card,c.home&&c.home.daily,c));
@@ -2467,6 +2676,7 @@ WD.flowHybridUI = (() => {
         const kw=card._kwp(co);
         if(kw>0)card._set('.kwp-big .num',t.valueW===null?'—':String(Math.min(999,Math.round(Math.max(0,t.valueW)/(kw*1000)*100))),false,el);
       }
+      if(t.key==='grid'&&ready)updateGridSub(card,el,co);
       if(t.key==='battery'){
         const bank=v.batteryBank;
         const n=bank?bank.soc.valuePct:numberOf(states[co.soc]);soc=good(n)&&n>=0&&n<=100?n:null;
@@ -2528,24 +2738,18 @@ WD.flowHybridUI = (() => {
       card._link('c'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
     });
     (c.consumer_groups||[]).forEach((x,i)=>{
-      const el=card._$('[data-k="g'+i+'"]'),items=list(x.items),parts=items.map(y=>consumer(states,y));if(!el)return;
-      // Zusatzzeilen ohne Leistungssensor gehören nicht zur Leistungssumme.
-      // Ein ausgefallener Verbraucher darf die übrigen gemessenen Lasten nicht verdecken.
-      const powerParts=parts.filter((_,j)=>entity(items[j].entity));
-      const known=powerParts.filter(y=>good(y.valueW));
-      const partial=known.length<powerParts.length;
-      const sumKnown=known.reduce((a,y)=>a+y.valueW,0);
-      const s=known.length&&(!partial||sumKnown>0)?sumKnown:null;
-      const own=powerOf(states,x.entity);
-      const r=reading(x.entity?good(own)&&own>=0?own:null:s,!x.entity&&good(s));
-      r.incomplete=!x.entity&&partial;
+      const el=card._$('[data-k="g'+i+'"]');if(!el)return;
+      const {items,parts,r}=groupReading(states,x);
       el.dataset.incomplete=String(r.incomplete);
       if(r.incomplete)el.setAttribute('title',T('hy.unavailable'));else el.removeAttribute('title');
       if(!el.querySelector('.hy-approx'))el.querySelector('.val').insertAdjacentHTML('afterbegin','<span class="hy-approx" hidden>≈</span>');
-      value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);tap(card,el,x.entity);
+      value(card,el,r);el.classList.toggle('on',good(r.valueW)&&r.valueW>0);
       items.forEach((y,j)=>{const row=el.querySelector('[data-i="'+i+'-'+j+'"]');if(row){card._set('b',label(card,parts[j]),false,row);tap(card,row,y.entity);}});
       card._link('g'+i,good(r.valueW)&&r.valueW>0,false,rgb(x.color,'167,139,250'),r.valueW);add(r);
     });
+    syncGroupAccess(card);
+    const groupDialog=card._$('.gdlg.hy-group');
+    if(groupDialog?.open)renderGroupDetails(card,groupDialog);
     if(card._sam){
       card._set('.sam-w',allKnown?'≈ '+card._fW(sum):sum>0?'≥ '+card._fW(sum):'—');
       card._$('[data-k="bundle"]')?.classList.toggle('on',sum>0);
@@ -2554,6 +2758,11 @@ WD.flowHybridUI = (() => {
     const details=detailMarkup(card,v);if(card._hyDetails!==details){card._set('.hy-detail-body',details,true);card._hyDetails=details;}
     const dialog=card._$('.wdlg.hy-why');
     if(dialog?.open)renderWhy(card,dialog,v.tiles.find(t=>t.key===dialog.dataset.role));
+    const cellDialog=card._$('.wdlg.hy-cells');
+    if(cellDialog?.open){
+      const m=v.batteryBank?.modules.find(m=>m.index===Number(cellDialog.dataset.moduleIndex));
+      if(m?.cells)renderCells(card,cellDialog,m);else cellDialog.close();
+    }
     card._clock();card._schedLayout();
   }
   function layout(card){
@@ -2563,6 +2772,7 @@ WD.flowHybridUI = (() => {
     if(card._hyMode!=='hybrid'||!card._hyView)return;
     // Native Skalierung, SVG-Koordinaten und Verbraucherpfade zuerst.
     card._layoutNative();
+    syncGroupAccess(card);
     const st=card._$('.stage'),svg=card._$('svg.links'),h=card._$(card._s3d?'.hub .o3d':'.hub'),grid=card._$('.layout');
     if(!st||!svg||!h||!grid)return;
     const k=card._scale||1,sr=st.getBoundingClientRect();
@@ -2579,6 +2789,31 @@ WD.flowHybridUI = (() => {
     // knapp oberhalb der ersten Zusatzkachel geführt.
     const utilityTop=utilityBoxes.length?Math.min(...utilityBoxes.map(n=>n.t)):null;
     const bus=utilityTop===null?mainBottom+24:Math.min(mainBottom+24,utilityTop-10);
+    if(card._hyConfig.consumer_lines==='compact'){
+      // Einzelne Verbraucherleitungen in tieferen Zeilen durch die freien Rasterfugen
+      // führen. Der native Pfad kennt nur die seitlichen Hauptkacheln als Hindernisse.
+      // Zielkachel und Richtung bleiben gleich; Verbraucher der ersten Zeile unverändert.
+      const consumers=card._links.filter(l=>/^(g|c)\d+$/.test(l.k)&&l.el?.offsetParent)
+        .map(l=>({l,b:box(l.el)}));
+      for(const {l,b} of consumers){
+        const above=consumers.filter(a=>a.l!==l&&a.b.b<=b.t-1).map(a=>a.b);
+        if(!above.length)continue;
+        const lo=Math.min(...above.map(a=>a.l)),hi=Math.max(...above.map(a=>a.r));
+        const edges=[...new Set(above.flatMap(a=>[a.l,a.r]))].sort((a,b)=>a-b);
+        const lanes=[];
+        for(let i=1;i<edges.length;i++){
+          const x=(edges[i-1]+edges[i])/2;
+          if(!above.some(a=>x>a.l-2&&x<a.r+2))lanes.push(x);
+        }
+        const lane=(lanes.length?lanes:[lo-4,hi+4]).sort((a,c)=>Math.abs(a-b.x)-Math.abs(c-b.x)||Math.abs(a-cx)-Math.abs(c-cx))[0];
+        const gap=(Math.max(...above.map(a=>a.b))+b.t)/2;
+        const railY=Math.min(...above.map(a=>a.t))-5;
+        const ang=Math.max(Math.PI/2-.6,Math.min(Math.PI/2+.6,Math.atan2(b.t-cy,b.x-cx)));
+        const hx=cx+Math.cos(ang)*R,hy=cy+Math.sin(ang)*Ry;
+        const f=n=>n.toFixed(1),d='M'+f(b.x)+','+f(b.t)+' V'+f(gap)+' H'+f(lane)+' V'+f(railY)+' H'+f(hx)+' V'+f(hy);
+        l.g.querySelectorAll('path').forEach(p=>p.setAttribute('d',d));
+      }
+    }
     const dc=v.tiles.find(t=>t.coupling==='dc'&&t.key!=='battery'),bat=nodes.battery,dx=dc?nodes[dc.key].x:xc,bx=bat?bat.x:xc;
     const jointY=cy+Ry*Math.sqrt(Math.max(0,1-((xc-cx)/Math.max(R,1))**2)),conv=(jointY+bus)/2;
     const rail=svg.querySelector('.hy-rail'),mark=svg.querySelector('.hy-boundary');
@@ -3361,7 +3596,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const conf = this._c;
       const ready = WD.ensureLang && WD.ensureLang(WD.state.lang);
       this._update();
-      if (this._fsw && (conf.pv?.daily || conf.pv2?.daily)) this._loadDaily();
+      if ((this._fsw && (conf.pv?.daily || conf.pv2?.daily)) || conf.grid?.daily_import || conf.grid?.daily_export) this._loadDaily();
       if (ready && typeof ready.then === 'function') ready.then((fresh) => {
         if (fresh && this._hybrid && this._c === conf && this._hass === h) {
           setLocale(h, conf);
@@ -4912,12 +5147,12 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
 
   // Kurzansicht: Fenster mit allen Geräten einer Gruppe, Werte laufen live mit
-  _openGroup(i) {
+  _openGroup(i, updateDialog = null) {
     const g = (this._c.consumer_groups || [])[i], dl = this._$('.gdlg'), h = this._hass;
     if (!g || !dl || !h) return;
     const rows = (g.items || []).map((x, j) => {
       const st = x.entity ? h.states[x.entity] : null;
-      if (x.entity && (!st || st.state === 'unavailable')) return '';
+      if (!updateDialog && x.entity && (!st || st.state === 'unavailable')) return '';
       const o = this._gSort && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
       return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`;
     }).join('');
@@ -4926,7 +5161,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const rr = g.entity ? `<div class="d-it" data-j="r" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : '';
     dl.innerHTML = `<div class="d-hd">${ico}<span class="d-name">${esc(g.name)}</span><b class="d-sum"></b><button class="d-x" aria-label="${T('close')}">×</button></div><div class="d-its">${rows}${rr}</div>`;
     this._dlg = i;
-    this._dlgUpd();
+    if (updateDialog) updateDialog(dl); else this._dlgUpd();
     if (dl.showModal) dl.showModal(); else dl.setAttribute('open', '');
   }
   _dlgUpd() {
@@ -5807,12 +6042,19 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   ];
 
   // Ein Paket ist Teil desselben Speichers. Die Shunt-Sensoren bleiben direkt unter battery.
+  const cellSlots = (cells) => {
+    const keys=Object.keys(cells||{}).filter(k=>/^(0|[1-9]\d*)$/.test(k)&&Number.isSafeInteger(Number(k)+1));
+    let next=0;while(keys.includes(String(next))&&filled(cells[next]))next++;
+    if(!keys.includes(String(next)))keys.push(String(next));
+    return keys.sort((a,b)=>Number(a)-Number(b)).map(k=>sec(k,WD.ed('Zelle')+' '+(Number(k)+1),[Object.assign(ent('entity',['sensor']),{label:'Zellspannung (Sensor)'})]));
+  };
   const packageFields = (m) => [
     txt('name'), ent('soc', ['sensor']), ent('power', ['sensor']), bool('invert'),
     ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']),
     { name:'capacity_kwh', selector:{ number:{ min:0, step:'any', mode:'box' } } },
     ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']),
     ent('alarm', ['sensor','binary_sensor']),
+    sec('cell_voltages','Zellspannungen',cellSlots(m.cell_voltages)),
     sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, n => `Zusatzwert ${n}`, extraFields, m.extra || [])),
   ];
   const packageRows = modules => Object.keys(modules || {}).filter(k => /^(0|[1-9]\d*)$/.test(k) && filled(modules[k])).sort((a,b) => a-b);
@@ -5823,6 +6065,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       for (const k of Object.keys(data.extra)) {
         if (typeof data.extra[k] === 'string') data.extra[k] = { entity:data.extra[k] };
       }
+    }
+    if(data.cell_voltages&&typeof data.cell_voltages==='object'){
+      for(const k of Object.keys(data.cell_voltages))if(typeof data.cell_voltages[k]==='string')data.cell_voltages[k]={entity:data.cell_voltages[k]};
     }
     return data;
   };
@@ -5846,6 +6091,13 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       if (v == null || v === '') delete item[name];
       else if (name === 'alarm' && previous.alarm && typeof previous.alarm === 'object') item.alarm = { ...previous.alarm, entity:v };
       else if (name === 'extra' && JSON.stringify(v) === JSON.stringify(packageData(previous).extra)) item.extra = previous.extra;
+      else if(name==='cell_voltages'){
+        if(JSON.stringify(v)===JSON.stringify(packageData(previous).cell_voltages))item.cell_voltages=previous.cell_voltages;
+        else {
+          const cells=Object.fromEntries(Object.entries(v||{}).filter(([,x])=>typeof x==='string'?x:x?.entity).map(([k,x])=>[k,typeof x==='string'?x:x.entity]));
+          if(Object.keys(cells).length)item.cell_voltages=cells;else delete item.cell_voltages;
+        }
+      }
       else item[name] = v;
     }
     if (item.power && (item.power_charge || item.power_discharge) || !!item.power_charge !== !!item.power_discharge) {
@@ -5948,7 +6200,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
         form.data = ev.detail.value;
         const extras = form.schema.find(s => s.name === 'extra');
         const next = packageFields(form.data);
-        if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length) form.schema = WD.trSchema(next);
+        const names=s=>JSON.stringify(s?.schema.map(x=>x.name));
+        if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length ||
+          names(form.schema.find(s=>s.name==='cell_voltages'))!==names(next.find(s=>s.name==='cell_voltages'))) form.schema = WD.trSchema(next);
       });
       body.append(title, form, error);
       button(body, 'Übernehmen', 'apply', () => commit(key, form.data, error));
@@ -5971,6 +6225,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
+        Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
         { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
         sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.battery, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('power_out', ['sensor']), ent('power_in', ['sensor']), ent('soc', ['sensor']), txt('name'), bool('invert', false),
         numb('capacity_kwh', 0, 200, 0.1), ent('reserve_soc', ['sensor', 'number', 'input_number']), numb('reserve_pct', 0, 100, 1),
@@ -6043,6 +6298,8 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die Zahlen in den Kacheln)' }, { value: '3', label: 'Dreifach (3)' }] } } },
       { name: 'animations', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: 'Wie am Gerät eingestellt (Standard)' }, { value: 'always', label: 'Immer, auch bei "Bewegung reduzieren"' }, { value: 'off', label: 'Aus (spart Rechenleistung, z. B. ältere Wandtablets)' }] } } },
       { name: 'groups_lines', selector: { select: { mode: 'dropdown', options: [{ value: 'direkt', label: 'Eine Linie je Gerät oder Gruppe (Standard)' }, { value: 'sammel', label: 'Eine Sammel-Linie zum ganzen Verbraucherbereich' }] } } },
+      { name:'consumer_lines', label:'Verbraucherlinien (nur Hybrid)', default:'standard', selector:{select:{mode:'dropdown',options:[{value:'standard',label:'Bisherige Linienführung (Standard)'},{value:'compact',label:'Linien durch freie Rasterfugen'}]}} },
+      Object.assign(bool('hybrid_compact_groups',false),{label:'Verbrauchergruppen am Handy kompakt (nur Hybrid)'}),
       { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('nav_path'),
@@ -6051,8 +6308,17 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     fromData: (data, current = c) => {
       // Das Hauptformular enthält keine Paketfelder. Beim Ändern des Shunts bleiben sie erhalten.
       const next = hybridFromData(data);
+      if(!next)return next;
+      // Default-Schalter sollen weder eine Opt-in-Option noch einen leeren Batterieblock erzeugen.
+      const result={...next},battery=next.battery;
+      if(result.consumer_lines==='standard'||result.consumer_lines==='')delete result.consumer_lines;
+      if(result.hybrid_compact_groups===false)delete result.hybrid_compact_groups;
+      if(battery&&battery.modules_compact===false){
+        result.battery={...battery};delete result.battery.modules_compact;
+        if(!Object.keys(result.battery).length)delete result.battery;
+      }
       const modules = current.battery?.modules;
-      return modules && next ? { ...next, battery:{ ...next.battery, modules } } : next;
+      return modules ? { ...result, battery:{ ...result.battery, modules } } : result;
     },
     computeLabel: (s) => s.label || LABELS[s.name] || s.title || s.name,
     computeHelper: (s) => (s.name === 'coupling' ? 'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.' : s.name === 'calculated' ? 'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.' : s.name === 'show_ac_value' ? 'Nur die Zahl auf der AC-Wechselrichterlinie ausblenden. Der Sensor, der Energiefluss und der Detailwert bleiben erhalten.' : s.name === 'language' ? 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch, Niederländisch, Französisch, Finnisch oder Ukrainisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Ukrainisch. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Der Schalter oben rechts stellt die Sprache der Karte und dieses Assistenten ein.' : s.name === 'why' ? 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' : s.name === 'to_battery' ? 'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.' : s.name === 'power_in' ? 'AC-Leistung, die der Speicher aus dem Hausnetz zieht (bei Anker: „Netzbezugsleistung“). Ohne Angabe gilt 0.' : s.name === 'label_size' ? 'Optional. Vergrößert nur die kleinen Texte (Namen, Zusatzwerte, Beschriftungen) und lässt die Zahlen in den Kacheln, wie sie sind. Gut, wenn die Karte auf einen Bildschirm passen soll, die Beschriftungen aber zu klein sind. Beispiel: 1,5. Gilt vor der Textgröße.' : s.name === 'text_size' ? 'Normal, Groß, Sehr groß oder eine Zahl (zum Beispiel 2 oder 1,5). Eine Zahl vergrößert auch die Zahlen in den Kacheln. Wenn die Karte dadurch zu hoch wird, schalte „Auf Bildschirmhöhe skalieren“ aus.' : s.name === 'size' ? 'Normal, Mittel (eine Spalte, größere Zahl) oder Groß (breite Kachel mit großer Zahl). Gut für Wärmepumpe und Wallbox.' : s.name === 'weather' ? 'Zeigt unter der Kopfzeile ein Band mit dem Wetter des Tages (24 Stunden), dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage, zum Beispiel Met.no oder Deutscher Wetterdienst. Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' : s.name === 'colors' ? 'Eigene Farben als #hex (zum Beispiel #22c55e) oder r,g,b. Leere Felder behalten die Standardfarbe. Batterie lädt und Batterie entlädt lassen sich getrennt einfärben.' : s.name === 'extra' ? 'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.' : s.name === 'alarm' ? 'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.' : s.name === 'title' ? 'Abfallkalender, Überschussvorschläge und Netzalarm stellst du im YAML-Editor ein.' : s.name === 'daily_from_total' ? 'Optional. Trage bei den Tageswerten (Bezug, Einspeisung, Ertrag, Batterie) Gesamtzähler ein, auch in Wh. Die Karte rechnet den Wert von heute selbst, aus der Langzeitstatistik.' : undefined),
@@ -7311,7 +7577,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.17:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.18:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -8472,7 +8738,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.17:';
+  const CACHE = 'ecs:0.53.0-beta.18:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -11412,6 +11678,12 @@ WD.addTranslations('en', {
       'hy.converter': 'INV',
       'hy.connections': 'AC/DC connection power',
       'hy.measurements': 'Measurements and measurement points',
+      'hy.cells': "Cell voltages",
+      'hy.cell': "Cell {n}",
+      'hy.cells.delta': "Cell voltage difference",
+      'hy.cells.high': "Highest cell(s)",
+      'hy.cells.low': "Lowest cell(s)",
+      'hy.cells.count': "{valid} of {total} configured cell readings available",
       'hy.no-mix': 'Values show net connection power. The source of individual partial flows cannot be identified uniquely, so source shares are not calculated.',
       'hy.measured': 'Measured',
       'hy.calculated': 'Calculated',
@@ -11602,6 +11874,12 @@ WD.addTranslations('nl', {
       'hy.converter': 'OMV',
       'hy.connections': 'AC/DC-aansluitvermogen',
       'hy.measurements': 'Meetwaarden en meetpunten',
+      'hy.cells': "Celspanningen",
+      'hy.cell': "Cel {n}",
+      'hy.cells.delta': "Celspanningsverschil",
+      'hy.cells.high': "Hoogste cel(len)",
+      'hy.cells.low': "Laagste cel(len)",
+      'hy.cells.count': "{valid} van {total} geconfigureerde celwaarden beschikbaar",
       'hy.no-mix': 'De waarden tonen netto aansluitvermogen. De herkomst van afzonderlijke deelstromen is niet eenduidig; daarom worden bronverdelingen niet berekend.',
       'hy.measured': 'Gemeten',
       'hy.calculated': 'Berekend',
@@ -12094,6 +12372,12 @@ WD.addTranslations('fr', {
       'hy.converter': 'OND',
       'hy.connections': 'Puissances aux connexions AC/DC',
       'hy.measurements': 'Mesures et points de mesure',
+      'hy.cells': "Tensions des cellules",
+      'hy.cell': "Cellule {n}",
+      'hy.cells.delta': "Écart de tension",
+      'hy.cells.high': "Cellule(s) la/les plus haute(s)",
+      'hy.cells.low': "Cellule(s) la/les plus basse(s)",
+      'hy.cells.count': "{valid} sur {total} valeurs de cellule configurées disponibles",
       'hy.no-mix': 'Les valeurs sont les puissances nettes aux connexions. L’origine des flux partiels ne peut pas être identifiée avec certitude ; les parts par source ne sont donc pas calculées.',
       'hy.measured': 'Mesuré',
       'hy.calculated': 'Calculé',
@@ -12565,6 +12849,12 @@ WD.addTranslations('fi', {
       'hy.converter': 'INV',
       'hy.connections': 'AC/DC-liitäntöjen tehot',
       'hy.measurements': 'Mittausarvot ja mittauspisteet',
+      'hy.cells': "Kennojännitteet",
+      'hy.cell': "Kenno {n}",
+      'hy.cells.delta': "Kennojännitteiden ero",
+      'hy.cells.high': "Korkein kennojännite",
+      'hy.cells.low': "Matalin kennojännite",
+      'hy.cells.count': "{valid}/{total} määritetystä kennoarvosta saatavilla",
       'hy.no-mix': 'Arvot ovat liitäntöjen nettotehoja. Yksittäisten osavirtojen alkuperää ei voi määrittää yksiselitteisesti, joten lähteiden osuuksia ei lasketa.',
       'hy.measured': 'Mitattu',
       'hy.calculated': 'Laskettu',
@@ -12757,6 +13047,12 @@ WD.addTranslations('es', {
       'hy.converter': 'INV',
       'hy.connections': 'Potencias de conexión AC/DC',
       'hy.measurements': 'Mediciones y puntos de medida',
+      'hy.cells': "Tensiones de las celdas",
+      'hy.cell': "Celda {n}",
+      'hy.cells.delta': "Diferencia de tensión",
+      'hy.cells.high': "Celda(s) de mayor tensión",
+      'hy.cells.low': "Celda(s) de menor tensión",
+      'hy.cells.count': "{valid} de {total} valores de celda configurados disponibles",
       'hy.no-mix': 'Los valores son potencias netas de conexión. No se puede determinar de forma inequívoca el origen de cada flujo parcial; por eso no se calculan las proporciones de las fuentes.',
       'hy.measured': 'Medido',
       'hy.calculated': 'Calculado',
@@ -12944,6 +13240,12 @@ WD.addTranslations('uk', {
       'hy.converter': 'ІНВ',
       'hy.connections': 'Потужності підключень AC/DC',
       'hy.measurements': 'Вимірювання та точки вимірювання',
+      'hy.cells': "Напруги комірок",
+      'hy.cell': "Комірка {n}",
+      'hy.cells.delta': "Різниця напруг",
+      'hy.cells.high': "Комірки з найбільшою напругою",
+      'hy.cells.low': "Комірки з найменшою напругою",
+      'hy.cells.count': "Доступно {valid} з {total} налаштованих значень комірок",
       'hy.no-mix': 'Значення показують чисті потужності підключень. Джерело окремих часткових потоків неможливо однозначно визначити, тому частки джерел не розраховуються.',
       'hy.measured': 'Виміряно',
       'hy.calculated': 'Розраховано',
@@ -13845,7 +14147,15 @@ WD.edAdd('en', {
       'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
+      "Akkupakete am Handy kompakt (nur Hybrid)": "Compact battery packs on mobile (hybrid only)",
+      "Verbraucherlinien (nur Hybrid)": "Consumer lines (hybrid only)",
+      "Bisherige Linienführung (Standard)": "Existing line routing (default)",
+      "Linien durch freie Rasterfugen": "Route lines through grid gaps",
+      "Verbrauchergruppen am Handy kompakt (nur Hybrid)": "Compact consumer groups on mobile (hybrid only)",
       'Akkupakete': 'Battery packs',
+      'Zellspannungen': "Cell voltages",
+      'Zelle': "Cell",
+      'Zellspannung (Sensor)': "Cell voltage (sensor)",
       'Akkupaket': 'Battery pack',
       'Akkupaket hinzufügen': 'Add battery pack',
       'Akkupaket entfernen?': 'Remove battery pack?',
@@ -14745,7 +15055,15 @@ WD.edAdd('uk', {
       'AC/DC-Hybrid (optional)': 'Гібрид AC/DC (необов’язково)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
+      "Akkupakete am Handy kompakt (nur Hybrid)": "Компактні акумуляторні блоки на телефоні (лише гібрид)",
+      "Verbraucherlinien (nur Hybrid)": "Лінії споживачів (лише гібрид)",
+      "Bisherige Linienführung (Standard)": "Попередня прокладка ліній (за замовчуванням)",
+      "Linien durch freie Rasterfugen": "Лінії через вільні проміжки між плитками",
+      "Verbrauchergruppen am Handy kompakt (nur Hybrid)": "Компактні групи споживачів на телефоні (лише гібрид)",
       'Akkupakete': 'Акумуляторні блоки',
+      'Zellspannungen': "Напруги комірок",
+      'Zelle': "Комірка",
+      'Zellspannung (Sensor)': "Напруга комірки (датчик)",
       'Akkupaket': 'Акумуляторний блок',
       'Akkupaket hinzufügen': 'Додати акумуляторний блок',
       'Akkupaket entfernen?': 'Видалити акумуляторний блок?',

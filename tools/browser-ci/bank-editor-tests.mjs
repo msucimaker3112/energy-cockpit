@@ -57,7 +57,7 @@ try {
  check('Hybrid blendet inkompatible leere Speicherliste aus',await main.evaluate(f=>!f.schema.some(s=>s.name==='batteries')));
  check('Kein leerer Moduleintrag',await cfg(),hybrid);
  await click('add');await form.waitFor();
- check('Sensoren und optionale Werte',await form.evaluate(f=>f.schema.map(s=>s.name)),['name','soc','power','invert','power_charge','power_discharge','capacity_kwh','temp','daily_charge','daily_discharge','alarm','extra']);
+ check('Sensoren und optionale Werte',await form.evaluate(f=>f.schema.map(s=>s.name)),['name','soc','power','invert','power_charge','power_discharge','capacity_kwh','temp','daily_charge','daily_discharge','alarm','cell_voltages','extra']);
  check('HA-Sensorauswahl',await form.evaluate(f=>f.schema.find(x=>x.name==='power').selector.entity.domain),['sensor']);
  await page.evaluate(()=>window.editor.hass={...window.hass,stamp:321});
  check('HA-Updates erreichen das Paketformular',await form.evaluate(f=>f.hass.stamp),321);
@@ -73,7 +73,7 @@ try {
  await bad({power_charge:'sensor.in'},'getrennten');
  await bad({power:'sensor.p0',power_charge:'sensor.in',power_discharge:'sensor.out'},'getrennten');
  await click('cancel');check('Abbruch und Fehler ändern nichts',await events(),n);
- const one={name:'Akku 1',soc:'sensor.s0',power:'sensor.p0',capacity_kwh:14.3,temp:'sensor.t0',daily_charge:'sensor.day',daily_discharge:'sensor.outday',alarm:'binary_sensor.alarm',extra:{0:{entity:'sensor.voltage',name:'Spannung'}}};
+ const one={name:'Akku 1',soc:'sensor.s0',power:'sensor.p0',cell_voltages:Object.fromEntries(Array.from({length:16},(_,i)=>[i,'sensor.cell_'+(i+1)])),capacity_kwh:14.3,temp:'sensor.t0',daily_charge:'sensor.day',daily_discharge:'sensor.outday',alarm:'binary_sensor.alarm',extra:{0:{entity:'sensor.voltage',name:'Spannung'}}};
  const two={name:'Akku 2',soc:'sensor.s1',power_charge:'sensor.in',power_discharge:'sensor.out',invert:true};
  const three={name:'Akku 3',soc:'sensor.s2'};
  await click('add');await save(one);
@@ -96,6 +96,14 @@ try {
  await value(main,{...next,battery:{...base.battery,soc:'sensor.total2'}});
  check('Paketdaten bleiben bei Änderungen im Hauptformular', (await cfg()).battery.modules,[one,two,three]);
  check('Neuer Shunt-Sensor', (await cfg()).battery.soc,'sensor.total2');
+ const beforeAppearance=await cfg();
+ const schema=await main.evaluate(f=>{const b=f.schema.find(x=>x.name==='battery').schema;return [f.schema.find(x=>x.name==='consumer_lines').selector.select.options.map(x=>x.value),f.schema.find(x=>x.name==='hybrid_compact_groups').default,b.find(x=>x.name==='modules_compact').default];});
+ check('Drei optionale Darstellungsfelder im Karteneditor',schema,[['standard','compact'],false,false]);
+ await value(main,{...beforeAppearance,consumer_lines:'compact',hybrid_compact_groups:true,battery:{...beforeAppearance.battery,modules_compact:true}});
+ check('Alle Opt-ins speicherbar, Shunt, Module und Zellspannungen unverändert',await cfg(),{...beforeAppearance,consumer_lines:'compact',hybrid_compact_groups:true,battery:{...beforeAppearance.battery,modules_compact:true}});
+ await value(main,{...await cfg(),consumer_lines:'standard',hybrid_compact_groups:false,battery:{...(await cfg()).battery,modules_compact:false}});
+ check('Alle Optionen deaktivierbar, Originalkonfiguration wiederhergestellt',await cfg(),beforeAppearance);
+
  const projected=await page.evaluate(()=>{
   const states={};for(const [k,v] of Object.entries({pv:1800,dc:2500,mppt:2400,wrdc:1000,grid:0,wr:900,shunt:1400,total2:61,p0:-120,s0:60,s1:70,s2:80,in:300,out:0})){
     states['sensor.'+k]={state:String(v),attributes:{unit_of_measurement:/^(s[0-2]|total2)$/.test(k)?'%':'W'}};
@@ -108,6 +116,8 @@ try {
  const object={...hybrid,battery:{...base.battery,modules:{0:advanced,3:three}}};
  await page.evaluate(c=>window.mount(c),object);await open();await click('edit',row(0));
  const d=await form.evaluate(f=>f.data);
+ assert.equal(d.cell_voltages['15'].entity,'sensor.cell_16','Zellnummer bleibt beim erneuten Öffnen erhalten');
+ assert.equal(await form.evaluate(f=>f.schema.find(x=>x.name==='cell_voltages').schema.at(-1).name),'16','freier Platz für weitere Zelle');
  check('Erweiterter Alarm als Sensor auswählbar',d.alarm,'binary_sensor.alarm');
  check('Kurzer Zusatzwert wird angezeigt',d.extra,[{entity:'sensor.voltage'}]);
  await save({...d,name:'<img src=x>',alarm:'binary_sensor.new'});

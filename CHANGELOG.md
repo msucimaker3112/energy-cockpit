@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.18 (Vorabversion)
+Beiträge von Benny1496 für den AC/DC-Hybridmodus. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
+- **Zellspannungen je Akkupaket** ([#227](https://github.com/msucimaker3112/energy-cockpit/pull/227), [#145](https://github.com/msucimaker3112/energy-cockpit/issues/145)): Mit `cell_voltages` an einem Paket unter `battery.modules` öffnet ein Tipp auf das Paket ein Fenster mit allen Zellspannungen. Höchste und niedrigste Zelle sind farbig markiert, darunter steht die Zelldifferenz in mV. Beliebig viele Zellen, herstellerunabhängig, im Editor je Paket einstellbar.
+- **Tageswerte in der Netzkachel der Hybridansicht** ([#226](https://github.com/msucimaker3112/energy-cockpit/pull/226)): `grid.show_daily: true` zeigt „Bezug heute“ und „Einspeisung heute“ jetzt auch in der 2D- und 3D-Hybridansicht. Mit `daily_from_total` kommen die Tageswerte dort aus der Statistik.
+- **Verbraucherlinien durch freie Fugen** ([#227](https://github.com/msucimaker3112/energy-cockpit/pull/227)): `consumer_lines: compact` führt die Linien zu tieferen Verbraucherkacheln zwischen den Kacheln hindurch.
+- **Kompakte Akkupakete am Handy** ([#230](https://github.com/msucimaker3112/energy-cockpit/pull/230)): `battery.modules_compact: true` zeigt unter 600 px drei Pakete nebeneinander und „SoC“ statt „Ladestand“.
+- **Kompakte Verbrauchergruppen am Handy** ([#231](https://github.com/msucimaker3112/energy-cockpit/pull/231)): `hybrid_compact_groups: true` zeigt unter 600 px nur den Gesamtverbrauch je Gruppe, Antippen öffnet die Einzelverbräuche.
+
 ## 0.53.0-beta.17 (Vorabversion)
 Wünsche aus #205, #95 und #110. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
 - **E-Auto oben im Energiefluss** ([#205](https://github.com/msucimaker3112/energy-cockpit/issues/205), MacSnake): `ev: { top: true }` stellt das E-Auto als eigene, hervorgehobene Kachel über den Energiefluss statt zu den Verbrauchern. Anleitung in [docs/E-AUTO.md](docs/E-AUTO.md).

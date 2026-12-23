@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -880,7 +880,15 @@ WD.edAdd('uk', {
       'AC/DC-Hybrid (optional)': 'Гібрид AC/DC (необов’язково)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Виберіть лише розраховані джерела. Виміряні значення мають пріоритет; розраховані позначаються ≈.',
+      "Akkupakete am Handy kompakt (nur Hybrid)": "Компактні акумуляторні блоки на телефоні (лише гібрид)",
+      "Verbraucherlinien (nur Hybrid)": "Лінії споживачів (лише гібрид)",
+      "Bisherige Linienführung (Standard)": "Попередня прокладка ліній (за замовчуванням)",
+      "Linien durch freie Rasterfugen": "Лінії через вільні проміжки між плитками",
+      "Verbrauchergruppen am Handy kompakt (nur Hybrid)": "Компактні групи споживачів на телефоні (лише гібрид)",
       'Akkupakete': 'Акумуляторні блоки',
+      'Zellspannungen': "Напруги комірок",
+      'Zelle': "Комірка",
+      'Zellspannung (Sensor)': "Напруга комірки (датчик)",
       'Akkupaket': 'Акумуляторний блок',
       'Akkupaket hinzufügen': 'Додати акумуляторний блок',
       'Akkupaket entfernen?': 'Видалити акумуляторний блок?',

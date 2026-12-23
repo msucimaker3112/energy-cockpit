@@ -20,6 +20,7 @@ const base={title:'Energy Cockpit – Energiefluss',style:'flach',compact:false,
 function mount(opts={}){
  const c=structuredClone(base),values={...defaults,...opts.values};
  if(opts.style)c.style=opts.style;
+ if(opts.fitScreen!==undefined)c.fit_screen=opts.fitScreen;
  if(opts.animations!==undefined)c.animations=opts.animations;
  if(opts.houseStyle)c.house_style=opts.houseStyle;
  if(opts.compact!==undefined)c.compact=opts.compact;
@@ -31,6 +32,10 @@ function mount(opts={}){
  if(opts.outputOnly)delete c.pv2.entity;
  if(opts.inputOnly)delete c.inverter.mppt_entity;
  if(opts.aux){c.pv={...c.pv,kwp:10,daily:'sensor.pv_daily',extra:[{entity:'sensor.pv_extra',name:'PV Zusatz'}]};c.pv2={...c.pv2,kwp:5,daily:'sensor.dc_daily'};c.grid={...c.grid,show_daily:true,daily_import:'sensor.grid_import_daily',daily_export:'sensor.grid_export_daily'};c.battery={...c.battery,temp:'sensor.bat_temp',daily_charge:'sensor.bat_charge_daily',daily_discharge:'sensor.bat_discharge_daily'};c.home={...c.home,daily:'sensor.home_daily'};c.gas={entity:'sensor.gas_flow',name:'Gas'};c.water={entity:'sensor.water_flow',name:'Wasser'};c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];}
+ if(opts.gridDaily){
+  c.grid={...c.grid,...opts.gridDaily};
+  for(const field of ['daily_import','daily_export'])if(c.grid[field]===null)delete c.grid[field];
+ }
  if(opts.utilities){if(!opts.utilities.includes('gas'))delete c.gas;if(!opts.utilities.includes('water'))delete c.water;}
  if(opts.forecasts){
   const ac={forecast:'sensor.ac_fc',forecast_tomorrow:'sensor.ac_fc1',forecast_day_after:'sensor.ac_fc2'};
@@ -41,6 +46,29 @@ function mount(opts={}){
   c.forecast_swap=opts.forecastSwap!==false;
  }
  if(opts.why!==undefined)c.why=opts.why;
+ if(opts.multiRowGroups){
+  c.groups_lines='direkt';c.groups_columns=3;
+  c.consumer_groups=[
+    {name:'Heizung & Pumpen',items:[{name:'Heizung',entity:'sensor.heat'}]},
+    {name:'Klimaanlage',items:[{name:'Klima',entity:'sensor.pump'}]},
+    {name:'Küche',items:[{name:'Kühlschrank',entity:'sensor.frost'}]},
+    {name:'Wohnzimmer',items:[{name:'TV',entity:'sensor.tv'}]},
+    {name:'Kinderzimmer & Flur',items:[{name:'Licht',entity:'sensor.light'}]},
+    {name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'}]}
+  ];
+ }
+ if(opts.groupDialog){
+  c.groups_lines='direkt';c.groups_columns=3;
+  c.consumer_groups=[
+    {name:'Heizung & Pumpen',color:'#f59e0b',items:[{name:'Heizung',entity:'sensor.heat'},{name:'Pumpe',entity:'sensor.pump'}]},
+    {name:'Klimaanlage',items:[{name:'Klima',entity:'sensor.climate'}]},
+    {name:'Küche',entity:'sensor.kitchen_total',items:[{name:'Kühlschrank',entity:'sensor.frost'},{name:'Wasserkocher',entity:'sensor.kettle'}]},
+    {name:'Wohnzimmer',items:[{name:'TV',entity:'sensor.tv'}]},
+    {name:'Kinderzimmer & Flur',items:[{name:'Licht',entity:'sensor.light'}]},
+    {name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'},{name:'Fahrrad laden',entity:'sensor.bike'},{name:'Temperatur',secondary:'sensor.bat_temp'}]}
+  ];
+  values.kitchen_total=1500;values.climate=1200;values.bike='unavailable';
+ }
  if(opts.groupFault){
   c.groups_lines=opts.groupFault;
   c.consumer_groups=[{name:'Hauswirtschaft & Außen',items:[{name:'Waschmaschine',entity:'sensor.washer'},{name:'Fahrrad laden',entity:'sensor.bike'},{name:'Temperatur',secondary:'sensor.bat_temp'}]}];
@@ -51,12 +79,15 @@ function mount(opts={}){
  if(opts.batteryToday)c.battery_today=opts.batteryToday;
  if(opts.consumerValue!==undefined){c.consumers=[{name:'Testverbraucher',entity:'sensor.consumer'}];values.consumer=opts.consumerValue;} if(opts.legacy){c.style=opts.style||'3d';delete c.inverter;delete c.pv.coupling;delete c.pv2.coupling;c.grid_side='right';c.pv2_side='left';}
  if(opts.bank)c.battery=structuredClone(opts.bank);
+ if(opts.consumerLines!==undefined)c.consumer_lines=opts.consumerLines;
+ if(opts.modulesCompact!==undefined)c.battery.modules_compact=opts.modulesCompact;
+ if(opts.hybridCompactGroups!==undefined)c.hybrid_compact_groups=opts.hybridCompactGroups;
  for(const k of (opts.missing||[]))delete values[k];
- const unitFor=k=>k==='ac_fc'?(opts.forecasts==='power'?'W':'Wh'):k==='dc_fc'||k==='dc_fc2'?'MWh':k==='dc_fc1'?'Wh':k.startsWith('ac_fc')?'kWh':k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W';
+ const unitFor=k=>opts.gridDailyUnits?.[k]|| (k==='ac_fc'?(opts.forecasts==='power'?'W':'Wh'):k==='dc_fc'||k==='dc_fc2'?'MWh':k==='dc_fc1'?'Wh':k.startsWith('ac_fc')?'kWh':k==='soc'?'%':k==='bat_temp'?'°C':k==='water_flow'?'L/min':k.endsWith('_daily')?'kWh':'W');
  const states=Object.fromEntries(Object.entries(values).map(([k,v])=>['sensor.'+k.toLowerCase(),S(v,unitFor(k))]));
  Object.assign(states,opts.bankStates||{});
  const e=document.createElement('energy-cockpit-flow-card');
- const hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(req)=>opts.dailyFromTotal&&req.type==='recorder/statistics_during_period'?{'sensor.pv_daily':[{change:2.5},{change:1.5}],'sensor.dc_daily':[{change:3}]}:{}};
+ const hass={states,language:'de',locale:{language:'de',number_format:'language'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(req)=>{if(opts.dailyFromTotal&&req.type==='recorder/statistics_during_period'){if(opts.statisticsError)throw Error('statistics unavailable');return {'sensor.pv_daily':[{change:2.5},{change:1.5}],'sensor.dc_daily':[{change:3}],'sensor.grid_import_daily':[{change:1.25},{change:0.75}],'sensor.grid_export_daily':[{change:0}]};}return {};}};
  // Testet beide Reihenfolgen; Home Assistant setzt die Konfiguration vor dem ersten hass.
  if(!opts.configFirst)e.hass=hass;
  e.setConfig(c);

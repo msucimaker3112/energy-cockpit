@@ -736,7 +736,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const conf = this._c;
       const ready = WD.ensureLang && WD.ensureLang(WD.state.lang);
       this._update();
-      if (this._fsw && (conf.pv?.daily || conf.pv2?.daily)) this._loadDaily();
+      if ((this._fsw && (conf.pv?.daily || conf.pv2?.daily)) || conf.grid?.daily_import || conf.grid?.daily_export) this._loadDaily();
       if (ready && typeof ready.then === 'function') ready.then((fresh) => {
         if (fresh && this._hybrid && this._c === conf && this._hass === h) {
           setLocale(h, conf);
@@ -2287,12 +2287,12 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
 
   // Kurzansicht: Fenster mit allen Geräten einer Gruppe, Werte laufen live mit
-  _openGroup(i) {
+  _openGroup(i, updateDialog = null) {
     const g = (this._c.consumer_groups || [])[i], dl = this._$('.gdlg'), h = this._hass;
     if (!g || !dl || !h) return;
     const rows = (g.items || []).map((x, j) => {
       const st = x.entity ? h.states[x.entity] : null;
-      if (x.entity && (!st || st.state === 'unavailable')) return '';
+      if (!updateDialog && x.entity && (!st || st.state === 'unavailable')) return '';
       const o = this._gSort && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
       return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`;
     }).join('');
@@ -2301,7 +2301,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const rr = g.entity ? `<div class="d-it" data-j="r" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : '';
     dl.innerHTML = `<div class="d-hd">${ico}<span class="d-name">${esc(g.name)}</span><b class="d-sum"></b><button class="d-x" aria-label="${T('close')}">×</button></div><div class="d-its">${rows}${rr}</div>`;
     this._dlg = i;
-    this._dlgUpd();
+    if (updateDialog) updateDialog(dl); else this._dlgUpd();
     if (dl.showModal) dl.showModal(); else dl.setAttribute('open', '');
   }
   _dlgUpd() {

@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-fr.js ---- */
@@ -472,6 +472,12 @@ WD.addTranslations('fr', {
       'hy.converter': 'OND',
       'hy.connections': 'Puissances aux connexions AC/DC',
       'hy.measurements': 'Mesures et points de mesure',
+      'hy.cells': "Tensions des cellules",
+      'hy.cell': "Cellule {n}",
+      'hy.cells.delta': "Écart de tension",
+      'hy.cells.high': "Cellule(s) la/les plus haute(s)",
+      'hy.cells.low': "Cellule(s) la/les plus basse(s)",
+      'hy.cells.count': "{valid} sur {total} valeurs de cellule configurées disponibles",
       'hy.no-mix': 'Les valeurs sont les puissances nettes aux connexions. L’origine des flux partiels ne peut pas être identifiée avec certitude ; les parts par source ne sont donc pas calculées.',
       'hy.measured': 'Mesuré',
       'hy.calculated': 'Calculé',

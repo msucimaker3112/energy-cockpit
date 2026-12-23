@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- i18n-nl.js ---- */
@@ -170,6 +170,12 @@ WD.addTranslations('nl', {
       'hy.converter': 'OMV',
       'hy.connections': 'AC/DC-aansluitvermogen',
       'hy.measurements': 'Meetwaarden en meetpunten',
+      'hy.cells': "Celspanningen",
+      'hy.cell': "Cel {n}",
+      'hy.cells.delta': "Celspanningsverschil",
+      'hy.cells.high': "Hoogste cel(len)",
+      'hy.cells.low': "Laagste cel(len)",
+      'hy.cells.count': "{valid} van {total} geconfigureerde celwaarden beschikbaar",
       'hy.no-mix': 'De waarden tonen netto aansluitvermogen. De herkomst van afzonderlijke deelstromen is niet eenduidig; daarom worden bronverdelingen niet berekend.',
       'hy.measured': 'Gemeten',
       'hy.calculated': 'Berekend',

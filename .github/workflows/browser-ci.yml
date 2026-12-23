@@ -300,7 +300,7 @@ jobs:
           done
           mkdir -p "$E/editor"
           node tools/browser-ci/bank-editor-tests.mjs "$E/editor" "$PROFILE" | tee "$E/editor/browser.log"
-          node -e 'const r=require(process.argv[1]),e=process.env;if(r.source!==e.GITHUB_SHA||r.run!==e.GITHUB_RUN_ID||r.attempt!==e.GITHUB_RUN_ATTEMPT||r.profile!==e.PROFILE||r.passed.length!==40||r.errors.length)throw Error("Invalid editor evidence")' "$E/editor/editor-report.json"
+          node -e 'const r=require(process.argv[1]),e=process.env;if(r.source!==e.GITHUB_SHA||r.run!==e.GITHUB_RUN_ID||r.attempt!==e.GITHUB_RUN_ATTEMPT||r.profile!==e.PROFILE||r.passed.length!==43||r.errors.length)throw Error("Invalid editor evidence")' "$E/editor/editor-report.json"
       - name: Verify unchanged source and hash evidence
         if: always()
         shell: bash

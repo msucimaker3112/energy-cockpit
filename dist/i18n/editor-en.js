@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.17 - MIT License */
+/*! energy-cockpit v0.53.0-beta.18 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -881,7 +881,15 @@ WD.edAdd('en', {
       'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',
       'Nur berechnete Quellen auswählen. Gemessene Werte werden bevorzugt; berechnete Werte erhalten ein ≈.': 'Select only calculated sources. Measured values take priority; calculated values are marked ≈.',
+      "Akkupakete am Handy kompakt (nur Hybrid)": "Compact battery packs on mobile (hybrid only)",
+      "Verbraucherlinien (nur Hybrid)": "Consumer lines (hybrid only)",
+      "Bisherige Linienführung (Standard)": "Existing line routing (default)",
+      "Linien durch freie Rasterfugen": "Route lines through grid gaps",
+      "Verbrauchergruppen am Handy kompakt (nur Hybrid)": "Compact consumer groups on mobile (hybrid only)",
       'Akkupakete': 'Battery packs',
+      'Zellspannungen': "Cell voltages",
+      'Zelle': "Cell",
+      'Zellspannung (Sensor)': "Cell voltage (sensor)",
       'Akkupaket': 'Battery pack',
       'Akkupaket hinzufügen': 'Add battery pack',
       'Akkupaket entfernen?': 'Remove battery pack?',
