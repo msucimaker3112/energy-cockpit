@@ -2,6 +2,7 @@
 
 ## 0.53.0-beta.20 (Vorabversion)
 - **E-Auto-Karte: Ladering mit Datenfeldern**: `car_style: ring` (im Editor „Darstellung der Grafik“) zeigt statt des Autos einen Ladering mit Ladestand, Ziel-Markierung, Leistung und aktueller Herkunft. Daneben stehen vier Datenfelder: Reichweite, diese bzw. letzte Ladung mit Herkunft, Dauer und Netzkosten, Fahrzeug mit Kilometerstand und Verbrauch, Ladestand der letzten 24 Stunden als Verlauf. Ohne die Einstellung bleibt das Auto wie bisher.
+- **E-Auto-Karte: Abrechnung ausblenden**: `hide: [bill]` (im Editor „Ausblenden“) blendet den Block „Abrechnung“ aus, praktisch ohne Dienstwagen. Ohne die Einstellung bleibt er wie bisher.
 
 ## 0.53.0-beta.19 (Vorabversion)
 Viele Wünsche aus der Liste in einem Paket. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.

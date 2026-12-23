@@ -86,6 +86,11 @@ async function run(){
   // 6. car_image: false gewinnt
   host.innerHTML='';e=mount('energy-cockpit-ev-card',Object.assign(base(),{car_style:'ring',car_image:false}),hassFor());await settle(e);
   ok('car_image: false: weder Ring noch Auto, Leistung sichtbar',!q(e,'.scene')&&getComputedStyle(q(e,'.live .big')).display!=='none');
+  // 7. hide: [bill]
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',base(),hassFor());await settle(e);
+  ok('Standard: Abrechnung sichtbar',!!q(e,'.ab')&&!q(e,'.r3.one'));
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',Object.assign(base(),{hide:['bill']}),hassFor());await settle(e);
+  ok('hide: [bill]: keine Abrechnung, Ladungen volle Breite',!q(e,'.ab')&&!!q(e,'.r3.one'));
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(P.get('test')){host.style.height='0';host.style.overflow='hidden';run();}

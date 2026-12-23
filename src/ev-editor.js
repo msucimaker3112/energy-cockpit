@@ -44,6 +44,7 @@
       bool('fit_screen'),
       { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
       { name: 'car_style', selector: { select: { mode: 'dropdown', options: [{ value: 'car', label: 'Auto (Standard)' }, { value: 'ring', label: 'Ladering mit Datenfeldern' }] } }, ccLabel: 'Darstellung der Grafik' },
+      { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'bill', label: 'Abrechnung' }] } }, ccLabel: 'Ausblenden' },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
@@ -53,7 +54,7 @@
     toData: (c) => { const d = JSON.parse(JSON.stringify(c || {})); if (d.fit_screen === undefined) d.fit_screen = true; if (d.car_image === undefined) d.car_image = true; if (d.car_style === undefined) d.car_style = 'car'; if (d.company_car && d.company_car.unknown === undefined) d.company_car.unknown = 'open'; return d; },
     fromData: (d) => {
       const c = JSON.parse(JSON.stringify(d || {}));
-      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image; if (c.car_style === 'car') delete c.car_style;
+      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image; if (c.car_style === 'car') delete c.car_style; if (Array.isArray(c.hide) && !c.hide.length) delete c.hide;
       if (c.company_car) { if (c.company_car.unknown === 'open') delete c.company_car.unknown; if (!Object.keys(c.company_car).length) delete c.company_car; }
       return c;
     },

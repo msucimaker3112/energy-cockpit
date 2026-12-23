@@ -11151,6 +11151,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .r2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .r3{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
 .fit.rs .r1,.fit.rs .r3{grid-template-columns:minmax(0,1fr)}
+.r3.one{grid-template-columns:minmax(0,1fr)}
 .fit.rs .r2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pn{position:relative;padding:18px 22px;border-radius:24px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);min-width:0}
 .pn.live{border-color:rgba(var(--exp),.4);background:linear-gradient(160deg,rgba(var(--exp),.10),rgba(var(--exp),.015)),var(--panel)}
@@ -11559,7 +11560,8 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       // Abrechnung
       const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
       const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
-      const ab = `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
+      const hideBill = (Array.isArray(c.hide) ? c.hide : c.hide ? [c.hide] : []).includes('bill'); // hide: [bill] blendet den Block Abrechnung aus
+      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
         ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
       const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
@@ -11571,6 +11573,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         sr.innerHTML = `<style>${CSS}</style><ha-card><div class="fit"><div class="page"><div class="hd" data-b="hd"></div><div class="r1"><div data-b="live" style="display:contents"></div><div data-b="origin" style="display:contents"></div></div><div class="r2" data-b="tiles"></div><div class="r3"><div data-b="last" style="display:contents"></div><div data-b="ab" style="display:contents"></div></div></div></div></ha-card>`;
       }
       let ch2 = false;
+      { const r3 = sr.querySelector('.r3'); if (r3 && r3.classList.contains('one') !== !BL.ab) { r3.classList.toggle('one', !BL.ab); ch2 = true; } }
       ['hd', 'origin', 'tiles', 'last', 'ab'].forEach((k) => { if (this._bk[k] !== BL[k]) { slot(k).innerHTML = BL[k]; this._bk[k] = BL[k]; ch2 = true; } });
       if (this._bk.live !== BL.live || this._bk.scn !== BL.scn) {
         const old = sr.querySelector('[data-b="live"] .scene');
@@ -11639,6 +11642,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       bool('fit_screen'),
       { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
       { name: 'car_style', selector: { select: { mode: 'dropdown', options: [{ value: 'car', label: 'Auto (Standard)' }, { value: 'ring', label: 'Ladering mit Datenfeldern' }] } }, ccLabel: 'Darstellung der Grafik' },
+      { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'bill', label: 'Abrechnung' }] } }, ccLabel: 'Ausblenden' },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
@@ -11648,7 +11652,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
     toData: (c) => { const d = JSON.parse(JSON.stringify(c || {})); if (d.fit_screen === undefined) d.fit_screen = true; if (d.car_image === undefined) d.car_image = true; if (d.car_style === undefined) d.car_style = 'car'; if (d.company_car && d.company_car.unknown === undefined) d.company_car.unknown = 'open'; return d; },
     fromData: (d) => {
       const c = JSON.parse(JSON.stringify(d || {}));
-      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image; if (c.car_style === 'car') delete c.car_style;
+      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image; if (c.car_style === 'car') delete c.car_style; if (Array.isArray(c.hide) && !c.hide.length) delete c.hide;
       if (c.company_car) { if (c.company_car.unknown === 'open') delete c.company_car.unknown; if (!Object.keys(c.company_car).length) delete c.company_car; }
       return c;
     },
