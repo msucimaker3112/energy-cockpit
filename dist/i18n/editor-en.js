@@ -794,6 +794,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Verbraucher {n}: Energie aus dem Netz': 'Consumer {n}: energy from the grid',
     'Verbraucher {n}: Energie aus der Batterie': 'Consumer {n}: energy from the battery',
     'Verbraucher {n}: Energie aus PV': 'Consumer {n}: energy from PV',
+    'Verbraucher {n}: Netzbezug (eigener Zähler)': 'Consumer {n}: grid import (own meter)',
+    'Nur bei einem eigenen Netzbezugszähler für dieses Gerät, zum Beispiel einem zweiten Stromzähler für die Wärmepumpe. Dann kommen die Netzkosten aus diesem Zähler, der Rest des Verbrauchs zählt als Ersparnis durch Solar und Batterie. Braucht zusätzlich den Zähler Energie.': "Only if this device has its own grid import meter, for example a second electricity meter for the heat pump. Grid costs then come from this meter, the rest of the consumption counts as savings from solar and battery. Also needs the energy meter.",
     'Verbraucher {n}: Leistung': 'Consumer {n}: power',
     'Verbraucher {n}: Name': 'Consumer {n}: name',
     'Verbraucher der Gruppe': 'Consumers in the group',

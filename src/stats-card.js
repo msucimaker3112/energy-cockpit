@@ -383,7 +383,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const ccParts = (e) => (Array.isArray(e) ? e : []).map((v) => (typeof v === 'string' ? { entity: v } : v && typeof v === 'object' && typeof v.entity === 'string' ? { entity: v.entity, name: v.name } : null)).filter((v) => v && v.entity);
       this._c._cc = lst(c.cost_consumers).filter((x) => x && (x.energy || x.grid)).map((x, i) => {
         const parts = x.grid ? [] : ccParts(x.energy);
-        return { icon: ccIcon(x.name || ''), color: ccCol[i % ccCol.length], ...x, _parts: parts.length ? parts : null, energy: parts.length ? '' : x.energy };
+        // #199 grid_energy (optional): eigener Netzbezugszähler des Verbrauchers. Netzkosten aus diesem Zähler, Ersparnis = Verbrauch minus Netzbezug
+        const ge = !x.grid && typeof x.grid_energy === 'string' && x.grid_energy.trim() ? x.grid_energy.trim() : '';
+        return { icon: ccIcon(x.name || ''), color: ccCol[i % ccCol.length], ...x, _ge: ge, _parts: parts.length ? parts : null, energy: parts.length ? '' : x.energy };
       }).filter((x) => x.grid || x._parts || (typeof x.energy === 'string' && x.energy));
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
       // feed_in_history (optional, #188): frühere Einspeisevergütungen {until, ct}, wie grid_price_history. Danach gilt feed_in bzw. feed_in_ct
@@ -576,7 +578,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         ${c._cc.length ? `<div class="panel cc" style="display:none">
           <div class="cc-head"><span class="lbl" style="--c:var(--imp)"><i></i>${T('st.cc.title')} · <span data-f="ccP" style="margin-left:4px"></span></span><span class="cc-sum" data-f="ccSum"></span></div>
           <div class="cc-grid">${c._cc.map((x, i) => `<div class="ccard" data-c="${i}" style="--c:${WD.rgb(x.color, '167,139,250')}">
-            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? x.name || T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div></div>
+            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? x.name || T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : x._ge ? 'st.cc.measg' : 'st.cc.est')}</small></div></div>
             <div class="cc-main"><div><div class="cc-val"><span class="num" data-t="ccC${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.cost')}</span></div><div class="cc-sav"><div class="cc-val s"><span class="num" data-t="ccS${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.saved')}</span></div></div>
             <div class="cc-bar">${['--imp', '--bat', '--pv'].map((s) => `<i style="--s:var(${s})"></i>`).join('')}</div>
             <div class="cc-leg" data-f="ccK${i}"></div><span class="cc-live" data-f="ccL${i}"></span>${x._parts ? `<div class="cc-parts" data-f="ccD${i}"></div>` : ''}
@@ -671,7 +673,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const w0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - (d0.getDay() + 6) % 7), first = w0 < m0 ? w0 : m0;
       const house = [c.pv_total, c.grid_import_total, c.grid_export_total].concat(c._chg, c._dis).filter(Boolean);
-      const mine = (x) => (x._rest ? [] : x.grid ? [x.grid, x.battery, x.pv] : x._parts ? x._parts.map((q) => q.entity) : [x.energy]).filter(Boolean);
+      const mine = (x) => (x._rest ? [] : x.grid ? [x.grid, x.battery, x.pv] : (x._parts ? x._parts.map((q) => q.entity) : [x.energy]).concat(x._ge ? [x._ge] : [])).filter(Boolean);
       const ids = [...new Set(house.concat(c._g2 ? [c._g2] : [], ...c._cc.map(mine)))];
       // grid_price_times (#105): der Preis kommt aus den Uhrzeiten, nicht aus einem Sensor. VP steht für diesen berechneten Preis je Stunde
       const VP = '__grid_price_times__', pt = c._pt || [];
@@ -716,10 +718,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
             const en = x._rest ? Math.max(0, home - used) : x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
             let part;
             if (x.grid) part = [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0];
-            else { const wb = Math.min(en * b, batL), wp = Math.min(en * Math.max(0, 1 - g - b), pvL); part = [Math.max(0, en - wb - wp), wb, wp]; }
+            else if (x._ge) {
+              // #199: eigener Netzbezugszähler. Netz ist gemessen, der Rest kam aus Batterie und Solar (Verhältnis wie im Haus)
+              const gq = Math.min(en, v[x._ge] || 0), rest = Math.max(0, en - gq), own = Math.max(0, 1 - g), bs = own > 0 ? Math.min(1, b / own) : 0;
+              const wb = Math.min(rest * bs, batL); part = [gq, wb, rest - wb];
+            } else { const wb = Math.min(en * b, batL), wp = Math.min(en * Math.max(0, 1 - g - b), pvL); part = [Math.max(0, en - wb - wp), wb, wp]; }
             batL = Math.max(0, batL - part[1]); pvL = Math.max(0, pvL - part[2]);
             used += part[0] + part[1] + part[2];
-            const line = [part[0], part[1], part[2], part[0] * pr, (part[1] + part[2]) * pr];
+            const line = [part[0], part[1], part[2], part[0] * (x._ge && x._ge === c._g2 ? price2 : x._ge ? pr0 : pr), (part[1] + part[2]) * pr];
             if (x._parts) x._parts.forEach((q) => { const e1 = v[q.entity] || 0; line.push(e1, e1 * g * pr, e1 * (1 - g) * pr); });
             slots(t).forEach((s) => { for (let n = 0; n < line.length; n++) s[i][n] += line[n]; });
           });

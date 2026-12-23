@@ -103,7 +103,7 @@ WD.addTranslations('fr', {
   'st.bud.since': "Données disponibles depuis {d} : objectif et projection valent pour cette période et sont provisoires",
   'st.cc.title': "Coûts par consommateur",
   'st.cc.meas': "mesuré",
-  'st.cc.est': "selon mix maison",
+  'st.cc.est': "selon mix maison", 'st.cc.measg': "réseau mesuré",
   'st.cc.cost': "Coût réseau",
   'st.cc.saved': "Économie",
   'st.cc.nohist.p': 'Uniquement pour Aujourd\'hui, Semaine, le mois en cours et l\'année en cours. Pas de valeurs pour les mois et années précédents', 'st.cc.nohist': "Uniquement pour Aujourd'hui, Semaine, Mois et l'année en cours. Pas de valeurs pour « Total »",

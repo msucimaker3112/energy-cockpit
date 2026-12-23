@@ -794,6 +794,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Verbraucher {n}: Energie aus dem Netz': 'Споживач {n}: енергія з мережі',
     'Verbraucher {n}: Energie aus der Batterie': 'Споживач {n}: енергія з акумулятора',
     'Verbraucher {n}: Energie aus PV': 'Споживач {n}: енергія з СЕС',
+    'Verbraucher {n}: Netzbezug (eigener Zähler)': 'Споживач {n}: імпорт з мережі (власний лічильник)',
+    'Nur bei einem eigenen Netzbezugszähler für dieses Gerät, zum Beispiel einem zweiten Stromzähler für die Wärmepumpe. Dann kommen die Netzkosten aus diesem Zähler, der Rest des Verbrauchs zählt als Ersparnis durch Solar und Batterie. Braucht zusätzlich den Zähler Energie.': "Лише якщо пристрій має власний лічильник імпорту з мережі, наприклад другий лічильник для теплового насоса. Тоді витрати на мережу беруться з цього лічильника, решта споживання вважається економією від сонця та батареї. Потрібен також лічильник енергії.",
     'Verbraucher {n}: Leistung': 'Споживач {n}: потужність',
     'Verbraucher {n}: Name': 'Споживач {n}: назва',
     'Verbraucher der Gruppe': 'Споживачі групи',

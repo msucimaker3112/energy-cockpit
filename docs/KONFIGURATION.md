@@ -1134,6 +1134,7 @@ cost_consumers:
 |---|---|
 | `energy` | Zähler in kWh. Die Karte teilt den Verbrauch jeder Stunde so auf, wie das Haus in dieser Stunde versorgt wurde. Das ist eine Schätzung: Ein Gerät, das gezielt mit Überschuss läuft, hat in Wahrheit mehr PV-Anteil. Auch eine Liste mehrerer Zähler ist möglich, siehe unten |
 | `grid`, `battery`, `pv` | Eigene Zähler je Quelle in kWh. Dann misst die Karte statt zu schätzen |
+| `grid_energy` | Optional, zusammen mit `energy`: eigener Netzbezugszähler des Geräts (kWh), zum Beispiel ein zweiter Stromzähler für die Wärmepumpe. Die Netzkosten kommen dann aus diesem Zähler, der Rest des Verbrauchs zählt als Ersparnis durch Solar und Batterie (aufgeteilt wie im Haus). Ist es derselbe Zähler wie `grid2_total`, gilt `grid2_price`. Die Kachel zeigt „Netz gemessen“. Wunsch aus [#199](https://github.com/msucimaker3112/energy-cockpit/issues/199) |
 | `power` | Leistung. Läuft das Gerät, steht dort die Leistung und "bis x €/h": die Kosten pro Stunde, wenn alles aus dem Netz käme |
 | `on_w` | Ab welcher Leistung das Gerät als laufend gilt (Standard 10 W) |
 | `name`, `icon`, `color` | Anzeige. Ohne `icon` und `color` wählt die Karte sie selbst, das Symbol nach dem Namen |
