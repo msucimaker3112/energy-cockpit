@@ -102,6 +102,9 @@
       "path": "test/flow-gridside.html"
     },
     {
+      "path": "test/flow-deadband.html"
+    },
+    {
       "path": "test/flow-groupnames.html"
     },
     {
@@ -843,6 +846,16 @@
       "timeoutMs": 60000,
       "expectedAssertions": 17,
       "januaryAssertions": 17,
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-deadband",
+      "path": "test/flow-deadband.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
       "resultFormat": "german",
       "fontMode": "inter"
     },
@@ -2155,8 +2168,8 @@
       "id": "S1",
       "label": "Energiefluss / PV / Speicher / 3D",
       "caseIds": [
-        "flow-3d-size",
         "flow-3d",
+        "flow-3d-size",
         "flow-bat-bigvalue",
         "flow-bat-gridcharge",
         "flow-batrow",
@@ -2164,6 +2177,7 @@
         "flow-behind-meter",
         "flow-daily-ac",
         "flow-daily-gas",
+        "flow-deadband",
         "flow-feedin-home",
         "flow-fuel-water",
         "flow-gas",
@@ -2177,13 +2191,13 @@
         "flow-share-soc",
         "flow-shared",
         "flow-solarbank",
-        "flow-sth-3d",
         "flow-sth",
+        "flow-sth-3d",
         "flow-temp",
         "flow-via",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 494,
+      "nominalChecks": 502,
       "scenarios": 27
     },
     {
@@ -2360,6 +2374,7 @@
         "flow-bat-gridcharge",
         "flow-battoday",
         "flow-daily-ac",
+        "flow-deadband",
         "flow-feedin-home",
         "flow-gas",
         "flow-gridside",
@@ -2370,7 +2385,7 @@
         "flow-sth",
         "flow-via"
       ],
-      "nominalChecks": 251,
+      "nominalChecks": 259,
       "timeoutMs": 840000,
       "planningMs": 1360000
     },
@@ -2586,5 +2601,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2090
+  "nominalChecks": 2098
 }

@@ -5492,6 +5492,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
+    // #216 grid.deadband_w (optional): kleine Netzleistung um 0 W (Speicher mit Nullregelung) nur in der Anzeige als 0 W, ohne Richtung und Animation.
+    // Hausverbrauch oben ist schon aus dem Originalwert gerechnet; Antippen öffnet weiter den echten Sensor
+    { const db = c.grid ? parseFloat(String(c.grid.deadband_w ?? '').replace(',', '.')) : NaN; if (db > 0 && grid !== null && Math.abs(grid) < db) grid = 0; }
     if (this._trM && !this._s3d) this._trPush(pv, home);
     if (this._pcId) this._pcTick(h);
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
@@ -6222,7 +6225,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
@@ -13709,6 +13712,7 @@ WD.addTranslations('uk', {
     'Abfallkalender und Überschussvorschläge stellst du im YAML-Editor ein. Netzalarm und Überschuss-Banner haben eigene Abschnitte weiter unten.': 'Waste calendar and surplus suggestions are set in the YAML editor. Grid alert and surplus banner have their own sections further down.',
     'Netzalarm (Banner bei hohem Netzbezug)': 'Grid alert (banner for high grid import)',
     'Überschuss-Banner': 'Surplus banner',
+    'Totband in W (kleine Werte um 0 als 0 W anzeigen)': 'Dead band in W (show small values around 0 as 0 W)',
     'Netzalarm anzeigen': 'Show grid alert',
     'Überschuss-Banner anzeigen': 'Show surplus banner',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'From grid import (W, default 1000, 0 = as soon as power comes from the grid)',
@@ -14631,6 +14635,7 @@ WD.edAdd('en', {
     'Abfallkalender und Überschussvorschläge stellst du im YAML-Editor ein. Netzalarm und Überschuss-Banner haben eigene Abschnitte weiter unten.': 'Календар вивезення сміття та підказки щодо надлишку налаштовуються в редакторі YAML. Сповіщення мережі та банер надлишку мають власні розділи нижче.',
     'Netzalarm (Banner bei hohem Netzbezug)': 'Сповіщення мережі (банер при великому імпорті)',
     'Überschuss-Banner': 'Банер надлишку',
+    'Totband in W (kleine Werte um 0 als 0 W anzeigen)': 'Мертва зона у Вт (малі значення біля 0 показувати як 0 Вт)',
     'Netzalarm anzeigen': 'Показувати сповіщення мережі',
     'Überschuss-Banner anzeigen': 'Показувати банер надлишку',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'Від імпорту з мережі (Вт, типово 1000, 0 = щойно енергія надходить з мережі)',

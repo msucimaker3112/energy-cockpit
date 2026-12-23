@@ -1,0 +1,40 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Totband Netz (grid.deadband_w) Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px;width:1000px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #216: grid.deadband_w. Speicher mit Nullregelung, Netz schwankt um 0 W.
+   40 W Bezug mit Totband 100 W: Netz-Kachel 0 W, keine Richtung, keine Animation; Hausverbrauch aus dem Originalwert. 150 W: voller Wert. Ohne Option: wie bisher.
+   Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const hassFor=(g)=>({states:{'sensor.pv':S(500),'sensor.grid':S(g),'sensor.bat':S(200),'sensor.soc':S(50,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'}});
+const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5},fit_screen:false},o||{});
+function mount(c,g){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor(g);return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const gval=(e)=>{const n=q(e,'[data-k="grid"] .val');return n?n.textContent.replace(/\s+/g,' ').trim():'';};
+const gtag=(e)=>{const n=q(e,'[data-k="grid"] .tag');return n?n.textContent.trim():'';};
+const home=(e)=>{const n=q(e,'.hub .num')||q(e,'.core .num');return n?n.textContent.trim():'';};
+const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function run(){
+  let e=mount(cfg(),40);await wait(1200);
+  const v0=gval(e),t0=gtag(e),h0=home(e);
+  ok('ohne Option: 40 W Bezug sichtbar (wie bisher)',/^40 ?W/.test(v0),v0+' | '+t0);
+  e=mount(cfg({grid:{entity:'sensor.grid',deadband_w:100}}),40);await wait(1200);
+  ok('Totband 100 W, 40 W Bezug: Netz-Kachel 0 W',/^0 ?W/.test(gval(e)),gval(e));
+  ok('Totband: keine Richtung (Status wie bei 0 W)',gtag(e)!==t0||!t0,gtag(e)+' / vorher '+t0);
+  ok('Totband: Hausverbrauch aus dem Originalwert (gleich wie ohne Option)',home(e)===h0,home(e)+' = '+h0);
+  ok('Totband: Antippen öffnet weiter den echten Sensor',q(e,'[data-k="grid"]').dataset.e==='sensor.grid',q(e,'[data-k="grid"]').dataset.e);
+  e=mount(cfg({grid:{entity:'sensor.grid',deadband_w:100}}),-60);await wait(1200);
+  ok('Totband, 60 W Einspeisung: 0 W',/^0 ?W/.test(gval(e)),gval(e));
+  e=mount(cfg({grid:{entity:'sensor.grid',deadband_w:100}}),150);await wait(1200);
+  ok('Totband, 150 W Bezug: voller Wert',/^150 ?W/.test(gval(e)),gval(e));
+  e=mount(cfg({grid:{entity:'sensor.grid',deadband_w:0}}),40);await wait(1200);
+  ok('Totband 0: wie bisher',/^40 ?W/.test(gval(e)),gval(e));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test')){run();}
+else{mount(cfg({grid:{entity:'sensor.grid',deadband_w:100}}),40);}
+</script></body></html>

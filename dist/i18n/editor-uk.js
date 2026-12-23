@@ -422,6 +422,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Abfallkalender und Überschussvorschläge stellst du im YAML-Editor ein. Netzalarm und Überschuss-Banner haben eigene Abschnitte weiter unten.': 'Календар вивезення сміття та підказки щодо надлишку налаштовуються в редакторі YAML. Сповіщення мережі та банер надлишку мають власні розділи нижче.',
     'Netzalarm (Banner bei hohem Netzbezug)': 'Сповіщення мережі (банер при великому імпорті)',
     'Überschuss-Banner': 'Банер надлишку',
+    'Totband in W (kleine Werte um 0 als 0 W anzeigen)': 'Мертва зона у Вт (малі значення біля 0 показувати як 0 Вт)',
     'Netzalarm anzeigen': 'Показувати сповіщення мережі',
     'Überschuss-Banner anzeigen': 'Показувати банер надлишку',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'Від імпорту з мережі (Вт, типово 1000, 0 = щойно енергія надходить з мережі)',

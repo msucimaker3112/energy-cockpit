@@ -8,6 +8,7 @@
     'Abfallkalender und Überschussvorschläge stellst du im YAML-Editor ein. Netzalarm und Überschuss-Banner haben eigene Abschnitte weiter unten.': 'Waste calendar and surplus suggestions are set in the YAML editor. Grid alert and surplus banner have their own sections further down.',
     'Netzalarm (Banner bei hohem Netzbezug)': 'Grid alert (banner for high grid import)',
     'Überschuss-Banner': 'Surplus banner',
+    'Totband in W (kleine Werte um 0 als 0 W anzeigen)': 'Dead band in W (show small values around 0 as 0 W)',
     'Netzalarm anzeigen': 'Show grid alert',
     'Überschuss-Banner anzeigen': 'Show surplus banner',
     'Ab Netzbezug (W, Standard 1000, 0 = sobald Strom aus dem Netz kommt)': 'From grid import (W, default 1000, 0 = as soon as power comes from the grid)',

@@ -2632,6 +2632,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // grid2: Bezug des zweiten Zählers. Er steckt nicht im Hauptzähler: Hausverbrauch und Netzanteil im Ring werden um ihn größer
     const g2w = c.grid2 ? Math.max(0, watt(h, c.grid2.entity) || 0) : 0;
     home += g2w;
+    // #216 grid.deadband_w (optional): kleine Netzleistung um 0 W (Speicher mit Nullregelung) nur in der Anzeige als 0 W, ohne Richtung und Animation.
+    // Hausverbrauch oben ist schon aus dem Originalwert gerechnet; Antippen öffnet weiter den echten Sensor
+    { const db = c.grid ? parseFloat(String(c.grid.deadband_w ?? '').replace(',', '.')) : NaN; if (db > 0 && grid !== null && Math.abs(grid) < db) grid = 0; }
     if (this._trM && !this._s3d) this._trPush(pv, home);
     if (this._pcId) this._pcTick(h);
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
