@@ -196,11 +196,39 @@ async function cellReview(style,width){
   const state=()=>page.evaluate(()=>{
    const e=document.querySelector('energy-cockpit-flow-card'),r=e.shadowRoot,d=r.querySelector('.hy-cells'),cells=[...d.querySelectorAll('.cell-reading')];
    return {open:d.open,pack:d.dataset.moduleIndex,values:cells.map(x=>x.querySelector('b').textContent),high:cells.filter(x=>x.classList.contains('high')).map(x=>Number(x.dataset.cellIndex)),low:cells.filter(x=>x.classList.contains('low')).map(x=>Number(x.dataset.cellIndex)),delta:d.querySelector('.hy-detail-row b')?.textContent,
-     count:cells.length,expected:WD.nf(20,1)+' mV',bank:e._hyView.batteryBank.power.valueW,lines:r.querySelectorAll('g.hy-line[data-l="battery"]').length,events:window.cellEvents,fit:d.getBoundingClientRect().width<=innerWidth};
+     cellLabels:cells.map(x=>x.querySelector('span').textContent+' · '+x.querySelector('b').textContent),
+     extremeLabels:[...d.querySelectorAll('.hy-detail-row b')].slice(1,3).map(x=>x.textContent),
+     count:cells.length,expected:WD.nf(0.02,3)+' V',zero:WD.nf(0,3)+' V',small:WD.nf(0.004,3)+' V',bank:e._hyView.batteryBank.power.valueW,lines:r.querySelectorAll('g.hy-line[data-l="battery"]').length,events:window.cellEvents,fit:d.getBoundingClientRect().width<=innerWidth};
   });
   await loc('.hy-module[data-module-index="0"] .hy-cell-open').click();
   let v=await state();check(row,'Paket A: 16 Zellen, eindeutige Extremwerte', [v.open,v.pack,v.count,v.high,v.low,v.delta],[true,'0',16,[3],[9],v.expected]);check(row,'Gesamtleistung und eine DC-Leitung unverändert',[v.bank,v.lines],[1400,1]);check(row,'Dialog passt Bildschirmbreite',v.fit);
   await page.screenshot({path:resolve(out,'cells-'+style+'-'+width+'.png'),fullPage:true});
+  const setCells=entries=>page.evaluate(entries=>{
+   const e=document.querySelector('energy-cockpit-flow-card'),h=e._hass;
+   e.hass={...h,states:{...h.states,...entries}};
+  },entries);
+  const waitReading=(index,value)=>page.waitForFunction(({index,value})=>{
+   const d=document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('.hy-cells');
+   return d.querySelector('.cell-reading[data-cell-index="'+index+'"] b')?.textContent===WD.nf(value,3)+' V';
+  },{index,value},{timeout:10000});
+  await setCells({[a[5]]:volt(3320,'mV'),[a[12]]:volt(3300,'mV')});
+  await waitReading(5,3.32);await waitReading(12,3.30);
+  v=await state();
+  check(row,'Gleichstand: genau ein Maximum und ein Minimum, auch in der Zusammenfassung',
+    [v.high,v.low,v.extremeLabels,v.delta],[[3],[9],[v.cellLabels[3],v.cellLabels[9]],v.expected]);
+  await setCells(Object.fromEntries(a.map(id=>[id,volt(3310,'mV')])));
+  await waitReading(3,3.31);await waitReading(9,3.31);
+  v=await state();
+  check(row,'Alle Zellen gleich: stabile getrennte Markierungen und null Volt',
+    [v.high,v.low,v.extremeLabels,v.delta],[[1],[0],[v.cellLabels[1],v.cellLabels[0]],v.zero]);
+  await setCells({[a[3]]:volt(3.314,'V')});await waitReading(3,3.314);
+  v=await state();
+  check(row,'Gemischte V/mV-Sensoren: kleine Differenz in Volt mit drei Nachkommastellen',
+    [v.high,v.low,v.extremeLabels,v.delta],[[3],[0],[v.cellLabels[3],v.cellLabels[0]],v.small]);
+  await setCells(Object.fromEntries(a.map(id=>[id,bankStates[id]])));
+  await waitReading(3,3.32);await waitReading(9,3.30);
+  v=await state();check(row,'Ausgangswerte nach Live-Änderungen wiederhergestellt',
+    [v.high,v.low,v.delta],[[3],[9],v.expected]);
   await page.evaluate(()=>{const e=document.querySelector('energy-cockpit-flow-card'),h=e._hass,states={...h.states};delete states['sensor.a_cell_4'];e.hass={...h,states};});
   await page.waitForFunction(()=>document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelector('.hy-cells .cell-reading[data-cell-index="3"] b')?.textContent==='—',null,{timeout:10000});
   v=await state();check(row,'fehlende Zelle: kein falsches Delta oder Extremwert',[v.delta,v.high,v.low],['—',[],[]]);
