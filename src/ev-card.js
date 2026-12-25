@@ -76,6 +76,49 @@
       <g class="cl">${Array.from({ length: 11 }, (_, i) => `<line x1="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y1="97" x2="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y2="109"/>`).join('')}</g>
       <circle cx="86" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="86" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle cx="276" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="276" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle class="port" cx="64" cy="84" r="4" fill="rgba(var(--ov),.3)"/></svg>${rng}</div>`;
   };
+  // car_style: ring (optional): Ladering statt Auto, rechts daneben vier Datenfelder (Reichweite, Ladung, Fahrzeug, Verlauf 24 h). Ohne Option bleibt das Auto
+  const RC = '34,211,238', RG = '52,211,153';
+  const rpt = (r, a) => [150 + r * Math.cos((a - 90) * Math.PI / 180), 150 + r * Math.sin((a - 90) * Math.PI / 180)];
+  const rarc = (r, a0, a1) => { const [x0, y0] = rpt(r, a0), [x1, y1] = rpt(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  const rrot = (dur, rev) => `<animateTransform attributeName="transform" type="rotate" from="0 150 150" to="${rev ? -360 : 360} 150 150" dur="${dur}s" repeatCount="indefinite"/>`;
+  const ringSvg = (o) => {
+    const on = o.on, col = on ? RG : RC, N = 48, k = o.soc === null ? 0 : Math.round(Math.max(0, Math.min(100, o.soc)) / 100 * N);
+    let segs = '', ticks = '', mix = '', a = 0;
+    for (let i = 0; i < N; i++) segs += `<path d="${rarc(104, i * 360 / N + 1.2, (i + 1) * 360 / N - 1.2)}" stroke="${i < k ? `rgb(${col})` : 'rgba(var(--ov),.08)'}" stroke-width="12" fill="none"/>`;
+    for (let i = 0; i < 120; i++) { const big = i % 10 === 0, [x0, y0] = rpt(128, i * 3), [x1, y1] = rpt(big ? 135 : 131, i * 3); ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="rgba(${RC},${big ? .55 : .25})" stroke-width="${big ? 1.4 : 1}"/>`; }
+    const src = o.mix.filter((x) => x[0] > 0), tot = src.reduce((t, x) => t + x[0], 0);
+    if (on && tot > 0) src.forEach(([v, c]) => { const b = a + v / tot * 360; if (b - a > 7) mix += `<path d="${rarc(78, a + 3, b - 3)}" stroke="${c}" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/>`; a = b; });
+    else mix = `<circle cx="150" cy="150" r="78" fill="none" stroke="rgba(${RC},.12)" stroke-width="2"/>`;
+    const tg = o.tgt !== null ? rpt(118, Math.max(0, Math.min(100, o.tgt)) * 3.6) : null;
+    const sub = [o.tgt !== null ? `${T('ev.goal').toUpperCase()} ${nf(o.tgt, 0)} %` : '', o.eta || ''].filter(Boolean).join(' · ');
+    return `<svg class="rg" viewBox="0 0 300 300" aria-hidden="true"><defs><filter id="rgl" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="rco" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(${RC},.16)"/><stop offset=".7" stop-color="rgba(${RC},.04)"/><stop offset="1" stop-color="rgba(${RC},0)"/></radialGradient></defs>
+<circle cx="150" cy="150" r="92" fill="url(#rco)"/><g>${ticks}${rrot(60)}</g><g filter="url(#rgl)" opacity=".92">${segs}</g><circle cx="150" cy="150" r="118" fill="none" stroke="rgba(${RC},.18)" stroke-width="1"/>${tg ? `<circle cx="${tg[0].toFixed(1)}" cy="${tg[1].toFixed(1)}" r="4" fill="#fff" filter="url(#rgl)"/>` : ''}<g>${mix}</g>
+<g><path d="${rarc(91, 0, 70)}" stroke="rgba(${RC},.85)" stroke-width="2" fill="none" filter="url(#rgl)"/><path d="${rarc(91, 180, 215)}" stroke="rgba(${RC},.6)" stroke-width="2" fill="none"/>${on ? rrot(8, true) : ''}</g><g><path d="${rarc(85, 0, 300)}" stroke="rgba(${RC},.25)" stroke-width="1" stroke-dasharray="2 5" fill="none"/>${on ? rrot(20) : ''}</g><g><circle cx="150" cy="8" r="2.5" fill="rgb(${RC})" filter="url(#rgl)"/>${rrot(on ? 5 : 30)}</g>
+<text x="150" y="118" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="rgb(${col})">${esc(o.state.toUpperCase())}</text><text x="150" y="160" text-anchor="middle" font-size="50" font-weight="800" fill="var(--txt)" letter-spacing="-1">${o.soc === null ? '–' : nf(o.soc, 0)}<tspan font-size="22" fill="${C.mut}"> %</tspan></text>
+<line x1="112" y1="174" x2="188" y2="174" stroke="rgba(${RC},.3)"/><text x="150" y="191" text-anchor="middle" font-size="17" font-weight="700" fill="rgb(${RC})">${o.kw}</text><text x="150" y="207" text-anchor="middle" font-size="9" fill="${C.mut}" letter-spacing="1">${esc(sub)}</text></svg>`;
+  };
+  const hm = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
+  const whenT = (t) => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? hhmm(d) : d.toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }) + ' ' + hhmm(d); };
+  const spark = (pts) => {
+    if (!pts || pts.length < 2) return `<div class="hxr"><span>${T('ev.r.nohist')}</span></div>`;
+    const t0 = Date.now() - DAY, W = 200, H = 50, x = (t) => Math.max(0, (t - t0) / DAY * W), y = (v) => H - Math.max(0, Math.min(100, v)) / 100 * H;
+    const P = pts.map((q) => [x(q.t), y(q.v)]); P.push([W, P[P.length - 1][1]]);
+    const d = 'M' + P.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+    let up = '';
+    for (let i = 1; i < pts.length; i++) if (pts[i].v > pts[i - 1].v + 0.5) up += `<line x1="${x(pts[i - 1].t).toFixed(1)}" x2="${x(pts[i].t).toFixed(1)}" y1="${H + 4}" y2="${H + 4}" stroke="rgb(${RG})" stroke-width="2.5" stroke-linecap="round"/>`;
+    return `<svg class="hxs" viewBox="0 0 ${W} ${H + 8}" preserveAspectRatio="none"><defs><linearGradient id="hxf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(${RC},.35)"/><stop offset="1" stop-color="rgba(${RC},0)"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="rgba(var(--ov),.07)" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#hxf)"/><path d="${d}" fill="none" stroke="rgb(${RC})" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${up}</svg>`;
+  };
+  const hudHtml = (o) => {
+    const b = (lbl, side, body) => `<div class="hxb"><div class="hxl"><span>${lbl}</span>${side ? `<i>${side}</i>` : ''}</div>${body}</div>`;
+    const r = (l, v) => `<div class="hxr"><span>${l}</span><b>${v}</b></div>`;
+    const inBat = o.soc !== null && o.cap ? o.soc / 100 * o.cap : null, toGo = o.soc !== null && o.tgt !== null && o.cap && o.tgt > o.soc ? (o.tgt - o.soc) / 100 * o.cap : null;
+    const s = o.sess, tot = s ? s.pv + s.bt + s.gr : 0, cur = !!s && o.on && s.end >= Date.now() - 2 * HOUR; // Laufende Ladung nur, wenn die Statistik sie schon enthält
+
+    return b(T('ev.range'), o.soc !== null ? nf(o.soc, 0) + ' %' : '', `<div class="hxv">${o.range !== null ? nf(o.range, 0) : '–'}<small>km</small></div><div class="hxg"><i style="width:${o.soc === null ? 0 : Math.max(0, Math.min(100, o.soc))}%"></i></div>${inBat !== null ? r(T('ev.r.inbat'), `${nf(inBat, 1)} ${T('ev.r.of')} ${nf(o.cap, 1)} kWh`) : ''}${toGo !== null ? r(T('ev.r.togo'), `+${nf(toGo, 1)} kWh`) : ''}`)
+      + b(T(cur ? 'ev.r.this' : 'ev.r.lastc'), s ? whenT(s.start) : '', s ? `<div class="hxv">${nf(s.k, 1)}<small>kWh</small></div>${tot > 0 ? `<div class="hxm"><i style="width:${(s.pv / tot * 100).toFixed(1)}%;background:${C.pv}"></i><i style="width:${(s.bt / tot * 100).toFixed(1)}%;background:${C.bat}"></i><i style="width:${(s.gr / tot * 100).toFixed(1)}%;background:${C.grid}"></i></div>` : ''}${r(T('ev.r.dur'), hm((cur ? Date.now() : s.end) - s.start))}${o.price !== null ? r(T('ev.r.cost'), `${nf(s.gr * o.price, 2)} ${WD.cur()}`) : ''}` : `<div class="hxv">–</div><div class="hxr"><span>${T('ev.r.nosess')}</span></div>`)
+      + b(T('ev.r.car'), esc(o.name || ''), `<div class="hxv">${o.odo !== null ? nf(o.odo, 0) : '–'}<small>km</small></div>${o.cons !== null ? r(T('ev.r.cons'), `${nf(o.cons, 1)} kWh/100 km`) : ''}${o.pre !== null ? r(T('ev.pre'), T(o.pre ? 'ev.r.on' : 'ev.r.off')) : ''}`)
+      + b(T('ev.r.hist'), o.hist && o.hist.length ? `${nf(Math.min(...o.hist.map((q) => q.v)), 0)}–${nf(Math.max(...o.hist.map((q) => q.v)), 0)} %` : '', spark(o.hist));
+  };
   const CSS = `
 ${WD.themeCss()}:host{display:block;--pv:255,197,61;--imp:255,92,122;--bat:96,165,250;--home:34,211,238;--exp:52,211,153}
 ha-card{background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 65%);color:var(--txt);border-radius:28px;border:1px solid var(--stroke);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;box-sizing:border-box;overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
@@ -96,6 +139,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .r2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .r3{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
 .fit.rs .r1,.fit.rs .r3{grid-template-columns:minmax(0,1fr)}
+.r3.one{grid-template-columns:minmax(0,1fr)}
 .fit.rs .r2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pn{position:relative;padding:18px 22px;border-radius:24px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);min-width:0}
 .pn.live{border-color:rgba(var(--exp),.4);background:linear-gradient(160deg,rgba(var(--exp),.10),rgba(var(--exp),.015)),var(--panel)}
@@ -128,6 +172,25 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .scene .car .sh{fill:rgba(255,255,255,.5);opacity:0}
 .scene.on .car .sh{opacity:1;animation:evs 2.2s linear infinite}
 .scene.on .car .port{fill:rgb(var(--exp));filter:drop-shadow(0 0 5px rgb(var(--exp)))}
+.scene.rgs{height:auto;flex-wrap:wrap;align-items:stretch;margin:6px 0 0;container-type:inline-size}
+.fit.rs .scene.rgs{height:auto}
+.scene.rgs .rgw{position:relative;flex:none;display:flex;align-items:center;height:300px}
+.scene.rgs .rgw .rg{flex:none;width:300px;height:300px;margin-left:34px;font-family:inherit;overflow:visible}
+.scene.rgs .rgw .wb{margin-bottom:0}.scene.rgs .rgw .cab{bottom:auto;top:calc(50% + 6px)}
+.hx{flex:1;min-width:0;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin-left:26px;padding:8px 0 8px 18px;position:relative}
+.hx:before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:1px;background:linear-gradient(180deg,rgba(var(--home),0),rgba(var(--home),.55),rgba(var(--home),0))}
+.hxb{position:relative;min-width:0;padding:12px 15px 11px;background:linear-gradient(135deg,rgba(var(--home),.08),rgba(var(--home),.012));border:1px solid rgba(var(--home),.16);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.hxb:before{content:'';position:absolute;left:-19px;top:50%;width:18px;height:1px;background:rgba(var(--home),.45)}
+.hxb:after{content:'';position:absolute;right:0;top:0;width:28px;height:2px;background:rgb(var(--home));box-shadow:0 0 8px rgb(var(--home))}
+.hxl{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(var(--home),.8);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;row-gap:2px}.hxl span{white-space:nowrap}.hxl i{white-space:nowrap;font-style:normal;color:${C.mut};letter-spacing:.08em}
+.hxv{font-size:28px;font-weight:800;letter-spacing:-.02em;text-shadow:0 0 14px rgba(var(--home),.35);font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}.hxv small{font-size:13px}
+.hxr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:${C.mut};font-variant-numeric:tabular-nums}.hxr span{white-space:nowrap}.hxr b{color:var(--txt);font-weight:650;text-align:right}
+.hxm,.hxg{display:flex;height:5px;border-radius:3px;overflow:hidden;background:${C.trk};margin-top:2px}.hxm i,.hxg i{display:block;height:100%}.hxg i{background:linear-gradient(90deg,rgb(var(--home)),rgb(var(--exp)));box-shadow:0 0 8px rgb(var(--home))}
+.hxs{width:100%;flex:1;min-height:40px;display:block;overflow:visible}
+.pn.live.ringm .big{display:none}
+@container (max-width:720px){.scene.rgs .rgw{width:100%;height:auto;justify-content:center}.scene.rgs .rgw .rg{width:min(300px,76cqw);height:auto;aspect-ratio:1;margin-left:20px}.hx{flex-basis:100%;margin:14px 0 0;padding-left:0}.hx:before,.hxb:before{display:none}}
+@container (max-width:340px){.hx{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.scene.rgs animateTransform{display:none}}
 .scene .rng{margin-left:auto;align-self:center;text-align:right;font-size:12px;color:${C.mut};padding-left:12px;white-space:nowrap}
 .scene .rng b{display:block;font-size:26px;color:var(--txt);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 @keyframes evd{to{stroke-dashoffset:-28}}
@@ -390,6 +453,16 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       D.sess = sess; D.multi = isM;
       return D;
     }
+    // car_style: ring: Ladestand der letzten 24 Stunden für das Datenfeld „Verlauf“, alle 10 Minuten neu
+    _histLoad(id) {
+      const h = this._hass;
+      if (!id || !h || typeof h.callWS !== 'function' || this._hpL || (this._hpT && Date.now() - this._hpT < 6e5 && this._hpId === id)) return;
+      this._hpL = true; this._hpId = id;
+      Promise.resolve(h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - DAY).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }))
+        .then((r) => { this._hp = ((r && r[id]) || []).map((e) => ({ t: tsOf(e), v: parseFloat(String(e.s !== undefined ? e.s : e.state).replace(',', '.')) })).filter((q) => q.t && isFinite(q.v)).sort((a, b) => a.t - b.t); })
+        .catch(() => { this._hp = []; })
+        .finally(() => { this._hpL = false; this._hpT = Date.now(); this._draw(); });
+    }
     // ---------- Darstellung ----------
     _draw() {
       if (!pidOf(this._c)) { const k = 'unconf' + WD.state.lang; if (this._k !== k) { this._k = k; this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(T('ev.title')) + '</b><div style="margin-top:8px;opacity:.8">' + esc(T('ev.unconf')) + '</div></ha-card>'; } return; }
@@ -430,12 +503,18 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const state = T(charging ? 'ev.st.charging' : connected ? 'ev.st.connected' : 'ev.st.parked');
       const dom = (x) => (x && sumNow > 0 ? x : 0), cabCol = !charging ? C.ok : dom(pv) >= dom(bt) && dom(pv) >= dom(gr) && pv ? C.pv : dom(bt) >= dom(gr) && bt ? C.bat : gr ? C.grid : C.ok;
       const rngV = num(h, car.range), rngH = rngV !== null ? `<div class="rng">${T('ev.range')}<b>${nf(rngV, 0)} km</b></div>` : '';
-      const scn = c.car_image === false ? '' : scene(charging, soc, cabCol, rngH);
+      const ringM = c.car_style === 'ring' && c.car_image !== false;
+      if (ringM) this._histLoad(car.soc);
+      const lastS = (D.sess || []).slice().sort((x, y) => y.start - x.start)[0] || null;
+      const scn = c.car_image === false ? '' : !ringM ? scene(charging, soc, cabCol, rngH)
+        : `<div class="scene rgs${charging ? ' on' : ''}"><div class="rgw"><div class="wb"></div><svg class="cab" viewBox="0 0 70 56" preserveAspectRatio="none"><path class="b" d="M4 18 C 22 60, 50 58, 68 24"/><path class="f" style="stroke:${cabCol}" d="M4 18 C 22 60, 50 58, 68 24"/></svg>`
+          + ringSvg({ on: charging, soc, tgt: tg, kw: P === null ? '–' : Math.abs(P) >= 1000 ? `${nf(P / 1000, 1)} kW` : `${nf(P, 0)} W`, eta: eta ? eta.split(' ').pop() : '', state, mix: [[Math.max(0, pv || 0), C.pv], [Math.max(0, bt || 0), C.bat], [Math.max(0, gr || 0), C.grid]] })
+          + `</div><div class="hx">${hudHtml({ on: charging, soc, tgt: tg, cap: cap || null, range: num(h, car.range), odo: num(h, car.odometer), cons: num(h, car.consumption), pre: ps ? psOn : null, price: gp, name: isM ? car.name || cname(ai) : c.name, sess: lastS, hist: this._hp || null })}</div></div>`;
       // Wallbox-Steuerung (optional): charger.mode (select als Tasten), charger.current (number mit − und +), charger.switch (Laden an oder aus)
       const ms = ch.mode ? st(h, ch.mode) : null, opts = ms && ms.attributes && Array.isArray(ms.attributes.options) ? ms.attributes.options : [];
       const cu = ch.current ? st(h, ch.current) : null, sw = ch.switch ? st(h, ch.switch) : null;
       const wbc = opts.length || cu || sw ? `<div class="wbc">${opts.length ? `<div class="seg">${opts.map((o) => `<button class="${String(ms.state) === String(o) ? 'on' : ''}" data-a="md:${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${cu ? `<div class="stp"><span>${T('ev.current')}</span><button data-a="cu-">−</button><b>${nf(parseFloat(cu.state) || 0, 0)} ${esc((cu.attributes && cu.attributes.unit_of_measurement) || 'A')}</b><button data-a="cu+">+</button></div>` : ''}${sw ? `<button class="chip${sw.state === 'on' ? ' on' : ''}" data-a="sw">${T(sw.state === 'on' ? 'ev.stop' : 'ev.start')}</button>` : ''}</div>` : '';
-      const live = `<div class="pn live${charging ? '' : ' idle'}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn ? '<i data-scn hidden></i>' : ''}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
+      const live = `<div class="pn live${charging ? '' : ' idle'}${ringM ? ' ringm' : ''}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn ? '<i data-scn hidden></i>' : ''}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
       // Herkunft
       const bk = cc ? { k: A.ek, pv: A.epv, bt: A.ebt, gr: A.egr } : { k: A.k, pv: A.pv, bt: A.bt, gr: A.gr }, sun = bk.k > 0 ? (bk.pv + bk.bt) / bk.k * 100 : 0;
       let ring = '', a0 = 0;
@@ -469,7 +548,8 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       // Abrechnung
       const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
       const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
-      const ab = `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
+      const hideBill = (Array.isArray(c.hide) ? c.hide : c.hide ? [c.hide] : []).includes('bill'); // hide: [bill] blendet den Block Abrechnung aus
+      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
         ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
       const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
@@ -481,6 +561,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         sr.innerHTML = `<style>${CSS}</style><ha-card><div class="fit"><div class="page"><div class="hd" data-b="hd"></div><div class="r1"><div data-b="live" style="display:contents"></div><div data-b="origin" style="display:contents"></div></div><div class="r2" data-b="tiles"></div><div class="r3"><div data-b="last" style="display:contents"></div><div data-b="ab" style="display:contents"></div></div></div></div></ha-card>`;
       }
       let ch2 = false;
+      { const r3 = sr.querySelector('.r3'); if (r3 && r3.classList.contains('one') !== !BL.ab) { r3.classList.toggle('one', !BL.ab); ch2 = true; } }
       ['hd', 'origin', 'tiles', 'last', 'ab'].forEach((k) => { if (this._bk[k] !== BL[k]) { slot(k).innerHTML = BL[k]; this._bk[k] = BL[k]; ch2 = true; } });
       if (this._bk.live !== BL.live || this._bk.scn !== BL.scn) {
         const old = sr.querySelector('[data-b="live"] .scene');
@@ -489,7 +570,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         if (ph) {
           if (old && this._bk.scn === BL.scn) ph.replaceWith(old);
           else { const t = document.createElement('template'); t.innerHTML = BL.scn; ph.replaceWith(t.content); ch2 = true; }
-        }
+        } else if (old && this._bk.scn !== BL.scn) { const t = document.createElement('template'); t.innerHTML = BL.scn; old.replaceWith(t.content); ch2 = true; }
         this._bk.scn = BL.scn;
       }
       if (ch2) { this._fit(); requestAnimationFrame(() => this._fit()); }

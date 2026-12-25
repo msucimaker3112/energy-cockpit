@@ -1,0 +1,98 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit E-Auto-Karte Ladering Test</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:12px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Ladering (car_style: ring). Sonst wie ev-card.html: Prüft die E-Auto-Karte und die E-Auto-Kachel im Energiefluss mit Beispieldaten (31 Tage Stundenstatistik).
+   Aufruf: ?test=1&still=1. Ohne test zeigt die Seite die Karte (&w=Breite, &idle=1 nicht laden, &card=ev|flow|both, &wb=0 ohne Wallbox-Tasten) */
+const P=new URLSearchParams(location.search);
+const S=(v,u,a)=>({state:String(v),attributes:Object.assign({unit_of_measurement:u},a||{}),last_updated:new Date().toISOString(),last_changed:new Date().toISOString()});
+const H=36e5,NOW=Date.now(),D0=NOW-366*864e5;
+// Beispielverlauf: alle 3 Tage mittags Laden mit viel Sonne, alle 5 Tage abends aus Netz und Speicher, vor 4 Tagen eine Schnellladung unterwegs (nur das Auto, nicht die Wallbox)
+const R={};const ids=['car','wb','pv','bat','grid'];ids.forEach(k=>R[k]=[]);
+for(let t=Math.floor(D0/H)*H;t<NOW-H;t+=H){const d=new Date(t),h=d.getHours(),day=Math.floor((NOW-t)/864e5);let e=0,a=0,b=0,road=0;
+  if(day%3===0&&h>=10&&h<=14){e=7.4;a=e*.78;b=e*.05;}else if(day%5===2&&h>=19&&h<=21){e=10.5;b=2;}
+  if(day===4&&h>=15&&h<=15)road=95;
+  R.car.push({start:t,mean:e+road});R.wb.push({start:t,mean:e});R.pv.push({start:t,mean:a*1000});R.bat.push({start:t,mean:b*1000});R.grid.push({start:t,mean:(e-a-b)*1000});}
+const SID={'sensor.eqa_charging_power':'car','sensor.wallbox_power':'wb','sensor.ev_pv':'pv','sensor.ev_bat':'bat','sensor.ev_grid':'grid'};
+const calls=[];
+const hassFor=(o)=>{o=o||{};const ld=!o.idle;const st={
+  'sensor.eqa_soc':S(64,'%'),'sensor.eqa_charging_power':S(ld?7.4:0,'kW'),'binary_sensor.eqa_charging':S(ld?'on':'off'),
+  'number.eqa_target':S(80,'%',{min:50,max:100,step:5}),'switch.eqa_preclimate':S('off'),'sensor.eqa_range':S(262,'km'),
+  'sensor.wallbox_power':S(ld?7.4:0,'kW'),'sensor.wallbox_status':S(ld?'Charging':'No Car Connected'),
+  'sensor.ev_pv':S(ld?5100:0,'W'),'sensor.ev_bat':S(ld?800:0,'W'),'sensor.ev_grid':S(ld?1500:0,'W'),
+  'sensor.grid_power':S(-1500,'W'),'input_number.price':S(0.34,'EUR/kWh'),'device_tracker.eqa':S('home'),
+  'select.wb_mode':S('PV-Überschuss','',{options:['Sofort','PV-Überschuss','Min+PV']}),'number.wb_current':S(16,'A',{min:6,max:32,step:1}),'switch.wb_charge':S('on'),
+  'sensor.pv':S(8200,'W'),'sensor.grid':S(1500,'W'),'sensor.wp':S(640,'W')};
+  return {states:st,language:o.lang||'de',locale:{language:o.lang||'de',number_format:'language'},config:{currency:'EUR'},themes:{darkMode:true},
+    callService:async(d,s,data)=>{calls.push([d,s,data]);},callApi:async()=>[],
+    callWS:async(m)=>{if(m.type==='recorder/statistics_during_period'){const out={};m.statistic_ids.forEach(id=>{const k=SID[id];if(k)out[id]=R[k].filter(x=>x.start>=Date.parse(m.start_time));});return out;}
+      if(m.type==='history/history_during_period'){const out={};(m.entity_ids||[]).forEach(id=>{if(id==='device_tracker.eqa')out[id]=[{s:'home',lu:(NOW-10*864e5)/1000}];if(HIST[id])out[id]=HIST[id];});return out;}return {};}};};
+// Zwei Autos an einer Wallbox (wie #205): Smart lädt mittags (Status-Sensor, 6 min verzögert, zwischendurch unknown), Twingo abends (Ladestatus an/aus). Verlauf nur 10 Tage
+const HIST={'sensor.eqa_soc':[{s:'40',lu:(NOW-20*H)/1000},{s:'40',lu:(NOW-6*H)/1000},{s:'52',lu:(NOW-4*H)/1000},{s:'64',lu:(NOW-2*H)/1000}],'sensor.smart_status':[{s:'not_connected',lu:(NOW-10*864e5)/1000}],'binary_sensor.twingo_charging':[{s:'off',lu:(NOW-10*864e5)/1000}]};
+{const lim=NOW-10*864e5;let prev=null;R.wb.forEach(x=>{if(x.start<lim||x.mean<=0)return;const h=new Date(x.start).getHours();const id=h<16?'sensor.smart_status':'binary_sensor.twingo_charging';
+  if(prev&&x.start===prev.end){prev.end=x.start+H;return;}prev={id,start:x.start,end:x.start+H};
+  HIST[id].push({s:id==='sensor.smart_status'?'unknown':'off',lu:(x.start+60000)/1000},{s:id==='sensor.smart_status'?'charging':'on',lu:(x.start+6*60000)/1000});
+  setTimeout(()=>{},0);});
+ // Ende jeder Ladung: Status wieder aus
+ Object.keys(HIST).forEach(id=>{const l=HIST[id];const add=[];l.forEach((e,i)=>{if(e.s==='charging'||e.s==='on'){const t=e.lu*1000;let k=t;while(R.wb.some(y=>y.start===Math.floor(k/H)*H&&y.mean>0))k+=H;add.push({s:id==='sensor.smart_status'?'not_connected':'off',lu:(Math.floor(k/H)*H+5*60000)/1000});}});l.push(...add);l.sort((a,b)=>a.lu-b.lu);});}
+const base=()=>({title:'E-Auto',name:'EQA 250+',price:'input_number.price',fit_screen:false,
+  car:{soc:'sensor.eqa_soc',power:'sensor.eqa_charging_power',charging_active:'binary_sensor.eqa_charging',target_soc:'number.eqa_target',preclimate:'switch.eqa_preclimate',range:'sensor.eqa_range',capacity_kwh:70.5},
+  split:{pv:'sensor.ev_pv',battery:'sensor.ev_bat',grid:'sensor.ev_grid'},grid:{entity:'sensor.grid_power',export_positive:true},
+  charger:{name:'Wallbox Garage',power:'sensor.wallbox_power',status:'sensor.wallbox_status',mode:'select.wb_mode',current:'number.wb_current',switch:'switch.wb_charge'},
+  company_car:{price_ct:34,when:['sensor.eqa_charging_power']}});
+const flowCfg={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},consumers:[{name:'Wärmepumpe',entity:'sensor.wp',icon:'mdi:heat-pump'},
+  {name:'EQA 250',entity:'sensor.wallbox_power',icon:'mdi:car-electric',size:'gross',hide_zero:true,ev:{soc:'sensor.eqa_soc',target:'number.eqa_target',split:{pv:'sensor.ev_pv',battery:'sensor.ev_bat',grid:'sensor.ev_grid'}}}]};
+const host=document.getElementById('host');
+function mount(tag,c,h){const e=document.createElement(tag);e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const q=(e,s)=>e.shadowRoot.querySelector(s);
+const txt=(e)=>e.shadowRoot.textContent.replace(/\s+/g,' ');
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+async function settle(e){for(let i=0;i<40&&!(e._d&&e._d.sess);i++)await wait(100);await wait(150);}
+async function run(){
+  // 1. Standard: ohne car_style bleibt das Auto
+  host.innerHTML='';let e=mount('energy-cockpit-ev-card',base(),hassFor());await settle(e);
+  ok('Standard: Auto mit Wallbox, kein Ring',!!q(e,'.scene .cab')&&!q(e,'.scene.rgs')&&!q(e,'.rg'));
+  ok('Standard: große Leistungsanzeige sichtbar',!!q(e,'.live .big')&&getComputedStyle(q(e,'.live .big')).display!=='none');
+  // 2. car_style: ring beim Laden
+  host.innerHTML='';const c=base();c.car_style='ring';e=mount('energy-cockpit-ev-card',c,hassFor());await settle(e);
+  for(let i=0;i<30&&!e._hp;i++)await wait(100);await wait(100);
+  const rg=q(e,'.scene.rgs .rg');
+  ok('Ring statt Auto',!!rg&&!q(e,'.scene .car'));
+  ok('Ring: 48 Segmente',!!rg&&rg.querySelectorAll('g[filter] path').length===48);
+  ok('Ring: Ladestand 64 % in der Mitte',!!rg&&/64\s*%/.test(rg.textContent),rg&&rg.textContent.replace(/\s+/g,' ').slice(0,60));
+  ok('Ring: Leistung und Ziel',!!rg&&/7,4 kW/.test(rg.textContent)&&/ZIEL 80 %/.test(rg.textContent));
+  ok('Ring: Herkunft als Bögen (3 Farben)',!!rg&&rg.querySelectorAll('path[stroke-linecap="round"]').length===3);
+  ok('Ring: große Leistungsanzeige ausgeblendet',getComputedStyle(q(e,'.live .big')).display==='none');
+  const hx=q(e,'.hx');
+  ok('Vier Datenfelder',!!hx&&hx.querySelectorAll('.hxb').length===4);
+  ok('Reichweite 262 km',!!hx&&/Reichweite.*262\s*km/.test(hx.textContent.replace(/\s+/g,' ')));
+  ok('Im Akku aus Kapazität',!!hx&&/Im Akku\s*45,1 von 70,5 kWh/.test(hx.textContent.replace(/\s+/g,' ')),hx&&hx.textContent.replace(/\s+/g,' ').slice(0,160));
+  ok('Ladung mit Herkunft',!!hx&&/(Diese|Letzte) Ladung/.test(hx.textContent)&&!!hx.querySelector('.hxm'));
+  ok('Verlauf 24 h als Linie',!!hx&&!!hx.querySelector('.hxs path')&&/40–64 %/.test(hx.textContent));
+  ok('Verlauf aus history_during_period',Array.isArray(e._hp)&&e._hp.length===4,e._hp&&e._hp.length);
+  // 3. Neue Leistung tauscht nicht den Ring-Bereich, solange sich nichts ändert
+  {const h2=hassFor();e.hass=h2;await wait(50);ok('gleiche Werte: Ring bleibt dasselbe Element',q(e,'.rg')===rg);}
+  // 4. Nicht laden: Status geparkt, letzte Ladung
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',c,hassFor({idle:true}));await settle(e);await wait(200);
+  ok('Geparkt: letzte Ladung',/Letzte Ladung/.test(q(e,'.hx').textContent));
+  ok('Geparkt: keine Herkunftsbögen',q(e,'.rg').querySelectorAll('path[stroke-linecap="round"]').length===0);
+  // 5. Englisch und Editor
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',Object.assign(base(),{car_style:'ring',language:'en'}),hassFor({lang:'en'}));await settle(e);await wait(200);
+  ok('Englisch: Range und Session',/Range/.test(q(e,'.hx').textContent)&&/(This|Last) session/.test(q(e,'.hx').textContent));
+  // 6. car_image: false gewinnt
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',Object.assign(base(),{car_style:'ring',car_image:false}),hassFor());await settle(e);
+  ok('car_image: false: weder Ring noch Auto, Leistung sichtbar',!q(e,'.scene')&&getComputedStyle(q(e,'.live .big')).display!=='none');
+  // 7. hide: [bill]
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',base(),hassFor());await settle(e);
+  ok('Standard: Abrechnung sichtbar',!!q(e,'.ab')&&!q(e,'.r3.one'));
+  host.innerHTML='';e=mount('energy-cockpit-ev-card',Object.assign(base(),{hide:['bill']}),hassFor());await settle(e);
+  ok('hide: [bill]: keine Abrechnung, Ladungen volle Breite',!q(e,'.ab')&&!!q(e,'.r3.one'));
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+if(P.get('test')){host.style.height='0';host.style.overflow='hidden';run();}
+else{if(P.get('w'))host.style.maxWidth=P.get('w')+'px';const c=base();c.car_style='ring';c.fit_screen=true;mount('energy-cockpit-ev-card',c,hassFor({idle:P.get('idle')==='1'}));}
+</script></body></html>

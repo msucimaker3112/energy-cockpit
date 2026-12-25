@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.19 - MIT License */
+/*! energy-cockpit v0.53.0-beta.20 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -559,7 +559,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.19';
+  const V = '0.53.0-beta.20';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -4310,8 +4310,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const fe = (k) => (c.pv && c.pv[k]) || (c.pv2 && c.pv2[k]) || '';
     if (fe('forecast_tomorrow')) stats += d('fc1', T(fsw ? 'stat.fc1p' : 'stat.fc1'), PAL.pv, fe('forecast_tomorrow'));
     if (fe('forecast_day_after')) stats += d('fc2', T(fsw ? 'stat.fc2p' : 'stat.fc2'), PAL.pv, fe('forecast_day_after'));
-    if (c.grid && c.grid.daily_import) stats += d('imp', T('stat.imp'), PAL.imp);
-    if (c.grid && c.grid.daily_export) stats += d('exp', T('stat.exp'), PAL.exp);
+    // #126 (Georg): grid.daily_tiles: false blendet „Bezug heute“ und „Einspeisung heute“ unten aus, z. B. wenn sie mit show_daily schon in der Netz-Kachel stehen
+    if (c.grid && c.grid.daily_import && c.grid.daily_tiles !== false) stats += d('imp', T('stat.imp'), PAL.imp);
+    if (c.grid && c.grid.daily_export && c.grid.daily_tiles !== false) stats += d('exp', T('stat.exp'), PAL.exp);
     // Tageswert je Verbraucher (optional, #106): eigene Kachel "<Name> heute" mit dem Sensor consumers[].daily (kWh)
     c.consumers.forEach((x, i) => { if (x && x.daily) stats += d('cd' + i, T('stat.cdaily', { n: x.daily_name || x.name || x.entity || x.daily }), rgb(x.color, '167,139,250'), x.daily); });
     // battery_today: split (optional, #95 PV-Joe): Laden und Entladen heute als zwei Kacheln in den Farben battery_charge und battery_discharge
@@ -5658,6 +5659,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._link('pv', on, true, PAL.pv, pv1);
     }
     if (c.grid) {
+      // #122 (Mirco): mit grid2.placement: grid steht groß der Bezug beider Zähler, die Zeilen darunter teilen ihn auf
+      const gridM = grid; if (this._g2InGrid && grid !== null) grid += g2w;
       const el = this._$('[data-k="grid"]'), on = Math.abs(grid || 0) > TH, imp = (grid || 0) > 0;
       const col = imp ? PAL.imp : PAL.exp;
       el.style.setProperty('--c', on ? col : PAL.mut);
@@ -5670,7 +5673,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const costOn = c.show_cost_rate === true, g = [];
       if (costOn) {
         const gp = WD.priceNow(h, c, null), fp = WD.price(h, c.feed_in, c.feed_in_ct, 0);
-        if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
+        if (this._g2InGrid) { /* Kosten stehen in den beiden Zeilen */ } else if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
         else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
         this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
       }
@@ -5683,16 +5686,22 @@ class EnergyCockpitFlowCard extends HTMLElement {
       }
       // #122: zweiter Netzbezug (grid2.placement: grid) als eigene Zeilen: Hauptzähler und zweiter Zähler, mit Kosten pro Stunde zum eigenen Preis
       if (this._g2InGrid) {
-        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
-        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), grid === null ? '—' : this._fW(Math.max(0, grid))), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+        // Kosten pro Stunde je Zeile zum eigenen Tarif; in der Kurzansicht nur die beiden Zeilen ohne Kosten
+        const cmpG = !!this._cmp, gpM = WD.priceNow(h, c, null), mW = gridM === null ? null : Math.max(0, gridM);
+        const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = !cmpG && g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
+        const costM = !cmpG && mW !== null && mW > TH && gpM > 0 ? ` · ${nf(mW / 1000 * gpM, 2)} ${cur()}/h` : '';
+        if (cmpG) g.length = 0;
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), mW === null ? '—' : this._fW(mW) + costM), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
       }
-      if (c.grid.co2_intensity || c.grid.co2_fossil) {
+      if ((c.grid.co2_intensity || c.grid.co2_fossil) && !(this._g2InGrid && this._cmp)) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
         const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil);
         if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
         if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
         this._set('.grid .sub', g.join(''), true);
       } else if (costOn || c.grid.show_daily === true || this._g2InGrid) this._set('.grid .sub', g.join(''), true);
+      if (this._g2InGrid) { const se = this._$('.grid .sub'); if (se) se.classList.toggle('fco', !!this._cmp && g.length > 0); }
+      grid = gridM;
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -6304,7 +6313,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(bool('daily_tiles', true), { label: 'Bezug und Einspeisung heute auch unten als Kacheln' }), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), { name: 'placement', label: 'Anzeige', selector: { select: { mode: 'dropdown', options: [{ value: 'consumers', label: 'Als Kachel bei den Verbrauchern (Standard)' }, { value: 'grid', label: 'Als Zeile in der Netz-Kachel' }] } } }, ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
@@ -7676,7 +7685,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.19:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.20:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -8840,7 +8849,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.19:';
+  const CACHE = 'ecs:0.53.0-beta.20:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -10187,7 +10196,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const vals = Array.from({ length: 12 }, (x, i) => M[key(yr, i)] || 0), mx = Math.max(...vals, 1e-9);
       const bars = el.querySelector('.gs-bars'), lb = el.querySelector('.gs-lb');
       if (bars.children.length !== 12) { bars.innerHTML = vals.map(() => '<div></div>').join(''); lb.innerHTML = MON.map((x) => `<span>${esc(String(x).slice(0, 1))}</span>`).join(''); }
-      vals.forEach((v, i) => { const b = bars.children[i]; b.style.height = Math.max(2, v / mx * 70) + 'px'; b.classList.toggle('cur', i === now.getMonth()); const k1 = toKwh(v); b.title = `${MON[i]}: ${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; });
+      vals.forEach((v, i) => { const b = bars.children[i]; b.style.height = Math.max(2, v / mx * 70) + 'px'; b.classList.toggle('cur', i === now.getMonth()); const k1 = toKwh(v);
+        // #140 (Thomas): Kosten des Monats im Tooltip, Grundpreis im laufenden Monat anteilig
+        const mc = v > 0 && (pr > 0 || bf > 0) && i <= now.getMonth() ? (k1 !== null ? k1 : v) * pr + (i === now.getMonth() ? bf * 12 / 365 * now.getDate() : bf) : null;
+        b.title = `${MON[i]}: ${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}${mc !== null ? ` · ${nf(mc, 2)} ${cur()}` : ''}`; });
       const ytd = (y) => Array.from({ length: now.getMonth() + 1 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0), a1 = ytd(yr), a0 = ytd(yr - 1);
       const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
       this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');
@@ -10896,7 +10908,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 WD.addStrings({
   'ev.car': 'Auto', 'ev.car.unknown': 'Auto nicht erkannt',
   'ev.title': 'E-Auto', 'ev.range': 'Reichweite', 'ev.current': 'Ladestrom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'Die E-Auto-Karte braucht eine Konfiguration', 'ev.unconf': 'Noch nicht eingerichtet. Öffne den Editor, der Assistent führt dich durch die Schritte.',
-  'ev.week': 'Woche', 'ev.soc': 'Ladestand', 'ev.goal': 'Ziel', 'ev.done': 'fertig ca.', 'ev.last7': 'Letzte 7 Tage', 'ev.badge': 'Dienstwagen',
+  'ev.r.inbat': 'Im Akku', 'ev.r.of': 'von', 'ev.r.togo': 'Bis zum Ziel', 'ev.r.this': 'Diese Ladung', 'ev.r.lastc': 'Letzte Ladung', 'ev.r.dur': 'Dauer', 'ev.r.cost': 'Kosten Netz', 'ev.r.nosess': 'Noch keine Ladung erkannt', 'ev.r.car': 'Fahrzeug', 'ev.r.cons': 'Verbrauch', 'ev.r.on': 'an', 'ev.r.off': 'aus', 'ev.r.hist': 'Ladestand 24 h', 'ev.r.nohist': 'Kein Verlauf', 'ev.week': 'Woche', 'ev.soc': 'Ladestand', 'ev.goal': 'Ziel', 'ev.done': 'fertig ca.', 'ev.last7': 'Letzte 7 Tage', 'ev.badge': 'Dienstwagen',
   'ev.cc.on': 'Dienstwagen lädt', 'ev.target': 'Ladeziel', 'ev.target.down': 'Ladeziel senken', 'ev.target.up': 'Ladeziel erhöhen', 'ev.pre': 'Vorklimatisierung', 'ev.pre.on': 'an',
   'ev.src.now': 'Woher kommt der Strom jetzt', 'ev.solar': 'Solar', 'ev.store': 'Speicher', 'ev.grid': 'Netz',
   'ev.surplus.now': 'Solarüberschuss jetzt', 'ev.surplus': 'Überschuss', 'ev.enough': 'reicht zum Laden',
@@ -10912,7 +10924,7 @@ WD.addStrings({
 WD.addTranslations('en', {
   'ev.car': 'Car', 'ev.car.unknown': 'Car not detected',
   'ev.title': 'EV', 'ev.range': 'Range', 'ev.current': 'Current', 'ev.start': 'Start charging', 'ev.stop': 'Stop charging', 'ev.err': 'The EV card needs a configuration', 'ev.unconf': 'Not set up yet. Open the editor, the assistant guides you through the steps.',
-  'ev.week': 'Week', 'ev.soc': 'Charge', 'ev.goal': 'Goal', 'ev.done': 'done at', 'ev.last7': 'Last 7 days', 'ev.badge': 'Company car',
+  'ev.r.inbat': 'In battery', 'ev.r.of': 'of', 'ev.r.togo': 'To target', 'ev.r.this': 'This session', 'ev.r.lastc': 'Last session', 'ev.r.dur': 'Duration', 'ev.r.cost': 'Grid cost', 'ev.r.nosess': 'No session detected yet', 'ev.r.car': 'Vehicle', 'ev.r.cons': 'Consumption', 'ev.r.on': 'on', 'ev.r.off': 'off', 'ev.r.hist': 'Charge 24 h', 'ev.r.nohist': 'No history', 'ev.week': 'Week', 'ev.soc': 'Charge', 'ev.goal': 'Goal', 'ev.done': 'done at', 'ev.last7': 'Last 7 days', 'ev.badge': 'Company car',
   'ev.cc.on': 'Company car charging', 'ev.target': 'Charge limit', 'ev.target.down': 'Lower charge limit', 'ev.target.up': 'Raise charge limit', 'ev.pre': 'Preconditioning', 'ev.pre.on': 'on',
   'ev.src.now': 'Where the power comes from right now', 'ev.solar': 'Solar', 'ev.store': 'Battery', 'ev.grid': 'Grid',
   'ev.surplus.now': 'Solar surplus now', 'ev.surplus': 'Surplus', 'ev.enough': 'enough to charge',
@@ -10930,7 +10942,7 @@ WD.addTranslations('en', {
 WD.addTranslations('uk', {
   'ev.car': 'Авто', 'ev.car.unknown': 'Авто не визначено',
   'ev.title': 'Електромобіль', 'ev.range': 'Запас ходу', 'ev.current': 'Струм заряджання', 'ev.start': 'Почати заряджання', 'ev.stop': 'Зупинити заряджання', 'ev.err': 'Картці електромобіля потрібна конфігурація', 'ev.unconf': 'Ще не налаштовано. Відкрийте редактор, помічник проведе вас крок за кроком.',
-  'ev.week': 'Тиждень', 'ev.soc': 'Заряд', 'ev.goal': 'Ціль', 'ev.done': 'готово близько', 'ev.last7': 'Останні 7 днів', 'ev.badge': 'Службове авто',
+  'ev.r.inbat': 'В акумуляторі', 'ev.r.of': 'з', 'ev.r.togo': 'До цілі', 'ev.r.this': 'Ця зарядка', 'ev.r.lastc': 'Остання зарядка', 'ev.r.dur': 'Тривалість', 'ev.r.cost': 'Вартість мережі', 'ev.r.nosess': 'Зарядку ще не виявлено', 'ev.r.car': 'Автомобіль', 'ev.r.cons': 'Споживання', 'ev.r.on': 'увімк.', 'ev.r.off': 'вимк.', 'ev.r.hist': 'Заряд 24 год', 'ev.r.nohist': 'Немає історії', 'ev.week': 'Тиждень', 'ev.soc': 'Заряд', 'ev.goal': 'Ціль', 'ev.done': 'готово близько', 'ev.last7': 'Останні 7 днів', 'ev.badge': 'Службове авто',
   'ev.cc.on': 'Заряджається службове авто', 'ev.target': 'Ліміт заряду', 'ev.target.down': 'Зменшити ліміт заряду', 'ev.target.up': 'Збільшити ліміт заряду', 'ev.pre': 'Попередній клімат', 'ev.pre.on': 'увімк.',
   'ev.src.now': 'Звідки зараз береться енергія', 'ev.solar': 'Сонце', 'ev.store': 'Акумулятор', 'ev.grid': 'Мережа',
   'ev.surplus.now': 'Сонячний надлишок зараз', 'ev.surplus': 'Надлишок', 'ev.enough': 'досить для заряджання',
@@ -10946,7 +10958,7 @@ WD.addTranslations('uk', {
 WD.addTranslations('es', {
   'ev.car': 'Coche', 'ev.car.unknown': 'Coche no detectado',
   'ev.title': 'Coche eléctrico', 'ev.range': 'Autonomía', 'ev.current': 'Corriente de carga', 'ev.start': 'Iniciar carga', 'ev.stop': 'Detener carga', 'ev.err': 'La tarjeta del coche eléctrico necesita una configuración', 'ev.unconf': 'Aún no configurada. Abre el editor, el asistente te guía paso a paso.',
-  'ev.week': 'Semana', 'ev.soc': 'Carga', 'ev.goal': 'Objetivo', 'ev.done': 'listo aprox.', 'ev.last7': 'Últimos 7 días', 'ev.badge': 'Coche de empresa',
+  'ev.r.inbat': 'En batería', 'ev.r.of': 'de', 'ev.r.togo': 'Hasta objetivo', 'ev.r.this': 'Esta carga', 'ev.r.lastc': 'Última carga', 'ev.r.dur': 'Duración', 'ev.r.cost': 'Coste red', 'ev.r.nosess': 'Aún sin cargas', 'ev.r.car': 'Vehículo', 'ev.r.cons': 'Consumo', 'ev.r.on': 'on', 'ev.r.off': 'off', 'ev.r.hist': 'Carga 24 h', 'ev.r.nohist': 'Sin historial', 'ev.week': 'Semana', 'ev.soc': 'Carga', 'ev.goal': 'Objetivo', 'ev.done': 'listo aprox.', 'ev.last7': 'Últimos 7 días', 'ev.badge': 'Coche de empresa',
   'ev.cc.on': 'Carga el coche de empresa', 'ev.target': 'Límite de carga', 'ev.target.down': 'Bajar límite de carga', 'ev.target.up': 'Subir límite de carga', 'ev.pre': 'Preclimatización', 'ev.pre.on': 'on',
   'ev.src.now': 'De dónde viene la energía ahora', 'ev.solar': 'Solar', 'ev.store': 'Batería', 'ev.grid': 'Red',
   'ev.surplus.now': 'Excedente solar ahora', 'ev.surplus': 'Excedente', 'ev.enough': 'suficiente para cargar',
@@ -10962,7 +10974,7 @@ WD.addTranslations('es', {
 WD.addTranslations('nl', {
   'ev.car': 'Auto', 'ev.car.unknown': 'Auto niet herkend',
   'ev.title': 'Elektrische auto', 'ev.range': 'Actieradius', 'ev.current': 'Laadstroom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'De EV-kaart heeft een configuratie nodig', 'ev.unconf': 'Nog niet ingesteld. Open de editor, de assistent leidt je door de stappen.',
-  'ev.week': 'Week', 'ev.soc': 'Laadniveau', 'ev.goal': 'Doel', 'ev.done': 'klaar ca.', 'ev.last7': 'Laatste 7 dagen', 'ev.badge': 'Zakelijke auto',
+  'ev.r.inbat': 'In accu', 'ev.r.of': 'van', 'ev.r.togo': 'Tot doel', 'ev.r.this': 'Deze laadsessie', 'ev.r.lastc': 'Laatste laadsessie', 'ev.r.dur': 'Duur', 'ev.r.cost': 'Kosten net', 'ev.r.nosess': 'Nog geen laadsessie', 'ev.r.car': 'Voertuig', 'ev.r.cons': 'Verbruik', 'ev.r.on': 'aan', 'ev.r.off': 'uit', 'ev.r.hist': 'Laadniveau 24 u', 'ev.r.nohist': 'Geen historie', 'ev.week': 'Week', 'ev.soc': 'Laadniveau', 'ev.goal': 'Doel', 'ev.done': 'klaar ca.', 'ev.last7': 'Laatste 7 dagen', 'ev.badge': 'Zakelijke auto',
   'ev.cc.on': 'Zakelijke auto laadt', 'ev.target': 'Laadlimiet', 'ev.target.down': 'Laadlimiet verlagen', 'ev.target.up': 'Laadlimiet verhogen', 'ev.pre': 'Voorklimatisering', 'ev.pre.on': 'aan',
   'ev.src.now': 'Waar komt de stroom nu vandaan', 'ev.solar': 'Zon', 'ev.store': 'Accu', 'ev.grid': 'Net',
   'ev.surplus.now': 'Zonne-overschot nu', 'ev.surplus': 'Overschot', 'ev.enough': 'genoeg om te laden',
@@ -10978,7 +10990,7 @@ WD.addTranslations('nl', {
 WD.addTranslations('fr', {
   'ev.car': 'Voiture', 'ev.car.unknown': 'Voiture non reconnue',
   'ev.title': 'Voiture électrique', 'ev.range': 'Autonomie', 'ev.current': 'Courant de charge', 'ev.start': 'Démarrer la charge', 'ev.stop': 'Arrêter la charge', 'ev.err': 'La carte véhicule électrique a besoin d\'une configuration', 'ev.unconf': 'Pas encore configurée. Ouvre l\'éditeur, l\'assistant te guide pas à pas.',
-  'ev.week': 'Semaine', 'ev.soc': 'Charge', 'ev.goal': 'Objectif', 'ev.done': 'terminé vers', 'ev.last7': '7 derniers jours', 'ev.badge': 'Voiture de fonction',
+  'ev.r.inbat': 'Dans la batterie', 'ev.r.of': 'sur', 'ev.r.togo': 'Jusqu’à l’objectif', 'ev.r.this': 'Cette charge', 'ev.r.lastc': 'Dernière charge', 'ev.r.dur': 'Durée', 'ev.r.cost': 'Coût réseau', 'ev.r.nosess': 'Aucune charge détectée', 'ev.r.car': 'Véhicule', 'ev.r.cons': 'Consommation', 'ev.r.on': 'on', 'ev.r.off': 'off', 'ev.r.hist': 'Charge 24 h', 'ev.r.nohist': 'Pas d’historique', 'ev.week': 'Semaine', 'ev.soc': 'Charge', 'ev.goal': 'Objectif', 'ev.done': 'terminé vers', 'ev.last7': '7 derniers jours', 'ev.badge': 'Voiture de fonction',
   'ev.cc.on': 'La voiture de fonction charge', 'ev.target': 'Limite de charge', 'ev.target.down': 'Baisser la limite de charge', 'ev.target.up': 'Augmenter la limite de charge', 'ev.pre': 'Préclimatisation', 'ev.pre.on': 'on',
   'ev.src.now': 'D\'où vient le courant en ce moment', 'ev.solar': 'Solaire', 'ev.store': 'Batterie', 'ev.grid': 'Réseau',
   'ev.surplus.now': 'Surplus solaire maintenant', 'ev.surplus': 'Surplus', 'ev.enough': 'suffit pour charger',
@@ -10994,7 +11006,7 @@ WD.addTranslations('fr', {
 WD.addTranslations('fi', {
   'ev.car': 'Auto', 'ev.car.unknown': 'Autoa ei tunnistettu',
   'ev.title': 'Sähköauto', 'ev.range': 'Toimintamatka', 'ev.current': 'Latausvirta', 'ev.start': 'Aloita lataus', 'ev.stop': 'Lopeta lataus', 'ev.err': 'Sähköautokortti tarvitsee määrityksen', 'ev.unconf': 'Ei vielä määritetty. Avaa editori, avustaja opastaa vaihe vaiheelta.',
-  'ev.week': 'Viikko', 'ev.soc': 'Varaus', 'ev.goal': 'Tavoite', 'ev.done': 'valmis noin', 'ev.last7': 'Viimeiset 7 päivää', 'ev.badge': 'Työsuhdeauto',
+  'ev.r.inbat': 'Akussa', 'ev.r.of': '/', 'ev.r.togo': 'Tavoitteeseen', 'ev.r.this': 'Tämä lataus', 'ev.r.lastc': 'Viimeisin lataus', 'ev.r.dur': 'Kesto', 'ev.r.cost': 'Verkkokulu', 'ev.r.nosess': 'Ei latauksia vielä', 'ev.r.car': 'Ajoneuvo', 'ev.r.cons': 'Kulutus', 'ev.r.on': 'päällä', 'ev.r.off': 'pois', 'ev.r.hist': 'Varaus 24 h', 'ev.r.nohist': 'Ei historiaa', 'ev.week': 'Viikko', 'ev.soc': 'Varaus', 'ev.goal': 'Tavoite', 'ev.done': 'valmis noin', 'ev.last7': 'Viimeiset 7 päivää', 'ev.badge': 'Työsuhdeauto',
   'ev.cc.on': 'Työsuhdeauto latautuu', 'ev.target': 'Latausraja', 'ev.target.down': 'Laske latausrajaa', 'ev.target.up': 'Nosta latausrajaa', 'ev.pre': 'Esilämmitys', 'ev.pre.on': 'päällä',
   'ev.src.now': 'Mistä sähkö tulee juuri nyt', 'ev.solar': 'Aurinko', 'ev.store': 'Akku', 'ev.grid': 'Verkko',
   'ev.surplus.now': 'Aurinkoylijäämä nyt', 'ev.surplus': 'Ylijäämä', 'ev.enough': 'riittää lataukseen',
@@ -11088,6 +11100,49 @@ WD.addTranslations('fi', {
       <g class="cl">${Array.from({ length: 11 }, (_, i) => `<line x1="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y1="97" x2="${(82 + (i + 1) * 190 / 12).toFixed(1)}" y2="109"/>`).join('')}</g>
       <circle cx="86" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="86" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle cx="276" cy="116" r="20" fill="#0b0f19" stroke="rgba(var(--ov),.35)" stroke-width="2"/><circle cx="276" cy="116" r="9" fill="rgba(var(--ov),.18)"/><circle class="port" cx="64" cy="84" r="4" fill="rgba(var(--ov),.3)"/></svg>${rng}</div>`;
   };
+  // car_style: ring (optional): Ladering statt Auto, rechts daneben vier Datenfelder (Reichweite, Ladung, Fahrzeug, Verlauf 24 h). Ohne Option bleibt das Auto
+  const RC = '34,211,238', RG = '52,211,153';
+  const rpt = (r, a) => [150 + r * Math.cos((a - 90) * Math.PI / 180), 150 + r * Math.sin((a - 90) * Math.PI / 180)];
+  const rarc = (r, a0, a1) => { const [x0, y0] = rpt(r, a0), [x1, y1] = rpt(r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  const rrot = (dur, rev) => `<animateTransform attributeName="transform" type="rotate" from="0 150 150" to="${rev ? -360 : 360} 150 150" dur="${dur}s" repeatCount="indefinite"/>`;
+  const ringSvg = (o) => {
+    const on = o.on, col = on ? RG : RC, N = 48, k = o.soc === null ? 0 : Math.round(Math.max(0, Math.min(100, o.soc)) / 100 * N);
+    let segs = '', ticks = '', mix = '', a = 0;
+    for (let i = 0; i < N; i++) segs += `<path d="${rarc(104, i * 360 / N + 1.2, (i + 1) * 360 / N - 1.2)}" stroke="${i < k ? `rgb(${col})` : 'rgba(var(--ov),.08)'}" stroke-width="12" fill="none"/>`;
+    for (let i = 0; i < 120; i++) { const big = i % 10 === 0, [x0, y0] = rpt(128, i * 3), [x1, y1] = rpt(big ? 135 : 131, i * 3); ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="rgba(${RC},${big ? .55 : .25})" stroke-width="${big ? 1.4 : 1}"/>`; }
+    const src = o.mix.filter((x) => x[0] > 0), tot = src.reduce((t, x) => t + x[0], 0);
+    if (on && tot > 0) src.forEach(([v, c]) => { const b = a + v / tot * 360; if (b - a > 7) mix += `<path d="${rarc(78, a + 3, b - 3)}" stroke="${c}" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/>`; a = b; });
+    else mix = `<circle cx="150" cy="150" r="78" fill="none" stroke="rgba(${RC},.12)" stroke-width="2"/>`;
+    const tg = o.tgt !== null ? rpt(118, Math.max(0, Math.min(100, o.tgt)) * 3.6) : null;
+    const sub = [o.tgt !== null ? `${T('ev.goal').toUpperCase()} ${nf(o.tgt, 0)} %` : '', o.eta || ''].filter(Boolean).join(' · ');
+    return `<svg class="rg" viewBox="0 0 300 300" aria-hidden="true"><defs><filter id="rgl" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="rco" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(${RC},.16)"/><stop offset=".7" stop-color="rgba(${RC},.04)"/><stop offset="1" stop-color="rgba(${RC},0)"/></radialGradient></defs>
+<circle cx="150" cy="150" r="92" fill="url(#rco)"/><g>${ticks}${rrot(60)}</g><g filter="url(#rgl)" opacity=".92">${segs}</g><circle cx="150" cy="150" r="118" fill="none" stroke="rgba(${RC},.18)" stroke-width="1"/>${tg ? `<circle cx="${tg[0].toFixed(1)}" cy="${tg[1].toFixed(1)}" r="4" fill="#fff" filter="url(#rgl)"/>` : ''}<g>${mix}</g>
+<g><path d="${rarc(91, 0, 70)}" stroke="rgba(${RC},.85)" stroke-width="2" fill="none" filter="url(#rgl)"/><path d="${rarc(91, 180, 215)}" stroke="rgba(${RC},.6)" stroke-width="2" fill="none"/>${on ? rrot(8, true) : ''}</g><g><path d="${rarc(85, 0, 300)}" stroke="rgba(${RC},.25)" stroke-width="1" stroke-dasharray="2 5" fill="none"/>${on ? rrot(20) : ''}</g><g><circle cx="150" cy="8" r="2.5" fill="rgb(${RC})" filter="url(#rgl)"/>${rrot(on ? 5 : 30)}</g>
+<text x="150" y="118" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="rgb(${col})">${esc(o.state.toUpperCase())}</text><text x="150" y="160" text-anchor="middle" font-size="50" font-weight="800" fill="var(--txt)" letter-spacing="-1">${o.soc === null ? '–' : nf(o.soc, 0)}<tspan font-size="22" fill="${C.mut}"> %</tspan></text>
+<line x1="112" y1="174" x2="188" y2="174" stroke="rgba(${RC},.3)"/><text x="150" y="191" text-anchor="middle" font-size="17" font-weight="700" fill="rgb(${RC})">${o.kw}</text><text x="150" y="207" text-anchor="middle" font-size="9" fill="${C.mut}" letter-spacing="1">${esc(sub)}</text></svg>`;
+  };
+  const hm = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
+  const whenT = (t) => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? hhmm(d) : d.toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }) + ' ' + hhmm(d); };
+  const spark = (pts) => {
+    if (!pts || pts.length < 2) return `<div class="hxr"><span>${T('ev.r.nohist')}</span></div>`;
+    const t0 = Date.now() - DAY, W = 200, H = 50, x = (t) => Math.max(0, (t - t0) / DAY * W), y = (v) => H - Math.max(0, Math.min(100, v)) / 100 * H;
+    const P = pts.map((q) => [x(q.t), y(q.v)]); P.push([W, P[P.length - 1][1]]);
+    const d = 'M' + P.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+    let up = '';
+    for (let i = 1; i < pts.length; i++) if (pts[i].v > pts[i - 1].v + 0.5) up += `<line x1="${x(pts[i - 1].t).toFixed(1)}" x2="${x(pts[i].t).toFixed(1)}" y1="${H + 4}" y2="${H + 4}" stroke="rgb(${RG})" stroke-width="2.5" stroke-linecap="round"/>`;
+    return `<svg class="hxs" viewBox="0 0 ${W} ${H + 8}" preserveAspectRatio="none"><defs><linearGradient id="hxf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(${RC},.35)"/><stop offset="1" stop-color="rgba(${RC},0)"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="rgba(var(--ov),.07)" stroke-dasharray="3 4"/><path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#hxf)"/><path d="${d}" fill="none" stroke="rgb(${RC})" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${up}</svg>`;
+  };
+  const hudHtml = (o) => {
+    const b = (lbl, side, body) => `<div class="hxb"><div class="hxl"><span>${lbl}</span>${side ? `<i>${side}</i>` : ''}</div>${body}</div>`;
+    const r = (l, v) => `<div class="hxr"><span>${l}</span><b>${v}</b></div>`;
+    const inBat = o.soc !== null && o.cap ? o.soc / 100 * o.cap : null, toGo = o.soc !== null && o.tgt !== null && o.cap && o.tgt > o.soc ? (o.tgt - o.soc) / 100 * o.cap : null;
+    const s = o.sess, tot = s ? s.pv + s.bt + s.gr : 0, cur = !!s && o.on && s.end >= Date.now() - 2 * HOUR; // Laufende Ladung nur, wenn die Statistik sie schon enthält
+
+    return b(T('ev.range'), o.soc !== null ? nf(o.soc, 0) + ' %' : '', `<div class="hxv">${o.range !== null ? nf(o.range, 0) : '–'}<small>km</small></div><div class="hxg"><i style="width:${o.soc === null ? 0 : Math.max(0, Math.min(100, o.soc))}%"></i></div>${inBat !== null ? r(T('ev.r.inbat'), `${nf(inBat, 1)} ${T('ev.r.of')} ${nf(o.cap, 1)} kWh`) : ''}${toGo !== null ? r(T('ev.r.togo'), `+${nf(toGo, 1)} kWh`) : ''}`)
+      + b(T(cur ? 'ev.r.this' : 'ev.r.lastc'), s ? whenT(s.start) : '', s ? `<div class="hxv">${nf(s.k, 1)}<small>kWh</small></div>${tot > 0 ? `<div class="hxm"><i style="width:${(s.pv / tot * 100).toFixed(1)}%;background:${C.pv}"></i><i style="width:${(s.bt / tot * 100).toFixed(1)}%;background:${C.bat}"></i><i style="width:${(s.gr / tot * 100).toFixed(1)}%;background:${C.grid}"></i></div>` : ''}${r(T('ev.r.dur'), hm((cur ? Date.now() : s.end) - s.start))}${o.price !== null ? r(T('ev.r.cost'), `${nf(s.gr * o.price, 2)} ${WD.cur()}`) : ''}` : `<div class="hxv">–</div><div class="hxr"><span>${T('ev.r.nosess')}</span></div>`)
+      + b(T('ev.r.car'), esc(o.name || ''), `<div class="hxv">${o.odo !== null ? nf(o.odo, 0) : '–'}<small>km</small></div>${o.cons !== null ? r(T('ev.r.cons'), `${nf(o.cons, 1)} kWh/100 km`) : ''}${o.pre !== null ? r(T('ev.pre'), T(o.pre ? 'ev.r.on' : 'ev.r.off')) : ''}`)
+      + b(T('ev.r.hist'), o.hist && o.hist.length ? `${nf(Math.min(...o.hist.map((q) => q.v)), 0)}–${nf(Math.max(...o.hist.map((q) => q.v)), 0)} %` : '', spark(o.hist));
+  };
   const CSS = `
 ${WD.themeCss()}:host{display:block;--pv:255,197,61;--imp:255,92,122;--bat:96,165,250;--home:34,211,238;--exp:52,211,153}
 ha-card{background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 65%);color:var(--txt);border-radius:28px;border:1px solid var(--stroke);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;box-sizing:border-box;overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
@@ -11108,6 +11163,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .r2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .r3{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
 .fit.rs .r1,.fit.rs .r3{grid-template-columns:minmax(0,1fr)}
+.r3.one{grid-template-columns:minmax(0,1fr)}
 .fit.rs .r2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pn{position:relative;padding:18px 22px;border-radius:24px;background:linear-gradient(160deg,rgba(var(--ov),.065),rgba(var(--ov),.015)),var(--panel);border:1px solid var(--stroke);min-width:0}
 .pn.live{border-color:rgba(var(--exp),.4);background:linear-gradient(160deg,rgba(var(--exp),.10),rgba(var(--exp),.015)),var(--panel)}
@@ -11140,6 +11196,25 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .scene .car .sh{fill:rgba(255,255,255,.5);opacity:0}
 .scene.on .car .sh{opacity:1;animation:evs 2.2s linear infinite}
 .scene.on .car .port{fill:rgb(var(--exp));filter:drop-shadow(0 0 5px rgb(var(--exp)))}
+.scene.rgs{height:auto;flex-wrap:wrap;align-items:stretch;margin:6px 0 0;container-type:inline-size}
+.fit.rs .scene.rgs{height:auto}
+.scene.rgs .rgw{position:relative;flex:none;display:flex;align-items:center;height:300px}
+.scene.rgs .rgw .rg{flex:none;width:300px;height:300px;margin-left:34px;font-family:inherit;overflow:visible}
+.scene.rgs .rgw .wb{margin-bottom:0}.scene.rgs .rgw .cab{bottom:auto;top:calc(50% + 6px)}
+.hx{flex:1;min-width:0;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin-left:26px;padding:8px 0 8px 18px;position:relative}
+.hx:before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:1px;background:linear-gradient(180deg,rgba(var(--home),0),rgba(var(--home),.55),rgba(var(--home),0))}
+.hxb{position:relative;min-width:0;padding:12px 15px 11px;background:linear-gradient(135deg,rgba(var(--home),.08),rgba(var(--home),.012));border:1px solid rgba(var(--home),.16);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.hxb:before{content:'';position:absolute;left:-19px;top:50%;width:18px;height:1px;background:rgba(var(--home),.45)}
+.hxb:after{content:'';position:absolute;right:0;top:0;width:28px;height:2px;background:rgb(var(--home));box-shadow:0 0 8px rgb(var(--home))}
+.hxl{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(var(--home),.8);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;row-gap:2px}.hxl span{white-space:nowrap}.hxl i{white-space:nowrap;font-style:normal;color:${C.mut};letter-spacing:.08em}
+.hxv{font-size:28px;font-weight:800;letter-spacing:-.02em;text-shadow:0 0 14px rgba(var(--home),.35);font-variant-numeric:tabular-nums;line-height:1.05;white-space:nowrap}.hxv small{font-size:13px}
+.hxr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:${C.mut};font-variant-numeric:tabular-nums}.hxr span{white-space:nowrap}.hxr b{color:var(--txt);font-weight:650;text-align:right}
+.hxm,.hxg{display:flex;height:5px;border-radius:3px;overflow:hidden;background:${C.trk};margin-top:2px}.hxm i,.hxg i{display:block;height:100%}.hxg i{background:linear-gradient(90deg,rgb(var(--home)),rgb(var(--exp)));box-shadow:0 0 8px rgb(var(--home))}
+.hxs{width:100%;flex:1;min-height:40px;display:block;overflow:visible}
+.pn.live.ringm .big{display:none}
+@container (max-width:720px){.scene.rgs .rgw{width:100%;height:auto;justify-content:center}.scene.rgs .rgw .rg{width:min(300px,76cqw);height:auto;aspect-ratio:1;margin-left:20px}.hx{flex-basis:100%;margin:14px 0 0;padding-left:0}.hx:before,.hxb:before{display:none}}
+@container (max-width:340px){.hx{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.scene.rgs animateTransform{display:none}}
 .scene .rng{margin-left:auto;align-self:center;text-align:right;font-size:12px;color:${C.mut};padding-left:12px;white-space:nowrap}
 .scene .rng b{display:block;font-size:26px;color:var(--txt);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 @keyframes evd{to{stroke-dashoffset:-28}}
@@ -11402,6 +11477,16 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       D.sess = sess; D.multi = isM;
       return D;
     }
+    // car_style: ring: Ladestand der letzten 24 Stunden für das Datenfeld „Verlauf“, alle 10 Minuten neu
+    _histLoad(id) {
+      const h = this._hass;
+      if (!id || !h || typeof h.callWS !== 'function' || this._hpL || (this._hpT && Date.now() - this._hpT < 6e5 && this._hpId === id)) return;
+      this._hpL = true; this._hpId = id;
+      Promise.resolve(h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - DAY).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }))
+        .then((r) => { this._hp = ((r && r[id]) || []).map((e) => ({ t: tsOf(e), v: parseFloat(String(e.s !== undefined ? e.s : e.state).replace(',', '.')) })).filter((q) => q.t && isFinite(q.v)).sort((a, b) => a.t - b.t); })
+        .catch(() => { this._hp = []; })
+        .finally(() => { this._hpL = false; this._hpT = Date.now(); this._draw(); });
+    }
     // ---------- Darstellung ----------
     _draw() {
       if (!pidOf(this._c)) { const k = 'unconf' + WD.state.lang; if (this._k !== k) { this._k = k; this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(T('ev.title')) + '</b><div style="margin-top:8px;opacity:.8">' + esc(T('ev.unconf')) + '</div></ha-card>'; } return; }
@@ -11442,12 +11527,18 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const state = T(charging ? 'ev.st.charging' : connected ? 'ev.st.connected' : 'ev.st.parked');
       const dom = (x) => (x && sumNow > 0 ? x : 0), cabCol = !charging ? C.ok : dom(pv) >= dom(bt) && dom(pv) >= dom(gr) && pv ? C.pv : dom(bt) >= dom(gr) && bt ? C.bat : gr ? C.grid : C.ok;
       const rngV = num(h, car.range), rngH = rngV !== null ? `<div class="rng">${T('ev.range')}<b>${nf(rngV, 0)} km</b></div>` : '';
-      const scn = c.car_image === false ? '' : scene(charging, soc, cabCol, rngH);
+      const ringM = c.car_style === 'ring' && c.car_image !== false;
+      if (ringM) this._histLoad(car.soc);
+      const lastS = (D.sess || []).slice().sort((x, y) => y.start - x.start)[0] || null;
+      const scn = c.car_image === false ? '' : !ringM ? scene(charging, soc, cabCol, rngH)
+        : `<div class="scene rgs${charging ? ' on' : ''}"><div class="rgw"><div class="wb"></div><svg class="cab" viewBox="0 0 70 56" preserveAspectRatio="none"><path class="b" d="M4 18 C 22 60, 50 58, 68 24"/><path class="f" style="stroke:${cabCol}" d="M4 18 C 22 60, 50 58, 68 24"/></svg>`
+          + ringSvg({ on: charging, soc, tgt: tg, kw: P === null ? '–' : Math.abs(P) >= 1000 ? `${nf(P / 1000, 1)} kW` : `${nf(P, 0)} W`, eta: eta ? eta.split(' ').pop() : '', state, mix: [[Math.max(0, pv || 0), C.pv], [Math.max(0, bt || 0), C.bat], [Math.max(0, gr || 0), C.grid]] })
+          + `</div><div class="hx">${hudHtml({ on: charging, soc, tgt: tg, cap: cap || null, range: num(h, car.range), odo: num(h, car.odometer), cons: num(h, car.consumption), pre: ps ? psOn : null, price: gp, name: isM ? car.name || cname(ai) : c.name, sess: lastS, hist: this._hp || null })}</div></div>`;
       // Wallbox-Steuerung (optional): charger.mode (select als Tasten), charger.current (number mit − und +), charger.switch (Laden an oder aus)
       const ms = ch.mode ? st(h, ch.mode) : null, opts = ms && ms.attributes && Array.isArray(ms.attributes.options) ? ms.attributes.options : [];
       const cu = ch.current ? st(h, ch.current) : null, sw = ch.switch ? st(h, ch.switch) : null;
       const wbc = opts.length || cu || sw ? `<div class="wbc">${opts.length ? `<div class="seg">${opts.map((o) => `<button class="${String(ms.state) === String(o) ? 'on' : ''}" data-a="md:${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${cu ? `<div class="stp"><span>${T('ev.current')}</span><button data-a="cu-">−</button><b>${nf(parseFloat(cu.state) || 0, 0)} ${esc((cu.attributes && cu.attributes.unit_of_measurement) || 'A')}</b><button data-a="cu+">+</button></div>` : ''}${sw ? `<button class="chip${sw.state === 'on' ? ' on' : ''}" data-a="sw">${T(sw.state === 'on' ? 'ev.stop' : 'ev.start')}</button>` : ''}</div>` : '';
-      const live = `<div class="pn live${charging ? '' : ' idle'}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn ? '<i data-scn hidden></i>' : ''}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
+      const live = `<div class="pn live${charging ? '' : ' idle'}${ringM ? ' ringm' : ''}"><div class="lt"><div class="lb"><i></i>${state}</div>${tgl}</div>${scn ? '<i data-scn hidden></i>' : ''}<div class="big"><div class="kw">${kwNow}</div>${socBar}</div>${srcBlock}${wbc}${ctl}${note}</div>`;
       // Herkunft
       const bk = cc ? { k: A.ek, pv: A.epv, bt: A.ebt, gr: A.egr } : { k: A.k, pv: A.pv, bt: A.bt, gr: A.gr }, sun = bk.k > 0 ? (bk.pv + bk.bt) / bk.k * 100 : 0;
       let ring = '', a0 = 0;
@@ -11481,7 +11572,8 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       // Abrechnung
       const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
       const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
-      const ab = `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
+      const hideBill = (Array.isArray(c.hide) ? c.hide : c.hide ? [c.hide] : []).includes('bill'); // hide: [bill] blendet den Block Abrechnung aus
+      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
         ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
       const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
@@ -11493,6 +11585,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         sr.innerHTML = `<style>${CSS}</style><ha-card><div class="fit"><div class="page"><div class="hd" data-b="hd"></div><div class="r1"><div data-b="live" style="display:contents"></div><div data-b="origin" style="display:contents"></div></div><div class="r2" data-b="tiles"></div><div class="r3"><div data-b="last" style="display:contents"></div><div data-b="ab" style="display:contents"></div></div></div></div></ha-card>`;
       }
       let ch2 = false;
+      { const r3 = sr.querySelector('.r3'); if (r3 && r3.classList.contains('one') !== !BL.ab) { r3.classList.toggle('one', !BL.ab); ch2 = true; } }
       ['hd', 'origin', 'tiles', 'last', 'ab'].forEach((k) => { if (this._bk[k] !== BL[k]) { slot(k).innerHTML = BL[k]; this._bk[k] = BL[k]; ch2 = true; } });
       if (this._bk.live !== BL.live || this._bk.scn !== BL.scn) {
         const old = sr.querySelector('[data-b="live"] .scene');
@@ -11501,7 +11594,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
         if (ph) {
           if (old && this._bk.scn === BL.scn) ph.replaceWith(old);
           else { const t = document.createElement('template'); t.innerHTML = BL.scn; ph.replaceWith(t.content); ch2 = true; }
-        }
+        } else if (old && this._bk.scn !== BL.scn) { const t = document.createElement('template'); t.innerHTML = BL.scn; old.replaceWith(t.content); ch2 = true; }
         this._bk.scn = BL.scn;
       }
       if (ch2) { this._fit(); requestAnimationFrame(() => this._fit()); }
@@ -11560,16 +11653,18 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       numb('on_w', 0, 5000, 10),
       bool('fit_screen'),
       { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
+      { name: 'car_style', selector: { select: { mode: 'dropdown', options: [{ value: 'car', label: 'Auto (Standard)' }, { value: 'ring', label: 'Ladering mit Datenfeldern' }] } }, ccLabel: 'Darstellung der Grafik' },
+      { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'bill', label: 'Abrechnung' }] } }, ccLabel: 'Ausblenden' },
       { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
     ],
     computeLabel: (s) => s.ccLabel || LABELS[s.name] || s.title || s.name,
     // fit_screen: Standard an, im YAML nur false eintragen. unknown: 'open' ist der Standard
-    toData: (c) => { const d = JSON.parse(JSON.stringify(c || {})); if (d.fit_screen === undefined) d.fit_screen = true; if (d.car_image === undefined) d.car_image = true; if (d.company_car && d.company_car.unknown === undefined) d.company_car.unknown = 'open'; return d; },
+    toData: (c) => { const d = JSON.parse(JSON.stringify(c || {})); if (d.fit_screen === undefined) d.fit_screen = true; if (d.car_image === undefined) d.car_image = true; if (d.car_style === undefined) d.car_style = 'car'; if (d.company_car && d.company_car.unknown === undefined) d.company_car.unknown = 'open'; return d; },
     fromData: (d) => {
       const c = JSON.parse(JSON.stringify(d || {}));
-      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image;
+      if (c.fit_screen === true) delete c.fit_screen; if (c.car_image === true) delete c.car_image; if (c.car_style === 'car') delete c.car_style; if (Array.isArray(c.hide) && !c.hide.length) delete c.hide;
       if (c.company_car) { if (c.company_car.unknown === 'open') delete c.company_car.unknown; if (!Object.keys(c.company_car).length) delete c.company_car; }
       return c;
     },
@@ -13994,6 +14089,7 @@ WD.addTranslations('uk', {
     'Rechts über Netz / Batterie': 'Right, above grid / battery',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Show split (home, battery, grid)',
     'Bezug und Einspeisung heute in der Kachel zeigen': 'Show today\'s import and export in the tile',
+    'Bezug und Einspeisung heute auch unten als Kacheln': 'Show today\'s import and export as tiles at the bottom too',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Optional, on by default. Switch off if home and battery have their own tiles: the lines “Home”, “Battery” and “Grid” are then removed from the solar tile. Strings and forecast stay.',
     'Wasser: Preis je m³ (€)': 'Water: price per m³ (€)',
     'Optional. Die Wasser-Kachel zeigt dann zusätzlich die Kosten von heute (Verbrauch heute × Preis). Ein Sensor als Preis geht per YAML mit cost_per_m3_entity.': 'Optional. The water tile then also shows today’s cost (consumption today × price). A sensor as the price works in YAML with cost_per_m3_entity.',
@@ -14934,6 +15030,7 @@ WD.edAdd('en', {
     'Zweite Solaranlage (PV 2): Seite': 'Друга сонячна установка (PV 2): сторона',
     'Rechts über Netz / Batterie': 'Праворуч, над мережею / батареєю',
     'Bezug und Einspeisung heute in der Kachel zeigen': 'Показувати імпорт і віддачу за сьогодні в плитці',
+    'Bezug und Einspeisung heute auch unten als Kacheln': 'Показувати імпорт і віддачу за сьогодні також плитками внизу',
     'Aufteilung anzeigen (Haus, Batterie, Netz)': 'Показувати розподіл (дім, батарея, мережа)',
     'Optional, Standard an. Ausschalten, wenn Haus und Batterie schon eigene Kacheln haben: Dann fallen in der Solar-Kachel die Zeilen „Haus“, „Batterie“ und „Netz“ weg. Strings und Prognose bleiben.': 'Необов’язково, типово увімкнено. Вимкніть, якщо дім і батарея вже мають власні плитки: тоді з плитки сонця зникнуть рядки «Дім», «Батарея» та «Мережа». Стрінги та прогноз залишаються.',
     'Wasser: Preis je m³ (€)': 'Вода: ціна за м³ (€)',

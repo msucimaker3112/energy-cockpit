@@ -2,7 +2,7 @@
 WD.addStrings({
   'ev.car': 'Auto', 'ev.car.unknown': 'Auto nicht erkannt',
   'ev.title': 'E-Auto', 'ev.range': 'Reichweite', 'ev.current': 'Ladestrom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'Die E-Auto-Karte braucht eine Konfiguration', 'ev.unconf': 'Noch nicht eingerichtet. Öffne den Editor, der Assistent führt dich durch die Schritte.',
-  'ev.week': 'Woche', 'ev.soc': 'Ladestand', 'ev.goal': 'Ziel', 'ev.done': 'fertig ca.', 'ev.last7': 'Letzte 7 Tage', 'ev.badge': 'Dienstwagen',
+  'ev.r.inbat': 'Im Akku', 'ev.r.of': 'von', 'ev.r.togo': 'Bis zum Ziel', 'ev.r.this': 'Diese Ladung', 'ev.r.lastc': 'Letzte Ladung', 'ev.r.dur': 'Dauer', 'ev.r.cost': 'Kosten Netz', 'ev.r.nosess': 'Noch keine Ladung erkannt', 'ev.r.car': 'Fahrzeug', 'ev.r.cons': 'Verbrauch', 'ev.r.on': 'an', 'ev.r.off': 'aus', 'ev.r.hist': 'Ladestand 24 h', 'ev.r.nohist': 'Kein Verlauf', 'ev.week': 'Woche', 'ev.soc': 'Ladestand', 'ev.goal': 'Ziel', 'ev.done': 'fertig ca.', 'ev.last7': 'Letzte 7 Tage', 'ev.badge': 'Dienstwagen',
   'ev.cc.on': 'Dienstwagen lädt', 'ev.target': 'Ladeziel', 'ev.target.down': 'Ladeziel senken', 'ev.target.up': 'Ladeziel erhöhen', 'ev.pre': 'Vorklimatisierung', 'ev.pre.on': 'an',
   'ev.src.now': 'Woher kommt der Strom jetzt', 'ev.solar': 'Solar', 'ev.store': 'Speicher', 'ev.grid': 'Netz',
   'ev.surplus.now': 'Solarüberschuss jetzt', 'ev.surplus': 'Überschuss', 'ev.enough': 'reicht zum Laden',
@@ -18,7 +18,7 @@ WD.addStrings({
 WD.addTranslations('en', {
   'ev.car': 'Car', 'ev.car.unknown': 'Car not detected',
   'ev.title': 'EV', 'ev.range': 'Range', 'ev.current': 'Current', 'ev.start': 'Start charging', 'ev.stop': 'Stop charging', 'ev.err': 'The EV card needs a configuration', 'ev.unconf': 'Not set up yet. Open the editor, the assistant guides you through the steps.',
-  'ev.week': 'Week', 'ev.soc': 'Charge', 'ev.goal': 'Goal', 'ev.done': 'done at', 'ev.last7': 'Last 7 days', 'ev.badge': 'Company car',
+  'ev.r.inbat': 'In battery', 'ev.r.of': 'of', 'ev.r.togo': 'To target', 'ev.r.this': 'This session', 'ev.r.lastc': 'Last session', 'ev.r.dur': 'Duration', 'ev.r.cost': 'Grid cost', 'ev.r.nosess': 'No session detected yet', 'ev.r.car': 'Vehicle', 'ev.r.cons': 'Consumption', 'ev.r.on': 'on', 'ev.r.off': 'off', 'ev.r.hist': 'Charge 24 h', 'ev.r.nohist': 'No history', 'ev.week': 'Week', 'ev.soc': 'Charge', 'ev.goal': 'Goal', 'ev.done': 'done at', 'ev.last7': 'Last 7 days', 'ev.badge': 'Company car',
   'ev.cc.on': 'Company car charging', 'ev.target': 'Charge limit', 'ev.target.down': 'Lower charge limit', 'ev.target.up': 'Raise charge limit', 'ev.pre': 'Preconditioning', 'ev.pre.on': 'on',
   'ev.src.now': 'Where the power comes from right now', 'ev.solar': 'Solar', 'ev.store': 'Battery', 'ev.grid': 'Grid',
   'ev.surplus.now': 'Solar surplus now', 'ev.surplus': 'Surplus', 'ev.enough': 'enough to charge',
@@ -36,7 +36,7 @@ WD.addTranslations('en', {
 WD.addTranslations('uk', {
   'ev.car': 'Авто', 'ev.car.unknown': 'Авто не визначено',
   'ev.title': 'Електромобіль', 'ev.range': 'Запас ходу', 'ev.current': 'Струм заряджання', 'ev.start': 'Почати заряджання', 'ev.stop': 'Зупинити заряджання', 'ev.err': 'Картці електромобіля потрібна конфігурація', 'ev.unconf': 'Ще не налаштовано. Відкрийте редактор, помічник проведе вас крок за кроком.',
-  'ev.week': 'Тиждень', 'ev.soc': 'Заряд', 'ev.goal': 'Ціль', 'ev.done': 'готово близько', 'ev.last7': 'Останні 7 днів', 'ev.badge': 'Службове авто',
+  'ev.r.inbat': 'В акумуляторі', 'ev.r.of': 'з', 'ev.r.togo': 'До цілі', 'ev.r.this': 'Ця зарядка', 'ev.r.lastc': 'Остання зарядка', 'ev.r.dur': 'Тривалість', 'ev.r.cost': 'Вартість мережі', 'ev.r.nosess': 'Зарядку ще не виявлено', 'ev.r.car': 'Автомобіль', 'ev.r.cons': 'Споживання', 'ev.r.on': 'увімк.', 'ev.r.off': 'вимк.', 'ev.r.hist': 'Заряд 24 год', 'ev.r.nohist': 'Немає історії', 'ev.week': 'Тиждень', 'ev.soc': 'Заряд', 'ev.goal': 'Ціль', 'ev.done': 'готово близько', 'ev.last7': 'Останні 7 днів', 'ev.badge': 'Службове авто',
   'ev.cc.on': 'Заряджається службове авто', 'ev.target': 'Ліміт заряду', 'ev.target.down': 'Зменшити ліміт заряду', 'ev.target.up': 'Збільшити ліміт заряду', 'ev.pre': 'Попередній клімат', 'ev.pre.on': 'увімк.',
   'ev.src.now': 'Звідки зараз береться енергія', 'ev.solar': 'Сонце', 'ev.store': 'Акумулятор', 'ev.grid': 'Мережа',
   'ev.surplus.now': 'Сонячний надлишок зараз', 'ev.surplus': 'Надлишок', 'ev.enough': 'досить для заряджання',
@@ -52,7 +52,7 @@ WD.addTranslations('uk', {
 WD.addTranslations('es', {
   'ev.car': 'Coche', 'ev.car.unknown': 'Coche no detectado',
   'ev.title': 'Coche eléctrico', 'ev.range': 'Autonomía', 'ev.current': 'Corriente de carga', 'ev.start': 'Iniciar carga', 'ev.stop': 'Detener carga', 'ev.err': 'La tarjeta del coche eléctrico necesita una configuración', 'ev.unconf': 'Aún no configurada. Abre el editor, el asistente te guía paso a paso.',
-  'ev.week': 'Semana', 'ev.soc': 'Carga', 'ev.goal': 'Objetivo', 'ev.done': 'listo aprox.', 'ev.last7': 'Últimos 7 días', 'ev.badge': 'Coche de empresa',
+  'ev.r.inbat': 'En batería', 'ev.r.of': 'de', 'ev.r.togo': 'Hasta objetivo', 'ev.r.this': 'Esta carga', 'ev.r.lastc': 'Última carga', 'ev.r.dur': 'Duración', 'ev.r.cost': 'Coste red', 'ev.r.nosess': 'Aún sin cargas', 'ev.r.car': 'Vehículo', 'ev.r.cons': 'Consumo', 'ev.r.on': 'on', 'ev.r.off': 'off', 'ev.r.hist': 'Carga 24 h', 'ev.r.nohist': 'Sin historial', 'ev.week': 'Semana', 'ev.soc': 'Carga', 'ev.goal': 'Objetivo', 'ev.done': 'listo aprox.', 'ev.last7': 'Últimos 7 días', 'ev.badge': 'Coche de empresa',
   'ev.cc.on': 'Carga el coche de empresa', 'ev.target': 'Límite de carga', 'ev.target.down': 'Bajar límite de carga', 'ev.target.up': 'Subir límite de carga', 'ev.pre': 'Preclimatización', 'ev.pre.on': 'on',
   'ev.src.now': 'De dónde viene la energía ahora', 'ev.solar': 'Solar', 'ev.store': 'Batería', 'ev.grid': 'Red',
   'ev.surplus.now': 'Excedente solar ahora', 'ev.surplus': 'Excedente', 'ev.enough': 'suficiente para cargar',
@@ -68,7 +68,7 @@ WD.addTranslations('es', {
 WD.addTranslations('nl', {
   'ev.car': 'Auto', 'ev.car.unknown': 'Auto niet herkend',
   'ev.title': 'Elektrische auto', 'ev.range': 'Actieradius', 'ev.current': 'Laadstroom', 'ev.start': 'Laden starten', 'ev.stop': 'Laden stoppen', 'ev.err': 'De EV-kaart heeft een configuratie nodig', 'ev.unconf': 'Nog niet ingesteld. Open de editor, de assistent leidt je door de stappen.',
-  'ev.week': 'Week', 'ev.soc': 'Laadniveau', 'ev.goal': 'Doel', 'ev.done': 'klaar ca.', 'ev.last7': 'Laatste 7 dagen', 'ev.badge': 'Zakelijke auto',
+  'ev.r.inbat': 'In accu', 'ev.r.of': 'van', 'ev.r.togo': 'Tot doel', 'ev.r.this': 'Deze laadsessie', 'ev.r.lastc': 'Laatste laadsessie', 'ev.r.dur': 'Duur', 'ev.r.cost': 'Kosten net', 'ev.r.nosess': 'Nog geen laadsessie', 'ev.r.car': 'Voertuig', 'ev.r.cons': 'Verbruik', 'ev.r.on': 'aan', 'ev.r.off': 'uit', 'ev.r.hist': 'Laadniveau 24 u', 'ev.r.nohist': 'Geen historie', 'ev.week': 'Week', 'ev.soc': 'Laadniveau', 'ev.goal': 'Doel', 'ev.done': 'klaar ca.', 'ev.last7': 'Laatste 7 dagen', 'ev.badge': 'Zakelijke auto',
   'ev.cc.on': 'Zakelijke auto laadt', 'ev.target': 'Laadlimiet', 'ev.target.down': 'Laadlimiet verlagen', 'ev.target.up': 'Laadlimiet verhogen', 'ev.pre': 'Voorklimatisering', 'ev.pre.on': 'aan',
   'ev.src.now': 'Waar komt de stroom nu vandaan', 'ev.solar': 'Zon', 'ev.store': 'Accu', 'ev.grid': 'Net',
   'ev.surplus.now': 'Zonne-overschot nu', 'ev.surplus': 'Overschot', 'ev.enough': 'genoeg om te laden',
@@ -84,7 +84,7 @@ WD.addTranslations('nl', {
 WD.addTranslations('fr', {
   'ev.car': 'Voiture', 'ev.car.unknown': 'Voiture non reconnue',
   'ev.title': 'Voiture électrique', 'ev.range': 'Autonomie', 'ev.current': 'Courant de charge', 'ev.start': 'Démarrer la charge', 'ev.stop': 'Arrêter la charge', 'ev.err': 'La carte véhicule électrique a besoin d\'une configuration', 'ev.unconf': 'Pas encore configurée. Ouvre l\'éditeur, l\'assistant te guide pas à pas.',
-  'ev.week': 'Semaine', 'ev.soc': 'Charge', 'ev.goal': 'Objectif', 'ev.done': 'terminé vers', 'ev.last7': '7 derniers jours', 'ev.badge': 'Voiture de fonction',
+  'ev.r.inbat': 'Dans la batterie', 'ev.r.of': 'sur', 'ev.r.togo': 'Jusqu’à l’objectif', 'ev.r.this': 'Cette charge', 'ev.r.lastc': 'Dernière charge', 'ev.r.dur': 'Durée', 'ev.r.cost': 'Coût réseau', 'ev.r.nosess': 'Aucune charge détectée', 'ev.r.car': 'Véhicule', 'ev.r.cons': 'Consommation', 'ev.r.on': 'on', 'ev.r.off': 'off', 'ev.r.hist': 'Charge 24 h', 'ev.r.nohist': 'Pas d’historique', 'ev.week': 'Semaine', 'ev.soc': 'Charge', 'ev.goal': 'Objectif', 'ev.done': 'terminé vers', 'ev.last7': '7 derniers jours', 'ev.badge': 'Voiture de fonction',
   'ev.cc.on': 'La voiture de fonction charge', 'ev.target': 'Limite de charge', 'ev.target.down': 'Baisser la limite de charge', 'ev.target.up': 'Augmenter la limite de charge', 'ev.pre': 'Préclimatisation', 'ev.pre.on': 'on',
   'ev.src.now': 'D\'où vient le courant en ce moment', 'ev.solar': 'Solaire', 'ev.store': 'Batterie', 'ev.grid': 'Réseau',
   'ev.surplus.now': 'Surplus solaire maintenant', 'ev.surplus': 'Surplus', 'ev.enough': 'suffit pour charger',
@@ -100,7 +100,7 @@ WD.addTranslations('fr', {
 WD.addTranslations('fi', {
   'ev.car': 'Auto', 'ev.car.unknown': 'Autoa ei tunnistettu',
   'ev.title': 'Sähköauto', 'ev.range': 'Toimintamatka', 'ev.current': 'Latausvirta', 'ev.start': 'Aloita lataus', 'ev.stop': 'Lopeta lataus', 'ev.err': 'Sähköautokortti tarvitsee määrityksen', 'ev.unconf': 'Ei vielä määritetty. Avaa editori, avustaja opastaa vaihe vaiheelta.',
-  'ev.week': 'Viikko', 'ev.soc': 'Varaus', 'ev.goal': 'Tavoite', 'ev.done': 'valmis noin', 'ev.last7': 'Viimeiset 7 päivää', 'ev.badge': 'Työsuhdeauto',
+  'ev.r.inbat': 'Akussa', 'ev.r.of': '/', 'ev.r.togo': 'Tavoitteeseen', 'ev.r.this': 'Tämä lataus', 'ev.r.lastc': 'Viimeisin lataus', 'ev.r.dur': 'Kesto', 'ev.r.cost': 'Verkkokulu', 'ev.r.nosess': 'Ei latauksia vielä', 'ev.r.car': 'Ajoneuvo', 'ev.r.cons': 'Kulutus', 'ev.r.on': 'päällä', 'ev.r.off': 'pois', 'ev.r.hist': 'Varaus 24 h', 'ev.r.nohist': 'Ei historiaa', 'ev.week': 'Viikko', 'ev.soc': 'Varaus', 'ev.goal': 'Tavoite', 'ev.done': 'valmis noin', 'ev.last7': 'Viimeiset 7 päivää', 'ev.badge': 'Työsuhdeauto',
   'ev.cc.on': 'Työsuhdeauto latautuu', 'ev.target': 'Latausraja', 'ev.target.down': 'Laske latausrajaa', 'ev.target.up': 'Nosta latausrajaa', 'ev.pre': 'Esilämmitys', 'ev.pre.on': 'päällä',
   'ev.src.now': 'Mistä sähkö tulee juuri nyt', 'ev.solar': 'Aurinko', 'ev.store': 'Akku', 'ev.grid': 'Verkko',
   'ev.surplus.now': 'Aurinkoylijäämä nyt', 'ev.surplus': 'Ylijäämä', 'ev.enough': 'riittää lataukseen',
