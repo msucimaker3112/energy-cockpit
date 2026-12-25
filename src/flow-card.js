@@ -557,8 +557,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .cons{padding:8px 10px;border-radius:14px}
 .cmp .cons .num{font-size:calc(1rem*var(--vs,1))}
 .cmp .grp{padding:8px 10px;border-radius:14px}
-.cmp .grp:not(.rest){cursor:pointer}
-.cmp .grp:not(.rest) .g-hd:after{content:'›';margin-left:auto;padding-left:6px;color:rgb(var(--mut));font-size:1.1rem;line-height:1}
+.grp.limited,.cmp .grp:not(.rest){cursor:pointer}
+.grp.limited .g-hd:after,.cmp .grp:not(.rest) .g-hd:after{content:'›';margin-left:auto;padding-left:6px;color:rgb(var(--mut));font-size:1.1rem;line-height:1}
 /* Kurzansicht: Tipp auf eine Gruppe öffnet ein Fenster mit allen Geräten */
 .gdlg{padding:0;width:min(92vw,440px);max-height:80vh;border-radius:24px;border:1px solid rgba(var(--c),.5);box-shadow:0 0 0 1px rgba(var(--c),.25),0 24px 60px rgba(0,0,0,.5);background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.012)),var(--panel);color:var(--txt);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;overflow:hidden}
 .gdlg::backdrop{background:rgba(0,0,0,.55)}
@@ -1392,7 +1392,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (G.length) {
       grps = G.map((g, i) => {
         if (!sam) links.push('g' + i);
-        return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
+        return `<div class="grp${this._groupLimit() ? ' limited' : ''}" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
           <div class="val"><span class="num">—</span><span class="unit"></span></div>
           <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity && (g.items || []).length ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
@@ -1484,7 +1484,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         ${grps}${sam ? '</div>' : ''}
       </div>
       <footer>${stats}</footer>
-    </div></ha-card>${cmp ? '<dialog class="gdlg"></dialog>' : ''}${this._whyOn ? '<dialog class="wdlg"></dialog>' : ''}`;
+    </div></ha-card>${cmp || this._groupLimit() ? '<dialog class="gdlg"></dialog>' : ''}${this._whyOn ? '<dialog class="wdlg"></dialog>' : ''}`;
 
     // pv.kwp / pv2.kwp (optional, #103): Anlagenleistung in kWp. Die Solar-Kachel zeigt rechts neben der Leistung, wie viel Prozent davon gerade erzeugt werden
     [['pv', 'pv'], ['pv2', 'pv2']].forEach(([k, cl]) => { if (this._kwp(c[k]) > 0) this.shadowRoot.querySelectorAll('.node.' + cl + ' .val').forEach((v) => { v.insertAdjacentHTML('beforeend', '<span class="shr kwp-big"><span class="num">—</span><span class="unit">%</span></span>'); }); });
@@ -1524,7 +1524,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: t.dataset.e }, bubbles: true, composed: true }));
           return;
         }
-        const g = this._cmp && e.target.closest('.grp[data-k^="g"]:not(.rest)');
+        const g = dlg && e.target.closest('.grp[data-k^="g"]:not(.rest)');
         if (g) this._openGroup(+g.dataset.k.slice(1));
       });
     }
@@ -2304,9 +2304,29 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._set('.b-chips', chips, true);
   }
 
+  _groupLimit() {
+    const n = this._c.consumer_groups_limit;
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  }
+
   // consumer_groups_sort: leistung. Aktive Geräte (über on_w) nach Leistung absteigend, darunter die übrigen in eingetragener Reihenfolge.
   // Gegen Springen: höchstens alle 10 s neu ordnen, und ein Gerät überholt seinen Vordermann nur mit deutlich mehr Leistung (10 % und 20 W)
   _sortGroup(i, g) {
+    const limit = this._groupLimit();
+    if (limit) {
+      // Nur die Anzeige begrenzen. Summe und Dialog brauchen weiterhin sämtliche Geräte.
+      const ranked = g.items.map((x, j) => ({ j, w: x.entity ? this._cw(x) : null }))
+        .sort((a, b) => (b.w ?? -Infinity) - (a.w ?? -Infinity));
+      this._gOrd[i] = ranked.map(x => x.j);
+      let visible = 0;
+      ranked.forEach(({ j }, rank) => {
+        const row = this._$(`[data-i="${i}-${j}"]`);
+        if (!row) return;
+        row.style.order = String(rank);
+        row.style.display = !row.classList.contains('off') && visible++ < limit ? '' : 'none';
+      });
+      return;
+    }
     const items = g.items || [], now = Date.now();
     let ord = this._gOrd[i];
     if (ord && ord.length === items.length && now - (ord.t || 0) < 10000) return;
@@ -2334,7 +2354,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const rows = (g.items || []).map((x, j) => {
       const st = x.entity ? h.states[x.entity] : null;
       if (!updateDialog && x.entity && (!st || st.state === 'unavailable')) return '';
-      const o = this._gSort && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
+      const o = (this._gSort || this._groupLimit()) && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
       return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`;
     }).join('');
     const ico = g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`;
@@ -3033,7 +3053,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           // #151: Name der Entität erst setzen, wenn Home Assistant die Zustände geliefert hat (beim Aufbau der Karte fehlen sie noch)
           if (!x.name) { const nn = it.querySelector('.in'), nv = this._nm(x); if (nn && nn.textContent !== nv) nn.textContent = nv; }
         });
-        if (this._gSort) this._sortGroup(i, g);
+        if (this._gSort || this._groupLimit()) this._sortGroup(i, g);
         // #79: Gesamtsensor der Gruppe (entity, z. B. Zwischenzähler). Die Gruppe zeigt dann dessen Wert, die Zeile "Rest" die Differenz
         // zur Summe der Geräte (nie negativ). Erfasst ist dann der Messwert, nicht die Summe: So zählt nichts doppelt
         const tot = g.entity ? watt(h, g.entity) : null, gv = tot !== null ? tot : sum;
