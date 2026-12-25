@@ -244,7 +244,7 @@
       active = form;
       form.dataset.packageIndex = key;
       form.hass = api.hass();
-      form.schema = WD.trSchema(packageFields(data));
+      const lazy = WD.lazyFormSections(form, WD.trSchema(packageFields(data)));
       form.data = data;
       form.computeLabel = s => tr(s.label || LABELS[s.name] || s.title || s.name);
       const error = document.createElement('div');
@@ -254,11 +254,11 @@
         ev.stopPropagation();
         error.textContent = '';
         form.data = ev.detail.value;
-        const extras = form.schema.find(s => s.name === 'extra');
+        const extras = lazy.schema.find(s => s.name === 'extra');
         const next = packageFields(form.data);
         const names=s=>JSON.stringify(s?.schema.map(x=>x.name));
         if (extras.schema.length !== next.find(s => s.name === 'extra').schema.length ||
-          names(form.schema.find(s=>s.name==='cell_voltages'))!==names(next.find(s=>s.name==='cell_voltages'))) form.schema = WD.trSchema(next);
+          names(lazy.schema.find(s=>s.name==='cell_voltages'))!==names(next.find(s=>s.name==='cell_voltages'))) lazy.setSchema(WD.trSchema(next));
       });
       body.append(title, form, error);
       button(body, 'Übernehmen', 'apply', () => commit(key, form.data, error));
@@ -595,6 +595,7 @@
   ];
 
   WD.defineEditor('energy-cockpit-flow-card-editor', {
+    lazySections: true,
     needsSetup: (c) => !c.inverter?.entity && !(c.pv && c.pv.entity) && !(c.grid && (c.grid.entity || c.grid.power_import || c.grid.power_export)),
     extra: (root, api) => {
       const refresh = packageEditor(root, api);

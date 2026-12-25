@@ -42,6 +42,99 @@
     return o;
   });
 
+
+  // Nur im Energieflusseditor: Die HA-Abschnitte behalten ihre Überschriften,
+  // ihre Unterformulare werden aber erst beim ersten Aufklappen befüllt.
+  // Das vollständige Schema und die Daten bleiben getrennt von der DOM-Projektion.
+  WD.lazyFormSections = (form, schema) => {
+    let full = schema, eager = typeof form.render !== 'function' || typeof form.updateComplete?.then !== 'function';
+    const loaded = new Set(), cache = new Map();
+    const keyOf = path => JSON.stringify(path);
+    const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    let known = new Set();
+    function syncKnown() {
+      const next = new Set();
+      function visit(sc, path) {
+        for (const item of sc) if (item.type === 'expandable' && Array.isArray(item.schema)) {
+          const child = [...path, item.name], key = keyOf(child);
+          next.add(key);
+          if (!known.has(key) && item.expanded) loaded.add(key);
+          visit(item.schema, child);
+        }
+      }
+      visit(full, []);
+      for (const key of loaded) if (!next.has(key)) loaded.delete(key);
+      for (const key of cache.keys()) if (!next.has(key)) cache.delete(key);
+      known = next;
+    }
+    function project(sc, path) {
+      return sc.map(item => {
+        if (item.type !== 'expandable' || !Array.isArray(item.schema)) return item;
+        const child = [...path, item.name], key = keyOf(child);
+        const children = loaded.has(key) ? project(item.schema, child) : [];
+        const old = cache.get(key);
+        if (old?.item === item && same(old.node.schema, children)) return old.node;
+        const node = { ...item, schema: children };
+        cache.set(key, { item, node });
+        return node;
+      });
+    }
+    function render() {
+      const next = eager ? full : project(full, []);
+      // Bereits sichtbare, unveränderte Felder behalten ihre Schemaobjekte.
+      if (!Array.isArray(form.schema) || !same(form.schema, next)) form.schema = next;
+    }
+    function pathOf(ev) {
+      const path = ev.composedPath(), end = path.indexOf(form);
+      if (end < 0) return null;
+      const panel = path.slice(0, end).find(el => el?.localName === 'ha-expansion-panel');
+      if (!panel) return null;
+      const sections = path.slice(0, end).filter(el => el?.localName === 'ha-form-expandable' && el.schema?.type === 'expandable');
+      if (!sections.length) return null;
+      return { panel, key: keyOf(sections.reverse().map(el => el.schema.name)) };
+    }
+    function materialize(key) {
+      if (eager || !known.has(key) || loaded.has(key)) return;
+      loaded.add(key);
+      render();
+    }
+    if (!eager) {
+      const expand = ev => {
+        if (ev.detail?.expanded !== true) return;
+        const target = pathOf(ev);
+        if (target) materialize(target.key);
+      };
+      // Vor dem nativen Aufklappen laden, bei älteren HA-Versionen nach dem Ereignis.
+      form.addEventListener('expanded-will-change', expand);
+      form.addEventListener('expanded-changed', expand);
+      // Fallback für native Panels, die nur die Eigenschaft "expanded" aktualisieren.
+      const probe = ev => {
+        if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+        const target = pathOf(ev);
+        if (!target || loaded.has(target.key)) return;
+        setTimeout(() => {
+          if (form.isConnected && target.panel.isConnected && target.panel.expanded) materialize(target.key);
+        }, 100);
+      };
+      form.addEventListener('click', probe, true);
+      form.addEventListener('keydown', probe, true);
+      // Unbekannte HA-Implementierungen behalten das bisherige vollständige Formular.
+      setTimeout(() => {
+        if (form.isConnected && (!customElements.get('ha-form-expandable') || !customElements.get('ha-expansion-panel'))) {
+          eager = true;
+          cache.clear();
+          render();
+        }
+      }, 4000);
+    }
+    syncKnown();
+    render();
+    return {
+      get schema() { return full; },
+      setSchema(next) { full = next; syncKnown(); render(); },
+    };
+  };
+
   // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
   WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
@@ -143,7 +236,9 @@
           try {
           const f = def.form(this._c), names = (sc) => sc.map((x) => x.name + (x.schema ? '(' + names(x.schema) + ')' : '')).join();
           const form = document.createElement('ha-form');
-          form.schema = WD.trSchema(f.schema);
+          const schema = WD.trSchema(f.schema);
+          const lazy = def.lazySections ? WD.lazyFormSections(form, schema) : null;
+          if (!lazy) form.schema = schema;
           form.computeLabel = (s) => WD.ed(f.computeLabel(s));
           if (f.computeHelper) form.computeHelper = (s) => { const h = f.computeHelper(s); return typeof h === 'string' ? WD.ed(h) : h; };
           // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
@@ -154,7 +249,7 @@
             this._emit(f.fromData ? f.fromData(ev.detail.value, this._c) : ev.detail.value);
             this._syncExtra?.();
             if (f.toData) form.data = f.toData(this._c);
-            if (f.dynamic) { const sc = WD.trSchema(def.form(this._c).schema); if (names(sc) !== names(form.schema)) form.schema = sc; }
+            if (f.dynamic) { const sc = WD.trSchema(def.form(this._c).schema); if (names(sc) !== names(lazy ? lazy.schema : form.schema)) { if (lazy) lazy.setSchema(sc); else form.schema = sc; } }
           });
           this._form = form;
           holder.appendChild(form);
