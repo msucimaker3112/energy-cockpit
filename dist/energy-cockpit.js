@@ -2339,16 +2339,18 @@ WD.flowHybridUI = (() => {
   function renderCells(card,dlg,m){
     const c=m.cells,name=moduleName(m),f=n=>WD.nf(n,3)+' V';
     const title=name+' · '+T('hy.cells');
-    const ids=indices=>indices.map(i=>T('hy.cell',{n:i+1})).join(', ');
+    // Bei Gleichstand nur je eine Zelle markieren; bei identischen Spannungen
+    // zwei unterschiedliche Zellen in stabiler Reihenfolge auswählen.
+    const lowIndex=c.lowest[0],highIndex=c.highest.find(i=>i!==lowIndex)??c.highest[0];
     const rows=c.values.map(x=>{
-      const low=c.lowest.includes(x.index),high=c.highest.includes(x.index);
+      const low=x.index===lowIndex,high=x.index===highIndex;
       return '<div class="cell-reading'+(low?' low':'')+(high?' high':'')+'" data-cell-index="'+x.index+'"><span>'+esc(T('hy.cell',{n:x.index+1}))+'</span><b>'+esc(x.valueV===null?'—':f(x.valueV))+'</b></div>';
     }).join('');
-    const extremes=indices=>indices.length?ids(indices)+' · '+f(c.values.find(x=>x.index===indices[0]).valueV):'—';
+    const extreme=index=>index===undefined?'—':T('hy.cell',{n:index+1})+' · '+f(c.values.find(x=>x.index===index).valueV);
     const info=(key,value)=>'<div class="hy-detail-row"><span>'+esc(T(key))+'</span><b>'+esc(value)+'</b></div>';
     const html='<div class="d-hd"><span class="d-name">'+esc(title)+'</span><button type="button" class="d-x" aria-label="'+esc(T('close'))+'">×</button></div><div class="wb"><div class="cell-grid">'+rows+'</div>'+
-      info('hy.cells.delta',c.deltaMv===null?'—':WD.nf(c.deltaMv,1)+' mV')+
-      info('hy.cells.high',extremes(c.highest))+info('hy.cells.low',extremes(c.lowest))+
+      info('hy.cells.delta',c.deltaMv===null?'—':f(c.deltaMv/1000))+
+      info('hy.cells.high',extreme(highIndex))+info('hy.cells.low',extreme(lowIndex))+
       '<div class="wsub">'+esc(T('hy.cells.count',{valid:c.validCount,total:c.values.length}))+'</div></div>';
     dlg.setAttribute('aria-label',title);
     if(dlg.dataset.h!==html){const focused=dlg.getRootNode()?.activeElement?.closest?.('.d-x');dlg.dataset.h=html;dlg.innerHTML=html;if(focused&&dlg.open)dlg.querySelector('.d-x').focus();}
