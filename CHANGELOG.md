@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
 ## 0.53.0-beta.21 (Vorabversion)
+- **Zellspannungen übersichtlicher** ([#241](https://github.com/msucimaker3112/energy-cockpit/pull/241), Benny1496): Im Detailfenster der Zellspannungen ist bei Gleichstand jeweils nur eine Zelle als höchste bzw. niedrigste markiert. Die Zelldifferenz steht in Volt mit drei Nachkommastellen (z. B. 0,004 V).
 - **Neue Sprache: Dänisch** ([#237](https://github.com/msucimaker3112/energy-cockpit/pull/237), Holmehave): alle Kartentexte auf Dänisch, automatisch bei `da-DK` oder mit `language: da`. Der Editor bleibt wie bei den anderen neuen Sprachen auf Englisch.
 - **Statistik: Blättern** ([#235](https://github.com/msucimaker3112/energy-cockpit/issues/235), clajog; [#206](https://github.com/msucimaker3112/energy-cockpit/issues/206)): `period_nav: true` zeigt Pfeile unter den Reitern Heute, Woche, Monat und Jahr. Damit blätterst du tage-, wochen-, monats- oder jahresweise zurück. Frühere Zeiträume rechnen aus den Tageswerten wie der freie Zeitraum. Ohne die Einstellung bleibt die Karte wie bisher.
 
