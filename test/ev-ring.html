@@ -19,7 +19,7 @@ const SID={'sensor.eqa_charging_power':'car','sensor.wallbox_power':'wb','sensor
 const calls=[];
 const hassFor=(o)=>{o=o||{};const ld=!o.idle;const st={
   'sensor.eqa_soc':S(64,'%'),'sensor.eqa_charging_power':S(ld?7.4:0,'kW'),'binary_sensor.eqa_charging':S(ld?'on':'off'),
-  'number.eqa_target':S(80,'%',{min:50,max:100,step:5}),'switch.eqa_preclimate':S('off'),'sensor.eqa_range':S(262,'km'),
+  'number.eqa_target':S(80,'%',{min:50,max:100,step:5}),'switch.eqa_preclimate':S('off'),'sensor.eqa_range':S(262,'km'),'sensor.eqa_odo':S(18420,'km'),'sensor.eqa_cons':S(17.8,'kWh/100km'),
   'sensor.wallbox_power':S(ld?7.4:0,'kW'),'sensor.wallbox_status':S(ld?'Charging':'No Car Connected'),
   'sensor.ev_pv':S(ld?5100:0,'W'),'sensor.ev_bat':S(ld?800:0,'W'),'sensor.ev_grid':S(ld?1500:0,'W'),
   'sensor.grid_power':S(-1500,'W'),'input_number.price':S(0.34,'EUR/kWh'),'device_tracker.eqa':S('home'),
@@ -38,7 +38,7 @@ const HIST={'sensor.eqa_soc':[{s:'40',lu:(NOW-20*H)/1000},{s:'40',lu:(NOW-6*H)/1
  // Ende jeder Ladung: Status wieder aus
  Object.keys(HIST).forEach(id=>{const l=HIST[id];const add=[];l.forEach((e,i)=>{if(e.s==='charging'||e.s==='on'){const t=e.lu*1000;let k=t;while(R.wb.some(y=>y.start===Math.floor(k/H)*H&&y.mean>0))k+=H;add.push({s:id==='sensor.smart_status'?'not_connected':'off',lu:(Math.floor(k/H)*H+5*60000)/1000});}});l.push(...add);l.sort((a,b)=>a.lu-b.lu);});}
 const base=()=>({title:'E-Auto',name:'EQA 250+',price:'input_number.price',fit_screen:false,
-  car:{soc:'sensor.eqa_soc',power:'sensor.eqa_charging_power',charging_active:'binary_sensor.eqa_charging',target_soc:'number.eqa_target',preclimate:'switch.eqa_preclimate',range:'sensor.eqa_range',capacity_kwh:70.5},
+  car:{soc:'sensor.eqa_soc',power:'sensor.eqa_charging_power',charging_active:'binary_sensor.eqa_charging',target_soc:'number.eqa_target',preclimate:'switch.eqa_preclimate',range:'sensor.eqa_range',capacity_kwh:70.5,odometer:'sensor.eqa_odo',consumption:'sensor.eqa_cons'},
   split:{pv:'sensor.ev_pv',battery:'sensor.ev_bat',grid:'sensor.ev_grid'},grid:{entity:'sensor.grid_power',export_positive:true},
   charger:{name:'Wallbox Garage',power:'sensor.wallbox_power',status:'sensor.wallbox_status',mode:'select.wb_mode',current:'number.wb_current',switch:'switch.wb_charge'},
   company_car:{price_ct:34,when:['sensor.eqa_charging_power']}});
