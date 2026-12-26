@@ -4,7 +4,7 @@
   const { T, setLocale } = WD;
 
   WD.addStrings({
-    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
+    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)', 'ed.d.feed_mon': 'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)', 'ed.d.price_mon': 'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.interval': 'Neu zeichnen höchstens alle … Sekunden (leer = sofort)', 'ed.d.sbhint': 'Standby-Hinweis für dieses Gerät', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren', 'ed.d.period_nav': 'Zurückblättern (Pfeile ‹ › beim Zeitraum)',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
     'ed.d.room': 'Raum', 'ed.d.room_name': 'Name', 'ed.d.icon': 'Symbol', 'ed.d.color': 'Farbe (z. B. 248,113,113)', 'ed.d.image': 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -209,7 +209,7 @@
       }
       const c = this._c;
       const lbl = {
-        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
+        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', feed_in_monthly: 'ed.d.feed_mon', grid_price_monthly: 'ed.d.price_mon', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
         fit_screen: 'ed.d.fit', period_nav: 'ed.d.period_nav', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
@@ -217,14 +217,15 @@
 
       // Allgemein
       const top = this._form([
-        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1),
+        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1), { name: 'feed_in_monthly', selector: { object: {} } }, { name: 'grid_price_monthly', selector: { object: {} } },
         ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), numb('update_interval', 1, 60, 1), bool('fit_screen'), bool('period_nav'), { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
       ], {
-        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct,
+        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct, feed_in_monthly: c.feed_in_monthly, grid_price_monthly: c.grid_price_monthly,
         standby_w: c.standby_w === undefined ? 15 : c.standby_w, update_interval: c.update_interval, theme: c.theme || 'dunkel', language: c.language || 'auto', text_size: c.text_size === undefined ? 'normal' : String(c.text_size), label_size: c.label_size === undefined ? '' : c.label_size, fit_screen: c.fit_screen !== false, period_nav: c.period_nav === true, nav_path: c.nav_path || '', nav_label: c.nav_label || '',
       }, (v) => {
         ['title', 'home', 'grid_price', 'feed_in', 'surplus', 'nav_path', 'nav_label'].forEach((k) => { if (v[k]) c[k] = v[k]; else delete c[k]; });
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
+        ['feed_in_monthly', 'grid_price_monthly'].forEach((k) => { if (v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]) && Object.keys(v[k]).length) c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
         if (typeof v.update_interval === 'number' && v.update_interval > 0) c.update_interval = v.update_interval; else delete c.update_interval;
         if (v.theme && v.theme !== 'dunkel') c.theme = v.theme; else delete c.theme;

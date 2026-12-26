@@ -278,6 +278,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Preis nach Uhrzeit 3: Cent pro kWh': 'Time-of-use price 3: cents per kWh',
     'Einspeisevergütung': 'Feed-in tariff',
     'oder feste Einspeisevergütung (Cent pro kWh)': 'or a fixed feed-in tariff (cents per kWh)',
+    'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Feed-in tariff per month (YYYY-MM: cents, valid from that month)',
+    'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Grid price per month (YYYY-MM: cents, valid from that month)',
     'Aussehen': 'Appearance',
     'Farbschema': 'Colour scheme',
     'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.': 'Dark is the default. With “Automatic” the card follows the light or dark Home Assistant theme. “Home Assistant” uses its colours.',

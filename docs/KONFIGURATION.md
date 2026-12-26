@@ -936,6 +936,19 @@ rooms:
         standby_hint: false        # optional (#135): nie im Standby-Hinweis, z. B. Dauerläufer mit wenig Verbrauch
 ```
 
+**Preise, die sich ändern (optional, [#239](https://github.com/msucimaker3112/energy-cockpit/issues/239)):** Die Kosten eines Geräts rechnet die Karte je Stunde (Heute, Woche, Monat) bzw. je Tag (Jahr) mit dem Netzanteil zum Strompreis und dem Anteil aus Sonne und Speicher zur Einspeisevergütung. Ohne weitere Angaben gilt dafür der heutige Preis. Ändert sich deine Vergütung jeden Monat (zum Beispiel OeMAG in Österreich), trägst du die Werte je Monat in Cent ein. Ein Wert gilt ab seinem Monat, bis ein neuerer kommt, auch über den letzten Eintrag hinaus. Für Monate davor gilt `feed_in` bzw. `feed_in_ct`. So bleiben vergangene Monate richtig, wenn du einen neuen Monat einträgst.
+
+```yaml
+feed_in_monthly:
+  "2026-10": 7.5
+  "2026-11": 8.2
+  "2026-12": 9.1
+grid_price_monthly:          # dasselbe für den Strompreis, z. B. bei einem Tarifwechsel
+  "2026-07": 31.9
+```
+
+Im Editor stehen beide Felder unter den Preisen. `grid_price_history` und `feed_in_history` (Einträge mit `until` und `ct`) funktionieren hier wie in der Statistik-Karte. Gibt es beides, hat die Liste je Monat Vorrang. Die Statistik-Karte kennt `feed_in_monthly` ebenfalls.
+
 **„Haus gesamt“ bleibt leer?** Dieses Feld und die Aufteilung Sonne/Netz brauchen `home_energy`, die Zähler des ganzen Hauses in kWh (Zählerstände mit Langzeitstatistik, nicht die Leistung in W), am einfachsten dieselben wie im Energie-Dashboard von Home Assistant. Ohne `home_energy.import` bleibt „Haus gesamt“ leer und „Heute gemessen“ zählt alles als Netzstrom. Wer PV hat, trägt auch `pv` und `export` ein, mit Batterie dazu `charge` und `discharge`, sonst stimmt der Hausverbrauch nicht. Nicht vorhandene Zeilen weglassen. Der Editor hat dafür keine Felder: Karte bearbeiten, unten „Code-Editor anzeigen“ und den Block ohne Einrückung ergänzen.
 
 **Sprünge und alte Daten:** `jump_limit_kw` und `start_date` wirken wie in der Statistik-Karte, für alle Zähler der Karte. Für einen einzelnen Zähler gibt es weiter `since` ([#190](https://github.com/msucimaker3112/energy-cockpit/issues/190)).
@@ -1253,6 +1266,8 @@ Mit `light_captions: true` (auf Ebene der Karte) stehen „Netzkosten“ und „
     - until: 2026-12-04      # bis einschließlich, auch als 2026-12
       ct: 0
   ```
+
+- **Einspeisevergütung je Monat (optional): `feed_in_monthly`.** Statt Einträgen mit `until` geht auch eine Liste je Monat in Cent, zum Beispiel `"2026-11": 8.2`. Ein Wert gilt ab seinem Monat, bis ein neuerer kommt. Mehr dazu bei der Geräte-Karte.
 
 - **Grundpreis (optional): `grid_base_fee`.** Trägst du den Grundpreis aus deiner Rechnung ein (Euro pro Monat, zum Beispiel `12.5`, ein Jahresbetrag geteilt durch 12), zählt er in **Stromkosten Netz** mit: anteilig je Tag für Heute, Woche (ab Montag), Monat, Jahr und Gesamt, im laufenden Monat bis heute. Unter dem Wert steht „Anteil Grundpreis …“. Hat sich der Grundpreis geändert, trägst du den früheren in `grid_base_fee_history` ein, wie beim Preisverlauf:
 

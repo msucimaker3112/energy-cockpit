@@ -178,6 +178,15 @@ const WD = (() => {
     .filter((x) => isFinite(x.from) && isFinite(x.to) && x.from >= 0 && x.from <= 24 && x.to >= 0 && x.to <= 24 && x.from !== x.to && isFinite(x.eur) && x.eur >= 0);
   // Preis zu einer Uhrzeit (Stunde als Zahl, zum Beispiel 5,5 für 5:30), null außerhalb aller Zeiten
   const timesPrice = (times, hr) => { for (let i = 0; i < times.length; i++) { const t = times[i]; if (t.from < t.to ? hr >= t.from && hr < t.to : hr >= t.from || hr < t.to) return t.eur; } return null; };
+  // #239: frühere Preise für einen Tag (JJJJ-MM-TT). hist = *_history [{until, ct}] (gilt bis einschließlich until), mon = *_monthly {"JJJJ-MM": ct}
+  // (gilt ab dem Monat, bis ein neuerer Eintrag kommt; nach dem letzten Eintrag gilt er weiter). Vor allen Einträgen: nowEur (Sensor bzw. fester Preis)
+  const priceHist = (l) => (Array.isArray(l) ? l : []).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
+  const priceMonthly = (m) => (m && typeof m === 'object' && !Array.isArray(m) ? Object.keys(m) : []).filter((k) => /^\d{4}-\d{2}$/.test(k) && isFinite(parseFloat(String(m[k]).replace(',', '.')))).sort().map((k) => ({ from: k, eur: parseFloat(String(m[k]).replace(',', '.')) / 100 }));
+  const priceOn = (day, hist, mon, nowEur) => {
+    if (mon && mon.length) { let hit = null; for (const x of mon) if (x.from <= day.slice(0, 7)) hit = x; if (hit) return hit.eur; }
+    const h = (hist || []).find((x) => day.slice(0, x.until.length) <= x.until);
+    return h ? h.eur : nowEur;
+  };
   // Preis jetzt: Preis der aktuellen Uhrzeit aus grid_price_times, sonst der normale Preis (Sensor, Helfer oder fester Preis)
   const priceNow = (h, c, def, d) => {
     const t = priceTimes(c && c.grid_price_times), x = d || new Date(), hit = t.length ? timesPrice(t, x.getHours() + x.getMinutes() / 60) : null;
@@ -462,7 +471,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

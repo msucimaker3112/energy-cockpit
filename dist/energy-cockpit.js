@@ -180,6 +180,15 @@ const WD = (() => {
     .filter((x) => isFinite(x.from) && isFinite(x.to) && x.from >= 0 && x.from <= 24 && x.to >= 0 && x.to <= 24 && x.from !== x.to && isFinite(x.eur) && x.eur >= 0);
   // Preis zu einer Uhrzeit (Stunde als Zahl, zum Beispiel 5,5 für 5:30), null außerhalb aller Zeiten
   const timesPrice = (times, hr) => { for (let i = 0; i < times.length; i++) { const t = times[i]; if (t.from < t.to ? hr >= t.from && hr < t.to : hr >= t.from || hr < t.to) return t.eur; } return null; };
+  // #239: frühere Preise für einen Tag (JJJJ-MM-TT). hist = *_history [{until, ct}] (gilt bis einschließlich until), mon = *_monthly {"JJJJ-MM": ct}
+  // (gilt ab dem Monat, bis ein neuerer Eintrag kommt; nach dem letzten Eintrag gilt er weiter). Vor allen Einträgen: nowEur (Sensor bzw. fester Preis)
+  const priceHist = (l) => (Array.isArray(l) ? l : []).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
+  const priceMonthly = (m) => (m && typeof m === 'object' && !Array.isArray(m) ? Object.keys(m) : []).filter((k) => /^\d{4}-\d{2}$/.test(k) && isFinite(parseFloat(String(m[k]).replace(',', '.')))).sort().map((k) => ({ from: k, eur: parseFloat(String(m[k]).replace(',', '.')) / 100 }));
+  const priceOn = (day, hist, mon, nowEur) => {
+    if (mon && mon.length) { let hit = null; for (const x of mon) if (x.from <= day.slice(0, 7)) hit = x; if (hit) return hit.eur; }
+    const h = (hist || []).find((x) => day.slice(0, x.until.length) <= x.until);
+    return h ? h.eur : nowEur;
+  };
   // Preis jetzt: Preis der aktuellen Uhrzeit aus grid_price_times, sonst der normale Preis (Sensor, Helfer oder fester Preis)
   const priceNow = (h, c, def, d) => {
     const t = priceTimes(c && c.grid_price_times), x = d || new Date(), hit = t.length ? timesPrice(t, x.getHours() + x.getMinutes() / 60) : null;
@@ -464,7 +473,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -7203,6 +7212,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         const gAvg = hHome > 0 ? Math.min(1, hImp / hHome) : 1;
         const price = WD.price(h, c.grid_price, c.grid_price_ct, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0);
         this._hasP = price > 0;
+        // #239 (Manfred): Preise je Tag aus grid_price_history / feed_in_history ({until, ct}) bzw. grid_price_monthly / feed_in_monthly ({"JJJJ-MM": ct}).
+        // Ohne diese Angaben rechnet jeder Abschnitt wie bisher mit dem heutigen Preis
+        const pH = WD.priceHist(c.grid_price_history), fH = WD.priceHist(c.feed_in_history), pM = WD.priceMonthly(c.grid_price_monthly), fM = WD.priceMonthly(c.feed_in_monthly);
+        const hist = pH.length || fH.length || pM.length || fM.length, dayP = {};
+        const pAt = (t) => {
+          if (!hist) return [price, feed];
+          const d = new Date(t), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          return dayP[k] || (dayP[k] = [WD.priceOn(k, pH, pM, price), WD.priceOn(k, fH, fM, feed)]);
+        };
         const e = {}, cost = {}, grid = {};
         ids.forEach((id) => {
           const rows = r[id] || [];
@@ -7211,7 +7229,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
             const t = ts(x), ch = pos(x.change);
             if (!ch || (since[id] && t < since[id])) return;
             const g = slot[t] ? slot[t].g : gAvg;
-            v += ch; gk += ch * g; eur += ch * (g * price + (1 - g) * feed);
+            const [pp, ff] = pAt(t);
+            v += ch; gk += ch * g; eur += ch * (g * pp + (1 - g) * ff);
           });
           e[id] = rows.length ? v : null; cost[id] = eur; grid[id] = gk;
         });
@@ -7408,7 +7427,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const { T, setLocale } = WD;
 
   WD.addStrings({
-    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
+    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)', 'ed.d.feed_mon': 'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)', 'ed.d.price_mon': 'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.interval': 'Neu zeichnen höchstens alle … Sekunden (leer = sofort)', 'ed.d.sbhint': 'Standby-Hinweis für dieses Gerät', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren', 'ed.d.period_nav': 'Zurückblättern (Pfeile ‹ › beim Zeitraum)',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
     'ed.d.room': 'Raum', 'ed.d.room_name': 'Name', 'ed.d.icon': 'Symbol', 'ed.d.color': 'Farbe (z. B. 248,113,113)', 'ed.d.image': 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -7613,7 +7632,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       }
       const c = this._c;
       const lbl = {
-        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
+        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', feed_in_monthly: 'ed.d.feed_mon', grid_price_monthly: 'ed.d.price_mon', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
         fit_screen: 'ed.d.fit', period_nav: 'ed.d.period_nav', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
@@ -7621,14 +7640,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 
       // Allgemein
       const top = this._form([
-        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1),
+        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1), { name: 'feed_in_monthly', selector: { object: {} } }, { name: 'grid_price_monthly', selector: { object: {} } },
         ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), numb('update_interval', 1, 60, 1), bool('fit_screen'), bool('period_nav'), { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
       ], {
-        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct,
+        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct, feed_in_monthly: c.feed_in_monthly, grid_price_monthly: c.grid_price_monthly,
         standby_w: c.standby_w === undefined ? 15 : c.standby_w, update_interval: c.update_interval, theme: c.theme || 'dunkel', language: c.language || 'auto', text_size: c.text_size === undefined ? 'normal' : String(c.text_size), label_size: c.label_size === undefined ? '' : c.label_size, fit_screen: c.fit_screen !== false, period_nav: c.period_nav === true, nav_path: c.nav_path || '', nav_label: c.nav_label || '',
       }, (v) => {
         ['title', 'home', 'grid_price', 'feed_in', 'surplus', 'nav_path', 'nav_label'].forEach((k) => { if (v[k]) c[k] = v[k]; else delete c[k]; });
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
+        ['feed_in_monthly', 'grid_price_monthly'].forEach((k) => { if (v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]) && Object.keys(v[k]).length) c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
         if (typeof v.update_interval === 'number' && v.update_interval > 0) c.update_interval = v.update_interval; else delete c.update_interval;
         if (v.theme && v.theme !== 'dunkel') c.theme = v.theme; else delete c.theme;
@@ -8985,6 +9005,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
       // feed_in_history (optional, #188): frühere Einspeisevergütungen {until, ct}, wie grid_price_history. Danach gilt feed_in bzw. feed_in_ct
       this._c._fh = lst(c.feed_in_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
+      this._c._fm = WD.priceMonthly(c.feed_in_monthly); // #239: Einspeisevergütung je Monat {"JJJJ-MM": ct}, gilt ab dem Monat
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
       if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
@@ -10121,9 +10142,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (!tt) this._ttT = setTimeout(() => { if (this._ttEl === tip) { tip.remove(); this._ttEl = null; } }, 4000);
     }
     // #188: Einspeisevergütung eines Tages (JJJJ-MM-TT) aus feed_in_history, sonst die heutige. _monthFeed: Mittel über die Tage eines Monats wie _monthPrice
-    _feedOn(day, feedNow) { const hit = this._c._fh.find((x) => day.slice(0, x.until.length) <= x.until); return hit ? hit.eur : feedNow; }
+    _feedOn(day, feedNow) { return WD.priceOn(day, this._c._fh, this._c._fm, feedNow); }
     _monthFeed(k, feedNow) {
-      if (!this._c._fh.length) return null;
+      if (!this._c._fh.length && !this._c._fm.length) return null;
       const [y, m] = k.split('-').map(Number), now = new Date();
       const last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
       let sum = 0;
@@ -10387,7 +10408,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
           impEur = ie; savEur = sk > 0 ? se / sk * self : savEur;
         }
         // #188: feed_in_history ohne Stundenwerte: Einspeisung je Monat (Jahr, Gesamt, Monat) bzw. des Tages zur damaligen Vergütung
-        if (!hr && c._fh.length && !p.rngEur) {
+        if (!hr && (c._fh.length || c._fm.length) && !p.rngEur) {
           if (p.ks) { const M = this._m; let fe = 0, ex = 0; p.ks.forEach((k) => { const e1 = (M.exp[k] || 0) + this._gapMonth(k).exp; fe += e1 * this._monthFeed(k, feed); ex += e1; }); if (ex > 0) feedEur = fe / ex * p.exp; }
           else if (this._period === 'day') { const d = new Date(); feedEur = p.exp * this._feedOn(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, feed); }
         }
@@ -10398,7 +10419,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         // Mit Stundenpreisen auch bei heutigem Preis 0 oder darunter zeigen (dynamische Tarife), sonst wie bisher ausblenden
         // #194: Mit feed_in_history auch bei heutiger Vergütung 0 den früheren Erlös zeigen (Monat, Jahr, Gesamt)
         this._count('pvsav', hr || price > 0 ? savEur : null, savEur < 100 ? 2 : 0);
-        this._count('feed', (hr && hr.fs) || feed > 0 || (c._fh.length && feedEur > 0) ? feedEur : null, feedEur < 100 ? 2 : 0);
+        this._count('feed', (hr && hr.fs) || feed > 0 || ((c._fh.length || c._fm.length) && feedEur > 0) ? feedEur : null, feedEur < 100 ? 2 : 0);
         this._count('cost', hr || price > 0 || baseFee > 0 ? costT : null, costT < 100 ? 2 : 0);
         this._count('aut', cons > 0 ? Math.max(0, Math.min(1, 1 - impT / cons)) * 100 : null, this._dec.q || 0);
         // #66: Zeilen wie die Fußzeile, Text links, Wert rechts
@@ -10451,7 +10472,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         const kL = this._lossK(h), lossLife = kL ? (life ? life.chg : this._sumKwh(h, c._chg) || 0) * kL : 0;
         // #188: Mit feed_in_history zählt jede Monatseinspeisung zur damaligen Vergütung; was der Zähler vor den Monatsdaten eingespeist hat, zur Vergütung vor dem ersten Monat
         let feedLife = expT * feed;
-        if (c._fh.length && this._m && this._m.exp) {
+        if ((c._fh.length || c._fm.length) && this._m && this._m.exp) {
           const ks = Object.keys(this._m.exp).sort();
           let known = 0, fe = 0;
           ks.forEach((k) => { const e1 = this._m.exp[k] || 0; known += e1; fe += e1 * this._monthFeed(k, feed); });
@@ -14575,6 +14596,8 @@ WD.addTranslations('da', {
     'Preis nach Uhrzeit 3: Cent pro kWh': 'Time-of-use price 3: cents per kWh',
     'Einspeisevergütung': 'Feed-in tariff',
     'oder feste Einspeisevergütung (Cent pro kWh)': 'or a fixed feed-in tariff (cents per kWh)',
+    'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Feed-in tariff per month (YYYY-MM: cents, valid from that month)',
+    'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Grid price per month (YYYY-MM: cents, valid from that month)',
     'Aussehen': 'Appearance',
     'Farbschema': 'Colour scheme',
     'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.': 'Dark is the default. With “Automatic” the card follows the light or dark Home Assistant theme. “Home Assistant” uses its colours.',
@@ -15519,6 +15542,8 @@ WD.edAdd('en', {
     'Preis nach Uhrzeit 3: Cent pro kWh': 'Ціна за часом 3: центи за кВт·год',
     'Einspeisevergütung': 'Тариф віддачі',
     'oder feste Einspeisevergütung (Cent pro kWh)': 'або фіксований тариф віддачі (центи за кВт·год)',
+    'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Тариф віддачі за місяць (РРРР-ММ: центи, діє з цього місяця)',
+    'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Ціна мережі за місяць (РРРР-ММ: центи, діє з цього місяця)',
     'Aussehen': 'Вигляд',
     'Farbschema': 'Кольорова схема',
     'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.': 'Темна — стандарт. З «Автоматично» картка йде за світлою або темною темою Home Assistant, «Home Assistant» бере його кольори.',

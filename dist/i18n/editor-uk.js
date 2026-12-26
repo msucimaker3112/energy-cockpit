@@ -278,6 +278,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Preis nach Uhrzeit 3: Cent pro kWh': 'Ціна за часом 3: центи за кВт·год',
     'Einspeisevergütung': 'Тариф віддачі',
     'oder feste Einspeisevergütung (Cent pro kWh)': 'або фіксований тариф віддачі (центи за кВт·год)',
+    'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Тариф віддачі за місяць (РРРР-ММ: центи, діє з цього місяця)',
+    'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)': 'Ціна мережі за місяць (РРРР-ММ: центи, діє з цього місяця)',
     'Aussehen': 'Вигляд',
     'Farbschema': 'Кольорова схема',
     'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.': 'Темна — стандарт. З «Автоматично» картка йде за світлою або темною темою Home Assistant, «Home Assistant» бере його кольори.',

@@ -497,6 +497,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         const gAvg = hHome > 0 ? Math.min(1, hImp / hHome) : 1;
         const price = WD.price(h, c.grid_price, c.grid_price_ct, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0);
         this._hasP = price > 0;
+        // #239 (Manfred): Preise je Tag aus grid_price_history / feed_in_history ({until, ct}) bzw. grid_price_monthly / feed_in_monthly ({"JJJJ-MM": ct}).
+        // Ohne diese Angaben rechnet jeder Abschnitt wie bisher mit dem heutigen Preis
+        const pH = WD.priceHist(c.grid_price_history), fH = WD.priceHist(c.feed_in_history), pM = WD.priceMonthly(c.grid_price_monthly), fM = WD.priceMonthly(c.feed_in_monthly);
+        const hist = pH.length || fH.length || pM.length || fM.length, dayP = {};
+        const pAt = (t) => {
+          if (!hist) return [price, feed];
+          const d = new Date(t), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          return dayP[k] || (dayP[k] = [WD.priceOn(k, pH, pM, price), WD.priceOn(k, fH, fM, feed)]);
+        };
         const e = {}, cost = {}, grid = {};
         ids.forEach((id) => {
           const rows = r[id] || [];
@@ -505,7 +514,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
             const t = ts(x), ch = pos(x.change);
             if (!ch || (since[id] && t < since[id])) return;
             const g = slot[t] ? slot[t].g : gAvg;
-            v += ch; gk += ch * g; eur += ch * (g * price + (1 - g) * feed);
+            const [pp, ff] = pAt(t);
+            v += ch; gk += ch * g; eur += ch * (g * pp + (1 - g) * ff);
           });
           e[id] = rows.length ? v : null; cost[id] = eur; grid[id] = gk;
         });

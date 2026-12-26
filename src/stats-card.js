@@ -400,6 +400,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
       // feed_in_history (optional, #188): frühere Einspeisevergütungen {until, ct}, wie grid_price_history. Danach gilt feed_in bzw. feed_in_ct
       this._c._fh = lst(c.feed_in_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
+      this._c._fm = WD.priceMonthly(c.feed_in_monthly); // #239: Einspeisevergütung je Monat {"JJJJ-MM": ct}, gilt ab dem Monat
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
       if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
@@ -1536,9 +1537,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       if (!tt) this._ttT = setTimeout(() => { if (this._ttEl === tip) { tip.remove(); this._ttEl = null; } }, 4000);
     }
     // #188: Einspeisevergütung eines Tages (JJJJ-MM-TT) aus feed_in_history, sonst die heutige. _monthFeed: Mittel über die Tage eines Monats wie _monthPrice
-    _feedOn(day, feedNow) { const hit = this._c._fh.find((x) => day.slice(0, x.until.length) <= x.until); return hit ? hit.eur : feedNow; }
+    _feedOn(day, feedNow) { return WD.priceOn(day, this._c._fh, this._c._fm, feedNow); }
     _monthFeed(k, feedNow) {
-      if (!this._c._fh.length) return null;
+      if (!this._c._fh.length && !this._c._fm.length) return null;
       const [y, m] = k.split('-').map(Number), now = new Date();
       const last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
       let sum = 0;
@@ -1802,7 +1803,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
           impEur = ie; savEur = sk > 0 ? se / sk * self : savEur;
         }
         // #188: feed_in_history ohne Stundenwerte: Einspeisung je Monat (Jahr, Gesamt, Monat) bzw. des Tages zur damaligen Vergütung
-        if (!hr && c._fh.length && !p.rngEur) {
+        if (!hr && (c._fh.length || c._fm.length) && !p.rngEur) {
           if (p.ks) { const M = this._m; let fe = 0, ex = 0; p.ks.forEach((k) => { const e1 = (M.exp[k] || 0) + this._gapMonth(k).exp; fe += e1 * this._monthFeed(k, feed); ex += e1; }); if (ex > 0) feedEur = fe / ex * p.exp; }
           else if (this._period === 'day') { const d = new Date(); feedEur = p.exp * this._feedOn(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, feed); }
         }
@@ -1813,7 +1814,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         // Mit Stundenpreisen auch bei heutigem Preis 0 oder darunter zeigen (dynamische Tarife), sonst wie bisher ausblenden
         // #194: Mit feed_in_history auch bei heutiger Vergütung 0 den früheren Erlös zeigen (Monat, Jahr, Gesamt)
         this._count('pvsav', hr || price > 0 ? savEur : null, savEur < 100 ? 2 : 0);
-        this._count('feed', (hr && hr.fs) || feed > 0 || (c._fh.length && feedEur > 0) ? feedEur : null, feedEur < 100 ? 2 : 0);
+        this._count('feed', (hr && hr.fs) || feed > 0 || ((c._fh.length || c._fm.length) && feedEur > 0) ? feedEur : null, feedEur < 100 ? 2 : 0);
         this._count('cost', hr || price > 0 || baseFee > 0 ? costT : null, costT < 100 ? 2 : 0);
         this._count('aut', cons > 0 ? Math.max(0, Math.min(1, 1 - impT / cons)) * 100 : null, this._dec.q || 0);
         // #66: Zeilen wie die Fußzeile, Text links, Wert rechts
@@ -1866,7 +1867,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         const kL = this._lossK(h), lossLife = kL ? (life ? life.chg : this._sumKwh(h, c._chg) || 0) * kL : 0;
         // #188: Mit feed_in_history zählt jede Monatseinspeisung zur damaligen Vergütung; was der Zähler vor den Monatsdaten eingespeist hat, zur Vergütung vor dem ersten Monat
         let feedLife = expT * feed;
-        if (c._fh.length && this._m && this._m.exp) {
+        if ((c._fh.length || c._fm.length) && this._m && this._m.exp) {
           const ks = Object.keys(this._m.exp).sort();
           let known = 0, fe = 0;
           ks.forEach((k) => { const e1 = this._m.exp[k] || 0; known += e1; fe += e1 * this._monthFeed(k, feed); });

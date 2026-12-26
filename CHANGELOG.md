@@ -1,7 +1,9 @@
 # Änderungsprotokoll
 
 ## 0.53.0-beta.22 (Vorabversion)
-- **Energiefluss: Geräte je Gruppe begrenzen** ([#244](https://github.com/msucimaker3112/energy-cockpit/pull/244), thaigner): `consumer_groups_limit: 3` zeigt je Gruppe nur die drei Geräte mit der höchsten Leistung, ein Klick auf die Überschrift öffnet die ganze Liste. Die Summe zählt weiter alle Geräte. Ohne die Einstellung bleibt alles wie bisher.
+- **Energiefluss: Geräte je Gruppe begrenzen** ([#244](https://github.com/msucimaker3112/energy-cockpit/pull/244), thaigner): `consumer_groups_limit: 3` zeigt je Gruppe nur die drei Geräte mit der höchsten Leistung, ein Klick auf die Überschrift öffnet die ganze Liste. Die Reihenfolge ändert sich höchstens alle 10 Sekunden und nur bei deutlich mehr Leistung, damit nichts springt. Die Summe zählt weiter alle Geräte. Ohne die Einstellung bleibt alles wie bisher.
+- **Geräte-Karte: Preise je Monat** ([#239](https://github.com/msucimaker3112/energy-cockpit/issues/239), Manfred): `feed_in_monthly` und `grid_price_monthly` ({"JJJJ-MM": Cent}) sowie `feed_in_history` und `grid_price_history` wie in der Statistik. Jede Stunde bzw. jeder Tag zählt mit dem Preis, der damals galt, vergangene Monate bleiben richtig. Die Statistik-Karte kennt `feed_in_monthly` ebenfalls. Ohne die Angaben rechnet alles wie bisher.
+- **Statistik: Gas-Balken nach Zeitraum** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Heute zeigt die Gas-Kachel die Stunden, Woche und Monat die Tage, das Jahr die Monate, jeweils mit Kosten im Tooltip.
 - **Statistik: Abstand über der Gas-Kachel** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Die Gas-Kachel klebte an der Kachel darüber.
 
 ## 0.53.0-beta.21 (Vorabversion)
