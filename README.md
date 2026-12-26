@@ -28,11 +28,11 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 <b>▶ <a href="https://youtu.be/7N2tMd_jk_s">Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!</a></b><br>
 Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="https://www.youtube.com/@smartlivenet">Smart-Live</a>.
 
-🇬🇧 <b><a href="#english">English version below</a></b> · 🇺🇦 <b><a href="#українською">Українською нижче</a></b> · The cards also speak English, Dutch and Ukrainian, set automatically from your Home Assistant language.
+🇬🇧 <b><a href="#english">English version below</a></b> · 🇺🇦 <b><a href="#українською">Українською нижче</a></b> · The cards also speak English, Dutch, French, Finnish, Spanish, Ukrainian and Danish, set automatically from your Home Assistant language.
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
+**[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Statistik zum Blättern](#neu-statistik-zum-blättern-und-gas)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
 
 </div>
 
@@ -61,6 +61,12 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 </tr>
 </table>
 
+### Ladering mit Datenfeldern (optional)
+
+Lieber modern als mit Auto-Grafik? Mit `car_style: ring` (im Editor „Darstellung der Grafik“) zeigt die Karte statt des Autos einen Ladering: Ladestand in der Mitte, Ziel als Markierung, Leistung und woher der Strom gerade kommt. Daneben stehen vier Datenfelder: Reichweite mit Energie im Akku, diese bzw. letzte Ladung mit Dauer und Netzkosten, das Fahrzeug mit Kilometerstand und Verbrauch und der Ladestand der letzten 24 Stunden. Ohne die Einstellung bleibt das Auto wie bisher.
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-ring.png" alt="E-Auto-Karte mit Ladering: 64 Prozent, 7,4 kW, daneben Reichweite, letzte Ladung, Fahrzeug und Ladestand der letzten 24 Stunden" width="900">
+
 ### Dienstwagen-Abrechnung
 
 Lädst du einen Dienstwagen zu Hause, rechnet die Karte den Ladestrom zum Erstattungssatz deines Arbeitgebers ab, als Liste zum Kopieren oder als CSV-Datei für Excel.
@@ -70,6 +76,7 @@ Lädst du einen Dienstwagen zu Hause, rechnet die Karte den Ladestrom zum Erstat
 - **Nur was zu Hause geladen wird:** Mit der Leistung der Wallbox zählen Ladungen unterwegs nicht mit.
 - **Nur der Dienstwagen:** Als Bedingung dient am besten die Ladeleistung des Autos. Lädt das Auto in derselben Stunde, in der die Wallbox liefert, war es genau dieses Auto. Das gilt dauerhaft und auch für vergangene Monate.
 - **Unterm Strich:** Erstattung minus Netzkosten, und was der Sonnenstrom zur Amortisation der PV-Anlage beiträgt.
+- **Kein Dienstwagen?** Dann lass `company_car` einfach weg. Den Block „Abrechnung“ blendest du mit `hide: [bill]` ganz aus (im Editor unter „Ausblenden“).
 
 ### Mehrere Autos an einer Wallbox
 
@@ -84,6 +91,20 @@ Ein Verbraucher im Energiefluss kann ein E-Auto sein. Seine Kachel zeigt dann ei
 Einrichten: „Karte hinzufügen“ → **Energy-Cockpit E-Auto**, der Assistent führt in sieben Schritten durch Auto, Wallbox, Herkunft, Preis und Dienstwagen. Alles Weitere steht in der [Anleitung E-Auto](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md). Wünsche und Rückmeldungen gern in [#205](https://github.com/msucimaker3112/energy-cockpit/issues/205).
 
 <br clear="right">
+
+## Neu: Statistik zum Blättern und Gas
+
+Die Statistik-Karte schaut jetzt auch zurück. Alles ist optional, ohne die Einträge bleibt die Karte wie bisher.
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/stats-blaettern.png" alt="Statistik mit Pfeilen zum Blättern, gezeigt wird November 2026" width="900">
+
+- **Blättern:** Mit `period_nav: true` stehen Pfeile unter den Reitern. Damit gehst du tage-, wochen-, monats- oder jahresweise zurück.
+- **Freier Zeitraum:** `period_range: true` bringt einen Reiter „Zeitraum“ mit Von und Bis, jeder Tag zu seinem damaligen Preis, wenn `grid_price_history` gesetzt ist.
+- **Gas:** Mit `gas_total` zeigt die Statistik Verbrauch und Kosten mit Grundpreis, Monatsbalken und den Vergleich zum Vorjahr, in m³ oder kWh.
+- **Mehrere PV-Anlagen:** `pv_total` nimmt eine Liste von Zählern, jede Anlage mit ihrer eigenen Historie.
+- **Grundlast-Fenster:** `baseload_start` und `baseload_end` legen fest, in welchen Nachtstunden die Grundlast gemessen wird.
+
+Neu im Energiefluss sind außerdem eine Kachel für **Generator und Notstrom**, die **Strompreis-Leiste** unter dem Wetter (auch im 15-Minuten-Raster von Tibber), der **zweite Netzzähler** direkt in der Netz-Kachel (`grid2.placement: grid`), ein **Totband** gegen das Flackern um 0 W (`grid.deadband_w`) und **Akkupakete mit Zellspannungen**. Wie das alles geht, steht in der [Konfiguration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md).
 
 ## Neu: Gas und Wasser
 
