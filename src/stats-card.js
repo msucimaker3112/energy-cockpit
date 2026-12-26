@@ -244,7 +244,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
 .narrow .cc-sum .cc-gc{order:1}
 .gas .gs-top{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end;margin-top:8px}.gas .gs-v{display:flex;align-items:baseline;gap:4px}.gas .gs-v .num{font-size:calc(1.8rem*var(--vs,1));font-weight:800;color:rgb(var(--gas));font-variant-numeric:tabular-nums}.gas .gs-v .unit{color:rgb(var(--mut));font-weight:600}.gas .gs-cap{display:block;font-size:calc(.72rem*var(--ts,1));color:rgb(var(--mut))}
 .panel.gas{margin-top:14px}
-.gas .gs-bars{display:flex;align-items:flex-end;gap:5px;height:70px;margin-top:14px}.gas .gs-bars div{flex:1;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,rgba(var(--gas),.9),rgba(var(--gas),.25));min-height:2px;transition:height 1s cubic-bezier(.2,.8,.2,1)}.gas .gs-bars div.cur{box-shadow:0 0 0 1px rgba(var(--gas),.9)}.gas .gs-lb{display:flex;gap:5px;margin-top:4px}.gas .gs-lb span{flex:1;text-align:center;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut))}.gas .gs-meta{margin-top:8px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut))}
+.gas .gs-bars{display:flex;align-items:flex-end;gap:5px;height:70px;margin-top:14px}.gas .gs-bars div{flex:1;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,rgba(var(--gas),.9),rgba(var(--gas),.25));min-height:2px;transition:height 1s cubic-bezier(.2,.8,.2,1)}.gas .gs-bars div.cur{box-shadow:0 0 0 1px rgba(var(--gas),.9)}.gas .gs-lb{display:flex;gap:5px;margin-top:4px}.gas .gs-bars.many,.gas .gs-lb.many{gap:2px}.gas .gs-bars.many div{border-radius:3px 3px 1px 1px}.gas .gs-lb span{flex:1;overflow:visible;white-space:nowrap;text-align:center;font-size:calc(.62rem*var(--ts,1));color:rgb(var(--mut))}.gas .gs-meta{margin-top:8px;font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut))}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));grid-gap:12px;gap:12px}
 .ccard{position:relative;min-width:0;padding:14px 15px 13px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2);transition:opacity .4s}
 .ccard.idle{opacity:.62}
@@ -1621,11 +1621,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._gasLoading = true;
       const n = new Date(), y0 = new Date(n.getFullYear() - 10, 0, 1), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), w0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - (d0.getDay() + 6) % 7);
       const q = (period, start) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), period, statistic_ids: [c._gas], types: ['change'] }).catch(() => ({}));
-      const [m, d] = await Promise.all([q('month', y0), q('day', w0 < new Date(n.getFullYear(), n.getMonth(), 1) ? w0 : new Date(n.getFullYear(), n.getMonth(), 1))]);
+      const [m, d, hr] = await Promise.all([q('month', y0), q('day', w0 < new Date(n.getFullYear(), n.getMonth(), 1) ? w0 : new Date(n.getFullYear(), n.getMonth(), 1)), q('hour', d0)]);
       const st = (r) => (r[c._gas] || []).map((x) => ({ t: typeof x.start === 'number' ? x.start : Date.parse(x.start), v: Math.max(0, x.change || 0) }));
       this._gasM = {}; st(m).forEach((x) => { const dt = new Date(x.t); this._gasM[key(dt.getFullYear(), dt.getMonth())] = (this._gasM[key(dt.getFullYear(), dt.getMonth())] || 0) + x.v; });
       const D = st(d);
       this._gasD = { day: D.filter((x) => x.t >= d0.getTime()).reduce((a, x) => a + x.v, 0), week: D.filter((x) => x.t >= w0.getTime()).reduce((a, x) => a + x.v, 0) };
+      // Balken je Zeitraum: Stunden von heute und Tage seit Wochen- bzw. Monatsanfang
+      this._gasDays = D; this._gasHours = st(hr);
       this._gasT = Date.now(); this._gasLoading = false;
       this._renderGas();
     }
@@ -1653,14 +1655,25 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const fee = bf * 12 / 365 * days;
       const cost = raw === null || raw === undefined || (pr <= 0 && fee <= 0) ? null : (kwh !== null ? kwh : raw) * pr + fee;
       this._count('gasC', cost, cost !== null && cost < 100 ? 2 : 0);
-      // Monatsbalken des laufenden Jahres und Vergleich mit dem Vorjahr bis zum selben Monat
-      const vals = Array.from({ length: 12 }, (x, i) => M[key(yr, i)] || 0), mx = Math.max(...vals, 1e-9);
+      // Balken folgen dem Zeitraum: Heute die Stunden, Woche und Monat die Tage, sonst die Monate des Jahres. Frühere Zeiträume (Blättern, Zeitraum, gewählter Monat) zeigen die Monate
+      const live = !this._rngMode() && !this._msel, slots = [], d0 = new Date(yr, now.getMonth(), now.getDate()).getTime(), DAYF = bf * 12 / 365;
+      const byT = (arr, a, b) => (arr || []).filter((x) => x.t >= a && x.t < b).reduce((s, x) => s + x.v, 0);
+      if (live && p === 'day') for (let i = 0; i < 24; i++) { const a = d0 + i * 36e5; slots.push({ v: byT(this._gasHours, a, a + 36e5), lb: i % 6 === 0 ? String(i) : '', tip: `${String(i).padStart(2, '0')}:00`, cur: i === now.getHours(), fee: 0, done: a <= now.getTime() }); }
+      else if (live && p === 'week') { const w0 = new Date(yr, now.getMonth(), now.getDate() - (now.getDay() + 6) % 7); for (let i = 0; i < 7; i++) { const dt = new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() + i), a = dt.getTime(), nm = dt.toLocaleDateString(WD.state.loc, { weekday: 'short' }); slots.push({ v: byT(this._gasDays, a, a + 864e5), lb: nm.slice(0, 2), tip: dt.toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); } }
+      else if (live && p === 'month') { const nd = new Date(yr, now.getMonth() + 1, 0).getDate(); for (let i = 1; i <= nd; i++) { const a = new Date(yr, now.getMonth(), i).getTime(); slots.push({ v: byT(this._gasDays, a, a + 864e5), lb: i === 1 || i % 5 === 0 ? String(i) : '', tip: new Date(a).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); } }
+      else for (let i = 0; i < 12; i++) slots.push({ v: M[key(yr, i)] || 0, lb: String(MON[i]).slice(0, 1), tip: MON[i], cur: i === now.getMonth(), fee: i === now.getMonth() ? DAYF * now.getDate() : bf, done: i <= now.getMonth() });
+      const mx = Math.max(...slots.map((x) => x.v), 1e-9), many = slots.length > 12;
       const bars = el.querySelector('.gs-bars'), lb = el.querySelector('.gs-lb');
-      if (bars.children.length !== 12) { bars.innerHTML = vals.map(() => '<div></div>').join(''); lb.innerHTML = MON.map((x) => `<span>${esc(String(x).slice(0, 1))}</span>`).join(''); }
-      vals.forEach((v, i) => { const b = bars.children[i]; b.style.height = Math.max(2, v / mx * 70) + 'px'; b.classList.toggle('cur', i === now.getMonth()); const k1 = toKwh(v);
-        // #140 (Thomas): Kosten des Monats im Tooltip, Grundpreis im laufenden Monat anteilig
-        const mc = v > 0 && (pr > 0 || bf > 0) && i <= now.getMonth() ? (k1 !== null ? k1 : v) * pr + (i === now.getMonth() ? bf * 12 / 365 * now.getDate() : bf) : null;
-        b.title = `${MON[i]}: ${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}${mc !== null ? ` · ${nf(mc, 2)} ${cur()}` : ''}`; });
+      if (bars.children.length !== slots.length) { bars.innerHTML = slots.map(() => '<div></div>').join(''); lb.innerHTML = slots.map(() => '<span></span>').join(''); }
+      bars.classList.toggle('many', many); lb.classList.toggle('many', many);
+      slots.forEach((x, i) => {
+        const b = bars.children[i], k1 = toKwh(x.v);
+        b.style.height = Math.max(2, x.v / mx * 70) + 'px'; b.classList.toggle('cur', !!x.cur);
+        if (lb.children[i].textContent !== x.lb) lb.children[i].textContent = x.lb;
+        // #140 (Thomas): Kosten im Tooltip, mit dem Grundpreis des Abschnitts (Tag anteilig, laufender Monat bis heute)
+        const mc = x.v > 0 && (pr > 0 || bf > 0) && x.done ? (k1 !== null ? k1 : x.v) * pr + x.fee : null;
+        b.title = `${x.tip}: ${nf(k1 !== null ? k1 : x.v, many || p === 'week' ? 1 : 0)} ${k1 !== null ? 'kWh' : esc(unit)}${mc !== null ? ` · ${nf(mc, 2)} ${cur()}` : ''}`;
+      });
       const ytd = (y) => Array.from({ length: now.getMonth() + 1 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0), a1 = ytd(yr), a0 = ytd(yr - 1);
       const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
       this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');

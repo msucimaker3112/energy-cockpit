@@ -5,7 +5,7 @@
 <script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #140/#189: gas_total zeigt den Bereich „Gas“: Verbrauch und Kosten des Reiters, Monatsbalken, Vorjahresvergleich.
-   Monate dieses Jahres je 100, Vorjahr je 120 (Einheit des Zählers). Heute 5, diese Woche 20. Ohne gas_total: kein Bereich.
+   Monate dieses Jahres je 100, Vorjahr je 120 (Einheit des Zählers). Heute 5 (6 Uhr 2, 7 Uhr 3), diese Woche 20. Balken folgen dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat die Tage des Monats, Jahr 12 Monate. Ohne gas_total: kein Bereich.
    Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
 const now=new Date(),Y=now.getFullYear(),d0=new Date(Y,now.getMonth(),now.getDate()).getTime();
@@ -16,6 +16,7 @@ const hassFor=(u)=>({states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.e
   const r={};if(!(m.statistic_ids||[]).includes('sensor.gas'))return r;const from=Date.parse(m.start_time);
   if(m.period==='month')r['sensor.gas']=months.filter(x=>x.start>=from);
   else if(m.period==='day')r['sensor.gas']=days.filter(x=>x.start>=from);
+  else if(m.period==='hour')r['sensor.gas']=[{start:d0+6*36e5,change:2},{start:d0+7*36e5,change:3}].filter(x=>x.start>=from);
   return r;}});
 // Woche: Tage vor heute zusammen 15, heute 5
 (()=>{const past=days.filter(x=>x.start<d0);if(past.length){past.forEach(x=>x.change=0);past[0].change=15;}})();
@@ -37,14 +38,19 @@ async function run(){
   ok('Monat: 100 kWh',t(e,'gasE')==='100',t(e,'gasE')+' '+f(e,'gasU'));
   const feeM=12*12/365*now.getDate(),costM=100*0.1+feeM;
   ok('Monat: Kosten 100 × 0,10 + Grundpreis anteilig',t(e,'gasC')===de(costM,costM<100?2:0),t(e,'gasC')+' erwartet '+de(costM,2));
-  ok('12 Monatsbalken, aktueller Monat markiert',q(e,'.gs-bars').children.length===12&&q(e,'.gs-bars').children[now.getMonth()].classList.contains('cur'));
-  {const bt=q(e,'.gs-bars').children[now.getMonth()].title,feeM=12*12/365*now.getDate();ok('Tooltip Monatsbalken mit Kosten',bt.includes(de(100*0.1+feeM,2)+' €')&&/100 kWh/.test(bt),bt);}
+  {const nd=new Date(Y,now.getMonth()+1,0).getDate(),b=q(e,'.gs-bars').children,bt=b[now.getDate()-1]&&b[now.getDate()-1].title;
+   ok('Monat: ein Balken je Tag, heute markiert',b.length===nd&&b[now.getDate()-1].classList.contains('cur'),b.length);
+   ok('Monat: Tooltip heute mit Kosten und Tages-Grundpreis',/5,0 kWh/.test(bt)&&bt.includes(de(5*0.1+12*12/365,2)+' €'),bt);}
   {const gp=q(e,'.panel.gas'),prev=gp.previousElementSibling;let gap=parseFloat(getComputedStyle(gp).marginTop);ok('Abstand zur Kachel darüber (14 px)',gap===14,gap);}
   ok('Vorjahresvergleich',/Vorjahr/.test(f(e,'gasMeta'))&&/−17 %/.test(f(e,'gasMeta')),f(e,'gasMeta'));
   await tab(e,'year');
   ok('Jahr: 100 × Monate',t(e,'gasE')===de(100*(now.getMonth()+1),0),t(e,'gasE'));
+  ok('Jahr: 12 Monatsbalken, aktueller Monat markiert',q(e,'.gs-bars').children.length===12&&q(e,'.gs-bars').children[now.getMonth()].classList.contains('cur'));
+  {const bt=q(e,'.gs-bars').children[now.getMonth()].title;ok('Tooltip Monatsbalken mit Kosten',bt.includes(de(100*0.1+feeM,2)+' €')&&/100 kWh/.test(bt),bt);}
   await tab(e,'day');
   ok('Heute: 5 kWh',t(e,'gasE')==='5,0',t(e,'gasE'));
+  {const b=q(e,'.gs-bars').children;ok('Heute: 24 Stundenbalken, 6 Uhr mit 2 kWh und 0,20 €',b.length===24&&/^06:00: 2,0 kWh · 0,20 €$/.test(b[6].title),b.length+' '+(b[6]&&b[6].title));
+   ok('Heute: Beschriftung alle 6 Stunden',[...q(e,'.gs-lb').children].map(x=>x.textContent).filter(Boolean).join(',')==='0,6,12,18');}
   e=mount({...base,gas_total:'sensor.gas',gas_kwh_per_m3:10,gas_price_ct:10},'m³');await wait(2000);await tab(e,'month');
   ok('m³ mit Umrechnung: 100 m³ = 1.000 kWh',t(e,'gasE')==='1.000'&&f(e,'gasU')==='kWh',t(e,'gasE')+' '+f(e,'gasU'));
   ok('m³: Zeile darunter nennt 100 m³',/100 m³/.test(f(e,'gasEc')),f(e,'gasEc'));
