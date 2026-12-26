@@ -2837,7 +2837,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const pr2 = WD.price(h, c.grid2.price, c.grid2.price_ct, 0), cost2 = !cmpG && g2w > TH && pr2 > 0 ? ` · ${nf(g2w / 1000 * pr2, 2)} ${cur()}/h` : '';
         const costM = !cmpG && mW !== null && mW > TH && gpM > 0 ? ` · ${nf(mW / 1000 * gpM, 2)} ${cur()}/h` : '';
         if (cmpG) g.length = 0;
-        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), mW === null ? '—' : this._fW(mW) + costM), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
+        g.unshift(row(esc(c.grid.main_name || T('grid2.main')), mW === null ? '—' : gridM < -TH ? `${T('tag.export')} ${this._fW(-gridM)}` : this._fW(mW) + costM), row(esc(c.grid2.name || T('flow.grid2')), this._fW(g2w) + cost2));
       }
       if ((c.grid.co2_intensity || c.grid.co2_fossil) && !(this._g2InGrid && this._cmp)) {
         const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
@@ -3109,7 +3109,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         rel.classList.toggle('on', on);
         this._anim('grest', rest, rel);
         this._link('grest', on, false, PAL.mut, rest);
-        this._set('.rest-t', home > TH ? T('flow.restpct', { n: Math.round(Math.min(1, (known + bmChg) / home) * 100) }) : '');
+        this._set('.rest-t', home > TH ? T('flow.restpct', { n: Math.round(Math.min(1, (known + bmChg + (this._g2Off || 0)) / home) * 100) }) : '');
       }
     }
     if (this._sam) {

@@ -36,6 +36,9 @@ async function run(){
   {const se=q(e,'[data-k="grid"] .sub');ok('Kurzansicht: beide Zeilen sichtbar, ohne Kosten',!!se&&getComputedStyle(se).display!=='none'&&/Haus 800 W/.test(se.textContent)&&/Wärmepumpe/.test(se.textContent)&&!/€/.test(se.textContent),se&&se.textContent.replace(/\s+/g,' '));}
   e=mount({...base,grid2:g2},hassFor({'sensor.grid':S(800),'sensor.wp':S(2500)}));await wait(1500);
   ok('ohne placement: groß weiter nur der Hauptzähler',/^800 ?W/.test(t(e,'[data-k="grid"] .val')||t(e,'[data-k="grid"] .num')),t(e,'[data-k="grid"] .val')||t(e,'[data-k="grid"] .num'));
+  // Mirco (#122): speist der Hauptzähler ein, während die Wärmepumpe zieht, steht das in der Zeile; „gemessen“ zählt die Wärmepumpe mit
+  e=mount({...base,grid:{entity:'sensor.grid',main_name:'Haus'},grid2:{...g2,placement:'grid'}},hassFor({'sensor.grid':S(-1500),'sensor.wp':S(2500)}));await wait(1500);
+  ok('Hauptzähler speist ein: Zeile „Haus Einspeisung 1,50 kW“',/Haus\s*Einspeisung 1,50? kW/.test(t(e,'[data-k="grid"] .sub')),t(e,'[data-k="grid"] .sub'));
   // Georg (#126): grid.daily_tiles: false blendet die Kacheln unten aus, Standard bleibt
   e=mount({...base,grid:{entity:'sensor.grid',daily_import:'sensor.imp_d',daily_export:'sensor.exp_d'}},hassFor());await wait(1200);
   ok('Standard: Bezug und Einspeisung heute unten',!!q(e,'[data-s="imp"]')&&!!q(e,'[data-s="exp"]'));

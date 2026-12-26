@@ -896,8 +896,8 @@
       "path": "test/flow-grid2-place.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 16,
-      "januaryAssertions": 16,
+      "expectedAssertions": 17,
+      "januaryAssertions": 17,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2360,7 +2360,7 @@
         "flow-top",
         "flow-why"
       ],
-      "nominalChecks": 454,
+      "nominalChecks": 455,
       "scenarios": 24
     },
     {
@@ -2545,7 +2545,7 @@
         "flow-sort",
         "flow-top"
       ],
-      "nominalChecks": 137,
+      "nominalChecks": 138,
       "timeoutMs": 780000,
       "planningMs": 1260000
     },
@@ -2749,5 +2749,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2204
+  "nominalChecks": 2205
 }
