@@ -15,6 +15,7 @@ body:
         - Geräte & Verbrauch (devices-card)
         - Statistik (stats-card)
         - Raum-Abrechnung (room-card)
+        - E-Auto (ev-card)
         - Editor / Assistent
         - Allgemein
     validations:
@@ -30,7 +31,14 @@ body:
     id: idee
     attributes:
       label: Wie könnte es aussehen?
-      description: Idee, Skizze oder Screenshot einer anderen Karte, die es so macht.
+      description: Bitte ein Bild hier hineinziehen, zum Beispiel einen Screenshot deiner Karte mit Markierung, eine kleine Skizze oder eine andere Karte, die es so macht. Ein Bild erspart fast immer Rückfragen. Antworten per E-Mail verlieren Bilder, bitte direkt hier auf GitHub einfügen.
+    validations:
+      required: true
+  - type: textarea
+    id: sensoren
+    attributes:
+      label: Welche Sensoren betrifft es?
+      description: Entitäten mit Einheit, zum Beispiel "sensor.waermepumpe_leistung (W)". Nur nötig, wenn neue Werte angezeigt werden sollen.
   - type: textarea
     id: geraet
     attributes:
