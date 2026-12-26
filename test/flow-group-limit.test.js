@@ -20,14 +20,21 @@ function fixture(limit) {
   return { card, rows, group };
 }
 
-test('Top N: knappe Wechsel, ausgeblendete Geräte und vollständige Gruppe', () => {
+test('Top N: Sprung-Bremse, ausgeblendete Geräte und vollständige Gruppe', () => {
   const { card, rows, group } = fixture(2);
   const update = () => {
     card._sortGroup(0, group);
     return rows.map(r => r.style.display);
   };
   assert.deepEqual(update(), ['none', '', '']);
+  // Sprung-Bremse: knapp mehr Leistung überholt nicht, auch nicht nach 10 s
   group.items[0].w = 13;
+  card._gOrd[0].t = 0;
+  assert.deepEqual(update(), ['none', '', '']);
+  // Deutlich mehr (über 10 % und 20 W) überholt, aber erst nach 10 s
+  group.items[0].w = 60;
+  assert.deepEqual(update(), ['none', '', '']);
+  card._gOrd[0].t = 0;
   assert.deepEqual(update(), ['', '', 'none']);
   rows[1].classList.contains = key => key === 'off';
   assert.deepEqual(update(), ['', 'none', '']);

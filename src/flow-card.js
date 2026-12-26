@@ -2315,9 +2315,23 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const limit = this._groupLimit();
     if (limit) {
       // Nur die Anzeige begrenzen. Summe und Dialog brauchen weiterhin sämtliche Geräte.
-      const ranked = g.items.map((x, j) => ({ j, w: x.entity ? this._cw(x) : null }))
-        .sort((a, b) => (b.w ?? -Infinity) - (a.w ?? -Infinity));
-      this._gOrd[i] = ranked.map(x => x.j);
+      // Gegen Springen wie bei consumer_groups_sort: höchstens alle 10 s neu ordnen, ein Gerät überholt nur mit mehr als 10 % und 20 W
+      const items = g.items || [], now = Date.now(), w = items.map((x) => { const v = x.entity ? this._cw(x) : null; return v === null ? -Infinity : v; });
+      let ord = this._gOrd[i];
+      if (!ord || ord.length !== items.length) {
+        ord = items.map((x, j) => j).sort((a, b) => w[b] - w[a]); ord.t = now;
+      } else if (now - (ord.t || 0) >= 10000) {
+        ord = ord.slice();
+        const ahead = (a, b) => (w[b] === -Infinity ? w[a] > -Infinity : w[a] > w[b] * 1.1 && w[a] - w[b] > 20);
+        for (let pass = 0; pass < items.length; pass++) {
+          let moved = false;
+          for (let k = 0; k + 1 < ord.length; k++) { const a = ord[k], b = ord[k + 1]; if (ahead(b, a)) { ord[k] = b; ord[k + 1] = a; moved = true; } }
+          if (!moved) break;
+        }
+        ord.t = now;
+      }
+      this._gOrd[i] = ord;
+      const ranked = ord.map((j) => ({ j }));
       let visible = 0;
       ranked.forEach(({ j }, rank) => {
         const row = this._$(`[data-i="${i}-${j}"]`);

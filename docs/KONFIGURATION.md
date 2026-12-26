@@ -425,7 +425,7 @@ Die große Kachel belegt zwei Spalten. In der Kurzansicht (`compact`) und auf sc
 consumer_groups_limit: 3
 ```
 
-Jede Gruppenkachel zeigt höchstens drei Geräte, nach aktueller Leistung absteigend. Das Limit gilt für alle Gruppen einzeln und hat Vorrang vor `consumer_groups_sort`. Die Rangfolge folgt jedem Messwertwechsel ohne Wartezeit. Bei Gleichstand entscheidet die eingetragene Reihenfolge. Bereits ausgeblendete Geräte belegen keinen Platz. Die Zeile „Rest“ zählt nicht zum Limit. Die Summe berücksichtigt weiterhin alle Geräte. Ein Klick auf die Gruppenüberschrift öffnet die vollständige Liste wie in der Kurzansicht.
+Jede Gruppenkachel zeigt höchstens drei Geräte, nach aktueller Leistung absteigend. Das Limit gilt für alle Gruppen einzeln und hat Vorrang vor `consumer_groups_sort`. Damit die Zeilen bei schwankenden Werten nicht springen, ordnet die Karte wie bei `consumer_groups_sort: leistung` höchstens alle 10 Sekunden neu, und ein Gerät überholt ein anderes erst mit deutlich mehr Leistung (mehr als 10 % und 20 W). Bei Gleichstand entscheidet die eingetragene Reihenfolge. Bereits ausgeblendete Geräte belegen keinen Platz. Die Zeile „Rest“ zählt nicht zum Limit. Die Summe berücksichtigt weiterhin alle Geräte. Ein Klick auf die Gruppenüberschrift öffnet die vollständige Liste wie in der Kurzansicht.
 
 Nur positive ganze Zahlen aktivieren die Begrenzung. Ohne Angabe oder mit `0` bleiben Darstellung und Sortierung unverändert.
 
