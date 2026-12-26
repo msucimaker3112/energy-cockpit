@@ -6,6 +6,7 @@
 Energiefluss, Geräte, Statistik, Raum-Abrechnung und E-Auto für Home Assistant.<br>
 Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kein YAML.<br>
 <b>Neu: E-Auto &amp; Wallbox.</b> Eigene Karte mit Ladestand, Sonnenanteil, Kosten und Dienstwagen-Abrechnung, <a href="#neu-e-auto-und-wallbox">mehr dazu unten</a>.<br>
+<b>Neu: Ladering und Statistik zum Blättern.</b> Die E-Auto-Karte gibt es jetzt auch modern mit Ladering, die Statistik schaut zurück, <a href="#alle-funktionen-im-überblick">alle Funktionen im Überblick</a>.<br>
 <b>Neu: Gas und Wasser.</b> Eigene Kacheln für Therme und Wasserzähler, mit Linie zum Haus.<br>
 <b>Neu: Die Karte erklärt sich selbst.</b> Ein „?“ sagt dir, warum gerade Strom aus dem Netz kommt.<br>
 <b>Neu: Auch für ioBroker.</b> Als Community-Projekt von Andreas (<a href="https://github.com/Landixus">Landixus</a>), <a href="#auch-für-iobroker">mehr dazu unten</a>.</p>
@@ -32,7 +33,7 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Statistik zum Blättern](#neu-statistik-zum-blättern-und-gas)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
+**[Alle Funktionen](#alle-funktionen-im-überblick)** · **[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Statistik zum Blättern](#neu-statistik-zum-blättern-und-gas)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
 
 </div>
 
@@ -46,6 +47,71 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 <td width="25%" valign="top"><b>Passt zu deiner Anlage</b><br>Balkonkraftwerk, mehrere Speicher, Hybrid-Wechselrichter, Handy oder Wandtablet: Vieles davon kam direkt von Nutzern.</td>
 </tr>
 </table>
+
+## Alle Funktionen im Überblick
+
+Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der Assistent richtet das Wichtigste ein, der Rest steht in der [Konfiguration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md).
+
+<details open>
+<summary><b>Energiefluss</b></summary>
+
+- **Quellen:** Solar (bis zu zwei Anlagen, einzelne Strings, Prognose für heute, morgen und übermorgen), Netz, ein oder mehrere Speicher mit Ladestand, Restlaufzeit und Akkupaketen samt Zellspannungen.
+- **Wohin der Strom geht:** Verbraucher und Räume mit eigener Linie, Leistung und Geräteliste, „Nicht erfasst“ mit dem Anteil, der gemessen wird.
+- **E-Auto als Verbraucher:** Ladestand **in Prozent** und als Balken, Ladeziel und woher der Ladestrom kommt (Sonne, Speicher, Netz). Mehrere Autos an einer Wallbox.
+- **Besondere Anlagen:** Hybrid-Wechselrichter (AC/DC-Ansicht), Speicher vor dem Wechselrichter, zweite Anlage, die einen Speicher lädt, zweiter Netzzähler (zum Beispiel Wärmepumpe) als eigener Bezug oder in der Netz-Kachel.
+- **Mehr als Strom:** Gas oder Öl, Wasser, Solarthermie, Generator oder Notstrom.
+- **Wetter und Preise:** Himmelsband mit Wetter und Sonnenstand, Strompreis-Leiste (auch im 15-Minuten-Raster von Tibber), Kosten pro Stunde, Abfallkalender-Hinweis.
+- **Hilft mit:** „Warum?“-Erklärung in einfachem Deutsch, Überschuss-Tipps, Netzalarm, Zusatzwerte mit Alarm, Totband gegen Flackern um 0 W, Autarkie und Eigenverbrauch.
+- **Aussehen:** 3D-Ansicht mit Haus, Kurzansicht fürs Handy, Farbschemen, eigene Farben, große Schrift fürs Wandtablet.
+
+</details>
+
+<details>
+<summary><b>E-Auto</b></summary>
+
+- **Live beim Laden:** Ladestand in Prozent, Reichweite, Ziel, Leistung, „fertig ca.“ und woher der Strom gerade kommt.
+- **Zwei Darstellungen:** Auto mit Wallbox als Grafik oder Ladering mit Datenfeldern (Reichweite, Ladung, Fahrzeug, Ladestand der letzten 24 Stunden).
+- **Kosten und Ersparnis** je Woche, Monat und Jahr mit Sonnenanteil, letzte Ladungen mit Herkunft.
+- **Bedienen:** Lademodus, Ladestrom, Laden starten und stoppen, Ladeziel und Vorklimatisierung.
+- **Dienstwagen-Abrechnung** als Liste oder CSV, ohne Dienstwagen ganz ausblendbar. Mehrere Autos an einer Wallbox.
+
+</details>
+
+<details>
+<summary><b>Statistik</b></summary>
+
+- **Zeiträume:** Heute, Woche, Monat, Jahr und Gesamt, mit Pfeilen zum Zurückblättern und einem frei wählbaren Zeitraum.
+- **Geld:** Netzkosten, Solar-Ersparnis, Einspeiseerlös, Grundpreis, Amortisation der Anlage, Jahresbudget. Frühere Strompreise und Einspeisevergütungen werden richtig verrechnet, dynamische Stundenpreise auch.
+- **Verbrauch:** Autarkie, Eigenverbrauch, Grundlast mit einstellbarem Nachtfenster, Monatsvergleich, CO₂-Bilanz, Donut der Energiequellen, alle Jahre im Überblick.
+- **Kosten pro Verbraucher**, auch mit eigenem Netzzähler, und ein zweiter Netzzähler (zum Beispiel Wärmepumpe) mit eigenem Tarif.
+- **Gas:** Verbrauch und Kosten mit Grundpreis, Monatsbalken, Vergleich zum Vorjahr. Mehrere PV-Anlagen.
+
+</details>
+
+<details>
+<summary><b>Geräte &amp; Verbrauch</b></summary>
+
+- **Räume** mit Live-Leistung je Gerät und Schalten per Tipp.
+- **Kosten pro Gerät**, aufgeteilt in Netz und Sonne, für Heute, Woche, Monat und Jahr, mit Zurückblättern.
+- **Standby-Detektiv**, Strommix des Hauses, ruhige Anzeige auch bei vielen Steckdosen.
+
+</details>
+
+<details>
+<summary><b>Raum-Abrechnung</b></summary>
+
+- **Verbrauch und Kosten eines Raums** mit Abschlag, Hochrechnung, Herkunft des Stroms und Monatsarchiv, zum Beispiel für eine Einliegerwohnung.
+
+</details>
+
+<details>
+<summary><b>Für alle Karten</b></summary>
+
+- **Einrichtungsassistent** mit Sensorvorschlägen und aktuellen Werten, kein YAML nötig.
+- **Acht Sprachen:** Deutsch, Englisch, Niederländisch, Französisch, Finnisch, Spanisch, Ukrainisch und Dänisch, automatisch nach der Sprache von Home Assistant.
+- **Handy, Tablet und PC:** Die Karten passen sich der Breite an. Auch als Community-Projekt für ioBroker.
+
+</details>
 
 ## Neu: E-Auto und Wallbox
 
@@ -86,7 +152,7 @@ Zwei Autos, eine Wallbox? Trag beide unter `cars` ein. Die Karte erkennt aus Lad
 
 <img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/ev-flow.png" alt="E-Auto-Kachel im Energiefluss mit Akku-Balken in den Farben der Herkunft" width="560" align="right">
 
-Ein Verbraucher im Energiefluss kann ein E-Auto sein. Seine Kachel zeigt dann einen Akku-Balken mit Ladestand und Ziel, gefärbt nach der Herkunft des Ladestroms. Mit `hide_zero: true` erscheint sie nur, solange geladen wird.
+Ein Verbraucher im Energiefluss kann ein E-Auto sein. Seine Kachel zeigt dann den Ladestand in Prozent und als Akku-Balken, dazu das Ladeziel (zum Beispiel „63 % → 80 %“). Der Balken ist nach der Herkunft des Ladestroms gefärbt. Mit `hide_zero: true` erscheint sie nur, solange geladen wird.
 
 Einrichten: „Karte hinzufügen“ → **Energy-Cockpit E-Auto**, der Assistent führt in sieben Schritten durch Auto, Wallbox, Herkunft, Preis und Dienstwagen. Alles Weitere steht in der [Anleitung E-Auto](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md). Wünsche und Rückmeldungen gern in [#205](https://github.com/msucimaker3112/energy-cockpit/issues/205).
 
