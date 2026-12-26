@@ -57,6 +57,12 @@ async function run(){
   ok('Statistik: Batteriefarbe aus colors.battery_charge',/--bat:\s*34,\s*197,\s*94/.test(q(s,'.wrap').getAttribute('style')||''),q(s,'.wrap').getAttribute('style'));
   const s2=mount('energy-cockpit-stats-card',{colors:{battery:'#ff0000',battery_charge:'#22c55e'},pv_total:'sensor.dpv',grid_import_total:'sensor.dpv',grid_export_total:'sensor.dpv'});await wait(400);
   ok('Statistik: colors.battery hat Vorrang',/--bat:\s*255,\s*0,\s*0/.test(q(s2,'.wrap').getAttribute('style')||''),q(s2,'.wrap').getAttribute('style'));
+  // #244 (thaigner): consumer_groups_limit zeigt je Gruppe nur die stärksten Geräte, die Summe bleibt vollständig
+  e=mount(F,Object.assign(grp({entity:undefined}),{consumer_groups_limit:1}));await wait(800);
+  {const vis=[...e.shadowRoot.querySelectorAll('[data-k="g0"] .it')].filter(x=>x.offsetParent).map(x=>x.querySelector('.in').textContent);
+   ok('consumer_groups_limit: 1 zeigt nur das stärkste Gerät, Summe 320 W',vis.length===1&&vis[0]==='Waschmaschine'&&tx(e,'[data-k="g0"] > .val .num')==='320',vis.join(',')+' / '+tx(e,'[data-k="g0"] > .val .num'));
+   q(e,'[data-k="g0"] .g-hd').click();await wait(300);const dl=q(e,'.gdlg');
+   ok('Klick auf die Überschrift öffnet alle Geräte',!!dl&&dl.open&&dl.querySelectorAll('.d-it').length===2,dl&&dl.querySelectorAll('.d-it').length);if(dl&&dl.open)dl.close();}
   document.getElementById('res').textContent=(fail?fail+' FEHLER':'ALLE OK')+'\n'+lines.join('\n');
 }
 if(P.get('test'))run();else{const k=P.get('case')||'gruppe';const e=mount(F,k==='swap'?swap():Object.assign(grp(),{consumers:[{name:'Wallbox',entity:'sensor.wb',secondary:'sensor.soc',secondary_name:'SoC eAuto'}]}),null,+(P.get('w')||1000));setTimeout(()=>e.hass=hassOf(),1200);}

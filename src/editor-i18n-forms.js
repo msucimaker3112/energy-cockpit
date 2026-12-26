@@ -358,6 +358,7 @@
     'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'PV meter excludes battery charging (hybrid inverter)',
     'Raum': 'Room',
     'Räume und Geräte aus Bereichen vorschlagen': 'Suggest rooms and devices from areas',
+    'Geräte je Gruppe nach Leistung begrenzen (0 = alle)': 'Limit devices per group by power (0 = all)',
     'Reihenfolge der Geräte in Gruppen': 'Order of devices in groups',
     'Reiter beim Öffnen': 'Tab when opening',
     'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)': 'Hide idle consumers (below “Active from”)',

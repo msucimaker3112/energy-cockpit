@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.21 - MIT License */
+/*! energy-cockpit v0.53.0-beta.22 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -560,7 +560,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.21';
+  const V = '0.53.0-beta.22';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -3448,8 +3448,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .cons{padding:8px 10px;border-radius:14px}
 .cmp .cons .num{font-size:calc(1rem*var(--vs,1))}
 .cmp .grp{padding:8px 10px;border-radius:14px}
-.cmp .grp:not(.rest){cursor:pointer}
-.cmp .grp:not(.rest) .g-hd:after{content:'›';margin-left:auto;padding-left:6px;color:rgb(var(--mut));font-size:1.1rem;line-height:1}
+.grp.limited,.cmp .grp:not(.rest){cursor:pointer}
+.grp.limited .g-hd:after,.cmp .grp:not(.rest) .g-hd:after{content:'›';margin-left:auto;padding-left:6px;color:rgb(var(--mut));font-size:1.1rem;line-height:1}
 /* Kurzansicht: Tipp auf eine Gruppe öffnet ein Fenster mit allen Geräten */
 .gdlg{padding:0;width:min(92vw,440px);max-height:80vh;border-radius:24px;border:1px solid rgba(var(--c),.5);box-shadow:0 0 0 1px rgba(var(--c),.25),0 24px 60px rgba(0,0,0,.5);background:linear-gradient(160deg,rgba(var(--ov),.06),rgba(var(--ov),.012)),var(--panel);color:var(--txt);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;overflow:hidden}
 .gdlg::backdrop{background:rgba(0,0,0,.55)}
@@ -4283,7 +4283,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (G.length) {
       grps = G.map((g, i) => {
         if (!sam) links.push('g' + i);
-        return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
+        return `<div class="grp${this._groupLimit() ? ' limited' : ''}" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
           <div class="val"><span class="num">—</span><span class="unit"></span></div>
           <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity && (g.items || []).length ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
@@ -4375,7 +4375,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         ${grps}${sam ? '</div>' : ''}
       </div>
       <footer>${stats}</footer>
-    </div></ha-card>${cmp ? '<dialog class="gdlg"></dialog>' : ''}${this._whyOn ? '<dialog class="wdlg"></dialog>' : ''}`;
+    </div></ha-card>${cmp || this._groupLimit() ? '<dialog class="gdlg"></dialog>' : ''}${this._whyOn ? '<dialog class="wdlg"></dialog>' : ''}`;
 
     // pv.kwp / pv2.kwp (optional, #103): Anlagenleistung in kWp. Die Solar-Kachel zeigt rechts neben der Leistung, wie viel Prozent davon gerade erzeugt werden
     [['pv', 'pv'], ['pv2', 'pv2']].forEach(([k, cl]) => { if (this._kwp(c[k]) > 0) this.shadowRoot.querySelectorAll('.node.' + cl + ' .val').forEach((v) => { v.insertAdjacentHTML('beforeend', '<span class="shr kwp-big"><span class="num">—</span><span class="unit">%</span></span>'); }); });
@@ -4415,7 +4415,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: t.dataset.e }, bubbles: true, composed: true }));
           return;
         }
-        const g = this._cmp && e.target.closest('.grp[data-k^="g"]:not(.rest)');
+        const g = dlg && e.target.closest('.grp[data-k^="g"]:not(.rest)');
         if (g) this._openGroup(+g.dataset.k.slice(1));
       });
     }
@@ -5195,9 +5195,29 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._set('.b-chips', chips, true);
   }
 
+  _groupLimit() {
+    const n = this._c.consumer_groups_limit;
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  }
+
   // consumer_groups_sort: leistung. Aktive Geräte (über on_w) nach Leistung absteigend, darunter die übrigen in eingetragener Reihenfolge.
   // Gegen Springen: höchstens alle 10 s neu ordnen, und ein Gerät überholt seinen Vordermann nur mit deutlich mehr Leistung (10 % und 20 W)
   _sortGroup(i, g) {
+    const limit = this._groupLimit();
+    if (limit) {
+      // Nur die Anzeige begrenzen. Summe und Dialog brauchen weiterhin sämtliche Geräte.
+      const ranked = g.items.map((x, j) => ({ j, w: x.entity ? this._cw(x) : null }))
+        .sort((a, b) => (b.w ?? -Infinity) - (a.w ?? -Infinity));
+      this._gOrd[i] = ranked.map(x => x.j);
+      let visible = 0;
+      ranked.forEach(({ j }, rank) => {
+        const row = this._$(`[data-i="${i}-${j}"]`);
+        if (!row) return;
+        row.style.order = String(rank);
+        row.style.display = !row.classList.contains('off') && visible++ < limit ? '' : 'none';
+      });
+      return;
+    }
     const items = g.items || [], now = Date.now();
     let ord = this._gOrd[i];
     if (ord && ord.length === items.length && now - (ord.t || 0) < 10000) return;
@@ -5225,7 +5245,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const rows = (g.items || []).map((x, j) => {
       const st = x.entity ? h.states[x.entity] : null;
       if (!updateDialog && x.entity && (!st || st.state === 'unavailable')) return '';
-      const o = this._gSort && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
+      const o = (this._gSort || this._groupLimit()) && this._gOrd[i] ? this._gOrd[i].indexOf(j) : -1;
       return `<div class="d-it" data-j="${j}" data-e="${esc(x.entity || x.secondary)}"${o >= 0 ? ` style="order:${o}"` : ''}><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`;
     }).join('');
     const ico = g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`;
@@ -5924,7 +5944,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           // #151: Name der Entität erst setzen, wenn Home Assistant die Zustände geliefert hat (beim Aufbau der Karte fehlen sie noch)
           if (!x.name) { const nn = it.querySelector('.in'), nv = this._nm(x); if (nn && nn.textContent !== nv) nn.textContent = nv; }
         });
-        if (this._gSort) this._sortGroup(i, g);
+        if (this._gSort || this._groupLimit()) this._sortGroup(i, g);
         // #79: Gesamtsensor der Gruppe (entity, z. B. Zwischenzähler). Die Gruppe zeigt dann dessen Wert, die Zeile "Rest" die Differenz
         // zur Summe der Geräte (nie negativ). Erfasst ist dann der Messwert, nicht die Summe: So zählt nichts doppelt
         const tot = g.entity ? watt(h, g.entity) : null, gv = tot !== null ? tot : sum;
@@ -6059,7 +6079,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
     grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte / Мова', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
     daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', price_chart_under_weather: 'Strompreis-Balken direkt unter dem Wetter', price_chart_interval: 'Strompreis-Balken: Raster', price_chart_tibber: 'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', show_cost_rate: 'Kosten und Erlös pro Stunde anzeigen (Haus und Netz)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', sky_band: 'Farbiges Himmelsband', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', pv2_side: 'Zweite Solaranlage (PV 2): Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', secondary_position: 'Verbraucher: Zusatzwert und Kosten pro Stunde', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    roof_color: 'Dachfarbe in der 3D-Ansicht', consumer_groups_sort: 'Reihenfolge der Geräte in Gruppen', decimals: 'Nachkommastellen bei kWh (leer = automatisch)',
+    roof_color: 'Dachfarbe in der 3D-Ansicht', consumer_groups_sort: 'Reihenfolge der Geräte in Gruppen', consumer_groups_limit: 'Geräte je Gruppe nach Leistung begrenzen (0 = alle)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)',
     nav_path: 'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)', nav_label: 'Weiter-Schaltfläche: Text',
     secondary: 'Zusatzwert (Sensor, z. B. Temperatur)', secondary_name: 'Name vor dem Zusatzwert (z. B. SoC eAuto)', rest_name: 'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)', color: 'Farbe (z. B. #a78bfa)', image: 'Logo (Bild-URL, ersetzt das Symbol)',
   };
@@ -6391,6 +6411,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { name: 'pv2_side', selector: { select: { mode: 'dropdown', options: PV2SIDE } } },
       { name: 'roof_color', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'rot', label: 'Ziegelrot (Standard)' }, { value: 'anthrazit', label: 'Anthrazit' }, { value: 'schwarz', label: 'Schwarz' }, { value: 'grau', label: 'Grau' }, { value: 'braun', label: 'Braun' }, { value: 'gruen', label: 'Grün' }, { value: 'blau', label: 'Blau' }] } } },
       { name: 'consumer_groups_sort', selector: { select: { mode: 'dropdown', options: [{ value: 'konfiguriert', label: 'Wie eingetragen (Standard)' }, { value: 'leistung', label: 'Nach Leistung, aktive Geräte oben' }] } } },
+      numb('consumer_groups_limit', 0, undefined, 1),
       numb('decimals', 0, 3, 1),
       { name: 'compact', selector: { select: { mode: 'dropdown', options: COMPACT } } },
       { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die Zahlen in den Kacheln)' }, { value: '3', label: 'Dreifach (3)' }] } } },
@@ -7688,7 +7709,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.21:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.22:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -8855,7 +8876,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.21:';
+  const CACHE = 'ecs:0.53.0-beta.22:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -15021,6 +15042,7 @@ WD.addTranslations('da', {
     'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'PV meter excludes battery charging (hybrid inverter)',
     'Raum': 'Room',
     'Räume und Geräte aus Bereichen vorschlagen': 'Suggest rooms and devices from areas',
+    'Geräte je Gruppe nach Leistung begrenzen (0 = alle)': 'Limit devices per group by power (0 = all)',
     'Reihenfolge der Geräte in Gruppen': 'Order of devices in groups',
     'Reiter beim Öffnen': 'Tab when opening',
     'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)': 'Hide idle consumers (below “Active from”)',
@@ -15964,6 +15986,7 @@ WD.edAdd('en', {
     'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'Лічильник СЕС без заряду акумулятора (гібридний інвертор)',
     'Raum': 'Кімната',
     'Räume und Geräte aus Bereichen vorschlagen': 'Запропонувати кімнати й пристрої з зон',
+    'Geräte je Gruppe nach Leistung begrenzen (0 = alle)': 'Обмежити кількість пристроїв у групі за потужністю (0 = усі)',
     'Reihenfolge der Geräte in Gruppen': 'Порядок пристроїв у групах',
     'Reiter beim Öffnen': 'Вкладка під час відкриття',
     'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)': 'Ховати неактивних споживачів (нижче «Активний від»)',

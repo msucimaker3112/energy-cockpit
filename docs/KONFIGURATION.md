@@ -419,6 +419,16 @@ Es gibt drei Stufen: normal (ohne Angabe), `size: mittel` (eine Spalte breit, ab
 
 Die große Kachel belegt zwei Spalten. In der Kurzansicht (`compact`) und auf schmalen Bildschirmen bleibt sie einspaltig, die Zahl ist aber größer. Im Editor findest du das Feld „Größe der Kachel“ bei jedem Einzelverbraucher. Die Linien zu den Verbrauchern laufen hinter den Kacheln.
 
+**Nur die stärksten Geräte je Gruppe zeigen (optional):**
+
+```yaml
+consumer_groups_limit: 3
+```
+
+Jede Gruppenkachel zeigt höchstens drei Geräte, nach aktueller Leistung absteigend. Das Limit gilt für alle Gruppen einzeln und hat Vorrang vor `consumer_groups_sort`. Die Rangfolge folgt jedem Messwertwechsel ohne Wartezeit. Bei Gleichstand entscheidet die eingetragene Reihenfolge. Bereits ausgeblendete Geräte belegen keinen Platz. Die Zeile „Rest“ zählt nicht zum Limit. Die Summe berücksichtigt weiterhin alle Geräte. Ein Klick auf die Gruppenüberschrift öffnet die vollständige Liste wie in der Kurzansicht.
+
+Nur positive ganze Zahlen aktivieren die Begrenzung. Ohne Angabe oder mit `0` bleiben Darstellung und Sortierung unverändert.
+
 **Geräte in Gruppen nach Leistung sortieren (optional, `consumer_groups_sort: leistung`):** Die gerade aktiven Geräte stehen oben, das stärkste zuerst. Geräte unter `on_w` folgen in der eingetragenen Reihenfolge. Damit die Liste bei schwankenden Werten nicht springt, ordnet die Karte höchstens alle 10 Sekunden neu, und ein Gerät überholt ein anderes erst mit deutlich mehr Leistung (mehr als 10 % und 20 W). Das Fenster der Kurzansicht zeigt dieselbe Reihenfolge. Ohne Eintrag (oder mit `konfiguriert`) bleibt alles wie eingetragen. Die Gruppen selbst behalten ihren Platz.
 
 ```yaml

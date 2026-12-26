@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.21 - MIT License */
+/*! energy-cockpit v0.53.0-beta.22 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -772,6 +772,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)': 'Лічильник СЕС без заряду акумулятора (гібридний інвертор)',
     'Raum': 'Кімната',
     'Räume und Geräte aus Bereichen vorschlagen': 'Запропонувати кімнати й пристрої з зон',
+    'Geräte je Gruppe nach Leistung begrenzen (0 = alle)': 'Обмежити кількість пристроїв у групі за потужністю (0 = усі)',
     'Reihenfolge der Geräte in Gruppen': 'Порядок пристроїв у групах',
     'Reiter beim Öffnen': 'Вкладка під час відкриття',
     'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)': 'Ховати неактивних споживачів (нижче «Активний від»)',

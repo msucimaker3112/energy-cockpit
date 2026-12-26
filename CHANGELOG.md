@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.22 (Vorabversion)
+- **Energiefluss: Geräte je Gruppe begrenzen** ([#244](https://github.com/msucimaker3112/energy-cockpit/pull/244), thaigner): `consumer_groups_limit: 3` zeigt je Gruppe nur die drei Geräte mit der höchsten Leistung, ein Klick auf die Überschrift öffnet die ganze Liste. Die Summe zählt weiter alle Geräte. Ohne die Einstellung bleibt alles wie bisher.
+- **Statistik: Abstand über der Gas-Kachel** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Die Gas-Kachel klebte an der Kachel darüber.
+
 ## 0.53.0-beta.21 (Vorabversion)
 - **Zellspannungen übersichtlicher** ([#241](https://github.com/msucimaker3112/energy-cockpit/pull/241), Benny1496): Im Detailfenster der Zellspannungen ist bei Gleichstand jeweils nur eine Zelle als höchste bzw. niedrigste markiert. Die Zelldifferenz steht in Volt mit drei Nachkommastellen (z. B. 0,004 V).
 - **Neue Sprache: Dänisch** ([#237](https://github.com/msucimaker3112/energy-cockpit/pull/237), Holmehave): alle Kartentexte auf Dänisch, automatisch bei `da-DK` oder mit `language: da`. Der Editor bleibt wie bei den anderen neuen Sprachen auf Englisch.
