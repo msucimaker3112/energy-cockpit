@@ -17,6 +17,7 @@ body:
         - Geräte & Verbrauch (devices-card)
         - Statistik (stats-card)
         - Raum-Abrechnung (room-card)
+        - E-Auto (ev-card)
         - Editor / Assistent
         - Weiß nicht
     validations:
