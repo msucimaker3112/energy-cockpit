@@ -56,7 +56,7 @@ Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der A
 <summary><b>Energiefluss</b></summary>
 
 - **Quellen:** Solar (bis zu zwei Anlagen, einzelne Strings, Prognose für heute, morgen und übermorgen), Netz, ein oder mehrere Speicher mit Ladestand, Restlaufzeit und Akkupaketen samt Zellspannungen.
-- **Wohin der Strom geht:** Verbraucher und Räume mit eigener Linie, Leistung und Geräteliste, „Nicht erfasst“ mit dem Anteil, der gemessen wird.
+- **Wohin der Strom geht:** Verbraucher und Räume mit eigener Linie, Leistung und Geräteliste, „Nicht erfasst“ mit dem Anteil, der gemessen wird. Auf Wunsch nur die stärksten Geräte je Raum.
 - **E-Auto als Verbraucher:** Ladestand **in Prozent** und als Balken, Ladeziel und woher der Ladestrom kommt (Sonne, Speicher, Netz). Mehrere Autos an einer Wallbox.
 - **Besondere Anlagen:** Hybrid-Wechselrichter (AC/DC-Ansicht), Speicher vor dem Wechselrichter, zweite Anlage, die einen Speicher lädt, zweiter Netzzähler (zum Beispiel Wärmepumpe) als eigener Bezug oder in der Netz-Kachel.
 - **Mehr als Strom:** Gas oder Öl, Wasser, Solarthermie, Generator oder Notstrom.
@@ -81,10 +81,10 @@ Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der A
 <summary><b>Statistik</b></summary>
 
 - **Zeiträume:** Heute, Woche, Monat, Jahr und Gesamt, mit Pfeilen zum Zurückblättern und einem frei wählbaren Zeitraum.
-- **Geld:** Netzkosten, Solar-Ersparnis, Einspeiseerlös, Grundpreis, Amortisation der Anlage, Jahresbudget. Frühere Strompreise und Einspeisevergütungen werden richtig verrechnet, dynamische Stundenpreise auch.
+- **Geld:** Netzkosten, Solar-Ersparnis, Einspeiseerlös, Grundpreis, Amortisation der Anlage, Jahresbudget. Frühere Strompreise und eine monatlich wechselnde Einspeisevergütung werden richtig verrechnet, dynamische Stundenpreise auch.
 - **Verbrauch:** Autarkie, Eigenverbrauch, Grundlast mit einstellbarem Nachtfenster, Monatsvergleich, CO₂-Bilanz, Donut der Energiequellen, alle Jahre im Überblick.
 - **Kosten pro Verbraucher**, auch mit eigenem Netzzähler, und ein zweiter Netzzähler (zum Beispiel Wärmepumpe) mit eigenem Tarif.
-- **Gas:** Verbrauch und Kosten mit Grundpreis, Monatsbalken, Vergleich zum Vorjahr. Mehrere PV-Anlagen.
+- **Gas:** Verbrauch und Kosten mit Grundpreis, Balken nach Zeitraum (Stunden, Tage, Monate), Vergleich zum Vorjahr. Mehrere PV-Anlagen.
 
 </details>
 
@@ -92,7 +92,7 @@ Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der A
 <summary><b>Geräte &amp; Verbrauch</b></summary>
 
 - **Räume** mit Live-Leistung je Gerät und Schalten per Tipp.
-- **Kosten pro Gerät**, aufgeteilt in Netz und Sonne, für Heute, Woche, Monat und Jahr, mit Zurückblättern.
+- **Kosten pro Gerät**, aufgeteilt in Netz und Sonne, für Heute, Woche, Monat und Jahr, mit Zurückblättern. Preise je Monat, zum Beispiel für eine monatlich wechselnde Einspeisevergütung.
 - **Standby-Detektiv**, Strommix des Hauses, ruhige Anzeige auch bei vielen Steckdosen.
 
 </details>
