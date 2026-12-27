@@ -1,0 +1,39 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>energy-cockpit Energiefluss: tap_action (#247)</title>
+<style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
+<body><div id="host"></div><div id="res"></div>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script>
+/* Prüft #247 (Markus): tap_action je Kachel wie bei den Standardkarten. Ohne Einstellung öffnet die Kachel wie bisher den Verlauf (more-info der Kachel).
+   navigate springt zu einer Seite, perform-action ruft einen Dienst, more-info mit eigener Entität, none macht nichts. Aufruf: ?test=1&still=1 */
+const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
+const calls=[];
+const hass={states:{'sensor.pv':S(1000),'sensor.grid':S(200),'sensor.bat':S(0),'sensor.soc':S(60,'%'),'sensor.home':S(1200),'sensor.gas':S(3,'kW'),'sensor.pv_today':S(5,'kWh')},language:'de',locale:{language:'de'},config:{currency:'EUR'},
+  callService:async(d,s,data,target)=>{calls.push([d,s,data,target]);},callApi:async()=>[],callWS:async()=>({})};
+const base={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},home:{entity:'sensor.home'},gas:{entity:'sensor.gas'}};
+const host=document.getElementById('host');
+function mount(c){host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const lines=[];let fail=0;
+const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
+let infos=[];window.addEventListener('hass-more-info',(e)=>infos.push(e.detail.entityId));
+let navs=[];history.pushState=(st,t,u)=>navs.push(String(u)); // Seite liegt als Datei vor: Sprung nur mitschreiben
+async function run(){
+  const q=(e,s)=>e.shadowRoot.querySelector(s);
+  const tap=async(e,s)=>{infos=[];navs=[];calls.length=0;q(e,s).querySelector('.lbl,.num,.val')?q(e,s).querySelector('.val').click():q(e,s).click();await wait(50);};
+  let e=mount(base);await wait(1200);
+  await tap(e,'[data-k="pv"]');ok('ohne tap_action: Solar öffnet wie bisher den Verlauf',infos.join()==='sensor.pv',infos.join());
+  await tap(e,'[data-k="grid"]');ok('ohne tap_action: Netz öffnet wie bisher den Verlauf',infos.join()==='sensor.grid',infos.join());
+  e=mount({...base,pv:{entity:'sensor.pv',tap_action:{action:'navigate',navigation_path:'/energie-test'}},grid:{entity:'sensor.grid',tap_action:{action:'perform-action',perform_action:'switch.toggle',target:{entity_id:'switch.wallbox'}}},
+    battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10,tap_action:{action:'none'}},home:{entity:'sensor.home',tap_action:{action:'more-info',entity:'sensor.pv_today'}},gas:{entity:'sensor.gas',tap_action:{action:'call-service',service:'script.heizung',service_data:{mode:'eco'}}}});await wait(1200);
+  await tap(e,'[data-k="pv"]');ok('navigate: Solar springt zur Seite, kein Verlauf',navs.join()==='/energie-test'&&!infos.length,navs.join()+' | '+infos.join());
+  await tap(e,'[data-k="grid"]');ok('perform-action: Netz ruft den Dienst mit Ziel',calls.length===1&&calls[0][0]==='switch'&&calls[0][1]==='toggle'&&calls[0][3].entity_id==='switch.wallbox'&&!infos.length,JSON.stringify(calls));
+  await tap(e,'[data-k="bat"]');ok('none: Batterie macht nichts',!infos.length&&!calls.length&&!navs.length,infos.join());
+  {infos=[];q(e,'.hub').click();await wait(50);ok('more-info mit eigener Entität: Haus öffnet sensor.pv_today',infos.join()==='sensor.pv_today',infos.join());}
+  await tap(e,'[data-k="gas"]');ok('call-service (alte Schreibweise): Heizung ruft script.heizung mit Daten',calls.length===1&&calls[0][0]==='script'&&calls[0][1]==='heizung'&&calls[0][2].mode==='eco',JSON.stringify(calls));
+  {infos=[];const sb=q(e,'[data-k="bat"] .socbox[data-e]');if(sb){sb.click();await wait(50);}ok('Felder mit eigenem Verlauf in der Kachel (Ladestand) bleiben wie bisher',!sb||infos.join()==='sensor.soc',infos.join());}
+  document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
+}
+const P=new URLSearchParams(location.search);
+if(P.get('test'))run();else mount(base);
+</script></body></html>

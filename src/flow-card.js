@@ -1258,7 +1258,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     clearTimeout(this._fitT);
     this._fitT = setTimeout(refit, 2500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
-    const node = (k, cls, icon, label, color, ent, extra = '', conf = null, top = '', post = '') => `
+    this._tapM = { hub: c.home || null };
+    const node = (k, cls, icon, label, color, ent, extra = '', conf = null, top = '', post = '') => (this._tapM[k] = conf, '') + `
       <div class="node ${cls}" data-k="${k}" data-e="${esc(ent)}" style="--c:${color}">
         ${this._s3d ? `<div class="o3d" data-o="${k}"></div>` : ''}<div class="n-top"><span class="ico"><ha-icon icon="${esc(icon)}"></ha-icon></span><span class="lbl">${esc(label)}</span>${top}</div>
         <div class="val"><span class="num">—</span><span class="unit"></span></div>
@@ -1518,6 +1519,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
         // #178: Bedienelemente in der Verbraucher-Kachel öffnen kein Fenster
         if (e.target.closest('.c-ctl')) { const b = e.target.closest('[data-act]'); if (b) this._ctlAct(b); return; }
         const t = e.target.closest('[data-e]');
+        // #247 (Markus): tap_action je Kachel (Solar, Netz, Batterie, Haus, Heizung …), nur auf der Kachel selbst. Ohne Einstellung wie bisher
+        { const tile = e.target.closest('.node[data-k], .hub'), tk = tile && (tile.classList.contains('hub') ? 'hub' : tile.dataset.k), tc = tk && this._tapM ? this._tapM[tk] : null;
+          if (tc && tc.tap_action && (!t || t === tile) && WD.doAction(this, this._hass, tc.tap_action, tile.dataset.e || null)) { if (dlg && dlg.open) dlg.close(); return; } }
         if (t && t.dataset.e) {
           // Eigenes Fenster liegt ganz oben: vor dem Verlauf von Home Assistant schließen
           if (dlg && dlg.open) dlg.close();

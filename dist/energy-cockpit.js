@@ -305,6 +305,25 @@ const WD = (() => {
     window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
   };
 
+  // #247 (Markus): tap_action wie bei den Standardkarten von Home Assistant: more-info, navigate, url, perform-action (call-service), toggle, none.
+  // Gibt false zurück, wenn keine Aktion eingestellt ist: dann gilt das bisherige Verhalten der Karte
+  const doAction = (el, hass, a, ent) => {
+    if (!a || typeof a !== 'object' || !a.action) return false;
+    const e = a.entity || ent, k = a.action;
+    if (k === 'none') return true;
+    if (k === 'more-info') { if (e) el.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: e }, bubbles: true, composed: true })); return true; }
+    if (k === 'navigate') { if (a.navigation_path) haNavigate(a.navigation_path); return true; }
+    if (k === 'url') { if (a.url_path) window.open(a.url_path, a.new_tab === false ? '_self' : '_blank', 'noopener'); return true; }
+    if (k === 'toggle') { if (e && hass) hass.callService('homeassistant', 'toggle', { entity_id: e }); return true; }
+    if (k === 'perform-action' || k === 'call-service') {
+      const sv = a.perform_action || a.service;
+      if (sv && hass && sv.includes('.')) { const [d, n] = sv.split('.'); hass.callService(d, n, Object.assign({}, a.data || a.service_data || {}), a.target); }
+      return true;
+    }
+    if (k === 'fire-dom-event') { el.dispatchEvent(new CustomEvent('ll-custom', { detail: a, bubbles: true, composed: true })); return true; }
+    return false;
+  };
+
   // Keep-Awake für Echo Show (Silk): spielt nach einer Berührung eine lautlose Audiodatei in Schleife,
   // damit Silk den Browser nicht wegen Inaktivität schließt. Global, läuft über alle Ansichten weiter.
   const KA = (() => {
@@ -473,7 +492,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -4158,7 +4177,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     clearTimeout(this._fitT);
     this._fitT = setTimeout(refit, 2500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
-    const node = (k, cls, icon, label, color, ent, extra = '', conf = null, top = '', post = '') => `
+    this._tapM = { hub: c.home || null };
+    const node = (k, cls, icon, label, color, ent, extra = '', conf = null, top = '', post = '') => (this._tapM[k] = conf, '') + `
       <div class="node ${cls}" data-k="${k}" data-e="${esc(ent)}" style="--c:${color}">
         ${this._s3d ? `<div class="o3d" data-o="${k}"></div>` : ''}<div class="n-top"><span class="ico"><ha-icon icon="${esc(icon)}"></ha-icon></span><span class="lbl">${esc(label)}</span>${top}</div>
         <div class="val"><span class="num">—</span><span class="unit"></span></div>
@@ -4418,6 +4438,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
         // #178: Bedienelemente in der Verbraucher-Kachel öffnen kein Fenster
         if (e.target.closest('.c-ctl')) { const b = e.target.closest('[data-act]'); if (b) this._ctlAct(b); return; }
         const t = e.target.closest('[data-e]');
+        // #247 (Markus): tap_action je Kachel (Solar, Netz, Batterie, Haus, Heizung …), nur auf der Kachel selbst. Ohne Einstellung wie bisher
+        { const tile = e.target.closest('.node[data-k], .hub'), tk = tile && (tile.classList.contains('hub') ? 'hub' : tile.dataset.k), tc = tk && this._tapM ? this._tapM[tk] : null;
+          if (tc && tc.tap_action && (!t || t === tile) && WD.doAction(this, this._hass, tc.tap_action, tile.dataset.e || null)) { if (dlg && dlg.open) dlg.close(); return; } }
         if (t && t.dataset.e) {
           // Eigenes Fenster liegt ganz oben: vor dem Verlauf von Home Assistant schließen
           if (dlg && dlg.open) dlg.close();
@@ -6352,16 +6375,18 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     };
   }
 
+  // #247 (Markus): Aktion beim Antippen der Kachel, wie bei den Standardkarten. Leer = wie bisher
+  const tapF = () => ({ name: 'tap_action', label: 'Beim Antippen (leer = wie bisher: Verlauf)', selector: { ui_action: {} } });
   WD.flowForm = (c = {}) => ({
     dynamic: true,
     schema: [
       txt('title'),
-      sec('pv', 'Solar', [couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
-      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
+      sec('pv', 'Solar', [tapF(), couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
+      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [tapF(), couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(bool('daily_tiles', true), { label: 'Bezug und Einspeisung heute auch unten als Kacheln' }), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid', 'Netz', [tapF(), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(bool('daily_tiles', true), { label: 'Bezug und Einspeisung heute auch unten als Kacheln' }), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), { name: 'placement', label: 'Anzeige', selector: { select: { mode: 'dropdown', options: [{ value: 'consumers', label: 'Als Kachel bei den Verbrauchern (Standard)' }, { value: 'grid', label: 'Als Zeile in der Netz-Kachel' }] } } }, ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
-      sec('battery', 'Batterie', [
+      sec('battery', 'Batterie', [tapF(), 
         Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
         { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
         sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.battery, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('power_out', ['sensor']), ent('power_in', ['sensor']), ent('soc', ['sensor']), txt('name'), bool('invert', false),
@@ -6375,9 +6400,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       ...(!c.inverter?.entity || asList(c.batteries).some(filled) ? [
         sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
       ] : []),
-      sec('home', 'Haus (optional)', [ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
-      sec('generator', 'Generator / Notstromaggregat (eigene Kachel rechts)', [ent('entity', ['sensor']), txt('name'), { name: 'icon', selector: { icon: {} } }, ent('daily', ['sensor']), Object.assign(ent('fuel', ['sensor', 'input_number', 'number']), { label: 'Tankfüllstand (%)' }), Object.assign(bool('hide_zero', false), { label: 'Ausblenden, solange er nichts liefert' }), Object.assign(bool('add_to_home', false), { label: 'Zum berechneten Hausverbrauch zählen' }), bool('invert', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.generator, 'extra'))), ent('alarm', ['sensor', 'binary_sensor'])]),
-      sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [{ name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
+      sec('home', 'Haus (optional)', [tapF(), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
+      sec('generator', 'Generator / Notstromaggregat (eigene Kachel rechts)', [tapF(), ent('entity', ['sensor']), txt('name'), { name: 'icon', selector: { icon: {} } }, ent('daily', ['sensor']), Object.assign(ent('fuel', ['sensor', 'input_number', 'number']), { label: 'Tankfüllstand (%)' }), Object.assign(bool('hide_zero', false), { label: 'Ausblenden, solange er nichts liefert' }), Object.assign(bool('add_to_home', false), { label: 'Zum berechneten Hausverbrauch zählen' }), bool('invert', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.generator, 'extra'))), ent('alarm', ['sensor', 'binary_sensor'])]),
+      sec('gas', 'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)', [tapF(), { name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
@@ -14980,6 +15005,7 @@ WD.addTranslations('da', {
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
     'Ring (Standard)': 'Ring (default)',
     'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass: dots and inner ring like the house in the energy flow',
@@ -15929,6 +15955,7 @@ WD.edAdd('en', {
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
+    'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
     'Ring (Standard)': 'Кільце (стандарт)',
     'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло: точки та внутрішнє кільце, як у будинку в енергопотоці',

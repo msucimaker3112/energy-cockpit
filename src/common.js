@@ -303,6 +303,25 @@ const WD = (() => {
     window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
   };
 
+  // #247 (Markus): tap_action wie bei den Standardkarten von Home Assistant: more-info, navigate, url, perform-action (call-service), toggle, none.
+  // Gibt false zurück, wenn keine Aktion eingestellt ist: dann gilt das bisherige Verhalten der Karte
+  const doAction = (el, hass, a, ent) => {
+    if (!a || typeof a !== 'object' || !a.action) return false;
+    const e = a.entity || ent, k = a.action;
+    if (k === 'none') return true;
+    if (k === 'more-info') { if (e) el.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: e }, bubbles: true, composed: true })); return true; }
+    if (k === 'navigate') { if (a.navigation_path) haNavigate(a.navigation_path); return true; }
+    if (k === 'url') { if (a.url_path) window.open(a.url_path, a.new_tab === false ? '_self' : '_blank', 'noopener'); return true; }
+    if (k === 'toggle') { if (e && hass) hass.callService('homeassistant', 'toggle', { entity_id: e }); return true; }
+    if (k === 'perform-action' || k === 'call-service') {
+      const sv = a.perform_action || a.service;
+      if (sv && hass && sv.includes('.')) { const [d, n] = sv.split('.'); hass.callService(d, n, Object.assign({}, a.data || a.service_data || {}), a.target); }
+      return true;
+    }
+    if (k === 'fire-dom-event') { el.dispatchEvent(new CustomEvent('ll-custom', { detail: a, bubbles: true, composed: true })); return true; }
+    return false;
+  };
+
   // Keep-Awake für Echo Show (Silk): spielt nach einer Berührung eine lautlose Audiodatei in Schleife,
   // damit Silk den Browser nicht wegen Inaktivität schließt. Global, läuft über alle Ansichten weiter.
   const KA = (() => {
@@ -471,7 +490,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

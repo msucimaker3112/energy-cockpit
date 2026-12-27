@@ -186,6 +186,7 @@
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
     'Ring (Standard)': 'Ring (default)',
     'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass: dots and inner ring like the house in the energy flow',

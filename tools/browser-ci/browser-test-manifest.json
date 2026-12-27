@@ -108,6 +108,9 @@
       "path": "test/flow-grid2-place.html"
     },
     {
+      "path": "test/flow-tap.html"
+    },
+    {
       "path": "test/flow-gridside.html"
     },
     {
@@ -898,6 +901,20 @@
       "timeoutMs": 60000,
       "expectedAssertions": 17,
       "januaryAssertions": 17,
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "resultFormat": "german",
+      "fontMode": "inter"
+    },
+    {
+      "id": "flow-tap",
+      "path": "test/flow-tap.html",
+      "query": "test=1&still=1",
+      "timeoutMs": 60000,
+      "expectedAssertions": 8,
+      "januaryAssertions": 8,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2357,10 +2374,11 @@
         "flow-ring",
         "flow-show-split",
         "flow-sort",
+        "flow-tap",
         "flow-top",
         "flow-why"
       ],
-      "nominalChecks": 455,
+      "nominalChecks": 463,
       "scenarios": 24
     },
     {
@@ -2543,9 +2561,10 @@
         "flow-phonerows",
         "flow-show-split",
         "flow-sort",
+        "flow-tap",
         "flow-top"
       ],
-      "nominalChecks": 138,
+      "nominalChecks": 146,
       "timeoutMs": 780000,
       "planningMs": 1260000
     },
@@ -2749,5 +2768,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2214
+  "nominalChecks": 2222
 }

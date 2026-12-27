@@ -186,6 +186,7 @@
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
+    'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
     'Ring (Standard)': 'Кільце (стандарт)',
     'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло: точки та внутрішнє кільце, як у будинку в енергопотоці',
