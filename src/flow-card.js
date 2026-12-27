@@ -260,6 +260,9 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cons.on .num{color:rgb(var(--c))}
 .cons.ev{flex-wrap:wrap}
 .ev-top{margin:0 0 14px;display:flex;justify-content:center}
+.node.evn .car-glow{opacity:0}
+.node.evn.on .car-glow{opacity:1}
+.node.evn>.o3d svg{transform:scale(1.12)}
 .ev-top .cons{flex:0 1 460px;padding:13px 16px;border-color:rgba(var(--c),.35);background:linear-gradient(150deg,rgba(var(--c),.14),rgba(var(--c),.03) 65%),var(--panel)}
 .ev-top .cons.on{box-shadow:0 0 0 1px rgba(var(--c),.45),0 0 22px rgba(var(--c),.22)}
 .ev-top .cons .lbl{font-size:calc(.72rem*var(--ts,1))}
@@ -702,6 +705,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
     this._tsn = !isNaN(tsn) && !/^(normal|gross|sehr_gross)$/.test(String(this._c.text_size)) ? Math.min(4, Math.max(0.5, tsn)) : 0;
     this._c.consumers = arr(this._c.consumers).filter(used);
+    // cars (#249): E-Autos in eigenem Abschnitt. Intern Verbraucher mit ev, die nur anzeigen und nie mitzählen (die Wallbox zählt)
+    const cars = arr(this._c.cars).filter((x) => x && x.entity).map((x) => ({ name: x.name, entity: x.entity, icon: x.icon || 'mdi:car-electric', color: x.color || '#22c55e', hide_zero: true, _car: true,
+      ev: { soc: x.soc, target: x.target, status: x.status, plugged: x.plugged, charging: x.charging, tile: x.top === true } }));
+    if (cars.length) this._c.consumers = cars.concat(this._c.consumers);
     this._topCur = null; this._topPend = 0;
     // grid2 (optional, #29): zweiter Netzzähler, z. B. Wärmepumpe mit eigenem Zähler und Tarif (nur Bezug). Erscheint als Kachel bei den Verbrauchern,
     // zählt zum Hausverbrauch und im Ring zum Netz. Der Preis (price oder price_ct) steht als Kosten pro Stunde in der Kachel
@@ -1355,12 +1362,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     // groups_columns: Gruppen pro Reihe (Standard: alle in einer Reihe). Stehen Gruppen untereinander,
     // liefen einzelne Linien durch die oberen Gruppen; ohne ausdrückliches groups_lines gilt dann die Sammel-Linie.
+    // ev.tile (#249): E-Auto als eigene Kachel links über Solar. Zeigt nur an und zählt nicht mit
+    const isTile = (x) => !!(x && x.ev && typeof x.ev === 'object' && x.ev.tile === true);
     const gc = Math.max(0, parseInt(c.groups_columns, 10) || 0);
     this._gc = gc;
     const nGrp = (c.consumer_groups || []).length + (c.rest !== false && !c.hide_rest && (c.consumer_groups || []).length ? 1 : 0);
     // In der Kurzansicht (compact) brechen Gruppen und Geräte frei um: ebenfalls Sammel-Linie, sofern groups_lines nicht gesetzt ist
     const cmp = !!this._cmp;
-    const sam = (c.groups_lines === 'sammel' || (!c.groups_lines && ((gc > 0 && gc < nGrp) || cmp))) &&(c.consumers.length > 0 || (c.consumer_groups || []).length > 0);
+    const sam = (c.groups_lines === 'sammel' || (!c.groups_lines && ((gc > 0 && gc < nGrp) || cmp))) &&(c.consumers.some((x) => !isTile(x)) || (c.consumer_groups || []).length > 0);
     this._sam = sam;
     if (sam) links.push('bundle');
     // show_share (optional): Anteil jedes Verbrauchers am Hausverbrauch in Prozent, rechts neben dem Wert
@@ -1372,19 +1381,33 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const secTop = c.secondary_position === 'title';
     // E-Auto oben (optional, #205 MacSnake): ev.top: true stellt den Verbraucher als eigene, hervorgehobene Kachel über den Energiefluss
     const evTopOf = (x) => !!(x && x.ev && typeof x.ev === 'object' && x.ev.top === true);
-    this._evTopSet = new Set(c.consumers.map((x, i) => (evTopOf(x) ? i : -1)).filter((i) => i >= 0));
+    this._evTopSet = new Set(c.consumers.map((x, i) => (evTopOf(x) || isTile(x) ? i : -1)).filter((i) => i >= 0));
+    let tiles = '';
     const consT = c.consumers.map((x, i) => {
-      if (x.entity && !sam && !evTopOf(x)) links.push('c' + i);
+      if (x.entity && (isTile(x) || (!sam && !evTopOf(x)))) links.push('c' + i);
       const ctl = this._ctl[i];
+      if (isTile(x)) {
+        const tile = node('c' + i, 'evn', x.icon || 'mdi:car-electric', x.name || x.entity, rgb(x.color, '167,139,250'), x.tap_entity || x.entity || x.secondary);
+        tiles += this._s3d ? tile.replace(`data-o="c${i}"></div>`, `data-o="c${i}">${WD.D3.car('car' + i)}</div>`) : tile;
+        return '';
+      }
       return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}${secTop ? ' st' : ''}${evTopOf(x) ? ' evtop' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
         <div class="c-txt">${secTop ? `<div class="c-tl"><span class="lbl">${esc(x.name || x.entity)}</span><span class="c-sec"></span></div>` : `<span class="lbl">${esc(x.name || x.entity)}</span>`}<span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
         ${secTop ? '' : '<span class="c-sec"></span>'}${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
     });
     const cons = consT.filter((x, i) => !this._evTopSet.has(i)).join(''), evTop = consT.filter((x, i) => this._evTopSet.has(i)).join('');
+    if (tiles) {
+      // Die Auto-Kacheln stehen in derselben Spalte wie Solar (und Solarthermie), darüber
+      const col = '<div class="side side-pv">';
+      const pvN = nodes.match(/\n      <div class="node pv[ "][\s\S]*?\n      <\/div>/);
+      if (nodes.includes(col)) nodes = nodes.replace(col, () => col + tiles);
+      else if (pvN) nodes = nodes.replace(pvN[0], () => `${col}${tiles}${pvN[0]}</div>`);
+      else nodes = `${col}${tiles}</div>` + nodes;
+    }
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
-    const restC = c.consumers.length > 0 && !(c.consumer_groups || []).length && (c.hide_rest === false || (c.show_rest === true && c.hide_rest !== true)) && c.rest !== false;
+    const restC = c.consumers.some((x) => !isTile(x)) && !(c.consumer_groups || []).length && (c.hide_rest === false || (c.show_rest === true && c.hide_rest !== true)) && c.rest !== false;
     if (restC && !sam) links.push('crest');
     // #95 (PV-Joe): show_share auch bei "Nicht erfasst" und in der Kurzansicht
     const consRest = restC ? `<div class="cons rest${showShare ? ' sh' : ''}" data-k="crest" style="--c:${PAL.mut}">
@@ -1741,7 +1764,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || L.el.classList.contains('evn') || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -1850,9 +1873,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const h = this._hass, l = Array.isArray(ev.cars) && ev.cars.length ? ev.cars : [ev];
     return l.some((x) => x && typeof x === 'object' && [x.plugged, x.status, x.charging].some((id) => id && h.states[id] && /^(on|true|plugged|plugged_in|plugged_not_charging|connected|dc_connected|ac_connected|charging|ready|waiting)$/i.test(String(h.states[id].state))));
   }
-  _evTile(el, ev, on) {
+  // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
+  _evCar(ev) {
     const h = this._hass;
-    // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
     let car = ev, nm = '';
     if (Array.isArray(ev.cars) && ev.cars.length) {
       const sc = (x) => { const st = (id) => (id && h.states[id] ? String(h.states[id].state) : ''); const a = st(x.charging) + ' ' + st(x.status), b = st(x.plugged) + ' ' + st(x.status);
@@ -1860,6 +1883,20 @@ class EnergyCockpitFlowCard extends HTMLElement {
       let bi = 0, bs = -1; ev.cars.forEach((x, i) => { const v = x && typeof x === 'object' ? sc(x) : -1; if (v > bs) { bs = v; bi = i; } });
       car = ev.cars[bi] || {}; nm = car.name || '';
     }
+    return { car, nm };
+  }
+  // E-Auto als eigene Kachel (#249): Status-Schild, Ladestand und Ladeziel wie bei den Kacheln der Quellen
+  _evNode(i, el, ev, on, p) {
+    const h = this._hass, { car } = this._evCar(ev);
+    const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
+    this._set(`[data-k="c${i}"] .tag`, p === null ? T('tag.offline') : on ? T('car.charging') : this._evPlug(ev) ? T('car.plugged') : T('tag.idle'));
+    const row = (l, v) => `<div class="sr"><span>${esc(l)}</span><b>${v}</b></div>`;
+    const html = (car.soc ? row(T('car.soc'), soc === null ? '—' : nf(soc, 0) + ' %') : '') + (tgt === null ? '' : row(T('car.target'), nf(tgt, 0) + ' %'));
+    const sub = el.querySelector('.sub');
+    if (sub && sub._ev !== html) { sub._ev = html; sub.innerHTML = html; }
+  }
+  _evTile(el, ev, on) {
+    const h = this._hass, { car, nm } = this._evCar(ev);
     const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
     const sp = ev.split && typeof ev.split === 'object' ? ev.split : {};
     const pv = Math.max(0, WD.watt(h, sp.pv) || 0), bat = Math.max(0, WD.watt(h, sp.battery) || 0), gr = Math.max(0, WD.watt(h, sp.grid) || 0), tot = pv + bat + gr;
@@ -3001,12 +3038,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (x._g2 && on) { const pr = WD.price(h, c.grid2.price, c.grid2.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         // eigener Preis je Verbraucher (optional): price (Sensor, Euro pro kWh) oder price_ct (Cent pro kWh), zum Beispiel ein Wärmepumpentarif. Ein eigener Zusatzwert (secondary) hat Vorrang
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
-        sumAll += p || 0;
+        // E-Autos aus cars[] und als eigene Kachel zählen nicht mit
+        const noSum = x._car || !!(x.ev && typeof x.ev === 'object' && x.ev.tile === true);
+        if (!noSum) sumAll += p || 0;
         pw[i] = p || 0;
         // E-Auto: schon beim Anstecken sichtbar (inaktiv, mit Namen), nicht erst beim Laden
         if (this._hzOn('c') || x.hide_zero === true) this._hz('c' + i, (p === null || p <= onW(x)) && !(x.ev && typeof x.ev === 'object' && this._evPlug(x.ev)));
-        if (x.ev && typeof x.ev === 'object') this._evTile(el, x.ev, on);
-        this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
+        if (x.ev && typeof x.ev === 'object') { if (x.ev.tile === true) this._evNode(i, el, x.ev, on, p); else this._evTile(el, x.ev, on); }
+        if (!noSum) this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);
         this._anim('c' + i, p, el);
         if (showShare) this._set(`[data-k="c${i}"] .shr .num`, p === null || !(home > TH) ? '—' : String(Math.min(999, Math.round(p / home * 100))));

@@ -540,6 +540,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
       'pill.aut': 'Autarkie', 'pill.self': 'Eigenverbrauch', 'pv.use.home': 'Haus', 'pv.use.bat': 'Batterie', 'pv.use.grid': 'Netz', 'pv.use.store': 'Speicher',
       'stat.pv': 'Solar heute', 'stat.fc1': 'Solar morgen', 'stat.fc2': 'Solar übermorgen', 'stat.fc0': 'Prognose heute', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose übermorgen', 'stat.imp': 'Bezug heute', 'stat.exp': 'Einspeisung', 'stat.expd': 'Einspeisung heute', 'stat.bat': 'Batterie ± heute', 'stat.batc': 'Batterie geladen', 'stat.batd': 'Batterie entladen', 'stat.aut': 'Autarkie heute',
       'mix.pv': 'Solar', 'mix.bat': 'Batterie', 'mix.grid': 'Netz',
+      'car.charging': 'Lädt', 'car.plugged': 'Angesteckt', 'car.soc': 'Ladestand', 'car.target': 'Ladeziel',
       'tag.offline': 'Offline', 'tag.producing': 'Erzeugung', 'tag.idle': 'Inaktiv', 'tag.balanced': 'Ausgeglichen',
       'tag.import': 'Bezug', 'tag.export': 'Einspeisung', 'tag.standby': 'Inaktiv', 'tag.charging': 'Ladung', 'tag.discharging': 'Entladung', 'tag.passthrough': 'Durchleitung',
       'bat.io': 'Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.split': ' (Haus <b>{home}</b> · Netz <b>{grid}</b>)', 'bat.shared': 'Gemeinsamer Sensor mit <b>{name}</b>',
@@ -1726,7 +1727,39 @@ const roof = (v) => {
 };
 // Maße des Rings aus house() (R = 92): für den Anschluss der Linien in der Karte
 const ring = { w: 2 * (92 * 1.23 + 6), bottom: 92 * 0.71 + 8, rx: 92 * Math.SQRT2 * C, ry: 92 * Math.SQRT2 * S };
-WD.D3 = { stack, solar, meter, house, boiler, heatpump, wmeter, css, draw, ring, roof };
+// E-Auto als eigene Kachel (#249): kompakter SUV mit denselben Werkzeugen wie Haus, Batterie und Zähler
+function car(pre){
+  const W=70,L=156,all=[];
+  const Q=(x,y,z)=>{all.push(P(x,y,z));return [x,y,z];};
+  const face=(a,style)=>poly(a.map((q)=>Q(...q)),style);
+  const defs=grad(pre+'hl','var(--hl0)','var(--hl1)')+grad(pre+'hr','var(--hr0)','var(--hr1)')+grad(pre+'ht','var(--ht0)','var(--ht1)',1,1)+glow(pre+'sh','var(--shadow)',1)+glow(pre+'gl','rgb(var(--c,167,139,250))',.55);
+  const ctr=P(L/2,W/2,0);
+  let body=`<ellipse cx="${ctr[0]+6}" cy="${ctr[1]+8}" rx="128" ry="62" fill="url(#${pre}sh)"/><ellipse class="car-glow" cx="${ctr[0]}" cy="${ctr[1]+4}" rx="132" ry="66" fill="url(#${pre}gl)"/>`;
+  // Seitenprofil (x, z) eines kompakten SUV, über die Breite gezogen
+  const prism=(prof,y0,y1,side)=>{
+    for(let i=0;i<prof.length;i++){
+      const a=prof[i],b=prof[(i+1)%prof.length],nx=-(b[1]-a[1]),nz=b[0]-a[0];
+      if(nx+nz>0.1)body+=face([[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],`fill:url(#${pre}${nx>nz?'hr':'ht'});stroke:var(--edge);stroke-width:.8;stroke-linejoin:round`);
+    }
+    body+=face(prof.map((q)=>[q[0],y1,q[1]]),`fill:url(#${pre}${side});stroke:var(--edge);stroke-width:1;stroke-linejoin:round`);
+  };
+  prism([[0,16],[0,46],[8,54],[108,54],[146,46],[156,38],[156,16]],0,W,'hl');
+  prism([[6,54],[16,82],[30,87],[78,87],[90,84],[116,54]],6,W-6,'hl');
+  // Fenster an der Seite und Frontscheibe
+  const s=W-5.5;
+  body+=face([[17,s,58],[23,s,79],[52,s,81],[52,s,58]],'fill:#7fb6e6;fill-opacity:.85');
+  body+=face([[57,s,58],[57,s,81],[86,s,80],[108,s,58]],'fill:#7fb6e6;fill-opacity:.85');
+  body+=face([[113,11,57],[92,11,81],[92,W-11,81],[113,W-11,57]],'fill:#a8d3f5;fill-opacity:.8');
+  // Scheinwerfer
+  body+=face([[156.5,8,30],[156.5,24,30],[156.5,24,36],[156.5,8,36]],'fill:#ffe9a8');
+  body+=face([[156.5,W-24,30],[156.5,W-8,30],[156.5,W-8,36],[156.5,W-24,36]],'fill:#ffe9a8');
+  // Räder in der Seitenebene
+  const wheel=(cx,r,y,style)=>face(Array.from({length:28},(_,i)=>{const t=i/28*Math.PI*2;return [cx+r*Math.cos(t),y,18+r*Math.sin(t)];}),style);
+  [32,124].forEach((x)=>{body+=wheel(x,21,W+.5,'fill:var(--slot)')+wheel(x,17,W+2,'fill:#0b0f18')+wheel(x,9,W+3,'fill:var(--alu0)')+wheel(x,3,W+3.5,'fill:var(--alu1)');});
+  const xs=all.map((q)=>q[0]),ys=all.map((q)=>q[1]),x0=Math.min(...xs)-10,y0=Math.min(...ys)-10;
+  return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs)-x0+12).toFixed(1)} ${(Math.max(...ys)-y0+18).toFixed(1)}" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
+}
+WD.D3 = { stack, solar, meter, house, boiler, heatpump, wmeter, car, css, draw, ring, roof };
 })();
 
 
@@ -3211,6 +3244,9 @@ svg.links{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible
 .cons.on .num{color:rgb(var(--c))}
 .cons.ev{flex-wrap:wrap}
 .ev-top{margin:0 0 14px;display:flex;justify-content:center}
+.node.evn .car-glow{opacity:0}
+.node.evn.on .car-glow{opacity:1}
+.node.evn>.o3d svg{transform:scale(1.12)}
 .ev-top .cons{flex:0 1 460px;padding:13px 16px;border-color:rgba(var(--c),.35);background:linear-gradient(150deg,rgba(var(--c),.14),rgba(var(--c),.03) 65%),var(--panel)}
 .ev-top .cons.on{box-shadow:0 0 0 1px rgba(var(--c),.45),0 0 22px rgba(var(--c),.22)}
 .ev-top .cons .lbl{font-size:calc(.72rem*var(--ts,1))}
@@ -3653,6 +3689,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._upMs = !isNaN(ui) && ui > 0 ? Math.min(60, Math.max(1, ui)) * 1000 : null;
     this._tsn = !isNaN(tsn) && !/^(normal|gross|sehr_gross)$/.test(String(this._c.text_size)) ? Math.min(4, Math.max(0.5, tsn)) : 0;
     this._c.consumers = arr(this._c.consumers).filter(used);
+    // cars (#249): E-Autos in eigenem Abschnitt. Intern Verbraucher mit ev, die nur anzeigen und nie mitzählen (die Wallbox zählt)
+    const cars = arr(this._c.cars).filter((x) => x && x.entity).map((x) => ({ name: x.name, entity: x.entity, icon: x.icon || 'mdi:car-electric', color: x.color || '#22c55e', hide_zero: true, _car: true,
+      ev: { soc: x.soc, target: x.target, status: x.status, plugged: x.plugged, charging: x.charging, tile: x.top === true } }));
+    if (cars.length) this._c.consumers = cars.concat(this._c.consumers);
     this._topCur = null; this._topPend = 0;
     // grid2 (optional, #29): zweiter Netzzähler, z. B. Wärmepumpe mit eigenem Zähler und Tarif (nur Bezug). Erscheint als Kachel bei den Verbrauchern,
     // zählt zum Hausverbrauch und im Ring zum Netz. Der Preis (price oder price_ct) steht als Kosten pro Stunde in der Kachel
@@ -4306,12 +4346,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     // groups_columns: Gruppen pro Reihe (Standard: alle in einer Reihe). Stehen Gruppen untereinander,
     // liefen einzelne Linien durch die oberen Gruppen; ohne ausdrückliches groups_lines gilt dann die Sammel-Linie.
+    // ev.tile (#249): E-Auto als eigene Kachel links über Solar. Zeigt nur an und zählt nicht mit
+    const isTile = (x) => !!(x && x.ev && typeof x.ev === 'object' && x.ev.tile === true);
     const gc = Math.max(0, parseInt(c.groups_columns, 10) || 0);
     this._gc = gc;
     const nGrp = (c.consumer_groups || []).length + (c.rest !== false && !c.hide_rest && (c.consumer_groups || []).length ? 1 : 0);
     // In der Kurzansicht (compact) brechen Gruppen und Geräte frei um: ebenfalls Sammel-Linie, sofern groups_lines nicht gesetzt ist
     const cmp = !!this._cmp;
-    const sam = (c.groups_lines === 'sammel' || (!c.groups_lines && ((gc > 0 && gc < nGrp) || cmp))) &&(c.consumers.length > 0 || (c.consumer_groups || []).length > 0);
+    const sam = (c.groups_lines === 'sammel' || (!c.groups_lines && ((gc > 0 && gc < nGrp) || cmp))) &&(c.consumers.some((x) => !isTile(x)) || (c.consumer_groups || []).length > 0);
     this._sam = sam;
     if (sam) links.push('bundle');
     // show_share (optional): Anteil jedes Verbrauchers am Hausverbrauch in Prozent, rechts neben dem Wert
@@ -4323,19 +4365,33 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const secTop = c.secondary_position === 'title';
     // E-Auto oben (optional, #205 MacSnake): ev.top: true stellt den Verbraucher als eigene, hervorgehobene Kachel über den Energiefluss
     const evTopOf = (x) => !!(x && x.ev && typeof x.ev === 'object' && x.ev.top === true);
-    this._evTopSet = new Set(c.consumers.map((x, i) => (evTopOf(x) ? i : -1)).filter((i) => i >= 0));
+    this._evTopSet = new Set(c.consumers.map((x, i) => (evTopOf(x) || isTile(x) ? i : -1)).filter((i) => i >= 0));
+    let tiles = '';
     const consT = c.consumers.map((x, i) => {
-      if (x.entity && !sam && !evTopOf(x)) links.push('c' + i);
+      if (x.entity && (isTile(x) || (!sam && !evTopOf(x)))) links.push('c' + i);
       const ctl = this._ctl[i];
+      if (isTile(x)) {
+        const tile = node('c' + i, 'evn', x.icon || 'mdi:car-electric', x.name || x.entity, rgb(x.color, '167,139,250'), x.tap_entity || x.entity || x.secondary);
+        tiles += this._s3d ? tile.replace(`data-o="c${i}"></div>`, `data-o="c${i}">${WD.D3.car('car' + i)}</div>`) : tile;
+        return '';
+      }
       return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}${ctl.length ? ' has-ctl' : ''}${x.ev && typeof x.ev === 'object' ? ' ev' : ''}${secTop ? ' st' : ''}${evTopOf(x) ? ' evtop' : ''}" data-k="c${i}" data-e="${esc(x.tap_entity || x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
         ${x.image ? `<span class="ico logo"><img src="${esc(x.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:power-plug')}"></ha-icon></span>`}
         <div class="c-txt">${secTop ? `<div class="c-tl"><span class="lbl">${esc(x.name || x.entity)}</span><span class="c-sec"></span></div>` : `<span class="lbl">${esc(x.name || x.entity)}</span>`}<span class="val"><span class="num">—</span><span class="unit"></span>${showShare && x.entity ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : ''}</span></div>
         ${secTop ? '' : '<span class="c-sec"></span>'}${x.ev && typeof x.ev === 'object' ? `<div class="c-ev"><div class="evb"><i class="f"></i><i class="t"></i></div><span class="evt"></span></div>` : ''}${ctl.length ? `<div class="c-ctl" data-ci="${i}">${ctl.map((q, j) => `<div class="ctl" data-cj="${j}"></div>`).join('')}</div>` : ''}</div>`;
     });
     const cons = consT.filter((x, i) => !this._evTopSet.has(i)).join(''), evTop = consT.filter((x, i) => this._evTopSet.has(i)).join('');
+    if (tiles) {
+      // Die Auto-Kacheln stehen in derselben Spalte wie Solar (und Solarthermie), darüber
+      const col = '<div class="side side-pv">';
+      const pvN = nodes.match(/\n      <div class="node pv[ "][\s\S]*?\n      <\/div>/);
+      if (nodes.includes(col)) nodes = nodes.replace(col, () => col + tiles);
+      else if (pvN) nodes = nodes.replace(pvN[0], () => `${col}${tiles}${pvN[0]}</div>`);
+      else nodes = `${col}${tiles}</div>` + nodes;
+    }
     this._topDirty = true;
     // Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen, aber nur wenn show_rest: true oder hide_rest: false ausdrücklich gesetzt ist (#34, #58)
-    const restC = c.consumers.length > 0 && !(c.consumer_groups || []).length && (c.hide_rest === false || (c.show_rest === true && c.hide_rest !== true)) && c.rest !== false;
+    const restC = c.consumers.some((x) => !isTile(x)) && !(c.consumer_groups || []).length && (c.hide_rest === false || (c.show_rest === true && c.hide_rest !== true)) && c.rest !== false;
     if (restC && !sam) links.push('crest');
     // #95 (PV-Joe): show_share auch bei "Nicht erfasst" und in der Kurzansicht
     const consRest = restC ? `<div class="cons rest${showShare ? ' sh' : ''}" data-k="crest" style="--c:${PAL.mut}">
@@ -4692,7 +4748,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const ncx = (left + right) / 2, ncy = (top + bottom) / 2;
       let ax, ay, tx, ty;
       // Erzeuger, Netz und Batterie stehen neben dem Ring: Linie immer seitlich anschließen (nie hinter anderen Kacheln)
-      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
+      const sideOnly = (this._mode !== 'narrow' || this._cmp) && (['pv', 'pv2', 'grid', 'gas', 'sth', 'gen'].includes(L.k) || L.el.classList.contains('evn') || /^water\d*$/.test(L.k) || /^bat\d*$/.test(L.k));
       if (!sideOnly && top > cy + R * 0.7) { ax = ncx; ay = top; tx = 0; ty = -1; }
       else if (!sideOnly && bottom < cy - R * 0.7) { ax = ncx; ay = bottom; tx = 0; ty = 1; }
       else if (ncx < cx) { ax = right; ay = ncy; tx = 1; ty = 0; }
@@ -4801,9 +4857,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const h = this._hass, l = Array.isArray(ev.cars) && ev.cars.length ? ev.cars : [ev];
     return l.some((x) => x && typeof x === 'object' && [x.plugged, x.status, x.charging].some((id) => id && h.states[id] && /^(on|true|plugged|plugged_in|plugged_not_charging|connected|dc_connected|ac_connected|charging|ready|waiting)$/i.test(String(h.states[id].state))));
   }
-  _evTile(el, ev, on) {
+  // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
+  _evCar(ev) {
     const h = this._hass;
-    // Mehrere Autos an einer Wallbox (#205): ev.cars, angezeigt wird das Auto, das gerade lädt (Ladestatus), sonst das angesteckte, sonst das erste
     let car = ev, nm = '';
     if (Array.isArray(ev.cars) && ev.cars.length) {
       const sc = (x) => { const st = (id) => (id && h.states[id] ? String(h.states[id].state) : ''); const a = st(x.charging) + ' ' + st(x.status), b = st(x.plugged) + ' ' + st(x.status);
@@ -4811,6 +4867,20 @@ class EnergyCockpitFlowCard extends HTMLElement {
       let bi = 0, bs = -1; ev.cars.forEach((x, i) => { const v = x && typeof x === 'object' ? sc(x) : -1; if (v > bs) { bs = v; bi = i; } });
       car = ev.cars[bi] || {}; nm = car.name || '';
     }
+    return { car, nm };
+  }
+  // E-Auto als eigene Kachel (#249): Status-Schild, Ladestand und Ladeziel wie bei den Kacheln der Quellen
+  _evNode(i, el, ev, on, p) {
+    const h = this._hass, { car } = this._evCar(ev);
+    const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
+    this._set(`[data-k="c${i}"] .tag`, p === null ? T('tag.offline') : on ? T('car.charging') : this._evPlug(ev) ? T('car.plugged') : T('tag.idle'));
+    const row = (l, v) => `<div class="sr"><span>${esc(l)}</span><b>${v}</b></div>`;
+    const html = (car.soc ? row(T('car.soc'), soc === null ? '—' : nf(soc, 0) + ' %') : '') + (tgt === null ? '' : row(T('car.target'), nf(tgt, 0) + ' %'));
+    const sub = el.querySelector('.sub');
+    if (sub && sub._ev !== html) { sub._ev = html; sub.innerHTML = html; }
+  }
+  _evTile(el, ev, on) {
+    const h = this._hass, { car, nm } = this._evCar(ev);
     const soc = WD.num(h, car.soc), tgt = WD.val(h, car.target, null);
     const sp = ev.split && typeof ev.split === 'object' ? ev.split : {};
     const pv = Math.max(0, WD.watt(h, sp.pv) || 0), bat = Math.max(0, WD.watt(h, sp.battery) || 0), gr = Math.max(0, WD.watt(h, sp.grid) || 0), tot = pv + bat + gr;
@@ -5952,12 +6022,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (x._g2 && on) { const pr = WD.price(h, c.grid2.price, c.grid2.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         // eigener Preis je Verbraucher (optional): price (Sensor, Euro pro kWh) oder price_ct (Cent pro kWh), zum Beispiel ein Wärmepumpentarif. Ein eigener Zusatzwert (secondary) hat Vorrang
         else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
-        sumAll += p || 0;
+        // E-Autos aus cars[] und als eigene Kachel zählen nicht mit
+        const noSum = x._car || !!(x.ev && typeof x.ev === 'object' && x.ev.tile === true);
+        if (!noSum) sumAll += p || 0;
         pw[i] = p || 0;
         // E-Auto: schon beim Anstecken sichtbar (inaktiv, mit Namen), nicht erst beim Laden
         if (this._hzOn('c') || x.hide_zero === true) this._hz('c' + i, (p === null || p <= onW(x)) && !(x.ev && typeof x.ev === 'object' && this._evPlug(x.ev)));
-        if (x.ev && typeof x.ev === 'object') this._evTile(el, x.ev, on);
-        this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
+        if (x.ev && typeof x.ev === 'object') { if (x.ev.tile === true) this._evNode(i, el, x.ev, on, p); else this._evTile(el, x.ev, on); }
+        if (!noSum) this._wyItems.push({ n: x.name || x.entity, w: p || 0, c: x.color });
         el.classList.toggle('on', on);
         this._anim('c' + i, p, el);
         if (showShare) this._set(`[data-k="c${i}"] .shr .num`, p === null || !(home > TH) ? '—' : String(Math.min(999, Math.round(p / home * 100))));
@@ -6442,6 +6514,16 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       // #84: Solarthermie (eigene Kachel unter Solar, Wärme, zählt nicht zum Strom)
       sec('solar_thermal', 'Solarthermie (eigene Kachel unter Solar, optional)', [Object.assign(ent('entity', ['sensor']), { label: 'Aktuelle Leistung (kW oder W)' }), txt('name'), { name: 'type', label: 'Kollektor', selector: { select: { mode: 'dropdown', options: [{ value: '', label: 'Standard-Symbol' }, { value: 'tube', label: 'Röhrenkollektor' }, { value: 'flat', label: 'Flachkollektor' }] } } }, Object.assign(ent('pump', ['sensor', 'binary_sensor', 'switch']), { label: 'Solarkreispumpe (an/aus)' }), Object.assign(ent('daily', ['sensor']), { label: 'Wärme heute (kWh)' }), Object.assign(ent('saved', ['sensor']), { label: 'Strom gespart heute (kWh)' }), Object.assign(ent('collector', ['sensor']), { label: 'Kollektortemperatur' }), Object.assign(ent('tank', ['sensor']), { label: 'Speicher 1: Temperatur' }), Object.assign(ent('tank2', ['sensor']), { label: 'Speicher 2: Temperatur' })]),
+      sec('cars', 'E-Autos (bis zu 10): zeigen nur an, zählen nicht mit (die Wallbox zusätzlich als Verbraucher eintragen)', slots(10, (n) => `Auto ${n}`, () => [
+        Object.assign(bool('top', false), { label: 'Im Energiefluss anzeigen (große Kachel)' }),
+        txt('name'), Object.assign(ent('entity', ['sensor']), { label: 'Ladeleistung (Sensor)' }),
+        Object.assign(ent('soc', ['sensor']), { label: 'Ladestand (%)' }),
+        Object.assign(ent('target', ['sensor', 'number', 'input_number']), { label: 'Ladeziel (%)' }),
+        Object.assign(ent('status', ['sensor']), { label: 'Ladeanschluss (Status-Sensor)' }),
+        Object.assign(ent('plugged', ['binary_sensor']), { label: 'Angesteckt (Ja/Nein)' }),
+        Object.assign(ent('charging', ['binary_sensor']), { label: 'Lädt (Ja/Nein)' }),
+        { name: 'icon', selector: { icon: {} } }, txt('color'),
+      ], c.cars || [])),
       sec('consumers', 'Einzelverbraucher (bis zu 30)', slots(30, (n) => `Verbraucher ${n}`, consumerFields, c.consumers || [])),
       sec('consumer_groups', 'Gruppen (bis zu 10)', slots(10, (n) => `Gruppe ${n}`, groupFields, c.consumer_groups || [])),
       ent('grid_price', ['sensor', 'input_number']),
@@ -12063,6 +12145,7 @@ WD.addTranslations('en', {
   'pill.aut': 'Energy independence', 'pill.self': 'Self-consumption', 'pv.use.home': 'Home', 'pv.use.bat': 'Battery', 'pv.use.grid': 'Grid', 'pv.use.store': 'Storage',
   'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.expd': 'Grid export today', 'stat.bat': 'Battery ± today', 'stat.batc': 'Battery charged', 'stat.batd': 'Battery discharged', 'stat.aut': 'Energy independence today',
   'mix.pv': 'Solar', 'mix.bat': 'Battery', 'mix.grid': 'Grid',
+  'car.charging': 'Charging', 'car.plugged': 'Plugged in', 'car.soc': 'State of charge', 'car.target': 'Charge target',
   'tag.offline': 'Offline', 'tag.producing': 'Producing', 'tag.idle': 'Idle', 'tag.balanced': 'Balanced',
   'tag.import': 'Importing', 'tag.export': 'Exporting', 'tag.standby': 'Standby', 'tag.charging': 'Charging', 'tag.discharging': 'Discharging', 'tag.passthrough': 'Passing through',
   'bat.io': 'Input <b>{in}</b> · output <b>{out}</b>', 'bat.split': ' (home <b>{home}</b> · grid <b>{grid}</b>)', 'bat.shared': 'Shared sensor with <b>{name}</b>',
@@ -12260,6 +12343,7 @@ WD.addTranslations('nl', {
   'pill.aut': 'Zelfvoorziening', 'pill.self': 'Zelfverbruik', 'pv.use.home': 'Huis', 'pv.use.bat': 'Batterij', 'pv.use.grid': 'Net', 'pv.use.store': 'Opslag',
   'stat.pv': 'Zonne-energie vandaag', 'stat.fc1': 'Zonne-energie morgen', 'stat.fc2': 'Zonne-energie overmorgen', 'stat.fc0': 'Prognose vandaag', 'stat.fc1p': 'Prognose morgen', 'stat.fc2p': 'Prognose overmorgen', 'stat.imp': 'Netafname vandaag', 'stat.exp': 'Teruglevering', 'stat.expd': 'Teruglevering vandaag', 'stat.bat': 'Batterij ± vandaag', 'stat.batc': 'Batterij geladen', 'stat.batd': 'Batterij ontladen', 'stat.aut': 'Zelfvoorziening vandaag',
   'mix.pv': 'Zonne-energie', 'mix.bat': 'Batterij', 'mix.grid': 'Net',
+  'car.charging': 'Laadt', 'car.plugged': 'Aangesloten', 'car.soc': 'Laadniveau', 'car.target': 'Laaddoel',
   'tag.offline': 'Offline', 'tag.producing': 'Opwekking', 'tag.idle': 'Inactief', 'tag.balanced': 'In balans',
   'tag.import': 'Netafname', 'tag.export': 'Teruglevering', 'tag.standby': 'Stand-by', 'tag.charging': 'Laden', 'tag.discharging': 'Ontladen', 'tag.passthrough': 'Doorgifte',
   'bat.io': 'Ingang <b>{in}</b> · uitgang <b>{out}</b>', 'bat.split': ' (huis <b>{home}</b> · net <b>{grid}</b>)', 'bat.shared': 'Gedeelde sensor met <b>{name}</b>',
@@ -12623,6 +12707,7 @@ WD.addTranslations('fr', {
   'mix.pv': "Solaire",
   'mix.bat': "Batterie",
   'mix.grid': "Réseau",
+  'car.charging': 'En charge', 'car.plugged': 'Branché', 'car.soc': 'Niveau de charge', 'car.target': 'Objectif',
   'tag.offline': "Hors ligne",
   'tag.producing': "Production",
   'tag.idle': "Inactif",
@@ -13147,6 +13232,7 @@ WD.addTranslations('fi', {
   'mix.pv': "Aurinko",
   'mix.bat': "Akku",
   'mix.grid': "Verkko",
+  'car.charging': 'Latautuu', 'car.plugged': 'Kytketty', 'car.soc': 'Varaustaso', 'car.target': 'Tavoite',
   'tag.offline': "Ei yhteyttä",
   'tag.producing': "Tuotanto",
   'tag.idle': "Lepotila",
@@ -13434,6 +13520,7 @@ WD.addTranslations('es', {
   'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
   'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.expd': 'Exportación a red hoy', 'stat.bat': 'Batería ± hoy', 'stat.batc': 'Batería cargada', 'stat.batd': 'Batería descargada', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
+  'car.charging': 'Cargando', 'car.plugged': 'Enchufado', 'car.soc': 'Nivel de carga', 'car.target': 'Objetivo',
   'tag.offline': 'Sin conexión', 'tag.producing': 'Produciendo', 'tag.idle': 'Inactivo', 'tag.balanced': 'Equilibrado',
   'tag.import': 'Importando', 'tag.export': 'Exportando', 'tag.standby': 'En espera', 'tag.charging': 'Cargando', 'tag.discharging': 'Descargando', 'tag.passthrough': 'Solar paso directo',
   'bat.io': 'Entrada <b>{in}</b> · salida <b>{out}</b>', 'bat.split': ' (vivienda <b>{home}</b> · red <b>{grid}</b>)', 'bat.shared': 'Sensor compartido con <b>{name}</b>',
@@ -13634,6 +13721,7 @@ WD.addTranslations('uk', {
   'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
   'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.expd': 'Віддача сьогодні', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
   'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',
+  'car.charging': 'Заряджається', 'car.plugged': 'Підключено', 'car.soc': 'Рівень заряду', 'car.target': 'Ціль',
   'tag.offline': 'Офлайн', 'tag.producing': 'Генерація', 'tag.idle': 'Неактивно', 'tag.balanced': 'Баланс',
   'tag.import': 'Імпорт', 'tag.export': 'Віддача', 'tag.standby': 'Очікування', 'tag.charging': 'Заряд', 'tag.discharging': 'Розряд', 'tag.passthrough': 'Транзит',
   'bat.io': 'Вхід <b>{in}</b> · вихід <b>{out}</b>', 'bat.split': ' (будинок <b>{home}</b> · мережа <b>{grid}</b>)', 'bat.shared': 'Спільний датчик з <b>{name}</b>',
@@ -13884,6 +13972,7 @@ WD.addTranslations('da', {
   "mix.pv": "Solenergi",
   "mix.bat": "Batteri",
   "mix.grid": "Elnet",
+  'car.charging': 'Lader', 'car.plugged': 'Tilsluttet', 'car.soc': 'Ladestand', 'car.target': 'Lademål',
   "tag.offline": "Offline",
   "tag.producing": "Producerer",
   "tag.idle": "Inaktiv",
@@ -14986,6 +15075,14 @@ WD.addTranslations('da', {
     'Einspeisung gesamt (Zähler, kWh)': 'Export total (meter, kWh)',
     'Einspeisung heute': 'Export today',
     'Einzelne Strings (bis zu 8, mit Name und Leistung)': 'Individual strings (up to 8, with name and power)',
+    'E-Autos (bis zu 10): zeigen nur an, zählen nicht mit (die Wallbox zusätzlich als Verbraucher eintragen)': 'Electric cars (up to 10): display only, not counted (add the wallbox as a consumer)',
+    'Im Energiefluss anzeigen (große Kachel)': 'Show in the energy flow (large tile)',
+    'Ladeleistung (Sensor)': 'Charging power (sensor)',
+    'Ladestand (%)': 'State of charge (%)',
+    'Ladeziel (%)': 'Charge target (%)',
+    'Ladeanschluss (Status-Sensor)': 'Charging port (status sensor)',
+    'Angesteckt (Ja/Nein)': 'Plugged in (yes/no)',
+    'Lädt (Ja/Nein)': 'Charging (yes/no)',
     'Einzelverbraucher (bis zu 30)': 'Individual consumers (up to 30)',
     'Energie (Zähler in kWh)': 'Energy (meter in kWh)',
     'Energiezähler': 'Energy meters',
@@ -15938,6 +16035,14 @@ WD.edAdd('en', {
     'Einspeisung gesamt (Zähler, kWh)': 'Віддача загалом (лічильник, кВт·год)',
     'Einspeisung heute': 'Віддача сьогодні',
     'Einzelne Strings (bis zu 8, mit Name und Leistung)': 'Окремі стрінги (до 8, з назвою і потужністю)',
+    'E-Autos (bis zu 10): zeigen nur an, zählen nicht mit (die Wallbox zusätzlich als Verbraucher eintragen)': 'Електромобілі (до 10): лише показ, не враховуються (додайте зарядну станцію як споживача)',
+    'Im Energiefluss anzeigen (große Kachel)': 'Показувати в потоці енергії (велика плитка)',
+    'Ladeleistung (Sensor)': 'Потужність заряджання (сенсор)',
+    'Ladestand (%)': 'Рівень заряду (%)',
+    'Ladeziel (%)': 'Ціль заряду (%)',
+    'Ladeanschluss (Status-Sensor)': 'Зарядний порт (сенсор стану)',
+    'Angesteckt (Ja/Nein)': 'Підключено (так/ні)',
+    'Lädt (Ja/Nein)': 'Заряджається (так/ні)',
     'Einzelverbraucher (bis zu 30)': 'Окремі споживачі (до 30)',
     'Energie (Zähler in kWh)': 'Енергія (лічильник у кВт·год)',
     'Energiezähler': 'Лічильники енергії',

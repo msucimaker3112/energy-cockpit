@@ -173,6 +173,7 @@ WD.addTranslations('fr', {
   'mix.pv': "Solaire",
   'mix.bat': "Batterie",
   'mix.grid': "Réseau",
+  'car.charging': 'En charge', 'car.plugged': 'Branché', 'car.soc': 'Niveau de charge', 'car.target': 'Objectif',
   'tag.offline': "Hors ligne",
   'tag.producing': "Production",
   'tag.idle': "Inactif",

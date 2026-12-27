@@ -417,5 +417,37 @@ const roof = (v) => {
 };
 // Maße des Rings aus house() (R = 92): für den Anschluss der Linien in der Karte
 const ring = { w: 2 * (92 * 1.23 + 6), bottom: 92 * 0.71 + 8, rx: 92 * Math.SQRT2 * C, ry: 92 * Math.SQRT2 * S };
-WD.D3 = { stack, solar, meter, house, boiler, heatpump, wmeter, css, draw, ring, roof };
+// E-Auto als eigene Kachel (#249): kompakter SUV mit denselben Werkzeugen wie Haus, Batterie und Zähler
+function car(pre){
+  const W=70,L=156,all=[];
+  const Q=(x,y,z)=>{all.push(P(x,y,z));return [x,y,z];};
+  const face=(a,style)=>poly(a.map((q)=>Q(...q)),style);
+  const defs=grad(pre+'hl','var(--hl0)','var(--hl1)')+grad(pre+'hr','var(--hr0)','var(--hr1)')+grad(pre+'ht','var(--ht0)','var(--ht1)',1,1)+glow(pre+'sh','var(--shadow)',1)+glow(pre+'gl','rgb(var(--c,167,139,250))',.55);
+  const ctr=P(L/2,W/2,0);
+  let body=`<ellipse cx="${ctr[0]+6}" cy="${ctr[1]+8}" rx="128" ry="62" fill="url(#${pre}sh)"/><ellipse class="car-glow" cx="${ctr[0]}" cy="${ctr[1]+4}" rx="132" ry="66" fill="url(#${pre}gl)"/>`;
+  // Seitenprofil (x, z) eines kompakten SUV, über die Breite gezogen
+  const prism=(prof,y0,y1,side)=>{
+    for(let i=0;i<prof.length;i++){
+      const a=prof[i],b=prof[(i+1)%prof.length],nx=-(b[1]-a[1]),nz=b[0]-a[0];
+      if(nx+nz>0.1)body+=face([[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],`fill:url(#${pre}${nx>nz?'hr':'ht'});stroke:var(--edge);stroke-width:.8;stroke-linejoin:round`);
+    }
+    body+=face(prof.map((q)=>[q[0],y1,q[1]]),`fill:url(#${pre}${side});stroke:var(--edge);stroke-width:1;stroke-linejoin:round`);
+  };
+  prism([[0,16],[0,46],[8,54],[108,54],[146,46],[156,38],[156,16]],0,W,'hl');
+  prism([[6,54],[16,82],[30,87],[78,87],[90,84],[116,54]],6,W-6,'hl');
+  // Fenster an der Seite und Frontscheibe
+  const s=W-5.5;
+  body+=face([[17,s,58],[23,s,79],[52,s,81],[52,s,58]],'fill:#7fb6e6;fill-opacity:.85');
+  body+=face([[57,s,58],[57,s,81],[86,s,80],[108,s,58]],'fill:#7fb6e6;fill-opacity:.85');
+  body+=face([[113,11,57],[92,11,81],[92,W-11,81],[113,W-11,57]],'fill:#a8d3f5;fill-opacity:.8');
+  // Scheinwerfer
+  body+=face([[156.5,8,30],[156.5,24,30],[156.5,24,36],[156.5,8,36]],'fill:#ffe9a8');
+  body+=face([[156.5,W-24,30],[156.5,W-8,30],[156.5,W-8,36],[156.5,W-24,36]],'fill:#ffe9a8');
+  // Räder in der Seitenebene
+  const wheel=(cx,r,y,style)=>face(Array.from({length:28},(_,i)=>{const t=i/28*Math.PI*2;return [cx+r*Math.cos(t),y,18+r*Math.sin(t)];}),style);
+  [32,124].forEach((x)=>{body+=wheel(x,21,W+.5,'fill:var(--slot)')+wheel(x,17,W+2,'fill:#0b0f18')+wheel(x,9,W+3,'fill:var(--alu0)')+wheel(x,3,W+3.5,'fill:var(--alu1)');});
+  const xs=all.map((q)=>q[0]),ys=all.map((q)=>q[1]),x0=Math.min(...xs)-10,y0=Math.min(...ys)-10;
+  return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs)-x0+12).toFixed(1)} ${(Math.max(...ys)-y0+18).toFixed(1)}" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
+}
+WD.D3 = { stack, solar, meter, house, boiler, heatpump, wmeter, car, css, draw, ring, roof };
 })();

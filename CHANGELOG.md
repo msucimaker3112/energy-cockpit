@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+- **Energiefluss: E-Auto als eigene Kachel** ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249), Tommy): neuer Abschnitt „E-Autos“ (`cars`) im Formular und `consumers[].ev.tile: true`. Große Kachel links über Solar mit Zeichnung, Status, Ladestand und Ladeziel. Diese Autos zählen nicht mit. Ohne die neuen Einstellungen bleibt alles wie bisher.
+
 ## 0.53.0-beta.23 (Vorabversion)
 Letzte Vorabversion vor 0.53.0. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
 - **Energiefluss: Antippen nach Wunsch** ([#247](https://github.com/msucimaker3112/energy-cockpit/issues/247), Markus): `tap_action` für Solar, Netz, Batterie, Haus, Heizung und Generator, wie bei den Standardkarten (`more-info`, `navigate`, `url`, `perform-action`, `toggle`, `none`). Im Editor „Beim Antippen“ im jeweiligen Abschnitt. Ohne Einstellung öffnet die Kachel wie bisher den Verlauf.

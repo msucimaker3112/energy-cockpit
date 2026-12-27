@@ -8,6 +8,7 @@ WD.addTranslations('uk', {
   'pill.aut': 'Автономність зараз', 'pill.self': 'Власне споживання зараз', 'pv.use.home': 'Будинок', 'pv.use.bat': 'Акумулятор', 'pv.use.grid': 'Мережа', 'pv.use.store': 'Накопичувач',
   'stat.pv': 'Сонце сьогодні', 'stat.fc1': 'Сонце завтра', 'stat.fc2': 'Сонце післязавтра', 'stat.fc0': 'Прогноз на сьогодні', 'stat.fc1p': 'Прогноз на завтра', 'stat.fc2p': 'Прогноз на післязавтра', 'stat.imp': 'Імпорт сьогодні', 'stat.exp': 'Віддача', 'stat.expd': 'Віддача сьогодні', 'stat.bat': 'Акумулятор ± сьогодні', 'stat.aut': 'Автономність сьогодні',
   'mix.pv': 'Сонце', 'mix.bat': 'Акумулятор', 'mix.grid': 'Мережа',
+  'car.charging': 'Заряджається', 'car.plugged': 'Підключено', 'car.soc': 'Рівень заряду', 'car.target': 'Ціль',
   'tag.offline': 'Офлайн', 'tag.producing': 'Генерація', 'tag.idle': 'Неактивно', 'tag.balanced': 'Баланс',
   'tag.import': 'Імпорт', 'tag.export': 'Віддача', 'tag.standby': 'Очікування', 'tag.charging': 'Заряд', 'tag.discharging': 'Розряд', 'tag.passthrough': 'Транзит',
   'bat.io': 'Вхід <b>{in}</b> · вихід <b>{out}</b>', 'bat.split': ' (будинок <b>{home}</b> · мережа <b>{grid}</b>)', 'bat.shared': 'Спільний датчик з <b>{name}</b>',

@@ -202,6 +202,7 @@ WD.addTranslations('fi', {
   'mix.pv': "Aurinko",
   'mix.bat': "Akku",
   'mix.grid': "Verkko",
+  'car.charging': 'Latautuu', 'car.plugged': 'Kytketty', 'car.soc': 'Varaustaso', 'car.target': 'Tavoite',
   'tag.offline': "Ei yhteyttä",
   'tag.producing': "Tuotanto",
   'tag.idle': "Lepotila",
