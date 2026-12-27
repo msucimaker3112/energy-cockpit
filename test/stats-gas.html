@@ -5,17 +5,18 @@
 <script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #140/#189: gas_total zeigt den Bereich „Gas“: Verbrauch und Kosten des Reiters, Monatsbalken, Vorjahresvergleich.
-   Monate dieses Jahres je 100, Vorjahr je 120 (Einheit des Zählers). Heute 5 (6 Uhr 2, 7 Uhr 3), diese Woche 20. Balken folgen dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat die Tage des Monats, Jahr 12 Monate. Ohne gas_total: kein Bereich.
+   Monate dieses Jahres je 100, Vorjahr je 120 (Einheit des Zählers). Heute 5 (6 Uhr 2, 7 Uhr 3), diese Woche 20. Balken folgen dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat die Tage des Monats, Jahr 12 Monate. Frühere Zeiträume ebenso (Vormonat 9 und 4 kWh an den ersten Tagen, Zeitraum über Monate je Monat). Antippen zeigt den Wert. Ohne gas_total: kein Bereich.
    Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
 const now=new Date(),Y=now.getFullYear(),d0=new Date(Y,now.getMonth(),now.getDate()).getTime();
 const w0=new Date(Y,now.getMonth(),now.getDate()-(now.getDay()+6)%7).getTime();
 const months=[];for(let i=0;i<=now.getMonth();i++)months.push({start:new Date(Y,i,1).getTime(),change:100});for(let i=0;i<12;i++)months.push({start:new Date(Y-1,i,1).getTime(),change:120});
+const prevW=[{start:new Date(Y,now.getMonth()-1,1).getTime(),change:9},{start:new Date(Y,now.getMonth()-1,2).getTime(),change:4}];
 const days=[];for(let t=w0;t<=d0;t+=864e5)days.push({start:t,change:t===d0?5:0});const wk=20;days[0].change+=wk-5-(days.length>1?0:wk-5);
 const hassFor=(u)=>({states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(13600),'sensor.gas':S(5000,u)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async(m)=>{
-  const r={};if(!(m.statistic_ids||[]).includes('sensor.gas'))return r;const from=Date.parse(m.start_time);
+  const r={};if(!(m.statistic_ids||[]).includes('sensor.gas'))return r;const from=Date.parse(m.start_time),to=m.end_time?Date.parse(m.end_time):Infinity;
   if(m.period==='month')r['sensor.gas']=months.filter(x=>x.start>=from);
-  else if(m.period==='day')r['sensor.gas']=days.filter(x=>x.start>=from);
+  else if(m.period==='day')r['sensor.gas']=days.concat(prevW).filter(x=>x.start>=from&&x.start<to);
   else if(m.period==='hour')r['sensor.gas']=[{start:d0+6*36e5,change:2},{start:d0+7*36e5,change:3}].filter(x=>x.start>=from);
   return r;}});
 // Woche: Tage vor heute zusammen 15, heute 5
@@ -55,6 +56,16 @@ async function run(){
   ok('m³ mit Umrechnung: 100 m³ = 1.000 kWh',t(e,'gasE')==='1.000'&&f(e,'gasU')==='kWh',t(e,'gasE')+' '+f(e,'gasU'));
   ok('m³: Zeile darunter nennt 100 m³',/100 m³/.test(f(e,'gasEc')),f(e,'gasEc'));
   ok('m³: Kosten 1.000 kWh × 0,10 = 100',t(e,'gasC')==='100',t(e,'gasC'));
+  // #95 (PV-Joe): angetippt zeigt der Gas-Balken den Wert (Safari auf dem iPhone kennt kein Darüberfahren)
+  q(e,'.gs-bars').children[6].click();await wait(100);
+  ok('Antippen zeigt den Wert',!!q(e,'.gs-bars .ttip')&&q(e,'.gs-bars .ttip').textContent===q(e,'.gs-bars').children[6].title,q(e,'.gs-bars .ttip')&&q(e,'.gs-bars .ttip').textContent);
+  // #95 (PV-Joe): früherer Monat (Blättern) zeigt die Tage dieses Monats, nicht das Jahr
+  e=mount({...base,gas_total:'sensor.gas',gas_price_ct:10,period_nav:true,period_range:true});await wait(1500);await tab(e,'month');
+  q(e,'.pnav button[data-n="-1"]').click();await wait(1500);
+  {const b=q(e,'.gs-bars').children,nd=new Date(Y,now.getMonth(),0).getDate();ok('Vormonat: ein Tagesbalken je Tag mit den Werten des Vormonats',b.length===nd&&/: 9,0 kWh/.test(b[0].title)&&/: 4,0 kWh/.test(b[1].title),b.length+' '+(b[0]&&b[0].title)+' | '+(b[1]&&b[1].title));}
+  await tab(e,'range');
+  {const iso=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;e._rgFrom=iso(new Date(Y,now.getMonth()-3,1));e._rgTo=iso(now);e._loadRange();e._render();await wait(1500);
+   const b=q(e,'.gs-bars').children;ok('Zeitraum über 3 Monate: ein Balken je Monat, nicht das ganze Jahr',b.length===4,b.length);}
   e=mount({...base,gas_total:'sensor.gas'},'m³');await wait(2000);await tab(e,'month');
   ok('m³ ohne Umrechnung: Anzeige in m³, ohne Preis keine Kosten',t(e,'gasE')==='100'&&f(e,'gasU')==='m³'&&t(e,'gasC')==='—',t(e,'gasE')+' '+f(e,'gasU')+' '+t(e,'gasC'));
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');

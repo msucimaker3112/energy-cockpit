@@ -18,6 +18,17 @@
   const cn = (v, d) => (v === null || v === undefined || isNaN(v) ? '' : Number(v).toFixed(d).replace('.', ','));
   const priceOf = (h, v) => (typeof v === 'number' ? v : typeof v === 'string' && v ? num(h, v) : null);
   const gridPrice = (h, c) => { const p = priceOf(h, c.price); if (p !== null) return p; const ct = parseFloat(c.price_ct); return isFinite(ct) ? ct / 100 : null; };
+  // #249 (Tommy): Preis-Entitäten (Strompreis, Dienstwagen-Satz). Ihre Stundenmittel aus der Statistik ergeben den Preis zur Ladezeit
+  const priceEnt = (h, v) => (typeof v === 'string' && v && h && h.states && h.states[v] ? v : null);
+  const priceIds = (h, c) => [priceEnt(h, c.price), c.company_car && !isFinite(parseFloat(c.company_car.price_ct)) ? priceEnt(h, c.company_car.price) : null].filter(Boolean);
+  // Geld über Stunden: jede Stunde mit dem Preis dieser Stunde (falls die Statistik ihn hat), sonst dem heutigen
+  const money = (hrs, gp, rate, c) => {
+    const cc = c.company_car, fixed = !!cc && (isFinite(parseFloat(cc.price_ct)) || typeof cc.price === 'number'), own = !!cc && typeof cc.price === 'string' && !!cc.price;
+    const gH = (x) => (typeof x.gp === 'number' ? x.gp : gp), rH = (x) => (rate === null ? null : fixed ? rate : own ? (typeof x.rp === 'number' ? x.rp : rate) : gH(x));
+    const o = { gc: 0, egc: 0, er: 0, sv: 0, am: 0 };
+    hrs.forEach((x) => { const g = gH(x) || 0, r = rH(x) || 0; o.gc += x.gr * g; o.sv += (x.pv + x.bt) * g; if (x.el === true) { o.egc += x.gr * g; o.er += x.k * r; o.am += (x.pv + x.bt) * r; } });
+    return o;
+  };
   // Mehrere Autos (#205): cars als Liste, sonst das eine Auto aus car. Der Name kommt aus cars[].name bzw. name
   const carsOf = (c) => {
     const v = c && c.cars, l = Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : [];
@@ -115,7 +126,7 @@
     const s = o.sess, tot = s ? s.pv + s.bt + s.gr : 0, cur = !!s && o.on && s.end >= Date.now() - 2 * HOUR; // Laufende Ladung nur, wenn die Statistik sie schon enthält
 
     return b(T('ev.range'), o.soc !== null ? nf(o.soc, 0) + ' %' : '', `<div class="hxv">${o.range !== null ? nf(o.range, 0) : '–'}<small>km</small></div><div class="hxg"><i style="width:${o.soc === null ? 0 : Math.max(0, Math.min(100, o.soc))}%"></i></div>${inBat !== null ? r(T('ev.r.inbat'), `${nf(inBat, 1)} ${T('ev.r.of')} ${nf(o.cap, 1)} kWh`) : ''}${toGo !== null ? r(T('ev.r.togo'), `+${nf(toGo, 1)} kWh`) : ''}`)
-      + b(T(cur ? 'ev.r.this' : 'ev.r.lastc'), s ? whenT(s.start) : '', s ? `<div class="hxv">${nf(s.k, 1)}<small>kWh</small></div>${tot > 0 ? `<div class="hxm"><i style="width:${(s.pv / tot * 100).toFixed(1)}%;background:${C.pv}"></i><i style="width:${(s.bt / tot * 100).toFixed(1)}%;background:${C.bat}"></i><i style="width:${(s.gr / tot * 100).toFixed(1)}%;background:${C.grid}"></i></div>` : ''}${r(T('ev.r.dur'), hm((cur ? Date.now() : s.end) - s.start))}${o.price !== null ? r(T('ev.r.cost'), `${nf(s.gr * o.price, 2)} ${WD.cur()}`) : ''}` : `<div class="hxv">–</div><div class="hxr"><span>${T('ev.r.nosess')}</span></div>`)
+      + b(T(cur ? 'ev.r.this' : 'ev.r.lastc'), s ? whenT(s.start) : '', s ? `<div class="hxv">${nf(s.k, 1)}<small>kWh</small></div>${tot > 0 ? `<div class="hxm"><i style="width:${(s.pv / tot * 100).toFixed(1)}%;background:${C.pv}"></i><i style="width:${(s.bt / tot * 100).toFixed(1)}%;background:${C.bat}"></i><i style="width:${(s.gr / tot * 100).toFixed(1)}%;background:${C.grid}"></i></div>` : ''}${r(T('ev.r.dur'), hm((cur ? Date.now() : s.end) - s.start))}${o.price !== null ? r(T('ev.r.cost'), `${nf(typeof o.cost === 'number' ? o.cost : s.gr * o.price, 2)} ${WD.cur()}`) : ''}` : `<div class="hxv">–</div><div class="hxr"><span>${T('ev.r.nosess')}</span></div>`)
       + b(T('ev.r.car'), esc(o.name || ''), `<div class="hxv">${o.odo !== null ? nf(o.odo, 0) : '–'}<small>km</small></div>${o.cons !== null ? r(T('ev.r.cons'), `${nf(o.cons, 1)} kWh/100 km`) : ''}${o.pre !== null ? r(T('ev.pre'), T(o.pre ? 'ev.r.on' : 'ev.r.off')) : ''}`)
       + b(T('ev.r.hist'), o.hist && o.hist.length ? `${nf(Math.min(...o.hist.map((q) => q.v)), 0)}–${nf(Math.max(...o.hist.map((q) => q.v)), 0)} %` : '', spark(o.hist));
   };
@@ -279,7 +290,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       (D.sess || []).forEach((s) => { if (s.start < s0) return; A.sess.push(s); A.n++; if (s.ek > 0) A.ne++; });
       // Summe je Auto (Index, -1 = nicht erkannt)
       A.cars = {};
-      A.sess.forEach((s) => { const o = A.cars[s.car] || (A.cars[s.car] = { n: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0 }); o.n++; o.k += s.k; o.pv += s.pv; o.bt += s.bt; o.gr += s.gr; o.ek += s.ek; });
+      // #249: Geld je Stunde mit dem Preis zur Ladezeit
+      const gp = gridPrice(this._hass, this._c), rate = this._rate();
+      Object.assign(A, money((D.H || []).filter((x) => x.t >= s0), gp, rate, this._c));
+      A.sess.forEach((s) => Object.assign(s, money(s.hrs || [], gp, rate, this._c)));
+      A.sess.forEach((s) => { const o = A.cars[s.car] || (A.cars[s.car] = { n: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, gc: 0, egc: 0, er: 0 }); o.n++; o.k += s.k; o.pv += s.pv; o.bt += s.bt; o.gr += s.gr; o.ek += s.ek; o.gc += s.gc; o.egc += s.egc; o.er += s.er; });
       return A;
     }
     // Zeilen für CSV und Liste: Kopf, je Ladung, je Auto (bei mehreren), Summe
@@ -287,11 +302,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const h = this._hass, c = this._c, A = this._agg(this._per), rate = this._rate(), gp = gridPrice(h, c), hasCc = !!c.company_car, cars = carsOf(c), isM = cars.length > 1;
       const cname = (i) => (i >= 0 && cars[i] ? cars[i].name || `${T('ev.car')} ${i + 1}` : T('ev.car.unknown'));
       const head = ['Start', 'Ende', 'Dauer_h'].concat(isM ? ['Fahrzeug'] : [], ['kWh', 'Solar_kWh', 'Speicher_kWh', 'Netz_kWh'], hasCc ? ['Dienstwagen_kWh', 'Erstattung_EUR', 'Netzkosten_EUR'] : ['Netzkosten_EUR']);
-      const money = (o, ek, egr) => (hasCc ? [cn(ek, 2), rate !== null ? cn(ek * rate, 2) : '', gp !== null ? cn(egr * gp, 2) : ''] : [gp !== null ? cn(o.gr * gp, 2) : '']);
+      const mny = (o) => (hasCc ? [cn(o.ek, 2), rate !== null ? cn(o.er, 2) : '', gp !== null ? cn(o.egc, 2) : ''] : [gp !== null ? cn(o.gc, 2) : '']);
       const rows = [head];
-      A.sess.slice().sort((x, y) => x.start - y.start).forEach((s) => rows.push([dt(s.start), dt(s.end), s.h].concat(isM ? [cname(s.car)] : [], [cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)], money(s, s.ek, s.egr))));
-      if (isM) Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).forEach((i) => { const o = A.cars[i]; rows.push([`Summe ${cname(i)}`, '', o.n, cname(i), cn(o.k, 2), cn(o.pv, 2), cn(o.bt, 2), cn(o.gr, 2)].concat(money(o, o.ek, hasCc ? A.sess.filter((s) => s.car === i).reduce((a, s) => a + s.egr, 0) : 0))); });
-      rows.push(['Summe', '', ''].concat(isM ? [''] : [], [cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)], money(A, A.ek, A.egr)));
+      A.sess.slice().sort((x, y) => x.start - y.start).forEach((s) => rows.push([dt(s.start), dt(s.end), s.h].concat(isM ? [cname(s.car)] : [], [cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)], mny(s))));
+      if (isM) Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).forEach((i) => { const o = A.cars[i]; rows.push([`Summe ${cname(i)}`, '', o.n, cname(i), cn(o.k, 2), cn(o.pv, 2), cn(o.bt, 2), cn(o.gr, 2)].concat(mny(o))); });
+      rows.push(['Summe', '', ''].concat(isM ? [''] : [], [cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)], mny(A)));
       return rows;
     }
     _rate() { const c = this._c, cc = c.company_car; if (!cc) return null; const ct = parseFloat(cc.price_ct); if (isFinite(ct)) return ct / 100; const r = priceOf(this._hass, cc.price); return r !== null ? r : gridPrice(this._hass, c); }
@@ -362,7 +377,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       try {
         // Bedingungen mit Langzeitstatistik (z. B. ein Hilfssensor 1/0 "Dienstwagen zu Hause"): Stundenmittel, so weit die Statistik reicht
         const [hrAll, enD, hist, cst] = await Promise.all([
-          q([pid, sp.pv, sp.battery, sp.grid], 'hour', 366, ['mean']),
+          q([pid, sp.pv, sp.battery, sp.grid].concat(priceIds(h, c)), 'hour', 366, ['mean']),
           q([ch.energy_total, car.energy], 'day', 30, ['change']),
           hq,
           q(cids.filter((x) => /^(sensor|input_number)\./.test(x)).concat(...mc.map((x) => [x.power, x.detect])).filter((x, i, a) => x && a.indexOf(x) === i), 'hour', 366, ['mean']),
@@ -380,7 +395,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       if (wb > 5 && cr > 5) { D.loss = Math.max(0, (wb - cr) / wb); }
       const byA = (id) => { const m = {}, f = uf(h, id); rows(S.hrAll, id).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean * f; }); return m; };
       const AP = byA(pid), APV = byA(sp.pv), ABT = byA(sp.battery), AGR = byA(sp.grid), haveSplit = !!(sp.pv || sp.battery || sp.grid);
+      const byP = (id) => { const m = {}; rows(S.hrAll, id).forEach((r) => { if (typeof r.mean === 'number' && isFinite(r.mean)) m[t0(r)] = r.mean; }); return m; };
+      const gpE = priceEnt(h, c.price), rpE = cc && !isFinite(parseFloat(cc.price_ct)) ? priceEnt(h, cc.price) : null, GP = gpE ? byP(gpE) : {}, RP = rpE ? byP(rpE) : {};
       // Bedingungen "Dienstwagen lädt" aus dem Verlauf (so weit Home Assistant ihn aufbewahrt)
+      // #249 (Tommy): Eine Bedingung bzw. ein Auto zählt in einer Stunde schon, wenn es dort etwa 3 Minuten erfüllt ist (Stundenmittel 0,05), nicht erst ab 30 Minuten
+      const PART = 0.05;
       const conds = condsOf(cc), tl = {};
       let h0 = Infinity;
       conds.reduce((a, w) => a.concat(w, w.fallback ? [{ entity: w.fallback }] : []), []).forEach((w) => {
@@ -392,7 +411,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       conds.forEach((w) => { const l = rows(S.cst, w.entity); if (!l.length) return; const m = {}; l.forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); sm[w.entity] = m; const f = Math.min(...Object.keys(m).map(Number)); if (isFinite(f)) h0 = Math.min(h0, f); });
       const okAt = (w, t) => {
         const m = sm[w.entity];
-        if (m && m[t] !== undefined) return m[t] >= 0.5;
+        if (m && m[t] !== undefined) return m[t] >= PART; // #249: auch kurze Ladungen (Bedingung nur einen Teil der Stunde erfüllt)
         const s = at(w.entity, t + HOUR / 2);
         if (s === null) return null;
         if (m && w.state === undefined) { const v = parseFloat(s); if (isFinite(v)) return v >= 0.5; }
@@ -412,7 +431,9 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const hours = Object.keys(AP).map(Number).sort((a, b) => a - b).filter((t) => AP[t] > thr);
       D.H = hours.map((t) => {
         const k = AP[t] / 1000, pv = APV[t] || 0, bt = ABT[t] || 0, gr = AGR[t] || 0, s = pv + bt + gr;
-        return haveSplit && s > 0 ? { t, k, pv: k * pv / s, bt: k * bt / s, gr: k * gr / s, el: elig(t) } : { t, k, pv: 0, bt: 0, gr: k, el: elig(t) };
+        const o = haveSplit && s > 0 ? { t, k, pv: k * pv / s, bt: k * bt / s, gr: k * gr / s, el: elig(t) } : { t, k, pv: 0, bt: 0, gr: k, el: elig(t) };
+        if (GP[t] !== undefined) o.gp = GP[t]; if (RP[t] !== undefined) o.rp = RP[t];
+        return o;
       });
       D.hist0 = isFinite(h0) ? h0 : null; D.cstat = Object.keys(sm).length > 0;
       // Ladungen: zusammenhängende Stunden. Bei mehreren Autos bekommt jede Ladung ein Auto, über die ganze Ladung bewertet,
@@ -429,7 +450,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const sAt = (id, t) => { const v = at(id, t); return v === null || /^(unknown|unavailable|none|)$/i.test(String(v)) ? null : String(v); };
       const score = (i, t) => {
         const x = cars[i], m = cpw[i];
-        if (m[t] !== undefined) return m[t] >= 0.5 ? 4 : 0;
+        if (m[t] !== undefined) return m[t] >= PART ? 4 : 0; // #249: auch unter 30 Minuten je Stunde
         let sc = 0;
         [t + HOUR / 4, t + HOUR / 2, t + HOUR * 3 / 4, t + HOUR + 10 * 6e4].forEach((u) => {
           const ca = sAt(x.charging_active, u), ss = sAt(x.status, u), pl = sAt(x.plugged, u);
@@ -441,7 +462,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const sess = groups.map((gr0) => {
         let ci = 0;
         if (isM) { const tot = cars.map((_, i) => gr0.reduce((a, x) => a + score(i, x.t), 0)), mx = Math.max(...tot); ci = mx > 0 ? tot.indexOf(mx) : -1; }
-        const cur = { start: gr0[0].t, last: gr0[gr0.length - 1].t, end: gr0[gr0.length - 1].t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false, car: ci };
+        const cur = { start: gr0[0].t, last: gr0[gr0.length - 1].t, end: gr0[gr0.length - 1].t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false, car: ci, hrs: gr0 };
         gr0.forEach((x) => {
           x.car = ci;
           if (ccCar !== -2 && x.el !== false) x.el = ci === -1 ? (x.el === true ? null : x.el) : ci === ccCar ? x.el : false;
@@ -509,7 +530,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const scn = c.car_image === false ? '' : !ringM ? scene(charging, soc, cabCol, rngH)
         : `<div class="scene rgs${charging ? ' on' : ''}"><div class="rgw"><div class="wb"></div><svg class="cab" viewBox="0 0 70 56" preserveAspectRatio="none"><path class="b" d="M4 18 C 22 60, 50 58, 68 24"/><path class="f" style="stroke:${cabCol}" d="M4 18 C 22 60, 50 58, 68 24"/></svg>`
           + ringSvg({ on: charging, soc, tgt: tg, kw: P === null ? '–' : Math.abs(P) >= 1000 ? `${nf(P / 1000, 1)} kW` : `${nf(P, 0)} W`, eta: eta ? eta.split(' ').pop() : '', state, mix: [[Math.max(0, pv || 0), C.pv], [Math.max(0, bt || 0), C.bat], [Math.max(0, gr || 0), C.grid]] })
-          + `</div><div class="hx">${hudHtml({ on: charging, soc, tgt: tg, cap: cap || null, range: num(h, car.range), odo: num(h, car.odometer), cons: num(h, car.consumption), pre: ps ? psOn : null, price: gp, name: isM ? car.name || cname(ai) : c.name, sess: lastS, hist: this._hp || null })}</div></div>`;
+          + `</div><div class="hx">${hudHtml({ on: charging, soc, tgt: tg, cap: cap || null, range: num(h, car.range), odo: num(h, car.odometer), cons: num(h, car.consumption), pre: ps ? psOn : null, price: gp, name: isM ? car.name || cname(ai) : c.name, sess: lastS, cost: lastS ? money(lastS.hrs || [], gp, rate, c).gc : null, hist: this._hp || null })}</div></div>`;
       // Wallbox-Steuerung (optional): charger.mode (select als Tasten), charger.current (number mit − und +), charger.switch (Laden an oder aus)
       const ms = ch.mode ? st(h, ch.mode) : null, opts = ms && ms.attributes && Array.isArray(ms.attributes.options) ? ms.attributes.options : [];
       const cu = ch.current ? st(h, ch.current) : null, sw = ch.switch ? st(h, ch.switch) : null;
@@ -533,15 +554,15 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const sgn = (v) => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 2) + '<small>€</small>';
       let tiles;
       if (cc && rate !== null && gp !== null) {
-        const er = A.ek * rate, nk = A.egr * gp;
-        tiles = tile('34,211,238', T('ev.refund'), eur(er), `${nf(A.ek, 0)} kWh × ${nf(rate * 100, 0)} ct`) + tile('255,92,122', T('ev.gridcost'), eur(nk), `${nf(A.egr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.net'), sgn(er - nk), T('ev.net.sub')) + tile('255,197,61', T('ev.amort'), '+' + eur((A.epv + A.ebt) * rate), `${nf(A.epv + A.ebt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`);
+        const er = A.er, nk = A.egc, avg = A.ek > 0 ? A.er / A.ek : rate;
+        tiles = tile('34,211,238', T('ev.refund'), eur(er), `${nf(A.ek, 0)} kWh × ${A.ek > 0 && Math.abs(avg - rate) > 5e-4 ? 'Ø ' : ''}${nf(avg * 100, 0)} ct`) + tile('255,92,122', T('ev.gridcost'), eur(nk), `${nf(A.egr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.net'), sgn(er - nk), T('ev.net.sub')) + tile('255,197,61', T('ev.amort'), '+' + eur(A.am), `${nf(A.epv + A.ebt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`);
       } else {
-        tiles = tile('34,211,238', T('ev.charged'), `${nf(A.k, 0)}<small>kWh</small>`, `${A.n} ${T('ev.charges')}`) + tile('255,92,122', T('ev.gridcost'), gp !== null ? eur(A.gr * gp) : '–', `${nf(A.gr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.saved'), gp !== null ? eur((A.pv + A.bt) * gp) : '–', `${nf(A.pv + A.bt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`) + tile('255,197,61', T('ev.fromsun.t'), `${nf(A.k > 0 ? (A.pv + A.bt) / A.k * 100 : 0, 0)}<small>%</small>`, T('ev.share'));
+        tiles = tile('34,211,238', T('ev.charged'), `${nf(A.k, 0)}<small>kWh</small>`, `${A.n} ${T('ev.charges')}`) + tile('255,92,122', T('ev.gridcost'), gp !== null ? eur(A.gc) : '–', `${nf(A.gr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.saved'), gp !== null ? eur(A.sv) : '–', `${nf(A.pv + A.bt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`) + tile('255,197,61', T('ev.fromsun.t'), `${nf(A.k > 0 ? (A.pv + A.bt) / A.k * 100 : 0, 0)}<small>%</small>`, T('ev.share'));
       }
       // Letzte Ladungen
       const recent = A.sess.slice().sort((x, y) => y.start - x.start).slice(0, 4);
       const tbl = recent.length ? `<table><thead><tr><th>${T('ev.date')}</th><th>${T('ev.origin')}</th><th class="r">kWh</th><th class="r">${cc ? T('ev.refund') : T('ev.gridcost')}</th></tr></thead><tbody>${recent.map((s) => {
-        const val = cc ? (s.ek > 0 && rate !== null ? `<td class="r er">${nf(s.ek * rate, 2)} €</td>` : `<td class="r er m">${s.unk ? T('ev.open') : '–'}</td>`) : `<td class="r er">${gp !== null ? nf(s.gr * gp, 2) + ' €' : '–'}</td>`;
+        const val = cc ? (s.ek > 0 && rate !== null ? `<td class="r er">${nf(s.er, 2)} €</td>` : `<td class="r er m">${s.unk ? T('ev.open') : '–'}</td>`) : `<td class="r er">${gp !== null ? nf(s.gc, 2) + ' €' : '–'}</td>`;
         return `<tr><td>${esc(dayLab(s.start))}${isM ? `<small class="cn">${esc(cname(s.car))}</small>` : ''}</td><td class="sb2">${sb([[s.pv, C.pv], [s.bt, C.bat], [s.gr, C.grid]]).replace('class="sb"', 'class="sb sm"')}</td><td class="r"><b>${nf(s.k, 1)}</b></td>${val}</tr>`;
       }).join('')}</tbody></table>` : `<div class="emp">${T('ev.none')}</div>`;
       const last = `<div class="pn"><div class="lb">${T('ev.last')}</div>${tbl}</div>`;
@@ -549,8 +570,8 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
       const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
       const hideBill = (Array.isArray(c.hide) ? c.hide : c.hide ? [c.hide] : []).includes('bill'); // hide: [bill] blendet den Block Abrechnung aus
-      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
-        ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
+      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gc, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.er, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gc, 2) + ' €' : '–'}</b></div>`}</div>
+        ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.er, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
       const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
       // Nur geänderte Teile neu zeichnen: Beim Laden ändert sich die Leistung alle paar Sekunden, die Auto-Grafik und ihre Animation laufen dann ungestört weiter

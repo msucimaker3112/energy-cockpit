@@ -52,6 +52,11 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
      r.querySelectorAll('.sc-bars .sb[data-tt]')[bars.length-1].click();await wait(100);chk('Verlauf: erneutes Tippen blendet den Hinweis aus',!r.querySelector('.ttip'));
      chk('Verlauf: Umschalter im Stil der Reiter',getComputedStyle(r.querySelector('.scm button[aria-pressed="true"]')).borderRadius!=='0px');}
    else chk('Verlauf: Balken mit Werten vorhanden',false);}
+  // #95 (PV-Joe): donut_style: glass zeigt umlaufende Punkte und einen inneren Ring, ohne die Option bleibt der Donut wie bisher
+  {const r=card.shadowRoot;chk('Donut ohne donut_style: wie bisher (keine Punkte, kein innerer Ring)',!!r.querySelector('.dn svg')&&!r.querySelector('.dn .dng-orb')&&!r.querySelector('.dn .dng-in'));
+   const g=document.createElement('energy-cockpit-stats-card');g.setConfig({...cfg,donut_style:'glass'});h.appendChild(g);g.hass=hass;await wait(3500);
+   const o=g.shadowRoot.querySelector('.dn svg.glass .dng-orb');chk('donut_style: glass: Punkte drehen sich um den Donut, innerer Ring mit Verlauf',!!o&&getComputedStyle(o).animationName==='dngOrb'&&!!g.shadowRoot.querySelector('.dn .dng-in[fill^="url"]'));
+   if(!q.get('keep'))g.remove();}
   document.getElementById('res').textContent=txt+'\n\n'+ok.join('\n')+'\n\n'+(ok.every(l=>l.startsWith('OK'))?'ALLE OK':'FEHLER');
 })();
 </script></body></html>

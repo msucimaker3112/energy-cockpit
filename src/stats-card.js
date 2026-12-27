@@ -121,6 +121,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn svg{width:156px;height:156px;flex:none}
 .dn svg .pc{font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
+.dn svg .dng-orb{transform-origin:60px 60px;animation:dngOrb 40s linear infinite}@keyframes dngOrb{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.dn svg .dng-orb{animation:none}}
 .dn svg .tu{font-size:7px;font-weight:600;fill:rgb(var(--mut));text-anchor:middle;letter-spacing:.04em}
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
 .dn-leg.nm{grid-template-columns:auto 1fr auto auto}
@@ -411,6 +412,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._c._rg = c.period_range === true;
       // #235/#206 period_nav (optional): Pfeile zum Blättern bei Heute, Woche, Monat und Jahr. Frühere Zeiträume rechnen wie „Zeitraum“ aus den Tageswerten
       this._c._nav = c.period_nav === true; this._off = 0;
+      // #95 (PV-Joe) donut_style: glass (optional): umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. Standard bleibt der schlichte Ring
+      this._c._dng = c.donut_style === 'glass';
       // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
       // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
       this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';
@@ -701,7 +704,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       // #95 (PV-Joe): Auf iPhone und iPad gibt es keinen Tooltip beim Darüberfahren. Antippen eines Balkens (Grundlast, Verlauf) zeigt seinen Wert für 4 Sekunden in der Karte
-      if (!this._ttOn) { this._ttOn = true; this.shadowRoot.addEventListener('click', (e) => this._tapTip(e.target.closest && e.target.closest('.nights > div[title], .sb[title]'))); }
+      if (!this._ttOn) { this._ttOn = true; this.shadowRoot.addEventListener('click', (e) => this._tapTip(e.target.closest && e.target.closest('.nights > div[title], .sb[title], .gs-bars > div[title]'))); }
       this._mode();
     }
 
@@ -1657,12 +1660,20 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const fee = bf * 12 / 365 * days;
       const cost = raw === null || raw === undefined || (pr <= 0 && fee <= 0) ? null : (kwh !== null ? kwh : raw) * pr + fee;
       this._count('gasC', cost, cost !== null && cost < 100 ? 2 : 0);
-      // Balken folgen dem Zeitraum: Heute die Stunden, Woche und Monat die Tage, sonst die Monate des Jahres. Frühere Zeiträume (Blättern, Zeitraum, gewählter Monat) zeigen die Monate
-      const live = !this._rngMode() && !this._msel, slots = [], d0 = new Date(yr, now.getMonth(), now.getDate()).getTime(), DAYF = bf * 12 / 365;
+      // Balken folgen dem Zeitraum: Heute die Stunden, Woche und Monat die Tage, sonst die Monate des Jahres.
+      // #95 (PV-Joe): Frühere Zeiträume (Blättern, Zeitraum, gewählter Monat) genauso: ein Tag die Stunden, bis 62 Tage die Tage, sonst die Monate
+      const sp = this._gasSpan(), live = !sp, slots = [], d0 = new Date(yr, now.getMonth(), now.getDate()).getTime(), DAYF = bf * 12 / 365;
       const byT = (arr, a, b) => (arr || []).filter((x) => x.t >= a && x.t < b).reduce((s, x) => s + x.v, 0);
       if (live && p === 'day') for (let i = 0; i < 24; i++) { const a = d0 + i * 36e5; slots.push({ v: byT(this._gasHours, a, a + 36e5), lb: i % 6 === 0 ? String(i) : '', tip: `${String(i).padStart(2, '0')}:00`, cur: i === now.getHours(), fee: 0, done: a <= now.getTime() }); }
       else if (live && p === 'week') { const w0 = new Date(yr, now.getMonth(), now.getDate() - (now.getDay() + 6) % 7); for (let i = 0; i < 7; i++) { const dt = new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() + i), a = dt.getTime(), nm = dt.toLocaleDateString(WD.state.loc, { weekday: 'short' }); slots.push({ v: byT(this._gasDays, a, a + 864e5), lb: nm.slice(0, 2), tip: dt.toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); } }
       else if (live && p === 'month') { const nd = new Date(yr, now.getMonth() + 1, 0).getDate(); for (let i = 1; i <= nd; i++) { const a = new Date(yr, now.getMonth(), i).getTime(); slots.push({ v: byT(this._gasDays, a, a + 864e5), lb: i === 1 || i % 5 === 0 ? String(i) : '', tip: new Date(a).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); } }
+      else if (sp) {
+        const G = this._gsK === sp.k ? this._gsData : null, a0 = sp.a.getTime(), nd = Math.round((new Date(sp.b.getFullYear(), sp.b.getMonth(), sp.b.getDate() + 1) - sp.a) / 864e5);
+        if (!G) this._loadGasSpan(sp);
+        if (nd === 1) for (let i = 0; i < 24; i++) { const a = a0 + i * 36e5; slots.push({ v: G ? byT(G.hours, a, a + 36e5) : 0, lb: i % 6 === 0 ? String(i) : '', tip: `${String(i).padStart(2, '0')}:00`, cur: false, fee: 0, done: a <= now.getTime() }); }
+        else if (nd <= 62) for (let i = 0; i < nd; i++) { const dt = new Date(sp.a.getFullYear(), sp.a.getMonth(), sp.a.getDate() + i), a = dt.getTime(); slots.push({ v: G ? byT(G.days, a, a + 864e5) : 0, lb: nd <= 7 ? dt.toLocaleDateString(WD.state.loc, { weekday: 'short' }).slice(0, 2) : dt.getDate() === 1 || dt.getDate() % 5 === 0 ? String(dt.getDate()) : '', tip: dt.toLocaleDateString(WD.state.loc, nd <= 7 ? { weekday: 'short', day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); }
+        else for (let d = new Date(sp.a.getFullYear(), sp.a.getMonth(), 1); d <= sp.b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) { const y = d.getFullYear(), m = d.getMonth(), isCur = y === yr && m === now.getMonth(); slots.push({ v: M[key(y, m)] || 0, lb: String(MON[m]).slice(0, 1), tip: `${MON[m]} ${y}`, cur: isCur, fee: isCur ? DAYF * now.getDate() : bf, done: d.getTime() <= now.getTime() }); }
+      }
       else for (let i = 0; i < 12; i++) slots.push({ v: M[key(yr, i)] || 0, lb: String(MON[i]).slice(0, 1), tip: MON[i], cur: i === now.getMonth(), fee: i === now.getMonth() ? DAYF * now.getDate() : bf, done: i <= now.getMonth() });
       const mx = Math.max(...slots.map((x) => x.v), 1e-9), many = slots.length > 12;
       const bars = el.querySelector('.gs-bars'), lb = el.querySelector('.gs-lb');
@@ -1679,6 +1690,30 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const ytd = (y) => Array.from({ length: now.getMonth() + 1 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0), a1 = ytd(yr), a0 = ytd(yr - 1);
       const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
       this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');
+    }
+    // #95 (PV-Joe): gewählter früherer Zeitraum für die Gas-Balken (Blättern, Zeitraum, gewählter Monat), sonst null
+    _gasSpan() {
+      const p = this._period, d = (x) => new Date(x + 'T00:00:00');
+      let a = null, b = null;
+      if (this._navOn()) { const s = this._navSpan(); a = s.a; b = s.b; }
+      else if (p === 'range' && this._rgFrom && this._rgTo) { a = d(this._rgFrom); b = d(this._rgTo); }
+      else if (p === 'month' && this._msel) { a = new Date(this._msel.y, this._msel.i, 1); b = new Date(this._msel.y, this._msel.i + 1, 0); }
+      if (!a) return null;
+      if (b < a) [a, b] = [b, a];
+      a = new Date(a.getFullYear(), a.getMonth(), a.getDate()); b = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+      return { a, b, k: `${a.getTime()}|${b.getTime()}` };
+    }
+    async _loadGasSpan(sp) {
+      const c = this._c, h = this._hass;
+      if (!h || !h.callWS || this._gsLoading === sp.k) return;
+      this._gsLoading = sp.k;
+      const end = new Date(sp.b.getFullYear(), sp.b.getMonth(), sp.b.getDate() + 1), one = end - sp.a <= 864e5 + 36e5;
+      const q = (period) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: sp.a.toISOString(), end_time: end.toISOString(), period, statistic_ids: [c._gas], types: ['change'] }).catch(() => ({}));
+      const st = (r) => ((r || {})[c._gas] || []).map((x) => ({ t: typeof x.start === 'number' ? x.start : Date.parse(x.start), v: Math.max(0, x.change || 0) }));
+      const [dd, hh] = await Promise.all([q('day'), one ? q('hour') : Promise.resolve({})]);
+      if (this._gsLoading !== sp.k) return;
+      this._gsLoading = null; this._gsK = sp.k; this._gsData = { days: st(dd), hours: st(hh) };
+      this._renderGas();
     }
     _loadRange() { if (this._rgFrom && this._rgTo) this._loadSpan(new Date(this._rgFrom + 'T00:00:00'), new Date(this._rgTo + 'T00:00:00')); }
     // Blättern (period_nav): Anfang, Ende (beide Tage eingeschlossen) und Bezeichnung des gewählten früheren Zeitraums
@@ -2133,7 +2168,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><defs>${defs}</defs><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="12"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"${this._c._dng ? ' class="glass"' : ''}><defs>${defs}${this._c._dng ? '<radialGradient id="dngIn" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="rgba(var(--ov),.10)"></stop><stop offset="1" stop-color="rgba(var(--ov),0)"></stop></radialGradient><linearGradient id="dngLn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.45)"></stop><stop offset="1" stop-color="rgba(var(--ov),.08)"></stop></linearGradient>' : ''}</defs>${this._c._dng ? '<circle class="dng-in" r="36" cx="60" cy="60" fill="url(#dngIn)" stroke="url(#dngLn)" stroke-width=".8"></circle><circle class="dng-orb" r="57" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.32)" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".01 3.4"></circle>' : ''}<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="12"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);

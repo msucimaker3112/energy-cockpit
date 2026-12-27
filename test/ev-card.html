@@ -15,7 +15,9 @@ for(let t=Math.floor(D0/H)*H;t<NOW-H;t+=H){const d=new Date(t),h=d.getHours(),da
   if(day%3===0&&h>=10&&h<=14){e=7.4;a=e*.78;b=e*.05;}else if(day%5===2&&h>=19&&h<=21){e=10.5;b=2;}
   if(day===4&&h>=15&&h<=15)road=95;
   R.car.push({start:t,mean:e+road});R.wb.push({start:t,mean:e});R.pv.push({start:t,mean:a*1000});R.bat.push({start:t,mean:b*1000});R.grid.push({start:t,mean:(e-a-b)*1000});}
-const SID={'sensor.eqa_charging_power':'car','sensor.wallbox_power':'wb','sensor.ev_pv':'pv','sensor.ev_bat':'bat','sensor.ev_grid':'grid'};
+const SID={'sensor.eqa_charging_power':'car','sensor.wallbox_power':'wb','sensor.ev_pv':'pv','sensor.ev_bat':'bat','sensor.ev_grid':'grid','sensor.cc_flag':'flag'};
+// #249: Strompreis je Stunde (mittags 0,10, sonst 0,50 €/kWh), nur wenn PRICEH gesetzt ist. Hilfssensor „Dienstwagen“ je Stunde nur 0,2 (12 Minuten)
+R.price=R.wb.map(x=>{const h=new Date(x.start).getHours();return{start:x.start,mean:h>=10&&h<=14?0.10:0.50};});R.flag=R.wb.map(x=>({start:x.start,mean:0.2}));let PRICEH=false;
 const calls=[];
 const hassFor=(o)=>{o=o||{};const ld=!o.idle;const st={
   'sensor.eqa_soc':S(64,'%'),'sensor.eqa_charging_power':S(ld?7.4:0,'kW'),'binary_sensor.eqa_charging':S(ld?'on':'off'),
@@ -27,7 +29,7 @@ const hassFor=(o)=>{o=o||{};const ld=!o.idle;const st={
   'sensor.pv':S(8200,'W'),'sensor.grid':S(1500,'W'),'sensor.wp':S(640,'W')};
   return {states:st,language:o.lang||'de',locale:{language:o.lang||'de',number_format:'language'},config:{currency:'EUR'},themes:{darkMode:true},
     callService:async(d,s,data)=>{calls.push([d,s,data]);},callApi:async()=>[],
-    callWS:async(m)=>{if(m.type==='recorder/statistics_during_period'){const out={};m.statistic_ids.forEach(id=>{const k=SID[id];if(k)out[id]=R[k].filter(x=>x.start>=Date.parse(m.start_time));});return out;}
+    callWS:async(m)=>{if(m.type==='recorder/statistics_during_period'){const out={};m.statistic_ids.forEach(id=>{const k=id==='input_number.price'&&PRICEH?'price':SID[id];if(k)out[id]=R[k].filter(x=>x.start>=Date.parse(m.start_time));});return out;}
       if(m.type==='history/history_during_period'){const out={};(m.entity_ids||[]).forEach(id=>{if(id==='device_tracker.eqa')out[id]=[{s:'home',lu:(NOW-10*864e5)/1000}];if(HIST[id])out[id]=HIST[id];});return out;}return {};}};};
 // Zwei Autos an einer Wallbox (wie #205): Smart lädt mittags (Status-Sensor, 6 min verzögert, zwischendurch unknown), Twingo abends (Ladestatus an/aus). Verlauf nur 10 Tage
 const HIST={'sensor.smart_status':[{s:'not_connected',lu:(NOW-10*864e5)/1000}],'binary_sensor.twingo_charging':[{s:'off',lu:(NOW-10*864e5)/1000}]};
@@ -152,6 +154,16 @@ async function run(){
   host.innerHTML='';const f6=mount('energy-cockpit-flow-card',ft,hf);await wait(900);const t6=f6.shadowRoot.querySelector('.ev-top .cons.ev');
   ok('E-Auto oben: beim Laden aktiv mit Leistung und dem ladenden Auto',!!t6&&t6.classList.contains('on')&&/^Twingo 81/.test(t6.querySelector('.evt').textContent)&&/\d/.test(t6.querySelector('.val .num').textContent),t6&&(t6.className+' '+t6.querySelector('.val .num').textContent));
   ok('E-Auto oben: andere Verbraucher bleiben unten',!!f6.shadowRoot.querySelector('.consumers [data-k="c0"]'));
+  // #249 (Tommy): dynamischer Tarif. Jede Ladestunde rechnet mit dem Preis dieser Stunde, nicht mit dem heutigen (0,34)
+  PRICEH=true;{const c=base();delete c.company_car;host.innerHTML='';const e9=mount('energy-cockpit-ev-card',c,hassFor({idle:1}));await settle(e9);
+   const A=e9._agg(e9._per);let exp=0;R.grid.forEach((x,i)=>{if(x.start>=A.s0&&R.wb[i].mean>0.3)exp+=x.mean/1000*R.price[i].mean;});
+   ok('Netzkosten mit dem Preis zur Ladezeit',Math.abs(A.gc-exp)<0.01&&Math.abs(A.gc-A.gr*0.34)>0.5,A.gc.toFixed(2)+' erwartet '+exp.toFixed(2)+' (heutiger Preis: '+(A.gr*0.34).toFixed(2)+')');
+   const tl=[...e9.shadowRoot.querySelectorAll('.tile')].find(t=>/Netzkosten/.test(t.textContent));ok('Kachel Netzkosten zeigt diesen Betrag',!!tl&&tl.querySelector('.v').textContent.replace(/\s+/g,'').startsWith(exp.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})),tl&&tl.querySelector('.v').textContent);
+   const s0=A.sess.slice().sort((x,y)=>y.start-x.start)[0],se=s0.hrs.reduce((a,x)=>a+x.gr*x.gp,0);ok('Letzte Ladung: Kosten mit ihren Stundenpreisen',Math.abs(s0.gc-se)<0.005,s0.gc.toFixed(2)+' / '+se.toFixed(2));}
+  PRICEH=false;
+  // #249 (Tommy): kurze Ladungen. Ein Hilfssensor, der je Stunde nur 12 Minuten 1 ist (Mittel 0,2), zählt trotzdem (vorher erst ab 0,5)
+  {const c=base();c.company_car={price_ct:34,when:['sensor.cc_flag']};host.innerHTML='';const hh=hassFor({idle:1});hh.states['sensor.cc_flag']=S(0,'');const e10=mount('energy-cockpit-ev-card',c,hh);await settle(e10);
+   const A=e10._agg(e10._per);ok('Kurze Ladung (12 min je Stunde) zählt für den Dienstwagen',A.ek>0&&Math.abs(A.ek-A.k)<0.01,A.ek.toFixed(1)+' / '+A.k.toFixed(1));}
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(P.get('test')){host.style.height='0';host.style.overflow='hidden';run();}

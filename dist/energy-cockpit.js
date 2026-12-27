@@ -8726,6 +8726,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .dn svg{width:156px;height:156px;flex:none}
 .dn svg .pc{font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
+.dn svg .dng-orb{transform-origin:60px 60px;animation:dngOrb 40s linear infinite}@keyframes dngOrb{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.dn svg .dng-orb{animation:none}}
 .dn svg .tu{font-size:7px;font-weight:600;fill:rgb(var(--mut));text-anchor:middle;letter-spacing:.04em}
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
 .dn-leg.nm{grid-template-columns:auto 1fr auto auto}
@@ -9016,6 +9017,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._c._rg = c.period_range === true;
       // #235/#206 period_nav (optional): Pfeile zum Blättern bei Heute, Woche, Monat und Jahr. Frühere Zeiträume rechnen wie „Zeitraum“ aus den Tageswerten
       this._c._nav = c.period_nav === true; this._off = 0;
+      // #95 (PV-Joe) donut_style: glass (optional): umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. Standard bleibt der schlichte Ring
+      this._c._dng = c.donut_style === 'glass';
       // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
       // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
       this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';
@@ -9306,7 +9309,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       // #95 (PV-Joe): Auf iPhone und iPad gibt es keinen Tooltip beim Darüberfahren. Antippen eines Balkens (Grundlast, Verlauf) zeigt seinen Wert für 4 Sekunden in der Karte
-      if (!this._ttOn) { this._ttOn = true; this.shadowRoot.addEventListener('click', (e) => this._tapTip(e.target.closest && e.target.closest('.nights > div[title], .sb[title]'))); }
+      if (!this._ttOn) { this._ttOn = true; this.shadowRoot.addEventListener('click', (e) => this._tapTip(e.target.closest && e.target.closest('.nights > div[title], .sb[title], .gs-bars > div[title]'))); }
       this._mode();
     }
 
@@ -10262,12 +10265,20 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const fee = bf * 12 / 365 * days;
       const cost = raw === null || raw === undefined || (pr <= 0 && fee <= 0) ? null : (kwh !== null ? kwh : raw) * pr + fee;
       this._count('gasC', cost, cost !== null && cost < 100 ? 2 : 0);
-      // Balken folgen dem Zeitraum: Heute die Stunden, Woche und Monat die Tage, sonst die Monate des Jahres. Frühere Zeiträume (Blättern, Zeitraum, gewählter Monat) zeigen die Monate
-      const live = !this._rngMode() && !this._msel, slots = [], d0 = new Date(yr, now.getMonth(), now.getDate()).getTime(), DAYF = bf * 12 / 365;
+      // Balken folgen dem Zeitraum: Heute die Stunden, Woche und Monat die Tage, sonst die Monate des Jahres.
+      // #95 (PV-Joe): Frühere Zeiträume (Blättern, Zeitraum, gewählter Monat) genauso: ein Tag die Stunden, bis 62 Tage die Tage, sonst die Monate
+      const sp = this._gasSpan(), live = !sp, slots = [], d0 = new Date(yr, now.getMonth(), now.getDate()).getTime(), DAYF = bf * 12 / 365;
       const byT = (arr, a, b) => (arr || []).filter((x) => x.t >= a && x.t < b).reduce((s, x) => s + x.v, 0);
       if (live && p === 'day') for (let i = 0; i < 24; i++) { const a = d0 + i * 36e5; slots.push({ v: byT(this._gasHours, a, a + 36e5), lb: i % 6 === 0 ? String(i) : '', tip: `${String(i).padStart(2, '0')}:00`, cur: i === now.getHours(), fee: 0, done: a <= now.getTime() }); }
       else if (live && p === 'week') { const w0 = new Date(yr, now.getMonth(), now.getDate() - (now.getDay() + 6) % 7); for (let i = 0; i < 7; i++) { const dt = new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() + i), a = dt.getTime(), nm = dt.toLocaleDateString(WD.state.loc, { weekday: 'short' }); slots.push({ v: byT(this._gasDays, a, a + 864e5), lb: nm.slice(0, 2), tip: dt.toLocaleDateString(WD.state.loc, { weekday: 'short', day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); } }
       else if (live && p === 'month') { const nd = new Date(yr, now.getMonth() + 1, 0).getDate(); for (let i = 1; i <= nd; i++) { const a = new Date(yr, now.getMonth(), i).getTime(); slots.push({ v: byT(this._gasDays, a, a + 864e5), lb: i === 1 || i % 5 === 0 ? String(i) : '', tip: new Date(a).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); } }
+      else if (sp) {
+        const G = this._gsK === sp.k ? this._gsData : null, a0 = sp.a.getTime(), nd = Math.round((new Date(sp.b.getFullYear(), sp.b.getMonth(), sp.b.getDate() + 1) - sp.a) / 864e5);
+        if (!G) this._loadGasSpan(sp);
+        if (nd === 1) for (let i = 0; i < 24; i++) { const a = a0 + i * 36e5; slots.push({ v: G ? byT(G.hours, a, a + 36e5) : 0, lb: i % 6 === 0 ? String(i) : '', tip: `${String(i).padStart(2, '0')}:00`, cur: false, fee: 0, done: a <= now.getTime() }); }
+        else if (nd <= 62) for (let i = 0; i < nd; i++) { const dt = new Date(sp.a.getFullYear(), sp.a.getMonth(), sp.a.getDate() + i), a = dt.getTime(); slots.push({ v: G ? byT(G.days, a, a + 864e5) : 0, lb: nd <= 7 ? dt.toLocaleDateString(WD.state.loc, { weekday: 'short' }).slice(0, 2) : dt.getDate() === 1 || dt.getDate() % 5 === 0 ? String(dt.getDate()) : '', tip: dt.toLocaleDateString(WD.state.loc, nd <= 7 ? { weekday: 'short', day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit' }), cur: a === d0, fee: DAYF, done: a <= now.getTime() }); }
+        else for (let d = new Date(sp.a.getFullYear(), sp.a.getMonth(), 1); d <= sp.b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) { const y = d.getFullYear(), m = d.getMonth(), isCur = y === yr && m === now.getMonth(); slots.push({ v: M[key(y, m)] || 0, lb: String(MON[m]).slice(0, 1), tip: `${MON[m]} ${y}`, cur: isCur, fee: isCur ? DAYF * now.getDate() : bf, done: d.getTime() <= now.getTime() }); }
+      }
       else for (let i = 0; i < 12; i++) slots.push({ v: M[key(yr, i)] || 0, lb: String(MON[i]).slice(0, 1), tip: MON[i], cur: i === now.getMonth(), fee: i === now.getMonth() ? DAYF * now.getDate() : bf, done: i <= now.getMonth() });
       const mx = Math.max(...slots.map((x) => x.v), 1e-9), many = slots.length > 12;
       const bars = el.querySelector('.gs-bars'), lb = el.querySelector('.gs-lb');
@@ -10284,6 +10295,30 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const ytd = (y) => Array.from({ length: now.getMonth() + 1 }, (x, i) => M[key(y, i)] || 0).reduce((a, v) => a + v, 0), a1 = ytd(yr), a0 = ytd(yr - 1);
       const fK = (v) => { const k1 = toKwh(v); return `${nf(k1 !== null ? k1 : v, 0)} ${k1 !== null ? 'kWh' : esc(unit)}`; };
       this._f('gasMeta', a0 > 0 ? T('st.gas.cmp', { a: fK(a1), b: fK(a0), p: (a1 >= a0 ? '+' : '−') + nf(Math.abs(a1 / a0 - 1) * 100, 0) }) : '');
+    }
+    // #95 (PV-Joe): gewählter früherer Zeitraum für die Gas-Balken (Blättern, Zeitraum, gewählter Monat), sonst null
+    _gasSpan() {
+      const p = this._period, d = (x) => new Date(x + 'T00:00:00');
+      let a = null, b = null;
+      if (this._navOn()) { const s = this._navSpan(); a = s.a; b = s.b; }
+      else if (p === 'range' && this._rgFrom && this._rgTo) { a = d(this._rgFrom); b = d(this._rgTo); }
+      else if (p === 'month' && this._msel) { a = new Date(this._msel.y, this._msel.i, 1); b = new Date(this._msel.y, this._msel.i + 1, 0); }
+      if (!a) return null;
+      if (b < a) [a, b] = [b, a];
+      a = new Date(a.getFullYear(), a.getMonth(), a.getDate()); b = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+      return { a, b, k: `${a.getTime()}|${b.getTime()}` };
+    }
+    async _loadGasSpan(sp) {
+      const c = this._c, h = this._hass;
+      if (!h || !h.callWS || this._gsLoading === sp.k) return;
+      this._gsLoading = sp.k;
+      const end = new Date(sp.b.getFullYear(), sp.b.getMonth(), sp.b.getDate() + 1), one = end - sp.a <= 864e5 + 36e5;
+      const q = (period) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: sp.a.toISOString(), end_time: end.toISOString(), period, statistic_ids: [c._gas], types: ['change'] }).catch(() => ({}));
+      const st = (r) => ((r || {})[c._gas] || []).map((x) => ({ t: typeof x.start === 'number' ? x.start : Date.parse(x.start), v: Math.max(0, x.change || 0) }));
+      const [dd, hh] = await Promise.all([q('day'), one ? q('hour') : Promise.resolve({})]);
+      if (this._gsLoading !== sp.k) return;
+      this._gsLoading = null; this._gsK = sp.k; this._gsData = { days: st(dd), hours: st(hh) };
+      this._renderGas();
     }
     _loadRange() { if (this._rgFrom && this._rgTo) this._loadSpan(new Date(this._rgFrom + 'T00:00:00'), new Date(this._rgTo + 'T00:00:00')); }
     // Blättern (period_nav): Anfang, Ende (beide Tage eingeschlossen) und Bezeichnung des gewählten früheren Zeitraums
@@ -10738,7 +10773,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><defs>${defs}</defs><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="12"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"${this._c._dng ? ' class="glass"' : ''}><defs>${defs}${this._c._dng ? '<radialGradient id="dngIn" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="rgba(var(--ov),.10)"></stop><stop offset="1" stop-color="rgba(var(--ov),0)"></stop></radialGradient><linearGradient id="dngLn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.45)"></stop><stop offset="1" stop-color="rgba(var(--ov),.08)"></stop></linearGradient>' : ''}</defs>${this._c._dng ? '<circle class="dng-in" r="36" cx="60" cy="60" fill="url(#dngIn)" stroke="url(#dngLn)" stroke-width=".8"></circle><circle class="dng-orb" r="57" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.32)" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".01 3.4"></circle>' : ''}<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="12"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);
@@ -10782,7 +10817,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte / Мова', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', light_captions: 'Kosten pro Verbraucher: „Netzkosten“ und „Ersparnis“ in dünner Schrift', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)', period_range: 'Reiter „Zeitraum“ mit frei wählbarem Von/Bis', period_nav: 'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr', gas_total: 'Gas: Zähler (m³ oder kWh, Gesamtzähler)', gas_name: 'Gas: Name des Bereichs', gas_kwh_per_m3: 'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)', gas_price: 'Gas: Preis je kWh (Sensor oder Helfer)', gas_price_ct: 'Gas: Preis in Cent je kWh', gas_base_fee: 'Gas: Grundpreis (Euro pro Monat)', baseload_start: 'Grundlast: Fenster ab (Uhr, Standard 0)', baseload_end: 'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
+    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', light_captions: 'Kosten pro Verbraucher: „Netzkosten“ und „Ersparnis“ in dünner Schrift', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)', period_range: 'Reiter „Zeitraum“ mit frei wählbarem Von/Bis', period_nav: 'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr', donut_style: 'Stil des Donuts (Verbrauch nach Herkunft)', gas_total: 'Gas: Zähler (m³ oder kWh, Gesamtzähler)', gas_name: 'Gas: Name des Bereichs', gas_kwh_per_m3: 'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)', gas_price: 'Gas: Preis je kWh (Sensor oder Helfer)', gas_price_ct: 'Gas: Preis in Cent je kWh', gas_base_fee: 'Gas: Grundpreis (Euro pro Monat)', baseload_start: 'Grundlast: Fenster ab (Uhr, Standard 0)', baseload_end: 'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
   const ent = (name, d) => ({ name, selector: { entity: d ? { domain: d } : {} } });
   const txt = (name) => ({ name, selector: { text: {} } });
@@ -10804,6 +10839,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'monthly', label: 'Diagramm PV-Ertrag pro Monat' }, { value: 'amortisation', label: 'Amortisation' }, { value: 'baseload', label: 'Grundlast (nachts)' }, { value: 'battery_temp', label: 'Batterietemperatur' }, { value: 'footer', label: 'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)' }, { value: 'money', label: 'Die vier Kacheln oben' }] } } },
       { name: 'period_range', default: false, selector: { boolean: {} } },
       { name: 'period_nav', default: false, selector: { boolean: {} } },
+      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Ring (Standard)' }, { value: 'glass', label: 'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
       ent('gas_total', ['sensor']), { name: 'gas_name', selector: { text: {} } }, { name: 'gas_kwh_per_m3', selector: { number: { min: 0, max: 20, step: 'any', mode: 'box' } } },
       ent('gas_price', ['sensor', 'input_number']), { name: 'gas_price_ct', selector: { number: { min: 0, max: 500, step: 'any', mode: 'box' } } }, { name: 'gas_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
       { name: 'start_period', selector: { select: { mode: 'dropdown', options: [{ value: 'month', label: 'Monat (Standard)' }, { value: 'day', label: 'Heute' }, { value: 'week', label: 'Woche (mit Verbrauchern)' }, { value: 'year', label: 'Jahr' }] } } },
@@ -11139,6 +11175,17 @@ WD.addTranslations('fi', {
   const cn = (v, d) => (v === null || v === undefined || isNaN(v) ? '' : Number(v).toFixed(d).replace('.', ','));
   const priceOf = (h, v) => (typeof v === 'number' ? v : typeof v === 'string' && v ? num(h, v) : null);
   const gridPrice = (h, c) => { const p = priceOf(h, c.price); if (p !== null) return p; const ct = parseFloat(c.price_ct); return isFinite(ct) ? ct / 100 : null; };
+  // #249 (Tommy): Preis-Entitäten (Strompreis, Dienstwagen-Satz). Ihre Stundenmittel aus der Statistik ergeben den Preis zur Ladezeit
+  const priceEnt = (h, v) => (typeof v === 'string' && v && h && h.states && h.states[v] ? v : null);
+  const priceIds = (h, c) => [priceEnt(h, c.price), c.company_car && !isFinite(parseFloat(c.company_car.price_ct)) ? priceEnt(h, c.company_car.price) : null].filter(Boolean);
+  // Geld über Stunden: jede Stunde mit dem Preis dieser Stunde (falls die Statistik ihn hat), sonst dem heutigen
+  const money = (hrs, gp, rate, c) => {
+    const cc = c.company_car, fixed = !!cc && (isFinite(parseFloat(cc.price_ct)) || typeof cc.price === 'number'), own = !!cc && typeof cc.price === 'string' && !!cc.price;
+    const gH = (x) => (typeof x.gp === 'number' ? x.gp : gp), rH = (x) => (rate === null ? null : fixed ? rate : own ? (typeof x.rp === 'number' ? x.rp : rate) : gH(x));
+    const o = { gc: 0, egc: 0, er: 0, sv: 0, am: 0 };
+    hrs.forEach((x) => { const g = gH(x) || 0, r = rH(x) || 0; o.gc += x.gr * g; o.sv += (x.pv + x.bt) * g; if (x.el === true) { o.egc += x.gr * g; o.er += x.k * r; o.am += (x.pv + x.bt) * r; } });
+    return o;
+  };
   // Mehrere Autos (#205): cars als Liste, sonst das eine Auto aus car. Der Name kommt aus cars[].name bzw. name
   const carsOf = (c) => {
     const v = c && c.cars, l = Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : [];
@@ -11236,7 +11283,7 @@ WD.addTranslations('fi', {
     const s = o.sess, tot = s ? s.pv + s.bt + s.gr : 0, cur = !!s && o.on && s.end >= Date.now() - 2 * HOUR; // Laufende Ladung nur, wenn die Statistik sie schon enthält
 
     return b(T('ev.range'), o.soc !== null ? nf(o.soc, 0) + ' %' : '', `<div class="hxv">${o.range !== null ? nf(o.range, 0) : '–'}<small>km</small></div><div class="hxg"><i style="width:${o.soc === null ? 0 : Math.max(0, Math.min(100, o.soc))}%"></i></div>${inBat !== null ? r(T('ev.r.inbat'), `${nf(inBat, 1)} ${T('ev.r.of')} ${nf(o.cap, 1)} kWh`) : ''}${toGo !== null ? r(T('ev.r.togo'), `+${nf(toGo, 1)} kWh`) : ''}`)
-      + b(T(cur ? 'ev.r.this' : 'ev.r.lastc'), s ? whenT(s.start) : '', s ? `<div class="hxv">${nf(s.k, 1)}<small>kWh</small></div>${tot > 0 ? `<div class="hxm"><i style="width:${(s.pv / tot * 100).toFixed(1)}%;background:${C.pv}"></i><i style="width:${(s.bt / tot * 100).toFixed(1)}%;background:${C.bat}"></i><i style="width:${(s.gr / tot * 100).toFixed(1)}%;background:${C.grid}"></i></div>` : ''}${r(T('ev.r.dur'), hm((cur ? Date.now() : s.end) - s.start))}${o.price !== null ? r(T('ev.r.cost'), `${nf(s.gr * o.price, 2)} ${WD.cur()}`) : ''}` : `<div class="hxv">–</div><div class="hxr"><span>${T('ev.r.nosess')}</span></div>`)
+      + b(T(cur ? 'ev.r.this' : 'ev.r.lastc'), s ? whenT(s.start) : '', s ? `<div class="hxv">${nf(s.k, 1)}<small>kWh</small></div>${tot > 0 ? `<div class="hxm"><i style="width:${(s.pv / tot * 100).toFixed(1)}%;background:${C.pv}"></i><i style="width:${(s.bt / tot * 100).toFixed(1)}%;background:${C.bat}"></i><i style="width:${(s.gr / tot * 100).toFixed(1)}%;background:${C.grid}"></i></div>` : ''}${r(T('ev.r.dur'), hm((cur ? Date.now() : s.end) - s.start))}${o.price !== null ? r(T('ev.r.cost'), `${nf(typeof o.cost === 'number' ? o.cost : s.gr * o.price, 2)} ${WD.cur()}`) : ''}` : `<div class="hxv">–</div><div class="hxr"><span>${T('ev.r.nosess')}</span></div>`)
       + b(T('ev.r.car'), esc(o.name || ''), `<div class="hxv">${o.odo !== null ? nf(o.odo, 0) : '–'}<small>km</small></div>${o.cons !== null ? r(T('ev.r.cons'), `${nf(o.cons, 1)} kWh/100 km`) : ''}${o.pre !== null ? r(T('ev.pre'), T(o.pre ? 'ev.r.on' : 'ev.r.off')) : ''}`)
       + b(T('ev.r.hist'), o.hist && o.hist.length ? `${nf(Math.min(...o.hist.map((q) => q.v)), 0)}–${nf(Math.max(...o.hist.map((q) => q.v)), 0)} %` : '', spark(o.hist));
   };
@@ -11400,7 +11447,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       (D.sess || []).forEach((s) => { if (s.start < s0) return; A.sess.push(s); A.n++; if (s.ek > 0) A.ne++; });
       // Summe je Auto (Index, -1 = nicht erkannt)
       A.cars = {};
-      A.sess.forEach((s) => { const o = A.cars[s.car] || (A.cars[s.car] = { n: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0 }); o.n++; o.k += s.k; o.pv += s.pv; o.bt += s.bt; o.gr += s.gr; o.ek += s.ek; });
+      // #249: Geld je Stunde mit dem Preis zur Ladezeit
+      const gp = gridPrice(this._hass, this._c), rate = this._rate();
+      Object.assign(A, money((D.H || []).filter((x) => x.t >= s0), gp, rate, this._c));
+      A.sess.forEach((s) => Object.assign(s, money(s.hrs || [], gp, rate, this._c)));
+      A.sess.forEach((s) => { const o = A.cars[s.car] || (A.cars[s.car] = { n: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, gc: 0, egc: 0, er: 0 }); o.n++; o.k += s.k; o.pv += s.pv; o.bt += s.bt; o.gr += s.gr; o.ek += s.ek; o.gc += s.gc; o.egc += s.egc; o.er += s.er; });
       return A;
     }
     // Zeilen für CSV und Liste: Kopf, je Ladung, je Auto (bei mehreren), Summe
@@ -11408,11 +11459,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const h = this._hass, c = this._c, A = this._agg(this._per), rate = this._rate(), gp = gridPrice(h, c), hasCc = !!c.company_car, cars = carsOf(c), isM = cars.length > 1;
       const cname = (i) => (i >= 0 && cars[i] ? cars[i].name || `${T('ev.car')} ${i + 1}` : T('ev.car.unknown'));
       const head = ['Start', 'Ende', 'Dauer_h'].concat(isM ? ['Fahrzeug'] : [], ['kWh', 'Solar_kWh', 'Speicher_kWh', 'Netz_kWh'], hasCc ? ['Dienstwagen_kWh', 'Erstattung_EUR', 'Netzkosten_EUR'] : ['Netzkosten_EUR']);
-      const money = (o, ek, egr) => (hasCc ? [cn(ek, 2), rate !== null ? cn(ek * rate, 2) : '', gp !== null ? cn(egr * gp, 2) : ''] : [gp !== null ? cn(o.gr * gp, 2) : '']);
+      const mny = (o) => (hasCc ? [cn(o.ek, 2), rate !== null ? cn(o.er, 2) : '', gp !== null ? cn(o.egc, 2) : ''] : [gp !== null ? cn(o.gc, 2) : '']);
       const rows = [head];
-      A.sess.slice().sort((x, y) => x.start - y.start).forEach((s) => rows.push([dt(s.start), dt(s.end), s.h].concat(isM ? [cname(s.car)] : [], [cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)], money(s, s.ek, s.egr))));
-      if (isM) Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).forEach((i) => { const o = A.cars[i]; rows.push([`Summe ${cname(i)}`, '', o.n, cname(i), cn(o.k, 2), cn(o.pv, 2), cn(o.bt, 2), cn(o.gr, 2)].concat(money(o, o.ek, hasCc ? A.sess.filter((s) => s.car === i).reduce((a, s) => a + s.egr, 0) : 0))); });
-      rows.push(['Summe', '', ''].concat(isM ? [''] : [], [cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)], money(A, A.ek, A.egr)));
+      A.sess.slice().sort((x, y) => x.start - y.start).forEach((s) => rows.push([dt(s.start), dt(s.end), s.h].concat(isM ? [cname(s.car)] : [], [cn(s.k, 2), cn(s.pv, 2), cn(s.bt, 2), cn(s.gr, 2)], mny(s))));
+      if (isM) Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).forEach((i) => { const o = A.cars[i]; rows.push([`Summe ${cname(i)}`, '', o.n, cname(i), cn(o.k, 2), cn(o.pv, 2), cn(o.bt, 2), cn(o.gr, 2)].concat(mny(o))); });
+      rows.push(['Summe', '', ''].concat(isM ? [''] : [], [cn(A.k, 2), cn(A.pv, 2), cn(A.bt, 2), cn(A.gr, 2)], mny(A)));
       return rows;
     }
     _rate() { const c = this._c, cc = c.company_car; if (!cc) return null; const ct = parseFloat(cc.price_ct); if (isFinite(ct)) return ct / 100; const r = priceOf(this._hass, cc.price); return r !== null ? r : gridPrice(this._hass, c); }
@@ -11483,7 +11534,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       try {
         // Bedingungen mit Langzeitstatistik (z. B. ein Hilfssensor 1/0 "Dienstwagen zu Hause"): Stundenmittel, so weit die Statistik reicht
         const [hrAll, enD, hist, cst] = await Promise.all([
-          q([pid, sp.pv, sp.battery, sp.grid], 'hour', 366, ['mean']),
+          q([pid, sp.pv, sp.battery, sp.grid].concat(priceIds(h, c)), 'hour', 366, ['mean']),
           q([ch.energy_total, car.energy], 'day', 30, ['change']),
           hq,
           q(cids.filter((x) => /^(sensor|input_number)\./.test(x)).concat(...mc.map((x) => [x.power, x.detect])).filter((x, i, a) => x && a.indexOf(x) === i), 'hour', 366, ['mean']),
@@ -11501,7 +11552,11 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       if (wb > 5 && cr > 5) { D.loss = Math.max(0, (wb - cr) / wb); }
       const byA = (id) => { const m = {}, f = uf(h, id); rows(S.hrAll, id).forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean * f; }); return m; };
       const AP = byA(pid), APV = byA(sp.pv), ABT = byA(sp.battery), AGR = byA(sp.grid), haveSplit = !!(sp.pv || sp.battery || sp.grid);
+      const byP = (id) => { const m = {}; rows(S.hrAll, id).forEach((r) => { if (typeof r.mean === 'number' && isFinite(r.mean)) m[t0(r)] = r.mean; }); return m; };
+      const gpE = priceEnt(h, c.price), rpE = cc && !isFinite(parseFloat(cc.price_ct)) ? priceEnt(h, cc.price) : null, GP = gpE ? byP(gpE) : {}, RP = rpE ? byP(rpE) : {};
       // Bedingungen "Dienstwagen lädt" aus dem Verlauf (so weit Home Assistant ihn aufbewahrt)
+      // #249 (Tommy): Eine Bedingung bzw. ein Auto zählt in einer Stunde schon, wenn es dort etwa 3 Minuten erfüllt ist (Stundenmittel 0,05), nicht erst ab 30 Minuten
+      const PART = 0.05;
       const conds = condsOf(cc), tl = {};
       let h0 = Infinity;
       conds.reduce((a, w) => a.concat(w, w.fallback ? [{ entity: w.fallback }] : []), []).forEach((w) => {
@@ -11513,7 +11568,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       conds.forEach((w) => { const l = rows(S.cst, w.entity); if (!l.length) return; const m = {}; l.forEach((r) => { if (r.mean !== null && r.mean !== undefined) m[t0(r)] = r.mean; }); sm[w.entity] = m; const f = Math.min(...Object.keys(m).map(Number)); if (isFinite(f)) h0 = Math.min(h0, f); });
       const okAt = (w, t) => {
         const m = sm[w.entity];
-        if (m && m[t] !== undefined) return m[t] >= 0.5;
+        if (m && m[t] !== undefined) return m[t] >= PART; // #249: auch kurze Ladungen (Bedingung nur einen Teil der Stunde erfüllt)
         const s = at(w.entity, t + HOUR / 2);
         if (s === null) return null;
         if (m && w.state === undefined) { const v = parseFloat(s); if (isFinite(v)) return v >= 0.5; }
@@ -11533,7 +11588,9 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const hours = Object.keys(AP).map(Number).sort((a, b) => a - b).filter((t) => AP[t] > thr);
       D.H = hours.map((t) => {
         const k = AP[t] / 1000, pv = APV[t] || 0, bt = ABT[t] || 0, gr = AGR[t] || 0, s = pv + bt + gr;
-        return haveSplit && s > 0 ? { t, k, pv: k * pv / s, bt: k * bt / s, gr: k * gr / s, el: elig(t) } : { t, k, pv: 0, bt: 0, gr: k, el: elig(t) };
+        const o = haveSplit && s > 0 ? { t, k, pv: k * pv / s, bt: k * bt / s, gr: k * gr / s, el: elig(t) } : { t, k, pv: 0, bt: 0, gr: k, el: elig(t) };
+        if (GP[t] !== undefined) o.gp = GP[t]; if (RP[t] !== undefined) o.rp = RP[t];
+        return o;
       });
       D.hist0 = isFinite(h0) ? h0 : null; D.cstat = Object.keys(sm).length > 0;
       // Ladungen: zusammenhängende Stunden. Bei mehreren Autos bekommt jede Ladung ein Auto, über die ganze Ladung bewertet,
@@ -11550,7 +11607,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const sAt = (id, t) => { const v = at(id, t); return v === null || /^(unknown|unavailable|none|)$/i.test(String(v)) ? null : String(v); };
       const score = (i, t) => {
         const x = cars[i], m = cpw[i];
-        if (m[t] !== undefined) return m[t] >= 0.5 ? 4 : 0;
+        if (m[t] !== undefined) return m[t] >= PART ? 4 : 0; // #249: auch unter 30 Minuten je Stunde
         let sc = 0;
         [t + HOUR / 4, t + HOUR / 2, t + HOUR * 3 / 4, t + HOUR + 10 * 6e4].forEach((u) => {
           const ca = sAt(x.charging_active, u), ss = sAt(x.status, u), pl = sAt(x.plugged, u);
@@ -11562,7 +11619,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const sess = groups.map((gr0) => {
         let ci = 0;
         if (isM) { const tot = cars.map((_, i) => gr0.reduce((a, x) => a + score(i, x.t), 0)), mx = Math.max(...tot); ci = mx > 0 ? tot.indexOf(mx) : -1; }
-        const cur = { start: gr0[0].t, last: gr0[gr0.length - 1].t, end: gr0[gr0.length - 1].t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false, car: ci };
+        const cur = { start: gr0[0].t, last: gr0[gr0.length - 1].t, end: gr0[gr0.length - 1].t + HOUR, h: 0, k: 0, pv: 0, bt: 0, gr: 0, ek: 0, epv: 0, ebt: 0, egr: 0, unk: false, car: ci, hrs: gr0 };
         gr0.forEach((x) => {
           x.car = ci;
           if (ccCar !== -2 && x.el !== false) x.el = ci === -1 ? (x.el === true ? null : x.el) : ci === ccCar ? x.el : false;
@@ -11630,7 +11687,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const scn = c.car_image === false ? '' : !ringM ? scene(charging, soc, cabCol, rngH)
         : `<div class="scene rgs${charging ? ' on' : ''}"><div class="rgw"><div class="wb"></div><svg class="cab" viewBox="0 0 70 56" preserveAspectRatio="none"><path class="b" d="M4 18 C 22 60, 50 58, 68 24"/><path class="f" style="stroke:${cabCol}" d="M4 18 C 22 60, 50 58, 68 24"/></svg>`
           + ringSvg({ on: charging, soc, tgt: tg, kw: P === null ? '–' : Math.abs(P) >= 1000 ? `${nf(P / 1000, 1)} kW` : `${nf(P, 0)} W`, eta: eta ? eta.split(' ').pop() : '', state, mix: [[Math.max(0, pv || 0), C.pv], [Math.max(0, bt || 0), C.bat], [Math.max(0, gr || 0), C.grid]] })
-          + `</div><div class="hx">${hudHtml({ on: charging, soc, tgt: tg, cap: cap || null, range: num(h, car.range), odo: num(h, car.odometer), cons: num(h, car.consumption), pre: ps ? psOn : null, price: gp, name: isM ? car.name || cname(ai) : c.name, sess: lastS, hist: this._hp || null })}</div></div>`;
+          + `</div><div class="hx">${hudHtml({ on: charging, soc, tgt: tg, cap: cap || null, range: num(h, car.range), odo: num(h, car.odometer), cons: num(h, car.consumption), pre: ps ? psOn : null, price: gp, name: isM ? car.name || cname(ai) : c.name, sess: lastS, cost: lastS ? money(lastS.hrs || [], gp, rate, c).gc : null, hist: this._hp || null })}</div></div>`;
       // Wallbox-Steuerung (optional): charger.mode (select als Tasten), charger.current (number mit − und +), charger.switch (Laden an oder aus)
       const ms = ch.mode ? st(h, ch.mode) : null, opts = ms && ms.attributes && Array.isArray(ms.attributes.options) ? ms.attributes.options : [];
       const cu = ch.current ? st(h, ch.current) : null, sw = ch.switch ? st(h, ch.switch) : null;
@@ -11654,15 +11711,15 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const sgn = (v) => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 2) + '<small>€</small>';
       let tiles;
       if (cc && rate !== null && gp !== null) {
-        const er = A.ek * rate, nk = A.egr * gp;
-        tiles = tile('34,211,238', T('ev.refund'), eur(er), `${nf(A.ek, 0)} kWh × ${nf(rate * 100, 0)} ct`) + tile('255,92,122', T('ev.gridcost'), eur(nk), `${nf(A.egr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.net'), sgn(er - nk), T('ev.net.sub')) + tile('255,197,61', T('ev.amort'), '+' + eur((A.epv + A.ebt) * rate), `${nf(A.epv + A.ebt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`);
+        const er = A.er, nk = A.egc, avg = A.ek > 0 ? A.er / A.ek : rate;
+        tiles = tile('34,211,238', T('ev.refund'), eur(er), `${nf(A.ek, 0)} kWh × ${A.ek > 0 && Math.abs(avg - rate) > 5e-4 ? 'Ø ' : ''}${nf(avg * 100, 0)} ct`) + tile('255,92,122', T('ev.gridcost'), eur(nk), `${nf(A.egr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.net'), sgn(er - nk), T('ev.net.sub')) + tile('255,197,61', T('ev.amort'), '+' + eur(A.am), `${nf(A.epv + A.ebt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`);
       } else {
-        tiles = tile('34,211,238', T('ev.charged'), `${nf(A.k, 0)}<small>kWh</small>`, `${A.n} ${T('ev.charges')}`) + tile('255,92,122', T('ev.gridcost'), gp !== null ? eur(A.gr * gp) : '–', `${nf(A.gr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.saved'), gp !== null ? eur((A.pv + A.bt) * gp) : '–', `${nf(A.pv + A.bt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`) + tile('255,197,61', T('ev.fromsun.t'), `${nf(A.k > 0 ? (A.pv + A.bt) / A.k * 100 : 0, 0)}<small>%</small>`, T('ev.share'));
+        tiles = tile('34,211,238', T('ev.charged'), `${nf(A.k, 0)}<small>kWh</small>`, `${A.n} ${T('ev.charges')}`) + tile('255,92,122', T('ev.gridcost'), gp !== null ? eur(A.gc) : '–', `${nf(A.gr, 0)} kWh ${T('ev.fromgrid')}`) + tile('52,211,153', T('ev.saved'), gp !== null ? eur(A.sv) : '–', `${nf(A.pv + A.bt, 0)} kWh ${T('ev.solar')} + ${T('ev.store')}`) + tile('255,197,61', T('ev.fromsun.t'), `${nf(A.k > 0 ? (A.pv + A.bt) / A.k * 100 : 0, 0)}<small>%</small>`, T('ev.share'));
       }
       // Letzte Ladungen
       const recent = A.sess.slice().sort((x, y) => y.start - x.start).slice(0, 4);
       const tbl = recent.length ? `<table><thead><tr><th>${T('ev.date')}</th><th>${T('ev.origin')}</th><th class="r">kWh</th><th class="r">${cc ? T('ev.refund') : T('ev.gridcost')}</th></tr></thead><tbody>${recent.map((s) => {
-        const val = cc ? (s.ek > 0 && rate !== null ? `<td class="r er">${nf(s.ek * rate, 2)} €</td>` : `<td class="r er m">${s.unk ? T('ev.open') : '–'}</td>`) : `<td class="r er">${gp !== null ? nf(s.gr * gp, 2) + ' €' : '–'}</td>`;
+        const val = cc ? (s.ek > 0 && rate !== null ? `<td class="r er">${nf(s.er, 2)} €</td>` : `<td class="r er m">${s.unk ? T('ev.open') : '–'}</td>`) : `<td class="r er">${gp !== null ? nf(s.gc, 2) + ' €' : '–'}</td>`;
         return `<tr><td>${esc(dayLab(s.start))}${isM ? `<small class="cn">${esc(cname(s.car))}</small>` : ''}</td><td class="sb2">${sb([[s.pv, C.pv], [s.bt, C.bat], [s.gr, C.grid]]).replace('class="sb"', 'class="sb sm"')}</td><td class="r"><b>${nf(s.k, 1)}</b></td>${val}</tr>`;
       }).join('')}</tbody></table>` : `<div class="emp">${T('ev.none')}</div>`;
       const last = `<div class="pn"><div class="lb">${T('ev.last')}</div>${tbl}</div>`;
@@ -11670,8 +11727,8 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       const cnt = cc ? A.ne : A.n, kSum = cc ? A.ek : A.k, today = Date.now(), endT = per === 'm' ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime() : per === 'y' ? new Date(now.getFullYear(), 11, 31).getTime() : today;
       const hist = cc && conds.length && D.hist0 ? `<div class="note" style="margin:0 0 8px">${T('ev.hist', { d: new Date(D.hist0).getFullYear() === new Date().getFullYear() ? dm(D.hist0) : new Date(D.hist0).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }) })}${A.sess.some((s) => s.unk) ? ' ' + T('ev.hist.open') + (D.cstat ? '' : ' ' + T('ev.hist.tip')) : ''}</div>` : '';
       const hideBill = (Array.isArray(c.hide) ? c.hide : c.hide ? [c.hide] : []).includes('bill'); // hide: [bill] blendet den Block Abrechnung aus
-      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gr * gp, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.ek * rate, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gr * gp, 2) + ' €' : '–'}</b></div>`}</div>
-        ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.ek * rate, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
+      const ab = hideBill ? '' : `<div class="pn ab${cc ? ' cc' : ''}"><div class="lb">${cc ? T('ev.bill.cc') : T('ev.bill')}</div><div style="margin-top:8px"><div class="rw"><span>${T('ev.period')}</span><b>${dm(A.s0)}–${dmy(endT)}</b></div><div class="rw"><span>${T('ev.charges')}</span><b>${cnt}</b></div><div class="rw"><span>${cc ? T('ev.charged.cc') : T('ev.charged')}</span><b>${nf(kSum, 1)} kWh</b></div>${isM ? Object.keys(A.cars).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b).map((i) => { const o = A.cars[i]; return `<div class="rw pc"><span>${esc(cname(i))} · ${o.n}×</span><b>${nf(cc ? o.ek : o.k, 1)} kWh${!cc && gp !== null ? ` · ${nf(o.gc, 2)} €` : ''}${cc && rate !== null ? ` · ${nf(o.er, 2)} €` : ''}</b></div>`; }).join('') : ''}${cc ? `<div class="rw"><span>${T('ev.rate')}</span><b>${rate !== null ? nf(rate * 100, 1) + ' ct/kWh' : '–'}</b></div>` : `<div class="rw"><span>${T('ev.gridcost')}</span><b>${gp !== null ? nf(A.gc, 2) + ' €' : '–'}</b></div>`}</div>
+        ${cc ? `<div class="tot"><span>${T('ev.amount')}</span><b>${rate !== null ? nf(A.er, 2) + ' €' : '–'}</b></div>` : '<div style="height:10px"></div>'}${hist}<div class="btns"><button class="chip wide" data-a="copy"><ha-icon icon="mdi:content-copy"></ha-icon>${T('ev.copy')}</button><button class="chip wide" data-a="csv"${A.n ? '' : ' disabled'}><ha-icon icon="mdi:download"></ha-icon>${T('ev.csv')}</button></div></div>`;
       const title = c.title || T('ev.title');
       const subT = [isM ? car.name || cname(ai) : c.name, ch.name].filter(Boolean).map(esc).join(' · ');
       // Nur geänderte Teile neu zeichnen: Beim Laden ändert sich die Leistung alle paar Sekunden, die Auto-Grafik und ihre Animation laufen dann ungestört weiter
@@ -14923,6 +14980,9 @@ WD.addTranslations('da', {
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
+    'Ring (Standard)': 'Ring (default)',
+    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass: dots and inner ring like the house in the energy flow',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Gas: meter (m³ or kWh, total counter)',
     'Gas: Name des Bereichs': 'Gas: section name',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Gas: kWh per m³ (calorific value × correction factor, e.g. 10.3)',
@@ -15869,6 +15929,9 @@ WD.edAdd('en', {
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
+    'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
+    'Ring (Standard)': 'Кільце (стандарт)',
+    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло: точки та внутрішнє кільце, як у будинку в енергопотоці',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Газ: лічильник (м³ або кВт·год, загальний)',
     'Gas: Name des Bereichs': 'Газ: назва розділу',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Газ: кВт·год на м³ (теплотворність × коефіцієнт, напр. 10,3)',
