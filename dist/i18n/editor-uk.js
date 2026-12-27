@@ -578,6 +578,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.': 'Для ККД, повних циклів і точнішої автономності.',
     'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)': 'Нижній рядок (рекордний день, ККД, цикли ...)',
     'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)': 'Газ або олива (окрема картка, не входить у електрику)',
+    'Wärmepumpe (Außengerät in 3D, Werte in kWh)': 'Тепловий насос (зовнішній блок у 3D, значення в кВт·год)',
+    'Heizung: Gas, Öl oder Wärmepumpe (eigene Kachel, zählt nicht zum Strom)': 'Опалення: газ, олива або тепловий насос (окрема плитка, не враховується як електрика)',
     'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)': 'Гроші година за годиною з сенсором ціни (тарифи за часом і динамічні)',
     'Gerät': 'Пристрій',
     'Gesamtpreis der Anlage laut Rechnung, zum Beispiel 18000. Damit berechnet die Karte die Amortisation.': 'Повна ціна станції за рахунком, наприклад 18000. З неї картка рахує окупність.',

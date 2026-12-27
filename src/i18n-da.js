@@ -32,6 +32,7 @@ WD.addTranslations('da', {
   "flow.error": "Konfigurér mindst pv eller grid",
   "flow.via.miss": "⚠ ”Solenergi går gennem batteriet” kræver også udgangseffekten til huset (<b>battery.power_out</b>); indtil da bruges den normale visning.",
   "flow.gas": "Gas",
+  "flow.heatpump": "Varmepumpe",
   "flow.oil": "Olie",
   "flow.water": "Vand",
   "gas.heat": "Opvarmning",

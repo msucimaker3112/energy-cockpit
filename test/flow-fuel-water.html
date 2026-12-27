@@ -20,6 +20,7 @@ const cases={
   oelf:{...base,gas:{fuel:'oil',kwh_per_l:9.5,daily:'sensor.oil_kwh'}},
   oelp:{...base,gas:{fuel:'oil',entity:'sensor.oil_p',daily:'sensor.oil_kwh'}},
   gas:{...base,gas:{daily:'sensor.oil_kwh'}},
+  wp:{...base,gas:{fuel:'heatpump',entity:'sensor.oil_p',daily:'sensor.oil_kwh'}},
   extra:{...base,gas:{fuel:'oil',daily:'sensor.oil_kwh',extra:[{entity:'sensor.kessel_t',no_name:true},{entity:'sensor.kessel_t',name:''},{entity:'sensor.kessel_t',name:'Kessel'},{entity:'sensor.kessel_t'}]}},
   w2:{...base,water:[{name:'Trinkwasser',daily:'sensor.w1_d'},{name:'Zisterne',daily:'sensor.w2_d'}]},
   w3:{...base,gas:{daily:'sensor.oil_kwh'},water:[{daily:'sensor.w1_d'},{daily:'sensor.w2_d'},{daily:'sensor.w3_d'}]},
@@ -50,6 +51,13 @@ async function run(){
   ok('Öl mit Leistung: großer Wert ist die Leistung, Zeile heute in Litern',val(e,'gas')==='9,50 kW'&&/Heute 4,2 L/.test(tx(e,'.gas .sub')),val(e,'gas')+' / '+tx(e,'.gas .sub'));
   e=mount(cases.gas);await wait(800);
   ok('ohne fuel: wie bisher Gas in kWh',val(e,'gas')==='42,0 kWh'&&lbl(e,'gas')==='Gas',val(e,'gas')+' / '+lbl(e,'gas'));
+  // #246 (Markus): fuel: heatpump. Name und Symbol Wärmepumpe, Werte in kWh, in 3D das Außengerät mit Ventilator statt der Therme
+  e=mount(cases.wp);await wait(800);
+  ok('Wärmepumpe: Name, Symbol und Werte in kW/kWh',lbl(e,'gas')==='Wärmepumpe'&&q(e,'[data-k="gas"] ha-icon').getAttribute('icon')==='mdi:heat-pump'&&val(e,'gas')==='9,50 kW'&&/42,0 kWh/.test(tx(e,'.gas .sub')),lbl(e,'gas')+' / '+val(e,'gas')+' / '+tx(e,'.gas .sub'));
+  e=mount({...cases.wp,style:'3d'});await wait(800);
+  {const sv=q(e,'[data-o="gas"] svg');ok('Wärmepumpe in 3D: Außengerät mit drehendem Ventilator, keine Flamme',!!sv&&!!sv.querySelector('.d3-spin')&&sv.getAttribute('aria-label')==='Wärmepumpe'&&!sv.querySelector('path[d^="M0,-21"]'),sv&&sv.getAttribute('aria-label'));}
+  e=mount({...cases.gas,style:'3d'});await wait(800);
+  ok('ohne fuel in 3D: weiter die Gastherme',!!q(e,'[data-o="gas"] svg path[d^="M0,-21"]'));
   e=mount(cases.extra);await wait(800);
   const xr=qa(e,'[data-k="gas"] .xr');
   ok('Gas: vier Zusatzwerte',xr.length===4,xr.length);

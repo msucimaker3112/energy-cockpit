@@ -327,6 +327,38 @@ function boiler(on,pre,large,text,label){
   return `<svg viewBox="${xMin.toFixed(1)} ${yMin.toFixed(1)} ${(xMax-xMin).toFixed(1)} ${(yMax-yMin).toFixed(1)}" role="img" aria-label="${WD.esc(label)}"><defs>${defs}</defs>${body}</svg>`;
 }
 
+/* Wärmepumpe (#246): Außengerät mit Ventilator. Der Ventilator dreht sich und das Gerät leuchtet, solange es läuft (gas.fuel: heatpump) */
+function heatpump(on,pre,large,text,label){
+  const W=104,D=38,H=74,BASE=10,z1=BASE+H,col=PAL.gas;
+  const defs=grad(pre+'hl','#eef1f5','#c9d0da')+grad(pre+'hr','#b3bcc8','#8e98a6')+grad(pre+'ht','#f8f9fb','#dfe3e9',1,1)+glow(pre+'sh','var(--shadow)',1)+glow(pre+'gl',`rgb(${col})`,.4);
+  let body='';
+  const ctr=P(W/2,D/2,0);
+  body+=`<ellipse cx="${ctr[0]+4}" cy="${ctr[1]+5}" rx="88" ry="44" fill="url(#${pre}sh)"/>`;
+  if(on)body+=`<ellipse cx="${ctr[0]}" cy="${ctr[1]-34}" rx="92" ry="64" fill="url(#${pre}gl)"/>`;
+  // Standfüße und Kältemittelleitungen
+  [10,W-10].forEach((x)=>{body+=poly([[x-4,D+3,0],[x+4,D+3,0],[x+4,D+3,BASE],[x-4,D+3,BASE]],'fill:var(--alu1)');body+=seg([x,-2,BASE/2],[x,D+3,BASE/2],'stroke:var(--alu1);stroke-width:5;stroke-linecap:round');});
+  body+=seg([W,8,BASE+12],[W+12,8,BASE+12],'stroke:#b87333;stroke-width:3.5;stroke-linecap:round')+seg([W,15,BASE+8],[W+12,15,BASE+8],'stroke:#b87333;stroke-width:2.5;stroke-linecap:round');
+  // Gehäuse
+  body+=poly([[0,D,BASE],[W,D,BASE],[W,D,z1],[0,D,z1]],`fill:url(#${pre}hl)`);
+  body+=poly([[W,D,BASE],[W,0,BASE],[W,0,z1],[W,D,z1]],`fill:url(#${pre}hr)`);
+  body+=poly([[0,0,z1],[W,0,z1],[W,D,z1],[0,D,z1]],`fill:url(#${pre}ht)`);
+  body+=`<polyline points="${pts([[0,D,z1],[W,D,z1],[W,0,z1]])}" style="fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1"/>`;
+  // Seite: Lüftungsschlitze
+  for(let i=0;i<6;i++){const y0=6+i*5;body+=seg([W,y0,BASE+12],[W,y0,z1-10],'stroke:#6f7987;stroke-width:1.4;stroke-opacity:.8');}
+  // Front: Ventilator mit Gitter, rechts Anzeige
+  const o=P(0,D,BASE),y=(v)=>-H+v,cx=40,cy=y(H/2),R=27;
+  let f=`<circle cx="${cx}" cy="${cy}" r="${R+3}" fill="#2a313c"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#151b24"/>`;
+  f+=`<g transform="translate(${cx},${cy})"><g${on?' class="d3-spin" style="animation-duration:.9s"':''}>${[0,1,2,3].map((i)=>`<path transform="rotate(${i*90})" d="M0,-3 C7,-6 14,-14 13,-23 C6,-22 1,-13 0,-3Z" fill="${on?'#c3cad4':'#7b8594'}"/>`).join('')}<circle r="4.5" fill="#55606f"/></g></g>`;
+  f+=[8,15,22].map((r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#9aa3b0" stroke-opacity=".55" stroke-width=".8"/>`).join('')+`<line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#9aa3b0" stroke-opacity=".55" stroke-width=".8"/><line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="#9aa3b0" stroke-opacity=".55" stroke-width=".8"/>`;
+  f+=`<rect x="73" y="${y(14)}" width="28" height="12" rx="2" fill="#0a1410"/>`;
+  if(large&&text)f+=`<text x="87" y="${y(22.4)}" text-anchor="middle" font-size="5.6" font-weight="700" fill="rgb(${on?col:'139,151,179'})" style="font-family:inherit;font-variant-numeric:tabular-nums">${text}</text>`;
+  f+=[0,1,2,3,4].map((i)=>`<line x1="77" y1="${y(36+i*6)}" x2="97" y2="${y(36+i*6)}" stroke="#8d96a3" stroke-width="1.2" stroke-linecap="round"/>`).join('');
+  f+=`<circle cx="91" cy="${y(H-8)}" r="2.4" class="${on?'d3-lamp':''}" fill="${on?`rgb(${col})`:'#55606f'}"/>`;
+  body+=`<g transform="matrix(${C},${S},0,1,${o[0].toFixed(1)},${o[1].toFixed(1)})">${f}</g>`;
+  const xMin=P(0,D+3,0)[0]-14,xMax=P(W+12,0,0)[0]+14,yMin=P(0,0,z1)[1]-8,yMax=P(W,D+3,0)[1]+14;
+  return `<svg viewBox="${xMin.toFixed(1)} ${yMin.toFixed(1)} ${(xMax-xMin).toFixed(1)} ${(yMax-yMin).toFixed(1)}" role="img" aria-label="${WD.esc(label)}"><defs>${defs}</defs>${body}</svg>`;
+}
+
 /* Wasser (#65): Wasserzähler in der Leitung. Der Zeiger dreht sich und die Punkte laufen, solange Wasser fließt */
 function wmeter(fl,pre,large,text,label){
   const L=92,Y=26,Z=22,R=27,Z1=Z+30,run=fl>0.05,col=PAL.wat;
@@ -385,5 +417,5 @@ const roof = (v) => {
 };
 // Maße des Rings aus house() (R = 92): für den Anschluss der Linien in der Karte
 const ring = { w: 2 * (92 * 1.23 + 6), bottom: 92 * 0.71 + 8, rx: 92 * Math.SQRT2 * C, ry: 92 * Math.SQRT2 * S };
-WD.D3 = { stack, solar, meter, house, boiler, wmeter, css, draw, ring, roof };
+WD.D3 = { stack, solar, meter, house, boiler, heatpump, wmeter, css, draw, ring, roof };
 })();

@@ -162,6 +162,8 @@
     'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.': 'For efficiency, full cycles and a more accurate independence figure.',
     'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)': 'Footer (record day, efficiency, cycles ...)',
     'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)': 'Gas or oil (its own tile, not counted as electricity)',
+    'Wärmepumpe (Außengerät in 3D, Werte in kWh)': 'Heat pump (outdoor unit in 3D, values in kWh)',
+    'Heizung: Gas, Öl oder Wärmepumpe (eigene Kachel, zählt nicht zum Strom)': 'Heating: gas, oil or heat pump (own tile, not counted as electricity)',
     'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)': 'Money values hour by hour with the price sensor (time-of-use and dynamic tariffs)',
     'Gerät': 'Device',
     'Gesamtpreis der Anlage laut Rechnung, zum Beispiel 18000. Damit berechnet die Karte die Amortisation.': 'Total price of the system from the invoice, for example 18000. The card uses it for the payback.',
