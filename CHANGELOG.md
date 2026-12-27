@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.23 (Vorabversion)
+Letzte Vorabversion vor 0.53.0. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
+- **Energiefluss: Antippen nach Wunsch** ([#247](https://github.com/msucimaker3112/energy-cockpit/issues/247), Markus): `tap_action` für Solar, Netz, Batterie, Haus, Heizung und Generator, wie bei den Standardkarten (`more-info`, `navigate`, `url`, `perform-action`, `toggle`, `none`). Im Editor „Beim Antippen“ im jeweiligen Abschnitt. Ohne Einstellung öffnet die Kachel wie bisher den Verlauf.
+- **Energiefluss: Wärmepumpe als Heizung** ([#246](https://github.com/msucimaker3112/energy-cockpit/issues/246), Markus): `gas.fuel: heatpump` zeigt Name und Symbol einer Wärmepumpe und in der 3D-Ansicht das Außengerät mit Ventilator statt der Therme.
+- **E-Auto-Karte: Kosten zum Preis der Ladezeit** ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249), Tommy): Mit einem Preissensor mit Statistik (dynamischer Tarif) rechnet jede Ladestunde mit ihrem damaligen Preis, auch Erstattung, Abrechnung und CSV. Vorher galt der Preis beim Öffnen der Karte.
+- **E-Auto-Karte: kurze Ladungen** ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249), Tommy): Bedingungen für den Dienstwagen und die Erkennung des Autos (`cars[].detect`) zählen schon ab etwa 3 Minuten je Stunde, nicht erst ab 30 Minuten.
+- **Statistik: Gas-Balken beim Zurückblättern** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Auch frühere Tage, Wochen und Monate, der freie Zeitraum und der angetippte Monat zeigen passende Balken (Stunden, Tage oder Monate) statt des ganzen Jahres.
+- **Statistik: Werte per Antippen auf dem iPhone** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Die Gas-Balken zeigen Wert und Kosten auch beim Antippen, Safari kennt kein Darüberfahren.
+- **Statistik: Donut im Glas-Stil** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): `donut_style: glass` zeigt umlaufende Punkte und einen inneren Ring mit Verlauf, wie der Haus-Kreis im Energiefluss.
+- **Doku:** animiertes Titelbild in der README und eine erste Beispiel-Vorlage (Huawei SUN2000 mit LUNA2000) unter [docs/BEISPIELE.md](docs/BEISPIELE.md).
+
 ## 0.53.0-beta.22 (Vorabversion)
 - **Energiefluss: Geräte je Gruppe begrenzen** ([#244](https://github.com/msucimaker3112/energy-cockpit/pull/244), thaigner): `consumer_groups_limit: 3` zeigt je Gruppe nur die drei Geräte mit der höchsten Leistung, ein Klick auf die Überschrift öffnet die ganze Liste. Die Reihenfolge ändert sich höchstens alle 10 Sekunden und nur bei deutlich mehr Leistung, damit nichts springt. Die Summe zählt weiter alle Geräte. Ohne die Einstellung bleibt alles wie bisher.
 - **Geräte-Karte: Preise je Monat** ([#239](https://github.com/msucimaker3112/energy-cockpit/issues/239), Manfred): `feed_in_monthly` und `grid_price_monthly` ({"JJJJ-MM": Cent}) sowie `feed_in_history` und `grid_price_history` wie in der Statistik. Jede Stunde bzw. jeder Tag zählt mit dem Preis, der damals galt, vergangene Monate bleiben richtig. Die Statistik-Karte kennt `feed_in_monthly` ebenfalls. Ohne die Angaben rechnet alles wie bisher.

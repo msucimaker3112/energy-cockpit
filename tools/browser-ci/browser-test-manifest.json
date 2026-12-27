@@ -2379,7 +2379,7 @@
         "flow-why"
       ],
       "nominalChecks": 463,
-      "scenarios": 24
+      "scenarios": 25
     },
     {
       "id": "S3",
@@ -2565,8 +2565,8 @@
         "flow-top"
       ],
       "nominalChecks": 146,
-      "timeoutMs": 780000,
-      "planningMs": 1260000
+      "timeoutMs": 840000,
+      "planningMs": 1360000
     },
     {
       "id": "S2-2",

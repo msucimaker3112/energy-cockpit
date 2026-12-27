@@ -18,7 +18,7 @@ Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kei
 
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=msucimaker3112&repository=energy-cockpit&category=plugin)
 
-<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/hero-3d.webp" alt="Energiefluss in der 3D-Ansicht mit laufenden Linien" width="900">
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/hero-3d-anim.webp" alt="Energiefluss in der 3D-Ansicht mit laufenden Linien (animiert)" width="900">
 
 <sub>Alle Bilder zeigen Beispieldaten.</sub>
 
@@ -50,7 +50,7 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 
 ## Alle Funktionen im Überblick
 
-Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der Assistent richtet das Wichtigste ein, der Rest steht in der [Konfiguration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md).
+Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der Assistent richtet das Wichtigste ein, der Rest steht in der [Konfiguration](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/KONFIGURATION.md). Fertige Vorlagen für einzelne Anlagen (zuerst Huawei SUN2000 mit LUNA2000) findest du unter [Beispiel-Vorlagen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/BEISPIELE.md).
 
 <details open>
 <summary><b>Energiefluss</b></summary>
@@ -59,9 +59,10 @@ Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der A
 - **Wohin der Strom geht:** Verbraucher und Räume mit eigener Linie, Leistung und Geräteliste, „Nicht erfasst“ mit dem Anteil, der gemessen wird. Auf Wunsch nur die stärksten Geräte je Raum.
 - **E-Auto als Verbraucher:** Ladestand **in Prozent** und als Balken, Ladeziel und woher der Ladestrom kommt (Sonne, Speicher, Netz). Mehrere Autos an einer Wallbox.
 - **Besondere Anlagen:** Hybrid-Wechselrichter (AC/DC-Ansicht), Speicher vor dem Wechselrichter, zweite Anlage, die einen Speicher lädt, zweiter Netzzähler (zum Beispiel Wärmepumpe) als eigener Bezug oder in der Netz-Kachel.
-- **Mehr als Strom:** Gas oder Öl, Wasser, Solarthermie, Generator oder Notstrom.
+- **Mehr als Strom:** Gas, Öl oder Wärmepumpe (in 3D als Außengerät), Wasser, Solarthermie, Generator oder Notstrom.
 - **Wetter und Preise:** Himmelsband mit Wetter und Sonnenstand, Strompreis-Leiste (auch im 15-Minuten-Raster von Tibber), Kosten pro Stunde, Abfallkalender-Hinweis.
 - **Hilft mit:** „Warum?“-Erklärung in einfachem Deutsch, Überschuss-Tipps, Netzalarm, Zusatzwerte mit Alarm, Totband gegen Flackern um 0 W, Autarkie und Eigenverbrauch.
+- **Antippen nach Wunsch:** Für Solar, Netz, Batterie, Haus und Heizung legst du fest, was beim Antippen passiert (Seite öffnen, Dienst ausführen, andere Entität zeigen), wie bei den Standardkarten.
 - **Aussehen:** 3D-Ansicht mit Haus, Kurzansicht fürs Handy, Farbschemen, eigene Farben, große Schrift fürs Wandtablet.
 
 </details>
@@ -71,7 +72,7 @@ Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der A
 
 - **Live beim Laden:** Ladestand in Prozent, Reichweite, Ziel, Leistung, „fertig ca.“ und woher der Strom gerade kommt.
 - **Zwei Darstellungen:** Auto mit Wallbox als Grafik oder Ladering mit Datenfeldern (Reichweite, Ladung, Fahrzeug, Ladestand der letzten 24 Stunden).
-- **Kosten und Ersparnis** je Woche, Monat und Jahr mit Sonnenanteil, letzte Ladungen mit Herkunft.
+- **Kosten und Ersparnis** je Woche, Monat und Jahr mit Sonnenanteil, letzte Ladungen mit Herkunft. Mit dynamischem Tarif zählt jede Ladestunde zum Preis dieser Stunde.
 - **Bedienen:** Lademodus, Ladestrom, Laden starten und stoppen, Ladeziel und Vorklimatisierung.
 - **Dienstwagen-Abrechnung** als Liste oder CSV, ohne Dienstwagen ganz ausblendbar. Mehrere Autos an einer Wallbox.
 
@@ -82,9 +83,9 @@ Alles Zusätzliche ist optional: Was du nicht einträgst, erscheint nicht. Der A
 
 - **Zeiträume:** Heute, Woche, Monat, Jahr und Gesamt, mit Pfeilen zum Zurückblättern und einem frei wählbaren Zeitraum.
 - **Geld:** Netzkosten, Solar-Ersparnis, Einspeiseerlös, Grundpreis, Amortisation der Anlage, Jahresbudget. Frühere Strompreise und eine monatlich wechselnde Einspeisevergütung werden richtig verrechnet, dynamische Stundenpreise auch.
-- **Verbrauch:** Autarkie, Eigenverbrauch, Grundlast mit einstellbarem Nachtfenster, Monatsvergleich, CO₂-Bilanz, Donut der Energiequellen, alle Jahre im Überblick.
+- **Verbrauch:** Autarkie, Eigenverbrauch, Grundlast mit einstellbarem Nachtfenster, Monatsvergleich, CO₂-Bilanz, Donut der Energiequellen (wahlweise im Glas-Stil), alle Jahre im Überblick.
 - **Kosten pro Verbraucher**, auch mit eigenem Netzzähler, und ein zweiter Netzzähler (zum Beispiel Wärmepumpe) mit eigenem Tarif.
-- **Gas:** Verbrauch und Kosten mit Grundpreis, Balken nach Zeitraum (Stunden, Tage, Monate), Vergleich zum Vorjahr. Mehrere PV-Anlagen.
+- **Gas:** Verbrauch und Kosten mit Grundpreis, Balken nach Zeitraum (Stunden, Tage, Monate), auch beim Zurückblättern, Vergleich zum Vorjahr. Mehrere PV-Anlagen.
 
 </details>
 

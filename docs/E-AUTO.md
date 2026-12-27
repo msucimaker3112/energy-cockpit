@@ -50,6 +50,12 @@ company_car:                               # optional, siehe unten
     - sensor.dienstwagen_zu_hause
 ```
 
+## Dynamischer Strompreis
+
+Ist `price` ein Sensor mit Langzeitstatistik (zum Beispiel von Tibber, Nordpool oder EPEX Spot), rechnet die Karte **jede Ladestunde mit dem Preis dieser Stunde**, nicht mit dem Preis von jetzt ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249)). Das gilt für Netzkosten, Ersparnis, die letzten Ladungen, die Abrechnung und die CSV-Datei. Beim Dienstwagen gilt dasselbe für den Erstattungssatz, wenn er als Sensor (`company_car.price`) angegeben ist oder ohne eigenen Satz dem Strompreis folgt. Die Kachel „Erstattung“ zeigt dann den mittleren Satz („Ø 28 ct“).
+
+Fehlt für eine Stunde der Preis in der Statistik, gilt der heutige. Mit festem Preis (`price_ct`) ändert sich nichts.
+
 ## Optionen
 
 | Option | Bedeutung |
@@ -212,11 +218,11 @@ company_car:
     - sensor.auto_ladeleistung
 ```
 
-Eine Stunde zählt, wenn der Mittelwert des Sensors in dieser Stunde mindestens 0,5 ist (also bei kW ab etwa 0,5 kW im Mittel).
+Eine Stunde zählt, wenn der Mittelwert des Sensors in dieser Stunde mindestens 0,05 ist (bei kW also ab etwa 50 W im Mittel). So zählen auch kurze Ladungen von wenigen Minuten ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249)).
 
 ### Ohne Ladeleistung des Autos: Hilfssensor mit Statistik
 
-Lege einen Hilfssensor an, der 1 zeigt, wenn die Bedingung erfüllt ist, und sonst 0. Weil er eine Langzeitstatistik hat, kann die Karte jede Stunde dauerhaft prüfen, auch Monate später. Hat eine Stunde einen Mittelwert von mindestens 0,5, zählt sie.
+Lege einen Hilfssensor an, der 1 zeigt, wenn die Bedingung erfüllt ist, und sonst 0. Weil er eine Langzeitstatistik hat, kann die Karte jede Stunde dauerhaft prüfen, auch Monate später. Hat eine Stunde einen Mittelwert von mindestens 0,05, zählt sie. Das heißt: Ist die Bedingung in einer Stunde etwa 3 Minuten erfüllt, zählt die Stunde. Bis beta.22 waren es 30 Minuten, kurze Ladungen fielen dadurch heraus ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249)). Dasselbe gilt für `cars[].detect`.
 
 So geht es in Home Assistant:
 

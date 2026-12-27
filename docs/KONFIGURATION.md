@@ -742,6 +742,36 @@ generator:
 
 `add_to_home` nur setzen, wenn der Generator am Netzzähler vorbei ins Haus speist und es keinen eigenen Hausverbrauchs-Sensor (`home`) gibt. Speist er über den Wechselrichter oder ein Netzteil in die Batterie (zum Beispiel DC-seitig bei Victron), misst die Anlage ihn schon mit, dann bleibt die Option aus. Die Kachel ist dann eine reine Anzeige.
 
+### Antippen: `tap_action`
+
+Wunsch aus [#247](https://github.com/msucimaker3112/energy-cockpit/issues/247). Für die Kacheln Solar (`pv`, `pv2`), Netz (`grid`), Batterie (`battery`), Haus (`home`), Heizung (`gas`) und Generator (`generator`) legst du fest, was beim Antippen passiert, so wie bei den Standardkarten von Home Assistant. Ohne `tap_action` öffnet die Kachel wie bisher den Verlauf. Im Editor steht das Feld „Beim Antippen“ im jeweiligen Abschnitt.
+
+```yaml
+pv:
+  entity: sensor.pv_leistung
+  tap_action:
+    action: navigate
+    navigation_path: /energie-solar          # eigene Dashboard-Seite
+grid:
+  entity: sensor.netz_leistung
+  tap_action:
+    action: perform-action
+    perform_action: script.zaehler_ablesen
+home:
+  entity: sensor.hausverbrauch
+  tap_action:
+    action: more-info
+    entity: sensor.hausverbrauch_heute       # andere Entität zeigen
+battery:
+  power: sensor.akku_leistung
+  tap_action:
+    action: none                             # nichts tun
+```
+
+- **Aktionen:** `more-info` (ohne `entity` die Entität der Kachel), `navigate`, `url` (`url_path`), `perform-action` (`perform_action`, `data`, `target`, auch die alte Schreibweise `call-service` mit `service` und `service_data`), `toggle` und `none`.
+- Felder **in** der Kachel mit eigenem Verlauf (zum Beispiel der Ladestand der Batterie) öffnen weiter ihren eigenen Verlauf.
+- Gilt in der normalen und der 3D-Ansicht, noch nicht im AC/DC-Hybrid-Layout (`inverter:`).
+
 ### Gas, Öl und Wasser: `gas`, `water`
 
 Optional. Gas (oder Öl) und Wasser bekommen je eine eigene Kachel mit Linie zum Haus, rechts unter der Batterie (ohne Batterie an ihrer Stelle, mit `pv_to_battery: direkt` unter dem Netz). Sie zählen **nicht** zum Strom: Hausverbrauch, Ring, Autarkie und Eigenverbrauch bleiben unverändert. In der 3D-Ansicht stehen dort eine Gastherme und ein Wasserzähler.
@@ -769,6 +799,16 @@ gas:
   # kwh_per_l: 9.8                       # Standard 10
   extra:                                # Zusatzwerte, zum Beispiel die Kesseltemperatur
     - { entity: sensor.kessel_temperatur, no_name: true }   # nur der Wert, ohne Namen
+```
+
+**Wärmepumpe statt Gas:** Wunsch aus [#246](https://github.com/msucimaker3112/energy-cockpit/issues/246). Mit `fuel: heatpump` heißt die Kachel „Wärmepumpe“, zeigt das Symbol einer Wärmepumpe und in der 3D-Ansicht das Außengerät mit Ventilator statt der Therme. Der Ventilator dreht sich, solange die Wärmepumpe läuft. Werte wie bei Gas in kW und kWh. Die Kachel zählt nicht zum Hausverbrauch, die Wärmepumpe bleibt also wie bisher als Verbraucher (oder `grid2`) eingetragen.
+
+```yaml
+gas:
+  fuel: heatpump
+  entity: sensor.waermepumpe_leistung     # aktuelle Leistung (W oder kW)
+  daily: sensor.waermepumpe_energie_heute # kWh heute
+  # heating / hot_water: getrennte Tageswerte für Heizung und Warmwasser
 ```
 
 **Mehrere Wasserzähler:** Mit einer Liste bekommt jeder Zähler eine eigene Kachel mit eigenem Namen (bis zu vier). Ohne Namen heißen sie „Wasser“, „Wasser 2“ und so weiter.
@@ -1177,6 +1217,8 @@ gas_base_fee: 14.90                      # optional: Grundpreis in Euro pro Mona
 
 Ein m³-Zähler ohne `gas_kwh_per_m3` wird in m³ angezeigt, der Preis gilt dann je m³.
 
+**Balken:** Sie folgen dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat die Tage des Monats, Jahr 12 Monate. Beim Zurückblättern (`period_nav`), im freien Zeitraum (`period_range`) und beim angetippten Monat (`month_select`) genauso: ein Tag zeigt die Stunden, bis 62 Tage die Tage, längere Zeiträume die Monate. Antippen eines Balkens zeigt Wert und Kosten, auch auf dem iPhone ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+
 ### Blättern: `period_nav`
 
 Wunsch aus [#235](https://github.com/msucimaker3112/energy-cockpit/issues/235) und [#206](https://github.com/msucimaker3112/energy-cockpit/issues/206). Mit `period_nav: true` stehen unter den Reitern **Heute**, **Woche**, **Monat** und **Jahr** zwei Pfeile, mit denen du tage-, wochen-, monats- oder jahresweise zurück und wieder vor blätterst. Ein Wechsel des Reiters springt zurück zum laufenden Zeitraum. Im Editor heißt der Schalter „Pfeile zum Blättern …“.
@@ -1306,6 +1348,7 @@ donut: true
 - **In der Mitte** steht der Verbrauch des Zeitraums in kWh, **auf den Segmenten** der Anteil in Prozent (ab 8 %).
 - **Legende:** je Quelle kWh, Anteil und Euro. Netz zeigt seine Kosten ohne Grundgebühr, Solar und Batterie teilen sich die Solar-Ersparnis der Kachel nach kWh. Ohne Preise fehlt die Euro-Spalte.
 - Im Editor unter „Alle Felder“: **Donut der Energiequellen**. Ohne die Option ändert sich nichts.
+- **Glas-Stil (optional):** Mit `donut_style: glass` bekommt der Donut umlaufende Punkte und einen inneren Ring mit Verlauf, wie der Haus-Kreis im Energiefluss ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe). Ohne die Option bleibt der schlichte Ring. Im Editor: „Stil des Donuts“.
 
 **Verlauf und Strompreis daneben (optional):** Auf breiten Bildschirmen stehen bis zu drei Teile nebeneinander, auf schmalen untereinander. Jeder Teil lässt sich einzeln einschalten, auch ohne Donut:
 
