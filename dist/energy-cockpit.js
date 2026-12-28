@@ -3691,7 +3691,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._c.consumers = arr(this._c.consumers).filter(used);
     // cars (#249): E-Autos in eigenem Abschnitt. Intern Verbraucher mit ev, die nur anzeigen und nie mitzählen (die Wallbox zählt)
     const cars = arr(this._c.cars).filter((x) => x && x.entity).map((x) => ({ name: x.name, entity: x.entity, icon: x.icon || 'mdi:car-electric', color: x.color || '#22c55e', hide_zero: true, _car: true,
-      ev: { soc: x.soc, target: x.target, status: x.status, plugged: x.plugged, charging: x.charging, tile: x.top === true } }));
+      ev: { soc: x.soc, target: x.target, status: x.status, plugged: x.plugged, charging: x.charging, tile: x.tile === true || x.top === true } }));
     if (cars.length) this._c.consumers = cars.concat(this._c.consumers);
     this._topCur = null; this._topPend = 0;
     // grid2 (optional, #29): zweiter Netzzähler, z. B. Wärmepumpe mit eigenem Zähler und Tarif (nur Bezug). Erscheint als Kachel bei den Verbrauchern,
@@ -6515,7 +6515,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       // #84: Solarthermie (eigene Kachel unter Solar, Wärme, zählt nicht zum Strom)
       sec('solar_thermal', 'Solarthermie (eigene Kachel unter Solar, optional)', [Object.assign(ent('entity', ['sensor']), { label: 'Aktuelle Leistung (kW oder W)' }), txt('name'), { name: 'type', label: 'Kollektor', selector: { select: { mode: 'dropdown', options: [{ value: '', label: 'Standard-Symbol' }, { value: 'tube', label: 'Röhrenkollektor' }, { value: 'flat', label: 'Flachkollektor' }] } } }, Object.assign(ent('pump', ['sensor', 'binary_sensor', 'switch']), { label: 'Solarkreispumpe (an/aus)' }), Object.assign(ent('daily', ['sensor']), { label: 'Wärme heute (kWh)' }), Object.assign(ent('saved', ['sensor']), { label: 'Strom gespart heute (kWh)' }), Object.assign(ent('collector', ['sensor']), { label: 'Kollektortemperatur' }), Object.assign(ent('tank', ['sensor']), { label: 'Speicher 1: Temperatur' }), Object.assign(ent('tank2', ['sensor']), { label: 'Speicher 2: Temperatur' })]),
       sec('cars', 'E-Autos (bis zu 10): zeigen nur an, zählen nicht mit (die Wallbox zusätzlich als Verbraucher eintragen)', slots(10, (n) => `Auto ${n}`, () => [
-        Object.assign(bool('top', false), { label: 'Im Energiefluss anzeigen (große Kachel)' }),
+        Object.assign(bool('tile', false), { label: 'Im Energiefluss anzeigen (große Kachel)' }),
         txt('name'), Object.assign(ent('entity', ['sensor']), { label: 'Ladeleistung (Sensor)' }),
         Object.assign(ent('soc', ['sensor']), { label: 'Ladestand (%)' }),
         Object.assign(ent('target', ['sensor', 'number', 'input_number']), { label: 'Ladeziel (%)' }),

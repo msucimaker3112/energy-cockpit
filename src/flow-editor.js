@@ -305,7 +305,7 @@
       // #84: Solarthermie (eigene Kachel unter Solar, Wärme, zählt nicht zum Strom)
       sec('solar_thermal', 'Solarthermie (eigene Kachel unter Solar, optional)', [Object.assign(ent('entity', ['sensor']), { label: 'Aktuelle Leistung (kW oder W)' }), txt('name'), { name: 'type', label: 'Kollektor', selector: { select: { mode: 'dropdown', options: [{ value: '', label: 'Standard-Symbol' }, { value: 'tube', label: 'Röhrenkollektor' }, { value: 'flat', label: 'Flachkollektor' }] } } }, Object.assign(ent('pump', ['sensor', 'binary_sensor', 'switch']), { label: 'Solarkreispumpe (an/aus)' }), Object.assign(ent('daily', ['sensor']), { label: 'Wärme heute (kWh)' }), Object.assign(ent('saved', ['sensor']), { label: 'Strom gespart heute (kWh)' }), Object.assign(ent('collector', ['sensor']), { label: 'Kollektortemperatur' }), Object.assign(ent('tank', ['sensor']), { label: 'Speicher 1: Temperatur' }), Object.assign(ent('tank2', ['sensor']), { label: 'Speicher 2: Temperatur' })]),
       sec('cars', 'E-Autos (bis zu 10): zeigen nur an, zählen nicht mit (die Wallbox zusätzlich als Verbraucher eintragen)', slots(10, (n) => `Auto ${n}`, () => [
-        Object.assign(bool('top', false), { label: 'Im Energiefluss anzeigen (große Kachel)' }),
+        Object.assign(bool('tile', false), { label: 'Im Energiefluss anzeigen (große Kachel)' }),
         txt('name'), Object.assign(ent('entity', ['sensor']), { label: 'Ladeleistung (Sensor)' }),
         Object.assign(ent('soc', ['sensor']), { label: 'Ladestand (%)' }),
         Object.assign(ent('target', ['sensor', 'number', 'input_number']), { label: 'Ladeziel (%)' }),

@@ -707,7 +707,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._c.consumers = arr(this._c.consumers).filter(used);
     // cars (#249): E-Autos in eigenem Abschnitt. Intern Verbraucher mit ev, die nur anzeigen und nie mitzählen (die Wallbox zählt)
     const cars = arr(this._c.cars).filter((x) => x && x.entity).map((x) => ({ name: x.name, entity: x.entity, icon: x.icon || 'mdi:car-electric', color: x.color || '#22c55e', hide_zero: true, _car: true,
-      ev: { soc: x.soc, target: x.target, status: x.status, plugged: x.plugged, charging: x.charging, tile: x.top === true } }));
+      ev: { soc: x.soc, target: x.target, status: x.status, plugged: x.plugged, charging: x.charging, tile: x.tile === true || x.top === true } }));
     if (cars.length) this._c.consumers = cars.concat(this._c.consumers);
     this._topCur = null; this._topPend = 0;
     // grid2 (optional, #29): zweiter Netzzähler, z. B. Wärmepumpe mit eigenem Zähler und Tarif (nur Bezug). Erscheint als Kachel bei den Verbrauchern,
