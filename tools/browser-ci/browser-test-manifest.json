@@ -857,8 +857,8 @@
       "path": "test/flow-fuel-water.html",
       "query": "test=1&still=1",
       "timeoutMs": 60000,
-      "expectedAssertions": 34,
-      "januaryAssertions": 34,
+      "expectedAssertions": 35,
+      "januaryAssertions": 35,
       "viewport": {
         "width": 1280,
         "height": 1000
@@ -2345,7 +2345,7 @@
         "flow-via",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 497,
+      "nominalChecks": 498,
       "scenarios": 27
     },
     {
@@ -2520,7 +2520,7 @@
         "flow-temp",
         "flow-why-pvbat"
       ],
-      "nominalChecks": 246,
+      "nominalChecks": 247,
       "timeoutMs": 840000,
       "planningMs": 1400000
     },
@@ -2768,5 +2768,5 @@
     "package": "@fontsource-variable/inter@5.3.0",
     "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
   },
-  "nominalChecks": 2225
+  "nominalChecks": 2226
 }

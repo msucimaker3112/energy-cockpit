@@ -413,7 +413,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // #235/#206 period_nav (optional): Pfeile zum Blättern bei Heute, Woche, Monat und Jahr. Frühere Zeiträume rechnen wie „Zeitraum“ aus den Tageswerten
       this._c._nav = c.period_nav === true; this._off = 0;
       // #95 (PV-Joe) donut_style: glass (optional): umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. Standard bleibt der schlichte Ring
-      this._c._dng = c.donut_style === 'glass';
+      this._c._dng = c.donut_style === 'glass' || (c.donut_style !== 'standard' && WD.uni(c));
       // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
       // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
       this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';

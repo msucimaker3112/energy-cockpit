@@ -72,6 +72,19 @@ header{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .xl span{flex:1;text-align:center;font-size:.64rem;color:rgb(var(--mut));font-weight:600;min-width:0;overflow:hidden}
 .xl span.cur{color:rgb(var(--acc))}
 .tw{max-height:320px;overflow:auto;margin-top:12px}
+/* Einheitlicher Look (#95, PV-Joe): Reiter, Kacheln, Balken und Kopf wie in der Statistik. look: classic behält das alte Aussehen */
+.uni .tab.on{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .kpi{--c:var(--acc);border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.2)}
+.uni .kpi.on{border-color:rgba(var(--c),.6);box-shadow:0 0 0 1px rgba(var(--c),.35),0 8px 24px -12px rgba(var(--c),.5)}
+.uni .col .st i{background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
+.uni .col .st{border-radius:4px 4px 0 0}
+.uni .title .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--acc),.16);color:rgb(var(--acc));flex:none;margin-right:12px}
+.uni .title .ico ha-icon{--mdc-icon-size:20px}
+.uni .donut{width:130px;height:130px}
+.uni .tile{border-radius:18px;border-top-width:1px;border-color:rgba(var(--c,var(--ov)),.18);background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.1),rgba(var(--c,var(--ov)),.015) 62%),var(--panel)}
+.uni .mini{border-radius:16px;background:linear-gradient(150deg,rgba(var(--ov),.06),rgba(var(--ov),.012) 62%),var(--panel)}
+.uni .spark i{background:linear-gradient(180deg,rgba(var(--c),.7),rgba(var(--c),.25))}
+.uni .spark i.now{background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
 table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
 th{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:rgb(var(--mut));text-align:right;padding:6px 8px;position:sticky;top:0;background:var(--panel)}
 td{padding:7px 8px;text-align:right;border-top:1px solid rgba(var(--ov),.05)}
@@ -553,7 +566,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           let off = 0;
           const R = 38, C = 2 * Math.PI * R;
           const seg = t.src.map((v, i) => { const len = v / tot * C; const s = `<circle r="${R}" cx="50" cy="50" fill="none" stroke="rgb(${SRC[i][1]})" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`; off += len; return s; }).join('');
-          donut = `<svg viewBox="0 0 100 100" class="donut"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(var(--ov),.07)" stroke-width="14"/>${seg}<text x="50" y="54" text-anchor="middle" fill="var(--txt)" font-size="14" font-weight="800">${fk(tot)}</text></svg>`;
+          if (WD.uni(c)) donut = WD.donut({ seg: t.src.map((v, i) => ({ v, rgb: SRC[i][1] })), center: fk(tot), unit: 'kWh', cls: 'donut', label: T('room.source_today') });
+          else donut = `<svg viewBox="0 0 100 100" class="donut"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(var(--ov),.07)" stroke-width="14"/>${seg}<text x="50" y="54" text-anchor="middle" fill="var(--txt)" font-size="14" font-weight="800">${fk(tot)}</text></svg>`;
         }
         const legend = t.src.map((v, i) => `<div><span style="--c:${SRC[i][1]}" class="dot"></span>${T(SRC[i][0])} <b>${tot > 0 ? nf(v / tot * 100, 0) : 0} %</b> <span class="mut">${fk(v)} kWh</span></div>`).join('');
         const mh = this._mixH || [];
@@ -710,8 +724,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
             <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}${this._partial ? ` · ${T('room.loading_hist')}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
       }
       const sub = c.subtitle !== undefined ? c.subtitle : T('room.subtitle');
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap">
-        <header><div class="title">${c.image ? `<img src="${esc(c.image)}" alt="">` : ''}<div>${esc(c.title || T('room.title'))}<small>${esc(sub)}</small></div></div>
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap${WD.uni(c) ? ' uni' : ''}">
+        <header><div class="title">${c.image ? `<img src="${esc(c.image)}" alt="">` : WD.uni(c) ? `<span class="ico"><ha-icon icon="${esc(c.icon || 'mdi:home-lightning-bolt-outline')}"></ha-icon></span>` : ''}<div>${esc(c.title || T('room.title'))}<small>${esc(sub)}</small></div></div>
           <div class="tabs">${['week', 'month', 'year', 'prev'].map((k) => `<div class="tab${tab === k ? ' on' : ''}" data-t="${k}">${T('room.tab.' + k)}</div>`).join('')}</div></header>
         ${body}</div></ha-card>`;
       void nd;

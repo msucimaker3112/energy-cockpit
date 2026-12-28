@@ -90,6 +90,12 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .per span:first-child{border-radius:999px 0 0 999px}.per span:last-child{border-radius:0 999px 999px 0}
 .per span+span{border-left:0}
 .per span.sel{background:rgba(var(--sun),.16);color:var(--y1);border-color:rgba(var(--sun),.45)}
+/* Einheitlicher Look (#95, PV-Joe): Reiter als Pille wie in Statistik und E-Auto, Übersicht getönt. look: classic behält das alte Aussehen */
+.uni .per{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}
+.uni .per span{background:none;border:0;border-radius:999px;padding:6px 0}
+.uni .per span.sel{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .dv .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;-webkit-hyphens:auto;hyphens:auto}
+.uni .hero{border-radius:22px;background:linear-gradient(150deg,rgba(var(--home,34,211,238),.1),rgba(var(--home,34,211,238),.015) 62%),var(--panel);border-color:rgba(var(--home,34,211,238),.2)}
 .psum{display:flex;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--stroke)}
 .psum div{margin-right:22px}
 .psum small{display:block;font-size:calc(.62rem*var(--ts,1));text-transform:uppercase;letter-spacing:.09em;color:rgb(var(--mut));font-weight:700}
@@ -327,7 +333,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const c = this._c, devs = this._devs;
       const rooms = c.rooms.map((r, ri) => ({ r, ri, d: devs.filter((x) => x.room === ri) })).filter((x) => x.d.length);
       this.shadowRoot.innerHTML = `<style>${CSS}</style>
-      <ha-card><div class="wrap"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
+      <ha-card><div class="wrap${WD.uni(this._c) ? ' uni' : ''}"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
         <header>
           <div class="title"><span class="ico"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon></span><div>${esc(c.title || T('dev.title'))}<small class="hsub"></small></div></div>
           ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('dev.next'))}</div>` : ''}

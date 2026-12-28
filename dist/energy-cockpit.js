@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.23 - MIT License */
+/*! energy-cockpit v0.53.0-beta.24 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -307,6 +307,36 @@ const WD = (() => {
 
   // #247 (Markus): tap_action wie bei den Standardkarten von Home Assistant: more-info, navigate, url, perform-action (call-service), toggle, none.
   // Gibt false zurück, wenn keine Aktion eingestellt ist: dann gilt das bisherige Verhalten der Karte
+  // Einheitlicher Look (#95 PV-Joe, Diskussion #251): dieselben Donuts im Glas-Stil, getönten Kacheln, Reiter und Balken in allen Karten.
+  // Seit 0.53.0 der Standard. look: classic behält das bisherige Aussehen der Karte
+  const uni = (c) => !(c && (c.look === 'classic' || c.look === 'klassisch'));
+  // Gemeinsamer Donut: runde Segmente mit Lücke, Verlauf von innen blass nach außen voll, Anteile am Ring, in der Mitte Wert und Einheit.
+  // glass: umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. seg: [{ v, rgb: '255,92,122' }]
+  let dnN = 0;
+  const donut = (o) => {
+    const seg = (o.seg || []).filter((s) => s.v > 0), tot = seg.reduce((a, s) => a + s.v, 0), id = 'wdn' + (dnN++);
+    const R = 46, C = 2 * Math.PI * R, W = 12, GV = 3, n = seg.length;
+    const ink = (rgb) => { const m = String(rgb).split(',').map(Number); const l = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return m.length === 3 && 0.2126 * l(m[0]) + 0.7152 * l(m[1]) + 0.0722 * l(m[2]) > 0.33 ? '#0b1020' : '#fff'; };
+    let off = 0, arcs = '', pcs = '', defs = '';
+    seg.forEach((s, i) => {
+      const f = s.v / tot, len = f * C, round = n > 1 && len >= W + GV + 3;
+      const d = round ? len - GV - W : Math.max(0, len - (n > 1 ? 1.2 : 0)), st = round ? off + GV / 2 + W / 2 : off;
+      defs += `<radialGradient id="${id}g${i}" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="${R + W / 2}"><stop offset="${((R - W / 2) / (R + W / 2)).toFixed(3)}" stop-color="rgb(${s.rgb})" stop-opacity=".45"></stop><stop offset="1" stop-color="rgb(${s.rgb})"></stop></radialGradient>`;
+      arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="url(#${id}g${i})" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+      if (f >= 0.08 && o.pct !== false) {
+        const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2, x = 60 + R * Math.cos(a), y = 60 + R * Math.sin(a);
+        let deg = a * 180 / Math.PI + 90; if (deg > 90 && deg < 270) deg -= 180;
+        pcs += `<text fill="${ink(s.rgb)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.round(f * 100)}%</text>`;
+      }
+      off += len;
+    });
+    const g = o.glass !== false;
+    const glass = g ? `<circle r="36" cx="60" cy="60" fill="url(#${id}in)" stroke="url(#${id}ln)" stroke-width=".8"></circle><circle class="wdn-orb" r="57" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.32)" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".01 3.4"></circle>` : '';
+    if (g) defs += `<radialGradient id="${id}in" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="rgba(var(--ov),.10)"></stop><stop offset="1" stop-color="rgba(var(--ov),0)"></stop></radialGradient><linearGradient id="${id}ln" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.45)"></stop><stop offset="1" stop-color="rgba(var(--ov),.08)"></stop></linearGradient>`;
+    const mid = o.center === undefined || o.center === null ? '' : `<text x="60" y="${o.unit ? 60 : 64}" font-size="15" font-weight="800" fill="var(--txt)" text-anchor="middle">${esc(o.center)}</text>${o.unit ? `<text x="60" y="72" font-size="7" font-weight="600" fill="rgb(var(--mut))" text-anchor="middle" letter-spacing=".04em">${esc(o.unit)}</text>` : ''}`;
+    return `<svg class="wdn${o.cls ? ' ' + o.cls : ''}" viewBox="0 0 120 120" role="img"${o.label ? ` aria-label="${esc(o.label)}"` : ''}><style>.wdn-orb{transform-origin:60px 60px;animation:wdnOrb 40s linear infinite}@keyframes wdnOrb{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.wdn-orb{animation:none}}</style><defs>${defs}</defs>${glass}<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="${W}"></circle>${arcs}${pcs}${mid}</svg>`;
+  };
+
   const doAction = (el, hass, a, ent) => {
     if (!a || typeof a !== 'object' || !a.action) return false;
     const e = a.entity || ent, k = a.action;
@@ -492,7 +522,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, uni, donut, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -589,7 +619,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.23';
+  const V = '0.53.0-beta.24';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -5141,7 +5171,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       else if (oil && tot.m3 !== null) big(el, lit(tot.m3), 'L');
       else if (tot.kwh !== null) { const t = this._fk(tot.kwh); big(el, t, 'kWh'); }
       else big(el, nf(tot.m3, 2), 'm³');
-      this._set('.gas .tag', p !== null ? (p > TH ? T('tag.gas.on') : T('tag.idle')) : T('tag.today'));
+      // #246 (Markus): gas.status zeigt den Zustand der Heizung aus einem Sensor (z. B. Heizen, Warmwasser, Abtauen, Aus) statt „Heizt“/„Inaktiv“
+      const gst = g.status && h && h.states[g.status] ? h.states[g.status] : null, gsv = gst && !['unknown', 'unavailable', ''].includes(gst.state) ? (h.formatEntityState ? h.formatEntityState(gst) : gst.state) : null;
+      this._set('.gas .tag', gsv !== null ? esc(gsv) : p !== null ? (p > TH ? T('tag.gas.on') : T('tag.idle')) : T('tag.today'));
       const rows = [];
       if (g.heating) rows.push(row(T('gas.heat'), fmt(hv)));
       if (g.hot_water) rows.push(row(T('gas.hw'), fmt(wv)));
@@ -5151,7 +5183,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const gpr = WD.price(h, g.cost_per_unit_entity, typeof g.cost_per_unit === 'number' ? g.cost_per_unit * 100 : null, null), gq = tot ? (oil ? tot.m3 : tot.kwh !== null ? tot.kwh : tot.m3) : null;
       if (gpr !== null && gq !== null && tot) rows.push(row(T('fuel.cost'), nf(gq * gpr, 2) + ' ' + cur()));
       this._set('.gas .sub', rows.join(''), true);
-      this._link('gas', on, true, PAL.gas, p !== null ? p : 0);
+      // #246 (Markus): Eine Wärmepumpe verbraucht Strom: die Linie läuft vom Haus zur Wärmepumpe
+      this._link('gas', on, !this._hpump, PAL.gas, p !== null ? p : 0);
       out.gas = { p, on };
     }
     // #84 Solarthermie: Leistung (kW oder W) groß, Pumpe als Schlagwort, Wärme heute und gesparter Strom als Zeilen, Temperaturen als Felder
@@ -6300,8 +6333,10 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   ];
 
   // Weitere Speicher (ab dem zweiten): jeder mit eigener Kachel
+  // #247 (Markus): Aktion beim Antippen der Kachel, wie bei den Standardkarten. Leer = wie bisher
+  const tapF = () => ({ name: 'tap_action', label: 'Beim Antippen (leer = wie bisher: Verlauf)', selector: { ui_action: {} } });
   const batteryFields = (i, b) => [
-    txt('name'), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('soc', ['sensor']), bool('invert', false),
+    tapF(), txt('name'), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('soc', ['sensor']), bool('invert', false),
     numb('capacity_kwh', 0, 200, 0.1), numb('reserve_pct', 0, 100, 1), numb('max_pct', 0, 100, 1), ent('power_out', ['sensor']), ent('power_in', ['sensor']), ent('temp', ['sensor']),
     ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']), bool('behind_meter', false), bool('feed_in_via_home', false), { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
     sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(b, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']),
@@ -6481,8 +6516,6 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     };
   }
 
-  // #247 (Markus): Aktion beim Antippen der Kachel, wie bei den Standardkarten. Leer = wie bisher
-  const tapF = () => ({ name: 'tap_action', label: 'Beim Antippen (leer = wie bisher: Verlauf)', selector: { ui_action: {} } });
   WD.flowForm = (c = {}) => ({
     dynamic: true,
     schema: [
@@ -6508,7 +6541,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       ] : []),
       sec('home', 'Haus (optional)', [tapF(), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
       sec('generator', 'Generator / Notstromaggregat (eigene Kachel rechts)', [tapF(), ent('entity', ['sensor']), txt('name'), { name: 'icon', selector: { icon: {} } }, ent('daily', ['sensor']), Object.assign(ent('fuel', ['sensor', 'input_number', 'number']), { label: 'Tankfüllstand (%)' }), Object.assign(bool('hide_zero', false), { label: 'Ausblenden, solange er nichts liefert' }), Object.assign(bool('add_to_home', false), { label: 'Zum berechneten Hausverbrauch zählen' }), bool('invert', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.generator, 'extra'))), ent('alarm', ['sensor', 'binary_sensor'])]),
-      sec('gas', 'Heizung: Gas, Öl oder Wärmepumpe (eigene Kachel, zählt nicht zum Strom)', [tapF(), { name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }, { value: 'heatpump', label: 'Wärmepumpe (Außengerät in 3D, Werte in kWh)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
+      sec('gas', 'Heizung: Gas, Öl oder Wärmepumpe (eigene Kachel, zählt nicht zum Strom)', [tapF(), { name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }, { value: 'heatpump', label: 'Wärmepumpe (Außengerät in 3D, Werte in kWh)' }] } } }, { name: 'status', label: 'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)', selector: { entity: {} } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
@@ -6946,6 +6979,12 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .per span:first-child{border-radius:999px 0 0 999px}.per span:last-child{border-radius:0 999px 999px 0}
 .per span+span{border-left:0}
 .per span.sel{background:rgba(var(--sun),.16);color:var(--y1);border-color:rgba(var(--sun),.45)}
+/* Einheitlicher Look (#95, PV-Joe): Reiter als Pille wie in Statistik und E-Auto, Übersicht getönt. look: classic behält das alte Aussehen */
+.uni .per{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}
+.uni .per span{background:none;border:0;border-radius:999px;padding:6px 0}
+.uni .per span.sel{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .dv .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;-webkit-hyphens:auto;hyphens:auto}
+.uni .hero{border-radius:22px;background:linear-gradient(150deg,rgba(var(--home,34,211,238),.1),rgba(var(--home,34,211,238),.015) 62%),var(--panel);border-color:rgba(var(--home,34,211,238),.2)}
 .psum{display:flex;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--stroke)}
 .psum div{margin-right:22px}
 .psum small{display:block;font-size:calc(.62rem*var(--ts,1));text-transform:uppercase;letter-spacing:.09em;color:rgb(var(--mut));font-weight:700}
@@ -7183,7 +7222,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const c = this._c, devs = this._devs;
       const rooms = c.rooms.map((r, ri) => ({ r, ri, d: devs.filter((x) => x.room === ri) })).filter((x) => x.d.length);
       this.shadowRoot.innerHTML = `<style>${CSS}</style>
-      <ha-card><div class="wrap"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
+      <ha-card><div class="wrap${WD.uni(this._c) ? ' uni' : ''}"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
         <header>
           <div class="title"><span class="ico"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon></span><div>${esc(c.title || T('dev.title'))}<small class="hsub"></small></div></div>
           ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('dev.next'))}</div>` : ''}
@@ -7568,7 +7607,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const { T, setLocale } = WD;
 
   WD.addStrings({
-    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)', 'ed.d.feed_mon': 'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)', 'ed.d.price_mon': 'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)',
+    'ed.d.title': 'Titel', 'ed.d.look': 'Aussehen', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)', 'ed.d.feed_mon': 'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)', 'ed.d.price_mon': 'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.interval': 'Neu zeichnen höchstens alle … Sekunden (leer = sofort)', 'ed.d.sbhint': 'Standby-Hinweis für dieses Gerät', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren', 'ed.d.period_nav': 'Zurückblättern (Pfeile ‹ › beim Zeitraum)',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
     'ed.d.room': 'Raum', 'ed.d.room_name': 'Name', 'ed.d.icon': 'Symbol', 'ed.d.color': 'Farbe (z. B. 248,113,113)', 'ed.d.image': 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -7773,7 +7812,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       }
       const c = this._c;
       const lbl = {
-        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', feed_in_monthly: 'ed.d.feed_mon', grid_price_monthly: 'ed.d.price_mon', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
+        title: 'ed.d.title', look: 'ed.d.look', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', feed_in_monthly: 'ed.d.feed_mon', grid_price_monthly: 'ed.d.price_mon', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
         fit_screen: 'ed.d.fit', period_nav: 'ed.d.period_nav', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
@@ -7781,13 +7820,14 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 
       // Allgemein
       const top = this._form([
-        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1), { name: 'feed_in_monthly', selector: { object: {} } }, { name: 'grid_price_monthly', selector: { object: {} } },
+        txt('title'), { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1), { name: 'feed_in_monthly', selector: { object: {} } }, { name: 'grid_price_monthly', selector: { object: {} } },
         ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), numb('update_interval', 1, 60, 1), bool('fit_screen'), bool('period_nav'), { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
       ], {
-        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct, feed_in_monthly: c.feed_in_monthly, grid_price_monthly: c.grid_price_monthly,
+        title: c.title || '', look: c.look === 'classic' ? 'classic' : 'unified', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct, feed_in_monthly: c.feed_in_monthly, grid_price_monthly: c.grid_price_monthly,
         standby_w: c.standby_w === undefined ? 15 : c.standby_w, update_interval: c.update_interval, theme: c.theme || 'dunkel', language: c.language || 'auto', text_size: c.text_size === undefined ? 'normal' : String(c.text_size), label_size: c.label_size === undefined ? '' : c.label_size, fit_screen: c.fit_screen !== false, period_nav: c.period_nav === true, nav_path: c.nav_path || '', nav_label: c.nav_label || '',
       }, (v) => {
         ['title', 'home', 'grid_price', 'feed_in', 'surplus', 'nav_path', 'nav_label'].forEach((k) => { if (v[k]) c[k] = v[k]; else delete c[k]; });
+        if (v.look === 'classic') c.look = 'classic'; else delete c.look;
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
         ['feed_in_monthly', 'grid_price_monthly'].forEach((k) => { if (v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]) && Object.keys(v[k]).length) c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
@@ -7884,7 +7924,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.23:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.24:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -7938,6 +7978,19 @@ header{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .xl span{flex:1;text-align:center;font-size:.64rem;color:rgb(var(--mut));font-weight:600;min-width:0;overflow:hidden}
 .xl span.cur{color:rgb(var(--acc))}
 .tw{max-height:320px;overflow:auto;margin-top:12px}
+/* Einheitlicher Look (#95, PV-Joe): Reiter, Kacheln, Balken und Kopf wie in der Statistik. look: classic behält das alte Aussehen */
+.uni .tab.on{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .kpi{--c:var(--acc);border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.2)}
+.uni .kpi.on{border-color:rgba(var(--c),.6);box-shadow:0 0 0 1px rgba(var(--c),.35),0 8px 24px -12px rgba(var(--c),.5)}
+.uni .col .st i{background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
+.uni .col .st{border-radius:4px 4px 0 0}
+.uni .title .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--acc),.16);color:rgb(var(--acc));flex:none;margin-right:12px}
+.uni .title .ico ha-icon{--mdc-icon-size:20px}
+.uni .donut{width:130px;height:130px}
+.uni .tile{border-radius:18px;border-top-width:1px;border-color:rgba(var(--c,var(--ov)),.18);background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.1),rgba(var(--c,var(--ov)),.015) 62%),var(--panel)}
+.uni .mini{border-radius:16px;background:linear-gradient(150deg,rgba(var(--ov),.06),rgba(var(--ov),.012) 62%),var(--panel)}
+.uni .spark i{background:linear-gradient(180deg,rgba(var(--c),.7),rgba(var(--c),.25))}
+.uni .spark i.now{background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
 table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
 th{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:rgb(var(--mut));text-align:right;padding:6px 8px;position:sticky;top:0;background:var(--panel)}
 td{padding:7px 8px;text-align:right;border-top:1px solid rgba(var(--ov),.05)}
@@ -8419,7 +8472,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           let off = 0;
           const R = 38, C = 2 * Math.PI * R;
           const seg = t.src.map((v, i) => { const len = v / tot * C; const s = `<circle r="${R}" cx="50" cy="50" fill="none" stroke="rgb(${SRC[i][1]})" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`; off += len; return s; }).join('');
-          donut = `<svg viewBox="0 0 100 100" class="donut"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(var(--ov),.07)" stroke-width="14"/>${seg}<text x="50" y="54" text-anchor="middle" fill="var(--txt)" font-size="14" font-weight="800">${fk(tot)}</text></svg>`;
+          if (WD.uni(c)) donut = WD.donut({ seg: t.src.map((v, i) => ({ v, rgb: SRC[i][1] })), center: fk(tot), unit: 'kWh', cls: 'donut', label: T('room.source_today') });
+          else donut = `<svg viewBox="0 0 100 100" class="donut"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(var(--ov),.07)" stroke-width="14"/>${seg}<text x="50" y="54" text-anchor="middle" fill="var(--txt)" font-size="14" font-weight="800">${fk(tot)}</text></svg>`;
         }
         const legend = t.src.map((v, i) => `<div><span style="--c:${SRC[i][1]}" class="dot"></span>${T(SRC[i][0])} <b>${tot > 0 ? nf(v / tot * 100, 0) : 0} %</b> <span class="mut">${fk(v)} kWh</span></div>`).join('');
         const mh = this._mixH || [];
@@ -8576,8 +8630,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
             <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}${this._partial ? ` · ${T('room.loading_hist')}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
       }
       const sub = c.subtitle !== undefined ? c.subtitle : T('room.subtitle');
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap">
-        <header><div class="title">${c.image ? `<img src="${esc(c.image)}" alt="">` : ''}<div>${esc(c.title || T('room.title'))}<small>${esc(sub)}</small></div></div>
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap${WD.uni(c) ? ' uni' : ''}">
+        <header><div class="title">${c.image ? `<img src="${esc(c.image)}" alt="">` : WD.uni(c) ? `<span class="ico"><ha-icon icon="${esc(c.icon || 'mdi:home-lightning-bolt-outline')}"></ha-icon></span>` : ''}<div>${esc(c.title || T('room.title'))}<small>${esc(sub)}</small></div></div>
           <div class="tabs">${['week', 'month', 'year', 'prev'].map((k) => `<div class="tab${tab === k ? ' on' : ''}" data-t="${k}">${T('room.tab.' + k)}</div>`).join('')}</div></header>
         ${body}</div></ha-card>`;
       void nd;
@@ -8626,7 +8680,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     energy_minus: 'Differenz: abziehen (Zähler, kWh), z. B. Zähler 2 einer Zählerkaskade', energy_plus: 'Differenz: dazurechnen (Zähler, kWh, optional)', power_minus: 'Differenz live: abziehen (Sensor, W)', power_plus: 'Differenz live: dazurechnen (Sensor, W, optional)',
     power: 'Leistungssensor (W, für die Live-Anzeige)', advance: 'Abschlag je Monat (Zahl in € oder input_number)', archive: 'Monatsarchiv (Sensor, optional)',
     standby_w: 'Standby-Schwelle nachts (W, Zahl oder input_number)', active_w: 'Ab wie viel Watt gilt ein Bereich als aktiv (W)',
-    theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
+    look: 'Aussehen', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
     watt_warn: 'Live-Anzeige: erhöht ab (W)', watt_high: 'Live-Anzeige: hoch ab (W)',
   };
 
@@ -8651,7 +8705,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       numb('active_w', 0, 5000, 5),
       numb('watt_warn', 0, 20000, 10),
       numb('watt_high', 0, 20000, 10),
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
       // #130: eigene Farben für die Herkunft (Netz, Batterie, PV). Eigene Beschriftung, weil pv im Formular schon der PV-Zähler ist
@@ -9053,7 +9107,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.23:';
+  const CACHE = 'ecs:0.53.0-beta.24:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -9159,7 +9213,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // #235/#206 period_nav (optional): Pfeile zum Blättern bei Heute, Woche, Monat und Jahr. Frühere Zeiträume rechnen wie „Zeitraum“ aus den Tageswerten
       this._c._nav = c.period_nav === true; this._off = 0;
       // #95 (PV-Joe) donut_style: glass (optional): umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. Standard bleibt der schlichte Ring
-      this._c._dng = c.donut_style === 'glass';
+      this._c._dng = c.donut_style === 'glass' || (c.donut_style !== 'standard' && WD.uni(c));
       // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
       // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
       this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';
@@ -10956,7 +11010,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     title: 'Titel', start_date: 'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen', jump_limit_kw: 'Sprungfilter: größte denkbare Leistung (kW)', money_columns: 'Geldkacheln: Spalten (leer = automatisch)', cost_rest_name: 'Name der Restkachel bei „Kosten pro Verbraucher“', pv_total: 'PV Gesamtertrag (Zähler, kWh)', pv_lifetime: 'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)', grid_import_total: 'Netzbezug gesamt (Zähler, kWh)', grid_export_total: 'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)',
     battery_charge_total: 'Batterie geladen gesamt (kWh)', battery_discharge_total: 'Batterie entladen gesamt (kWh)', battery_capacity_kwh: 'Batteriekapazität (kWh)', battery_temp: 'Batterietemperatur', cost_rest: 'Kosten pro Verbraucher: auch „Nicht erfasst“', month_select: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', battery_soh: 'Gesundheit der Batterie (SOH, Sensor in Prozent)',
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
-    language: 'Sprache der Karte / Мова', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
+    language: 'Sprache der Karte / Мова', look: 'Aussehen', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
     battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', light_captions: 'Kosten pro Verbraucher: „Netzkosten“ und „Ersparnis“ in dünner Schrift', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)', period_range: 'Reiter „Zeitraum“ mit frei wählbarem Von/Bis', period_nav: 'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr', donut_style: 'Stil des Donuts (Verbrauch nach Herkunft)', gas_total: 'Gas: Zähler (m³ oder kWh, Gesamtzähler)', gas_name: 'Gas: Name des Bereichs', gas_kwh_per_m3: 'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)', gas_price: 'Gas: Preis je kWh (Sensor oder Helfer)', gas_price_ct: 'Gas: Preis in Cent je kWh', gas_base_fee: 'Gas: Grundpreis (Euro pro Monat)', baseload_start: 'Grundlast: Fenster ab (Uhr, Standard 0)', baseload_end: 'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
@@ -10980,7 +11034,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'monthly', label: 'Diagramm PV-Ertrag pro Monat' }, { value: 'amortisation', label: 'Amortisation' }, { value: 'baseload', label: 'Grundlast (nachts)' }, { value: 'battery_temp', label: 'Batterietemperatur' }, { value: 'footer', label: 'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)' }, { value: 'money', label: 'Die vier Kacheln oben' }] } } },
       { name: 'period_range', default: false, selector: { boolean: {} } },
       { name: 'period_nav', default: false, selector: { boolean: {} } },
-      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Ring (Standard)' }, { value: 'glass', label: 'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
+      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Schlichter Ring' }, { value: 'glass', label: 'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
       ent('gas_total', ['sensor']), { name: 'gas_name', selector: { text: {} } }, { name: 'gas_kwh_per_m3', selector: { number: { min: 0, max: 20, step: 'any', mode: 'box' } } },
       ent('gas_price', ['sensor', 'input_number']), { name: 'gas_price_ct', selector: { number: { min: 0, max: 500, step: 'any', mode: 'box' } } }, { name: 'gas_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
       { name: 'start_period', selector: { select: { mode: 'dropdown', options: [{ value: 'month', label: 'Monat (Standard)' }, { value: 'day', label: 'Heute' }, { value: 'week', label: 'Woche (mit Verbrauchern)' }, { value: 'year', label: 'Jahr' }] } } },
@@ -11019,7 +11073,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { name: 'light_captions', selector: { boolean: {} } },
       { name: 'pv_history', selector: { text: {} } }, { name: 'pv_history_until', selector: { text: {} } }, { name: 'pv_history_name', selector: { text: {} } },
       { name: 'fit_screen', default: true, selector: { boolean: {} } },
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } },
       { name: 'nav_path', selector: { text: {} } }, { name: 'nav_label', selector: { text: {} } },
@@ -11538,7 +11592,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .org{display:flex;align-items:center;gap:22px;margin-top:14px}
 .dn{position:relative;width:150px;flex:none}.dn svg{width:100%;display:block}
 .dn .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
+.dn .wdn+.c b{font-size:24px}.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
 .ol{flex:1;min-width:0;font-size:14px}
 .ol .rw{display:flex;justify-content:space-between;gap:10px;padding:6px 0}.ol .rw span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:9px}.ol .rw b{font-variant-numeric:tabular-nums}
 .ol .ln{border-top:1px solid var(--stroke);margin-top:4px;padding-top:8px;color:${C.mut}}.ol .ln span:before{display:none}
@@ -11845,7 +11899,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       (D.H || []).forEach((x) => { if (cc && x.el !== true) return; const b = B.find((y) => x.t >= y.t0 && x.t < y.t1); if (b) { b.pv = (b.pv || 0) + x.pv; b.bt = (b.bt || 0) + x.bt; b.gr = (b.gr || 0) + x.gr; } });
       const bmx = Math.max(0.001, ...B.map((b) => (b.pv || 0) + (b.bt || 0) + (b.gr || 0)));
       const bars = `<div class="bars">${B.map((b) => `<div class="bc${b.cur ? ' cur' : ''}" title="${nf((b.pv || 0) + (b.bt || 0) + (b.gr || 0), 1)} kWh">${[[b.gr, C.grid], [b.bt, C.bat], [b.pv, C.pv]].map(([v, col]) => (v > 0 ? `<i style="height:${(v / bmx * 100).toFixed(2)}%;--c:${col}"></i>` : '')).join('')}</div>`).join('')}</div><div class="bx">${B.map((b) => `<span>${esc(b.l)}</span>`).join('')}</div>`;
-      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn"><svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg><div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
+      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn">${WD.uni(c) ? WD.donut({ seg: [[bk.pv, '255,197,61'], [bk.bt, '96,165,250'], [bk.gr, '255,92,122']].map(([v, rgb]) => ({ v, rgb })), label: T('ev.origin.aria') }) : `<svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg>`}<div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
         <div class="ol"><div class="rw" style="--c:${C.pv}"><span>${T('ev.solar')}</span><b>${nf(bk.pv, 0)} kWh</b></div><div class="rw" style="--c:${C.bat}"><span>${T('ev.store')}</span><b>${nf(bk.bt, 0)} kWh</b></div><div class="rw" style="--c:${C.grid}"><span>${T('ev.grid')}</span><b>${nf(bk.gr, 0)} kWh</b></div>${D.loss !== undefined ? `<div class="rw ln"><span>${T('ev.loss')}</span><b>${nf(D.loss * 100, 0)} %</b></div>` : ''}</div></div>${bars}</div>`;
       // Geldkacheln
       const tile = (col, lab, val, sub) => `<div class="tile" style="--c:${col}"><div class="lb"><i></i>${lab}</div><div class="v">${val}</div><div class="s">${sub}</div></div>`;
@@ -11913,7 +11967,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
   const sec = (name, title, schema) => ({ type: 'expandable', name, title, schema });
 
   const LABELS = {
-    title: 'Titel', name: 'Name des Fahrzeugs', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
+    title: 'Titel', name: 'Name des Fahrzeugs', look: 'Aussehen', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
     fit_screen: 'Seite an den Bildschirm anpassen (ohne Scrollen)', on_w: 'Lädt ab (Watt)',
     price: 'Netzbezugspreis (Sensor oder input_number, € pro kWh)', price_ct: 'oder fester Netzbezugspreis (Cent pro kWh)',
     soc: 'Ladestand des Autos (%)', power: 'Ladeleistung (W oder kW)', charging_active: 'Lädt gerade (Sensor)', plugged: 'Stecker eingesteckt (Sensor)', target_soc: 'Ladeziel (number oder input_number, %)', preclimate: 'Vorklimatisierung (Schalter)', capacity_kwh: 'Akkugröße (kWh, für die Zeit bis fertig)', energy: 'Zähler des Autos (geladene kWh, für den Ladeverlust)',
@@ -11950,7 +12004,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
       { name: 'car_style', selector: { select: { mode: 'dropdown', options: [{ value: 'car', label: 'Auto (Standard)' }, { value: 'ring', label: 'Ladering mit Datenfeldern' }] } }, ccLabel: 'Darstellung der Grafik' },
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'bill', label: 'Abrechnung' }] } }, ccLabel: 'Ausblenden' },
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
     ],
@@ -15139,10 +15193,14 @@ WD.addTranslations('da', {
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Aussehen': 'Look',
+    'Einheitlich (Standard)': 'Unified (default)',
+    'Klassisch (bisheriges Aussehen)': 'Classic (previous look)',
+    'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Heating state (optional, e.g. heating, hot water, defrosting)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
-    'Ring (Standard)': 'Ring (default)',
-    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass: dots and inner ring like the house in the energy flow',
+    'Schlichter Ring': 'Plain ring',
+    'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass (default): dots and inner ring like the house in the energy flow',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Gas: meter (m³ or kWh, total counter)',
     'Gas: Name des Bereichs': 'Gas: section name',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Gas: kWh per m³ (calorific value × correction factor, e.g. 10.3)',
@@ -16099,10 +16157,14 @@ WD.edAdd('en', {
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
+    'Aussehen': 'Вигляд',
+    'Einheitlich (Standard)': 'Єдиний (стандарт)',
+    'Klassisch (bisheriges Aussehen)': 'Класичний (попередній вигляд)',
+    'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Стан опалення (необов’язково, напр. опалення, гаряча вода, розморожування)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
-    'Ring (Standard)': 'Кільце (стандарт)',
-    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло: точки та внутрішнє кільце, як у будинку в енергопотоці',
+    'Schlichter Ring': 'Просте кільце',
+    'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло (стандарт): точки та внутрішнє кільце, як у будинку в енергопотоці',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Газ: лічильник (м³ або кВт·год, загальний)',
     'Gas: Name des Bereichs': 'Газ: назва розділу',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Газ: кВт·год на м³ (теплотворність × коефіцієнт, напр. 10,3)',

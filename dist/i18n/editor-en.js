@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.23 - MIT License */
+/*! energy-cockpit v0.53.0-beta.24 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n en + forms ---- */
@@ -612,10 +612,14 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Aussehen': 'Look',
+    'Einheitlich (Standard)': 'Unified (default)',
+    'Klassisch (bisheriges Aussehen)': 'Classic (previous look)',
+    'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Heating state (optional, e.g. heating, hot water, defrosting)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
-    'Ring (Standard)': 'Ring (default)',
-    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass: dots and inner ring like the house in the energy flow',
+    'Schlichter Ring': 'Plain ring',
+    'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass (default): dots and inner ring like the house in the energy flow',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Gas: meter (m³ or kWh, total counter)',
     'Gas: Name des Bereichs': 'Gas: section name',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Gas: kWh per m³ (calorific value × correction factor, e.g. 10.3)',

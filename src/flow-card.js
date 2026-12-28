@@ -2157,7 +2157,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       else if (oil && tot.m3 !== null) big(el, lit(tot.m3), 'L');
       else if (tot.kwh !== null) { const t = this._fk(tot.kwh); big(el, t, 'kWh'); }
       else big(el, nf(tot.m3, 2), 'm³');
-      this._set('.gas .tag', p !== null ? (p > TH ? T('tag.gas.on') : T('tag.idle')) : T('tag.today'));
+      // #246 (Markus): gas.status zeigt den Zustand der Heizung aus einem Sensor (z. B. Heizen, Warmwasser, Abtauen, Aus) statt „Heizt“/„Inaktiv“
+      const gst = g.status && h && h.states[g.status] ? h.states[g.status] : null, gsv = gst && !['unknown', 'unavailable', ''].includes(gst.state) ? (h.formatEntityState ? h.formatEntityState(gst) : gst.state) : null;
+      this._set('.gas .tag', gsv !== null ? esc(gsv) : p !== null ? (p > TH ? T('tag.gas.on') : T('tag.idle')) : T('tag.today'));
       const rows = [];
       if (g.heating) rows.push(row(T('gas.heat'), fmt(hv)));
       if (g.hot_water) rows.push(row(T('gas.hw'), fmt(wv)));
@@ -2167,7 +2169,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const gpr = WD.price(h, g.cost_per_unit_entity, typeof g.cost_per_unit === 'number' ? g.cost_per_unit * 100 : null, null), gq = tot ? (oil ? tot.m3 : tot.kwh !== null ? tot.kwh : tot.m3) : null;
       if (gpr !== null && gq !== null && tot) rows.push(row(T('fuel.cost'), nf(gq * gpr, 2) + ' ' + cur()));
       this._set('.gas .sub', rows.join(''), true);
-      this._link('gas', on, true, PAL.gas, p !== null ? p : 0);
+      // #246 (Markus): Eine Wärmepumpe verbraucht Strom: die Linie läuft vom Haus zur Wärmepumpe
+      this._link('gas', on, !this._hpump, PAL.gas, p !== null ? p : 0);
       out.gas = { p, on };
     }
     // #84 Solarthermie: Leistung (kW oder W) groß, Pumpe als Schlagwort, Wärme heute und gesparter Strom als Zeilen, Temperaturen als Felder

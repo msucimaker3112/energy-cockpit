@@ -8,7 +8,7 @@
   const sec = (name, title, schema) => ({ type: 'expandable', name, title, schema });
 
   const LABELS = {
-    title: 'Titel', name: 'Name des Fahrzeugs', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
+    title: 'Titel', name: 'Name des Fahrzeugs', look: 'Aussehen', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
     fit_screen: 'Seite an den Bildschirm anpassen (ohne Scrollen)', on_w: 'Lädt ab (Watt)',
     price: 'Netzbezugspreis (Sensor oder input_number, € pro kWh)', price_ct: 'oder fester Netzbezugspreis (Cent pro kWh)',
     soc: 'Ladestand des Autos (%)', power: 'Ladeleistung (W oder kW)', charging_active: 'Lädt gerade (Sensor)', plugged: 'Stecker eingesteckt (Sensor)', target_soc: 'Ladeziel (number oder input_number, %)', preclimate: 'Vorklimatisierung (Schalter)', capacity_kwh: 'Akkugröße (kWh, für die Zeit bis fertig)', energy: 'Zähler des Autos (geladene kWh, für den Ladeverlust)',
@@ -45,7 +45,7 @@
       { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
       { name: 'car_style', selector: { select: { mode: 'dropdown', options: [{ value: 'car', label: 'Auto (Standard)' }, { value: 'ring', label: 'Ladering mit Datenfeldern' }] } }, ccLabel: 'Darstellung der Grafik' },
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'bill', label: 'Abrechnung' }] } }, ccLabel: 'Ausblenden' },
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
     ],
