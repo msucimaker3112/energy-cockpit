@@ -12,8 +12,9 @@ const root=resolve(harness,'test');
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname;
-    const file=path==='/reference/common.js'?resolve(source,'src/common.js'):resolve(root,'.'+path);
-    if(path!=='/reference/common.js'&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+    const reference={'/reference/common.js':'src/common.js','/reference/flow-3d.js':'src/flow-3d.js'}[path];
+    const file=reference?resolve(source,reference):resolve(root,'.'+path);
+    if(!reference&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
     const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml'}[extname(file)];
     if(!mime){res.writeHead(404).end();return;}
     res.writeHead(200,{'content-type':mime});res.end(await readFile(file));
@@ -24,7 +25,7 @@ const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1280,height:1000},reducedMotion:'reduce'});
 const results=[],errors=[];let checks=0;
 page.on('pageerror',e=>errors.push(String(e)));
-page.on('response',r=>{if(r.status()>=400&&r.url().includes('/ec-heating-'))errors.push(r.status()+' '+r.url());});
+page.on('response',r=>{if(r.status()>=400&&(r.url().includes('/ec-heating-')||r.url().includes('/reference/')))errors.push(r.status()+' '+r.url());});
 const check=(actual,expected,msg)=>{assert.deepEqual(actual,expected,msg);checks++;};
 const scenario=async(name,fn)=>{const before=checks;try{await fn();results.push({name,pass:true,checks:checks-before});console.log('PASS',name,checks-before);}catch(e){results.push({name,pass:false,error:String(e),checks:checks-before});throw e;}};
 const setup=(kind,opts={})=>page.evaluate(([k,o])=>window.ecSetup(k,o),[kind,opts]);
@@ -75,7 +76,20 @@ async function geometry(expectedLayout){
   return a;
 }
 const expectedGeo=(count,pipes)=>({endpoints:true,clear:true,contained:true,nonInteractive:true,static:true,count,pipes});
-const symbols=()=>card().locator('img[data-symbol]').evaluateAll(async es=>{await Promise.all(es.map(e=>e.decode()));return es.map(e=>[e.dataset.symbol,e.naturalWidth>0]);});
+const symbols=()=>card().locator('[data-symbol]').evaluateAll(async es=>{await Promise.all(es.filter(e=>e.tagName==='IMG').map(e=>e.decode()));return es.map(e=>[e.dataset.symbol,e.tagName==='IMG'?e.naturalWidth>0:e.tagName==='svg'&&e.viewBox.baseVal.width>0]);});
+async function mobileCompact(columns,withEdges=true){
+  if(withEdges)await page.waitForFunction(()=>{const s=document.querySelector('ec-heating-preview').shadowRoot.querySelector('.pipes');return s?.dataset.layout==='mobile'&&!s.querySelector('path');});
+  const result=await card().evaluate(e=>{
+    const root=e.shadowRoot,g=root.querySelector('.system'),s=root.querySelector('.pipes'),l=root.querySelector('.legend');
+    const style=getComputedStyle(g);
+    return {columns:style.gridTemplateColumns.trim().split(/\s+/).length,gutter:parseFloat(style.paddingLeft),pipes:s?getComputedStyle(s).display==='none'&&s.querySelectorAll('path').length===0:true,legend:l?getComputedStyle(l).display==='none':true,rows:[...g.querySelectorAll('.system-row')].every(r=>getComputedStyle(r).display==='contents')};
+  });
+  return {result,expected:{columns,gutter:0,pipes:true,legend:true,rows:true}};
+}
+const fan=()=>group('heat_source').locator('svg[data-symbol=heat_pump]');
+async function fanState(){
+  return fan().evaluate(e=>{ const spin=e.querySelector('.d3-spin');return {running:e.dataset.running,spinners:e.querySelectorAll('.d3-spin').length,animation:spin?getComputedStyle(spin).animationName:'none'};});
+}
 try{
   await page.goto('http://127.0.0.1:'+server.address().port+'/ec-heating-ui-002/index.html');
   await page.waitForFunction(()=>typeof window.ecSetup==='function');
@@ -152,18 +166,22 @@ try{
     await setup('gasgrid');check(await symbols(),[['gas',true],['heating_circuit',true],['pv',true],['heater',true],['hot_water',true]]);
     check(await geometry('desktop'),expectedGeo(4,6));await shot('07-gas-grid');
     await setup('gastank');check(await group('tank').locator('img').getAttribute('data-symbol'),'gas_tank');
-    await setup('hp');check(await group('heat_source').locator('img').getAttribute('data-symbol'),'heat_pump');check(await geometry('desktop'),expectedGeo(4,6));
+    await setup('hp');check(await group('heat_source').locator('svg[data-symbol]').getAttribute('data-symbol'),'heat_pump');check(await geometry('desktop'),expectedGeo(4,6));
   });
-  await scenario('mobile path ports and collision-free numeric readings',async()=>{
-    await setup('long');await layout(393);check(await geometry('mobile'),expectedGeo(5,7));
-    await layout(320);check(await geometry('mobile'),expectedGeo(5,7));
+  await scenario('compact mobile columns, no lateral pipes and collision-free numeric readings',async()=>{
+    await setup('long');await layout(393);let compact=await mobileCompact(2);check(compact.result,compact.expected);
+    check(await reading('hot_water','temperature_2').innerText(),'46,1 °C');
+    check(await groups(),allGroups);
+    await layout(320);compact=await mobileCompact(1);check(compact.result,compact.expected);
     check(await reading('hot_water','temperature_2').evaluate(e=>{
       const r=document.createRange();r.selectNodeContents(e);const rects=[...r.getClientRects()];
       return new Set(rects.map(x=>Math.round(x.top))).size===1&&getComputedStyle(e).whiteSpace==='nowrap';
     }),true);
     check(await reading('hot_water','temperature_2').innerText(),'46,1 °C');
-    check(await card().locator('.legend').count(),1);
+    check(await card().locator('.legend').isVisible(),false);
     check(await texts(),{events:[],services:[]});
+    await setup('water',{groups:['pv']});await layout(393);compact=await mobileCompact(2,false);check(compact.result,compact.expected);
+    check(await group('pv').evaluate(t=>Math.abs(t.getBoundingClientRect().width-t.closest('.system').getBoundingClientRect().width)<1),true);
   });
   await scenario('isolated optional groups and explicitly disabled paths',async()=>{
     await layout(1280);
@@ -174,12 +192,42 @@ try{
   });
   await scenario('narrow HA card inside a desktop dashboard',async()=>{
     await layout(1280);await setup('oil',{width:390});
-    check(await geometry('mobile'),expectedGeo(5,7));await layout(1280);
+    const compact=await mobileCompact(2);check(compact.result,compact.expected);await layout(1280);
     check(await card().evaluate(e=>Math.round(e.getBoundingClientRect().width)),390);
     await shot('08-narrow-dashboard-card');
     await group('heater').locator('button.detail').click();
     check(await texts(),{events:[{entityId:'input_number.heater_set'}],services:[]});
     await setup('oil');check(await geometry('desktop'),expectedGeo(5,7));
+  });
+  await scenario('original heat-pump symbol, explicit running status and reduced motion',async()=>{
+    await layout(1280);await setup('hp');
+    check(await fan().evaluate(e=>{
+      const prefix=e.querySelector('defs [id]').id.slice(0,-2),expected=document.createElement('template');
+      expected.innerHTML=WD.D3.heatpump(true,prefix,false,'','Wärmepumpe');
+      const actual=e.cloneNode(true);actual.removeAttribute('data-symbol');actual.removeAttribute('data-running');
+      return actual.outerHTML===expected.content.firstElementChild.outerHTML;
+    }),true);
+    check(await fanState(),{running:'true',spinners:1,animation:'none'});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    check(await fanState(),{running:'true',spinners:1,animation:'d3spin'});
+    check(await fan().locator('.d3-spin').evaluate(async e=>{
+      const a=e.getAnimations()[0];if(!a)return false;a.pause();await a.ready;
+      a.currentTime=0;const start=getComputedStyle(e).transform;
+      a.currentTime=225;const end=getComputedStyle(e).transform;
+      return start!==end&&a.effect.getTiming().duration===900;
+    }),true);
+    await layout(393);const compact=await mobileCompact(2);check(compact.result,compact.expected);
+    await shot('09-mobile-heat-pump');
+    for(const hpStatus of ['off','unknown','unavailable','Heizbetrieb']){
+      await setup('hp',{hpStatus});check(await fanState(),{running:'false',spinners:0,animation:'none'});
+    }
+    await setup('hp',{noHpStatus:true});check(await fanState(),{running:'false',spinners:0,animation:'none'});
+    check(await reading('heat_source','electric_power').innerText(),'1.800 W');
+    await layout(1280);await shot('10-heat-pump-no-signal');
+    await setup('hp');await setup('hp',{append:true,hpStatus:'off'});
+    check(await page.locator('ec-heating-preview').evaluateAll(cards=>{const ids=cards.flatMap(c=>[...c.shadowRoot.querySelectorAll('svg[data-symbol=heat_pump] [id]')].map(e=>e.id));return ids.length>0&&new Set(ids).size===ids.length;}),true);
+    check(await texts(),{events:[],services:[]});
+    await page.emulateMedia({reducedMotion:'reduce'});
   });
   await scenario('two independent cards and no duplicate global SVG ids',async()=>{
     await setup('oil');await setup('gastank',{append:true});check(await page.locator('ec-heating-preview').count(),2);
@@ -191,4 +239,4 @@ try{
   await writeFile(resolve(out,'browser.json'),JSON.stringify({runId:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,harnessSha:process.env.GITHUB_SHA,referenceSha:process.env.SOURCE_SHA,checks,scenarios:results,errors},null,2));
   await browser.close();await new Promise(r=>server.close(r));
 }
-assert.equal(results.length,14);assert.equal(checks,117);assert.ok(results.every(x=>x.pass));console.log('PASS: '+results.length+' scenarios, '+checks+' assertions');
+assert.equal(results.length,15);assert.equal(checks,138);assert.ok(results.every(x=>x.pass));console.log('PASS: '+results.length+' scenarios, '+checks+' assertions');

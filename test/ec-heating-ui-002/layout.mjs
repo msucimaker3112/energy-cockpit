@@ -16,19 +16,16 @@ export function schematic(container, model, titleFor){
       const r=e.getBoundingClientRect();
       return [e.dataset.group,{left:r.left-root.left,right:r.right-root.left,top:r.top-root.top,bottom:r.bottom-root.top,x:(r.left+r.right)/2-root.left,y:(r.top+r.bottom)/2-root.top}];
     }));
-    const mobile=parseFloat(getComputedStyle(container).paddingLeft)>0;
-    let lane=0;
+    const mobile=getComputedStyle(container).getPropertyValue('--ec-mobile').trim()==='1';
+    overlay.dataset.layout=mobile?'mobile':'desktop';
+    if(mobile)return;
     for(const edge of model.edges){
       const a=tiles.get(edge.from),b=tiles.get(edge.to);if(!a||!b)continue;
       const group=svg('g',{'data-edge':edge.type,'data-from':edge.from,'data-to':edge.to,'data-active':String(edge.active)});
       const title=svg('title');title.textContent=titleFor(edge.from)+' – '+titleFor(edge.to)+' (schematisch)';group.append(title);
       for(const [i,type] of pipes[edge.type].entries()){
         const off=(pipes[edge.type].length===2?(i===0?-3:3):0);let points;
-        if(mobile){
-          // Dedicated lane outside all cards. Each port has its own vertical offset.
-          const x=4+lane*4,port=(lane-3)*6;lane++;
-          points=[[a.left,a.y+port],[x,a.y+port],[x,b.y+port],[b.left,b.y+port]];
-        }else if(Math.abs(a.y-b.y)<1){
+        if(Math.abs(a.y-b.y)<1){
           // Adjacent cards in the same stretched row, directly through the gutter.
           const left=a.x<b.x;points=[[left?a.right:a.left,a.y+off],[left?b.left:b.right,b.y+off]];
         }else{
@@ -41,7 +38,6 @@ export function schematic(container, model, titleFor){
       }
       overlay.append(group);
     }
-    overlay.dataset.layout=mobile?'mobile':'desktop';
   };
   const observer=new ResizeObserver(draw);observer.observe(container);
   for(const node of container.querySelectorAll('[data-group]'))observer.observe(node);

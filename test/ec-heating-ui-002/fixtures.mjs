@@ -9,7 +9,7 @@ const make=kind=>{
   const history=(unit,values)=>Object.fromEntries(['today','week','month','year'].map((p,i)=>[p,{unit,values:Array.from({length:5},(_,j)=>values[i]/15*(j+1))}]));
   if(kind==='empty')return {config,states,trends,now,zone};
   if(kind!=='water'){
-    config.heat_source={kind:kind==='gasgrid'||kind==='gastank'?'gas':kind==='hp'?'heat_pump':'oil',generator_temperature:add('generator',kind==='hp'?39:63.2,'°C'),electric_power:add('electric',kind==='hp'?1800:245,'W'),status:add('status','Heizbetrieb')};
+    config.heat_source={kind:kind==='gasgrid'||kind==='gastank'?'gas':kind==='hp'?'heat_pump':'oil',generator_temperature:add('generator',kind==='hp'?39:63.2,'°C'),electric_power:add('electric',kind==='hp'?1800:245,'W'),status:add('status',kind==='hp'?'on':'Heizbetrieb',undefined,kind==='hp'?'binary_sensor':'sensor')};
     config.heat_source.tap_action={action:'more-info',entity:config.heat_source.generator_temperature};
     if(kind==='gasgrid'||kind==='gastank')config.heat_source.supply=kind==='gasgrid'?'grid':'tank';
     if(kind==='oil'||kind==='gastank'||kind==='bad'||kind==='long'){
@@ -39,6 +39,8 @@ window.ecSetup=(kind='oil',opts={})=>{
   if(!opts.append){main.replaceChildren();window.ecEvents.length=0;window.ecServices.length=0;}
   const input=make(kind);
   if(opts.theme)input.config.theme=opts.theme;
+  if(kind==='hp'&&Object.hasOwn(opts,'hpStatus'))input.states[input.config.heat_source.status].state=String(opts.hpStatus);
+  if(kind==='hp'&&opts.noHpStatus)delete input.config.heat_source.status;
   if(opts.action)input.config.heater.tap_action=opts.action;
   if(opts.onlyTotal){delete input.config.heater.energy.today;}
   if(opts.noLinks)input.config.links={};

@@ -9,17 +9,21 @@ They verified themes and the first UI but showed excess empty space and the 320p
 long label split a numerical value. The illustrated boiler also held a conflicting
 static temperature. This isolated revision:
 - Top row tank / heat source / circuit; bottom row PV / heater / hot water.
-  Each nonempty row uses only visible groups. On narrow card containers, not just
-  narrow viewports, cards stack in their schematic order and pipes use a dedicated
-  side gutter. The line overlay is non-interactive and responds to tile/card size.
-- Generic original 3D-style symbols for gas boiler, heat pump, fuel tanks,
-  radiator, hot-water tank, heater and PV. Oil boiler reuses the concept asset
+  Each nonempty row uses only visible groups. Review update: narrow card containers
+  (not just narrow viewports) show the same tiles without the pipe overlay or legend.
+  From 360 through 620px card width: two columns, long labels above values; below
+  360px: one column. Desktop pipes remain non-interactive and responsive.
+- Generic original 3D-style symbols for gas boiler, fuel tanks, radiator,
+  hot-water tank, heater and PV. The heat pump now directly uses the pinned original
+  `WD.D3.heatpump` and `WD.D3.css` from `src/flow-3d.js` (#246), not a copy.
+  Only a valid explicitly configured `on` status enables fan/lamp animation;
+  missing, off, unavailable and ambiguous text stay static even with positive power.
+  The existing reduced-motion preference is respected and SVG IDs are unique. Oil boiler reuses the concept asset
   (original MIT Energy Cockpit basis, Musicmaker3112) without a baked-in reading.
   The actual WD glass donut continues to show configured measured/derived level.
 - Static fuel, heat/return and electrical paths only when explicitly configured
   in the original model and both endpoints exist. No arrows claiming measured
-  direction, active animations, inferred PV share, actual heating activity or
-  new action types. Native HA detail events on configured tiles only.
+  direction, active pipe animations, inferred PV share or new action types. Native HA detail events on configured tiles only.
 - Numeric values stay together even with very long labels. One shared period
   selector and same-unit fixture histories retained. All figures synthetic.
 
@@ -27,6 +31,11 @@ The old candidate and tests are unchanged. This test-only copy carries forward
 the prior 77 assertions (new schematic group order expected), plus 40 new
 assertions: symbols, path ports and geometry (sampled actual SVG path points),
 pipe types, optional groups, mobile and a narrow card within a desktop dashboard.
-One pinned Chromium job, 15 minutes, 98 untouched model tests, 14 scenarios and
-117 DOM/geometry checks, eight screenshots. No live HA or product integration,
-no editor, no publish/merge; review release baseline and visual output after CI.
+Original UI-002: one pinned Chromium job, 98 untouched model tests, 14 scenarios,
+117 DOM/geometry checks, eight screenshots. Review revision under draft PR #259:
+15 scenarios, 138 checks, ten screenshots. The original mobile pipe checks are
+replaced with the requested compact-layout assertions; desktop geometry, reading,
+period and native-detail coverage retained. New checks verify the actual original
+heat-pump SVG, fan motion and reduced motion, explicit status variants, unique SVG
+IDs, responsive two/one columns and isolated tiles. No live HA, product integration,
+editor or merge; review release baseline and visual output after CI.

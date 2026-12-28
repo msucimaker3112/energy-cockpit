@@ -43,7 +43,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD)" = "$EC_HEAD_SHA"
           git -C harness merge-base --is-ancestor "$BASE_SHA" HEAD
           test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
-          printf '%s  %s\n' 2f07371c7398295a101c4f5ca83e0adb32b2136558185b8d4d2b7d4d22acc4b3 source/src/common.js | sha256sum -c
+          printf '%s  %s\n' 2f07371c7398295a101c4f5ca83e0adb32b2136558185b8d4d2b7d4d22acc4b3 source/src/common.js a36f05312f6d35542347de249f410331241adda007b6c2d839ec93c5419f6129 source/src/flow-3d.js | tee "$E/reference-sha256.txt" | sha256sum -c
           git -C harness diff --name-only "$BASE_SHA" HEAD | tee "$E/changed-files.txt"
           test -s "$E/changed-files.txt"
           if grep -Ev '^(test/ec-heating-(contract-00[12]|ui-002)/|[.]github/workflows/ec-heating-draft-253[.]yml$)' "$E/changed-files.txt"; then exit 1; fi
@@ -66,14 +66,14 @@ jobs:
           E="$RUNNER_TEMP/heating-ui"
           npm ci --include=dev --ignore-scripts --no-audit --no-fund > "$E/npm-ci.log" 2>&1
           node node_modules/playwright-core/cli.js install --with-deps chromium > "$E/chromium-install.log" 2>&1
-      - name: Fourteen browser scenarios and screenshots
+      - name: Fifteen browser scenarios and screenshots
         shell: bash
         run: |
           set -euo pipefail
           E="$RUNNER_TEMP/heating-ui"
           GITHUB_SHA="$EC_HEAD_SHA" node harness/test/ec-heating-ui-002/browser.test.mjs "$GITHUB_WORKSPACE/harness" "$GITHUB_WORKSPACE/source" "$E" | tee "$E/browser.log"
-          node -e 'const r=require(process.argv[1]);if(r.scenarios.length!==14||r.checks!==117||r.scenarios.some(x=>!x.pass)||r.errors.length||r.harnessSha!==process.env.EC_HEAD_SHA||r.referenceSha!==process.env.SOURCE_SHA||String(r.runId)!==process.env.GITHUB_RUN_ID||String(r.attempt)!==process.env.GITHUB_RUN_ATTEMPT||r.checks!==r.scenarios.reduce((a,x)=>a+x.checks,0))process.exit(1)' "$E/browser.json"
-          test "$(find "$E" -maxdepth 1 -name '*.png' -size +0c | wc -l)" -eq 8
+          node -e 'const r=require(process.argv[1]);if(r.scenarios.length!==15||r.checks!==138||r.scenarios.some(x=>!x.pass)||r.errors.length||r.harnessSha!==process.env.EC_HEAD_SHA||r.referenceSha!==process.env.SOURCE_SHA||String(r.runId)!==process.env.GITHUB_RUN_ID||String(r.attempt)!==process.env.GITHUB_RUN_ATTEMPT||r.checks!==r.scenarios.reduce((a,x)=>a+x.checks,0))process.exit(1)' "$E/browser.json"
+          test "$(find "$E" -maxdepth 1 -name '*.png' -size +0c | wc -l)" -eq 10
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
