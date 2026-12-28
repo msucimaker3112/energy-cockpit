@@ -430,6 +430,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // grid_base_fee (optional, #57): Grundpreis in Euro pro Monat. grid_base_fee_history: frühere Grundpreise {until, eur}, "until" wie bei grid_price_history
       { const bf = parseFloat(String(c.grid_base_fee).replace(',', '.')); this._c._bf = bf > 0 ? bf : 0; }
       this._c._bfh = lst(c.grid_base_fee_history).filter((x) => x && x.until && !isNaN(parseFloat(String(x.eur).replace(',', '.')))).map((x) => ({ until: String(x.until), eur: Math.max(0, parseFloat(String(x.eur).replace(',', '.'))) })).sort((a, b) => (a.until < b.until ? -1 : 1));
+      // grid2_base_fee (optional): Grundpreis des zweiten Zählers in Euro pro Monat, wie grid_base_fee. grid2_base_fee_history: frühere Grundpreise {until, eur}
+      { const bf2 = parseFloat(String(c.grid2_base_fee).replace(',', '.')); this._c._bf2 = bf2 > 0 ? bf2 : 0; }
+      this._c._bf2h = lst(c.grid2_base_fee_history).filter((x) => x && x.until && !isNaN(parseFloat(String(x.eur).replace(',', '.')))).map((x) => ({ until: String(x.until), eur: Math.max(0, parseFloat(String(x.eur).replace(',', '.'))) })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // hourly_pricing (optional): Geldkacheln Stunde für Stunde mit dem Stundenmittel des Preis-Sensors. Standard: aus, nur mit true und grid_price als Sensor
       // grid_price_times (optional, #105): Preise nach Uhrzeit. Schaltet die Rechnung Stunde für Stunde ein, auch ohne Preis-Sensor
       this._c._pt = WD.priceTimes(c.grid_price_times);
@@ -1577,28 +1580,35 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     // #57: Grundpreis (Euro pro Monat) anteilig je Tag, mit grid_base_fee_history wie beim Arbeitspreis. Laufender Monat bis heute.
     // Gilt für Heute, Woche (ab Montag), Monat, Jahr und Gesamt in Stromkosten Netz. Ohne Eintrag: 0
     _baseFee(p) {
-      const c = this._c;
-      if (!(c._bf > 0) && !c._bfh.length) return 0;
+      const c = this._c, bfh2 = c._bf2h || [];
+      // grid2_base_fee: Grundpreis des zweiten Zählers zählt in derselben Zeile mit. Ohne Eintrag bleibt die Rechnung wie bisher
+      const has2 = c._bf2 > 0 || bfh2.length > 0;
+      if (!(c._bf > 0) && !c._bfh.length && !has2) return 0;
       const now = new Date(), pad = (n) => String(n).padStart(2, '0');
-      const dayFee = (y, m, d) => {
-        const ds = `${y}-${pad(m)}-${pad(d)}`, hit = c._bfh.find((x) => ds.slice(0, x.until.length) <= x.until);
-        return (hit ? hit.eur : c._bf) / new Date(y, m, 0).getDate();
+      const calc = (bf, bfh) => {
+        if (!(bf > 0) && !bfh.length) return 0;
+        const dayFee = (y, m, d) => {
+          const ds = `${y}-${pad(m)}-${pad(d)}`, hit = bfh.find((x) => ds.slice(0, x.until.length) <= x.until);
+          return (hit ? hit.eur : bf) / new Date(y, m, 0).getDate();
+        };
+        const monthFee = (k) => {
+          const [y, m] = k.split('-').map(Number), last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
+          let s = 0;
+          for (let d = 1; d <= last; d++) s += dayFee(y, m, d);
+          return s;
+        };
+        if (this._period === 'day') return dayFee(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        if (this._rngMode()) { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
+        if (this._period === 'week') {
+          const back = (now.getDay() + 6) % 7;
+          let s = 0;
+          for (let i = 0; i <= back; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); s += dayFee(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+          return s;
+        }
+        return (p && p.ks ? p.ks : []).reduce((a, k) => a + monthFee(k), 0);
       };
-      const monthFee = (k) => {
-        const [y, m] = k.split('-').map(Number), last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
-        let s = 0;
-        for (let d = 1; d <= last; d++) s += dayFee(y, m, d);
-        return s;
-      };
-      if (this._period === 'day') return dayFee(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      if (this._rngMode()) { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
-      if (this._period === 'week') {
-        const back = (now.getDay() + 6) % 7;
-        let s = 0;
-        for (let i = 0; i <= back; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); s += dayFee(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
-        return s;
-      }
-      return (p && p.ks ? p.ks : []).reduce((a, k) => a + monthFee(k), 0);
+      const main = calc(c._bf, c._bfh);
+      return has2 ? main + calc(c._bf2, bfh2) : main;
     }
     // hourly_pricing: Geldwerte aus den Stundensummen. Was die Stunden noch nicht enthalten (laufende Stunde, Lücken), zählt zum heutigen Preis,
     // Monate ohne Preisstatistik wie bisher. null, wenn im Zeitraum keine Stunde eine Preisstatistik hat
@@ -2036,7 +2046,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // Preis unter 1 Cent: vermutlich in Euro statt Cent eingetragen (grid_price_ct erwartet Cent, z. B. 23.88)
       // Mit Stundenpreisen ist ein heutiger Preis von 0 oder darunter kein fehlender Preis, und der Hinweis auf Cent passt nicht
       const hpAny = !!(this._c._hp && this._hpV && this._hpV.any);
-      this._f('note', price > 0 || hpAny ? T('st.note', { p: nf(price * 100, 1), f: nf(feed * 100, 1), g: T(this._c._bf > 0 || this._c._bfh.length ? 'st.note.fee' : 'st.note.nofee') }) + (price < 0.01 && !hpAny ? '<br>' + T('st.price.warn', { p: nf(price * 100, 2) }) : '') : T('st.noprice'));
+      this._f('note', price > 0 || hpAny ? T('st.note', { p: nf(price * 100, 1), f: nf(feed * 100, 1), g: T(this._c._bf > 0 || this._c._bfh.length || this._c._bf2 > 0 || (this._c._bf2h || []).length ? 'st.note.fee' : 'st.note.nofee') }) + (price < 0.01 && !hpAny ? '<br>' + T('st.price.warn', { p: nf(price * 100, 2) }) : '') : T('st.noprice'));
       if (this._fs) this._fitH(); else this._sched();
     }
 

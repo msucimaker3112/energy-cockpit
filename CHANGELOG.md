@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
 ## Unveröffentlicht
+- **Statistik: Preisverlauf und Grundpreis für den zweiten Netzzähler** ([#260](https://github.com/msucimaker3112/energy-cockpit/pull/260)): `grid2_price_history` rechnet vergangene Monate des zweiten Zählers (`grid2_total`) mit dem damaligen Preis, wie `grid_price_history` beim Hauptzähler (`{until, ct}`). `grid2_base_fee` (Euro pro Monat, mit `grid2_base_fee_history`) zählt die zweite Grundgebühr anteilig je Tag in der Zeile „Anteil Grundpreis“ von „Stromkosten Netz“ mit. Beide Optionen stehen im Editor und im Assistenten. Ohne Angaben bleibt alles wie bisher.
 - **Statistik: Werte-Kacheln bleiben einzeilig** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Beschriftung und Wert (z. B. „Wirkungsgrad 89,2 %“) stehen auch in schmalen Kacheln auf Tablet hochkant und Handy in einer Zeile. Die Schrift wird dafür etwas kleiner, erst in sehr schmalen Kacheln rutscht der Wert darunter.
 
 ## 0.53.0-beta.24 (Vorabversion)

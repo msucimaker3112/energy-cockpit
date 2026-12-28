@@ -9126,6 +9126,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       this._c._fh = lst(c.feed_in_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       this._c._fm = WD.priceMonthly(c.feed_in_monthly); // #239: Einspeisevergütung je Monat {"JJJJ-MM": ct}, gilt ab dem Monat
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
+      this._c._ph2 = lst(c.grid2_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
       if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
       // month_select (optional, #117): Monatsbalken antippen, dann zeigen die Geldkacheln diesen Monat
@@ -9147,6 +9148,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // grid_base_fee (optional, #57): Grundpreis in Euro pro Monat. grid_base_fee_history: frühere Grundpreise {until, eur}, "until" wie bei grid_price_history
       { const bf = parseFloat(String(c.grid_base_fee).replace(',', '.')); this._c._bf = bf > 0 ? bf : 0; }
       this._c._bfh = lst(c.grid_base_fee_history).filter((x) => x && x.until && !isNaN(parseFloat(String(x.eur).replace(',', '.')))).map((x) => ({ until: String(x.until), eur: Math.max(0, parseFloat(String(x.eur).replace(',', '.'))) })).sort((a, b) => (a.until < b.until ? -1 : 1));
+      // grid2_base_fee (optional): Grundpreis des zweiten Zählers in Euro pro Monat, wie grid_base_fee. grid2_base_fee_history: frühere Grundpreise {until, eur}
+      { const bf2 = parseFloat(String(c.grid2_base_fee).replace(',', '.')); this._c._bf2 = bf2 > 0 ? bf2 : 0; }
+      this._c._bf2h = lst(c.grid2_base_fee_history).filter((x) => x && x.until && !isNaN(parseFloat(String(x.eur).replace(',', '.')))).map((x) => ({ until: String(x.until), eur: Math.max(0, parseFloat(String(x.eur).replace(',', '.'))) })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // hourly_pricing (optional): Geldkacheln Stunde für Stunde mit dem Stundenmittel des Preis-Sensors. Standard: aus, nur mit true und grid_price als Sensor
       // grid_price_times (optional, #105): Preise nach Uhrzeit. Schaltet die Rechnung Stunde für Stunde ein, auch ohne Preis-Sensor
       this._c._pt = WD.priceTimes(c.grid_price_times);
@@ -9445,6 +9449,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       const priceId = pt.length ? VP : typeof c.grid_price === 'string' ? c.grid_price : null, nowEur = WD.price(h, c.grid_price, c.grid_price_ct, 0);
       // grid2_total (z. B. Niedertarif-Zaehler): Bezug zaehlt zum Netzbezug, bewertet mit grid2_price, sonst mit dem normalen Preis
       const price2 = WD.price(h, c.grid2_price, c.grid2_price_ct, nowEur);
+      const rate2 = (t2) => {
+        const ph = c._ph2 || [];
+        if (!ph.length) return price2;
+        const d = new Date(t2); const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const hit = ph.find((x) => day.slice(0, x.until.length) <= x.until);
+        return hit ? hit.eur : price2;
+      };
       const stat = (period, types, list, start, end) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
       const stamp = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
       const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -9470,7 +9481,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         Object.keys(at).forEach((k) => {
           const t = +k, v = at[k], sum = (l) => l.reduce((a, id) => a + (v[id] || 0), 0), pv = v[c.pv_total] || 0, imp0 = v[c.grid_import_total] || 0, g2 = c._g2 ? (v[c._g2] || 0) : 0, imp = imp0 + g2, exp = v[c.grid_export_total] || 0, chg = sum(c._chg), dis = sum(c._dis);
           if (onHour) onHour(t, { pv, imp, exp, chg, dis, imp0 });
-          const home = c._ac ? pv + imp - exp : pv + imp - exp - chg + dis, pr0 = rate(t, means), pr = imp > 0 && g2 > 0 ? (imp0 * pr0 + g2 * price2) / imp : pr0;
+          const home = c._ac ? pv + imp - exp : pv + imp - exp - chg + dis, pr0 = rate(t, means), pr = imp > 0 && g2 > 0 ? (imp0 * pr0 + g2 * rate2(t)) / imp : pr0;
           const g = home > 0 ? Math.min(1, imp / home) : (imp > 0 ? 1 : 0), b = home > 0 ? Math.min(1 - g, dis / home) : 0;
           // #127: Netzbezug über dem Hausverbrauch in Stunden mit Batterieladung. Nicht mit pv_ac, dort steckt die Ladung im Hausverbrauch
           const gc = GC && !c._ac && !chgListed && chg > 0 ? Math.min(chg, Math.max(0, imp - Math.max(0, home))) : 0;
@@ -10235,6 +10246,18 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       }
       return sum / last;
     }
+    _monthPrice2(k, nowEur) {
+      const ph = this._c._ph2 || [];
+      if (!ph.length) return nowEur;
+      const [y, m] = k.split('-').map(Number), now = new Date();
+      const last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
+      let sum = 0;
+      for (let d = 1; d <= last; d++) {
+        const day = k + '-' + String(d).padStart(2, '0'), hit = ph.find((x) => day.slice(0, x.until.length) <= x.until);
+        sum += hit ? hit.eur : nowEur;
+      }
+      return sum / last;
+    }
     _tapTip(bar) {
       const old = this._ttEl;
       clearTimeout(this._ttT);
@@ -10275,28 +10298,35 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     // #57: Grundpreis (Euro pro Monat) anteilig je Tag, mit grid_base_fee_history wie beim Arbeitspreis. Laufender Monat bis heute.
     // Gilt für Heute, Woche (ab Montag), Monat, Jahr und Gesamt in Stromkosten Netz. Ohne Eintrag: 0
     _baseFee(p) {
-      const c = this._c;
-      if (!(c._bf > 0) && !c._bfh.length) return 0;
+      const c = this._c, bfh2 = c._bf2h || [];
+      // grid2_base_fee: Grundpreis des zweiten Zählers zählt in derselben Zeile mit. Ohne Eintrag bleibt die Rechnung wie bisher
+      const has2 = c._bf2 > 0 || bfh2.length > 0;
+      if (!(c._bf > 0) && !c._bfh.length && !has2) return 0;
       const now = new Date(), pad = (n) => String(n).padStart(2, '0');
-      const dayFee = (y, m, d) => {
-        const ds = `${y}-${pad(m)}-${pad(d)}`, hit = c._bfh.find((x) => ds.slice(0, x.until.length) <= x.until);
-        return (hit ? hit.eur : c._bf) / new Date(y, m, 0).getDate();
+      const calc = (bf, bfh) => {
+        if (!(bf > 0) && !bfh.length) return 0;
+        const dayFee = (y, m, d) => {
+          const ds = `${y}-${pad(m)}-${pad(d)}`, hit = bfh.find((x) => ds.slice(0, x.until.length) <= x.until);
+          return (hit ? hit.eur : bf) / new Date(y, m, 0).getDate();
+        };
+        const monthFee = (k) => {
+          const [y, m] = k.split('-').map(Number), last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
+          let s = 0;
+          for (let d = 1; d <= last; d++) s += dayFee(y, m, d);
+          return s;
+        };
+        if (this._period === 'day') return dayFee(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        if (this._rngMode()) { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
+        if (this._period === 'week') {
+          const back = (now.getDay() + 6) % 7;
+          let s = 0;
+          for (let i = 0; i <= back; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); s += dayFee(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+          return s;
+        }
+        return (p && p.ks ? p.ks : []).reduce((a, k) => a + monthFee(k), 0);
       };
-      const monthFee = (k) => {
-        const [y, m] = k.split('-').map(Number), last = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() : new Date(y, m, 0).getDate();
-        let s = 0;
-        for (let d = 1; d <= last; d++) s += dayFee(y, m, d);
-        return s;
-      };
-      if (this._period === 'day') return dayFee(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      if (this._rngMode()) { let s = 0; (p && p.days ? p.days : []).forEach((ds) => { const [y, m, d] = ds.split('-').map(Number); s += dayFee(y, m, d); }); return s; }
-      if (this._period === 'week') {
-        const back = (now.getDay() + 6) % 7;
-        let s = 0;
-        for (let i = 0; i <= back; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); s += dayFee(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
-        return s;
-      }
-      return (p && p.ks ? p.ks : []).reduce((a, k) => a + monthFee(k), 0);
+      const main = calc(c._bf, c._bfh);
+      return has2 ? main + calc(c._bf2, bfh2) : main;
     }
     // hourly_pricing: Geldwerte aus den Stundensummen. Was die Stunden noch nicht enthalten (laufende Stunde, Lücken), zählt zum heutigen Preis,
     // Monate ohne Preisstatistik wie bisher. null, wenn im Zeitraum keine Stunde eine Preisstatistik hat
@@ -10551,6 +10581,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         const self = Math.max(0, p.pv - p.exp);
         // grid2: Bezug des zweiten Zählers zählt zum Netzbezug und zum Verbrauch, zu seinem eigenen Preis
         const g2 = p.g2 || 0, price2 = WD.price(h, c.grid2_price, c.grid2_price_ct, price), impT = p.imp + g2;
+        let g2Eur = g2 * price2;
+        if ((c._ph2 || []).length && p.ks && p.ks.length) {
+          const Mg2 = (this._m && this._m.g2) || {}; let ge = 0, sumM = 0;
+          p.ks.forEach((k) => { const q = Mg2[k] || 0; sumM += q; ge += q * this._monthPrice2(k, price2); });
+          const gap2 = Math.max(0, g2 - sumM);
+          const now2 = new Date(), ck = now2.getFullYear() + '-' + String(now2.getMonth() + 1).padStart(2, '0');
+          if (gap2 > 0) ge += gap2 * (p.ks.includes(ck) ? this._monthPrice2(ck, price2) : price2);
+          g2Eur = ge;
+        }
         // #53: Mit grid_price_history zählt jeder Monat mit seinem damaligen Preis (Bezug und selbst genutzter Solarstrom), sonst der heutige Preis
         let impEur = p.imp * price, savEur = self * price, feedEur = p.exp * feed;
         const hr = this._hourly(p, price, feed);
@@ -10569,7 +10608,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         }
         // battery_losses: Die in der Batterie verlorene Energie hat nichts gespart (Ladung des Zeitraums mal Verlustanteil), anteilig vom Geldwert abziehen
         { const kL = this._lossK(h); if (kL && self > 0) { const lost = Math.min(self, (p.chg || 0) * kL); savEur *= (self - lost) / self; } }
-        const baseFee = this._baseFee(p), costT = impEur + g2 * price2 + baseFee;
+        const baseFee = this._baseFee(p), costT = impEur + g2Eur + baseFee;
         const cons = c._ac ? p.pv + impT - p.exp : p.pv + impT - p.exp - p.chg + p.dis;
         // Mit Stundenpreisen auch bei heutigem Preis 0 oder darunter zeigen (dynamische Tarife), sonst wie bisher ausblenden
         // #194: Mit feed_in_history auch bei heutiger Vergütung 0 den früheren Erlös zeigen (Monat, Jahr, Gesamt)
@@ -10584,13 +10623,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         this._f('feedSub', kv(T('st.r.fed'), this._fk(p.exp) + ' kWh'));
         this._count('selfc', p.pv > 0 ? Math.max(0, Math.min(1, 1 - p.exp / p.pv)) * 100 : null, this._dec.q || 0);
         this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(self) + ' kWh'));
-        this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2 * price2) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
+        this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2Eur) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
         // #128: Donut. Solar = Verbrauch ohne Netz und Batterie (direkt genutzt, mit pv_ac ebenso). Euro: Netz zu seinen Kosten ohne Grundgebühr, Solar und Batterie teilen die Solar-Ersparnis nach kWh
         if (c._dn) {
           const gcP = this._gcPeriod(p), sp = WD.sourceSplit(gcP === null ? p : Object.assign({}, p, { gc: gcP }), cons, c._ac, g2), dis = sp.dis, sol = sp.sol, sb = sol + dis;
           dnOk = this._renderDn([
-            { k: 'st.dn.grid', c: '--imp', v: sp.grid, eur: impEur + g2 * price2, cap: 'st.dn.cost' },
+            { k: 'st.dn.grid', c: '--imp', v: sp.grid, eur: impEur + g2Eur, cap: 'st.dn.cost' },
             { k: 'st.dn.pv', c: '--pv', v: sol, eur: sb > 0 ? savEur * sol / sb : 0, cap: 'st.dn.saved' },
             { k: 'st.dn.bat', c: '--bat', v: dis, eur: sb > 0 ? savEur * dis / sb : 0, cap: 'st.dn.saved' },
           ].filter((s) => s.k !== 'st.dn.bat' || c._chg.length || c._dis.length), p.label, !!hr || price > 0);
@@ -10725,7 +10764,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // Preis unter 1 Cent: vermutlich in Euro statt Cent eingetragen (grid_price_ct erwartet Cent, z. B. 23.88)
       // Mit Stundenpreisen ist ein heutiger Preis von 0 oder darunter kein fehlender Preis, und der Hinweis auf Cent passt nicht
       const hpAny = !!(this._c._hp && this._hpV && this._hpV.any);
-      this._f('note', price > 0 || hpAny ? T('st.note', { p: nf(price * 100, 1), f: nf(feed * 100, 1), g: T(this._c._bf > 0 || this._c._bfh.length ? 'st.note.fee' : 'st.note.nofee') }) + (price < 0.01 && !hpAny ? '<br>' + T('st.price.warn', { p: nf(price * 100, 2) }) : '') : T('st.noprice'));
+      this._f('note', price > 0 || hpAny ? T('st.note', { p: nf(price * 100, 1), f: nf(feed * 100, 1), g: T(this._c._bf > 0 || this._c._bfh.length || this._c._bf2 > 0 || (this._c._bf2h || []).length ? 'st.note.fee' : 'st.note.nofee') }) + (price < 0.01 && !hpAny ? '<br>' + T('st.price.warn', { p: nf(price * 100, 2) }) : '') : T('st.noprice'));
       if (this._fs) this._fitH(); else this._sched();
     }
 
@@ -10934,7 +10973,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte / Мова', look: 'Aussehen', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', light_captions: 'Kosten pro Verbraucher: „Netzkosten“ und „Ersparnis“ in dünner Schrift', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)', period_range: 'Reiter „Zeitraum“ mit frei wählbarem Von/Bis', period_nav: 'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr', donut_style: 'Stil des Donuts (Verbrauch nach Herkunft)', gas_total: 'Gas: Zähler (m³ oder kWh, Gesamtzähler)', gas_name: 'Gas: Name des Bereichs', gas_kwh_per_m3: 'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)', gas_price: 'Gas: Preis je kWh (Sensor oder Helfer)', gas_price_ct: 'Gas: Preis in Cent je kWh', gas_base_fee: 'Gas: Grundpreis (Euro pro Monat)', baseload_start: 'Grundlast: Fenster ab (Uhr, Standard 0)', baseload_end: 'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
+    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', light_captions: 'Kosten pro Verbraucher: „Netzkosten“ und „Ersparnis“ in dünner Schrift', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid2_price_history: 'Frühere Preise des zweiten Zählers (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)', period_range: 'Reiter „Zeitraum“ mit frei wählbarem Von/Bis', period_nav: 'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr', donut_style: 'Stil des Donuts (Verbrauch nach Herkunft)', gas_total: 'Gas: Zähler (m³ oder kWh, Gesamtzähler)', gas_name: 'Gas: Name des Bereichs', gas_kwh_per_m3: 'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)', gas_price: 'Gas: Preis je kWh (Sensor oder Helfer)', gas_price_ct: 'Gas: Preis in Cent je kWh', gas_base_fee: 'Gas: Grundpreis (Euro pro Monat)', baseload_start: 'Grundlast: Fenster ab (Uhr, Standard 0)', baseload_end: 'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', grid2_base_fee: 'Grundpreis zweiter Zähler (Euro pro Monat, optional)', grid2_base_fee_history: 'Frühere Grundpreise zweiter Zähler (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
   const ent = (name, d) => ({ name, selector: { entity: d ? { domain: d } : {} } });
   const txt = (name) => ({ name, selector: { text: {} } });
@@ -10971,6 +11010,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       ent('battery_efficiency', ['sensor', 'input_number']),
       { name: 'cost_consumers', selector: { object: {} } },
       { name: 'grid_price_history', selector: { object: {} } },
+      { name: 'grid2_price_history', selector: { object: {} } },
       { name: 'feed_in_history', selector: { object: {} } },
       { name: 'grid_price_times', selector: { object: {} } },
       { name: 'hourly_pricing', default: false, selector: { boolean: {} } },
@@ -10987,6 +11027,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor']),
       { name: 'grid_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
       { name: 'grid_base_fee_history', selector: { object: {} } },
+      { name: 'grid2_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
+      { name: 'grid2_base_fee_history', selector: { object: {} } },
       { name: 'long_term', selector: { boolean: {} } },
       { name: 'donut', selector: { boolean: {} } },
       { name: 'source_chart', selector: { boolean: {} } },
@@ -11027,6 +11069,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { path: 'grid2_name', label: 'Name des zweiten Zählers', kind: 'text', optional: true, help: 'Zum Beispiel Wärmepumpe.' },
       { path: 'grid2_price', label: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', kind: 'price', optional: true },
       { path: 'grid2_price_ct', label: 'oder fester Preis (Cent pro kWh)', kind: 'number', optional: true, step: '0.01', help: 'Zum Beispiel 25.45. Ohne Preis gilt der normale Strompreis.' },
+      { path: 'grid2_base_fee', label: 'Grundpreis zweiter Zähler (Euro pro Monat)', kind: 'number', optional: true, step: '0.01', help: 'Optional. Grundpreis des zweiten Zählers aus deiner Rechnung, zum Beispiel 5,00 pro Monat. Er zählt anteilig je Tag in der Zeile „Anteil Grundpreis“ von „Stromkosten Netz“ mit, zusätzlich zu grid_base_fee.' },
+      { path: 'grid2_base_fee_history.0.until', label: 'Früherer Grundpreis zweiter Zähler 1: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true, help: 'Wie beim Grundpreis des Hauptzählers: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.' },
+      { path: 'grid2_base_fee_history.0.eur', label: 'Früherer Grundpreis zweiter Zähler 1: Euro pro Monat', kind: 'number', optional: true, step: '0.01' },
+      { path: 'grid2_base_fee_history.1.until', label: 'Früherer Grundpreis zweiter Zähler 2: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true },
+      { path: 'grid2_base_fee_history.1.eur', label: 'Früherer Grundpreis zweiter Zähler 2: Euro pro Monat', kind: 'number', optional: true, step: '0.01' },
     ] },
     { short: 'Batterie', title: 'Batterie (optional)', text: 'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.', fields: [
       { path: 'battery_charge_total', label: 'Batterie geladen gesamt', kind: 'energy', optional: true, hints: H(/ladung|charge|geladen/i, /batter|akku/i, TOTAL) },
@@ -11071,6 +11118,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { path: 'grid_price_history.1.ct', label: 'Früherer Preis 2: Cent pro kWh', kind: 'number', optional: true, step: '0.01' },
       { path: 'grid_price_history.2.until', label: 'Früherer Preis 3: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true },
       { path: 'grid_price_history.2.ct', label: 'Früherer Preis 3: Cent pro kWh', kind: 'number', optional: true, step: '0.01' },
+      { path: 'grid2_price_history.0.until', label: 'Früherer Preis zweiter Zähler 1: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true, help: 'Für den zweiten Netzzähler (z. B. Wärmepumpe mit eigenem Tarif): So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben.' },
+      { path: 'grid2_price_history.0.ct', label: 'Früherer Preis zweiter Zähler 1: Cent pro kWh', kind: 'number', optional: true, step: '0.01' },
+      { path: 'grid2_price_history.1.until', label: 'Früherer Preis zweiter Zähler 2: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true },
+      { path: 'grid2_price_history.1.ct', label: 'Früherer Preis zweiter Zähler 2: Cent pro kWh', kind: 'number', optional: true, step: '0.01' },
       { path: 'grid_base_fee', label: 'Grundpreis Strom (Euro pro Monat)', kind: 'number', optional: true, step: '0.01', help: 'Optional. Den Grundpreis aus deiner Rechnung eintragen, zum Beispiel 12,50 pro Monat (Jahresbetrag durch 12 teilen). Er zählt anteilig je Tag in „Stromkosten Netz“ mit, für Heute, Woche, Monat, Jahr und Gesamt. Einmalige Anschlusskosten und Boni gehören nicht hierher.' },
       { path: 'grid_base_fee_history.0.until', label: 'Früherer Grundpreis 1: gültig bis (JJJJ-MM-TT)', kind: 'text', optional: true, help: 'Wie bei den früheren Strompreisen: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.' },
       { path: 'grid_base_fee_history.0.eur', label: 'Früherer Grundpreis 1: Euro pro Monat', kind: 'number', optional: true, step: '0.01' },
@@ -15061,17 +15112,25 @@ WD.addTranslations('da', {
     'Feste Preise je Quelle (Netz, Batterie, PV)': 'Fixed prices per source (grid, battery, PV)',
     'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.': 'Extra values you choose for this tile, for example voltage, current and temperature of an inverter. Each entry needs a sensor. Name and unit are optional; without them the card uses the sensor’s. With “warn from” or “warn below” the value turns yellow.',
     'Frühere Grundpreise (Liste, siehe Assistent)': 'Earlier standing charges (list, see the assistant)',
+    'Frühere Grundpreise zweiter Zähler (Liste, siehe Assistent)': 'Earlier standing charges of the second meter (list, see the assistant)',
+    'Frühere Preise des zweiten Zählers (Liste, siehe Assistent)': 'Earlier prices of the second meter (list, see the assistant)',
     'Frühere Strompreise (Liste, siehe Assistent)': 'Earlier electricity prices (list, see the assistant)',
     'Früherer Grundpreis {n}: Euro pro Monat': 'Earlier standing charge {n}: euros per month',
     'Früherer Grundpreis {n}: gültig bis (JJJJ-MM-TT)': 'Earlier standing charge {n}: valid until (YYYY-MM-DD)',
+    'Früherer Grundpreis zweiter Zähler {n}: Euro pro Monat': 'Earlier standing charge of the second meter {n}: euros per month',
+    'Früherer Grundpreis zweiter Zähler {n}: gültig bis (JJJJ-MM-TT)': 'Earlier standing charge of the second meter {n}: valid until (YYYY-MM-DD)',
+    'Früherer Preis zweiter Zähler {n}: Cent pro kWh': 'Earlier price of the second meter {n}: cents per kWh',
+    'Früherer Preis zweiter Zähler {n}: gültig bis (JJJJ-MM-TT)': 'Earlier price of the second meter {n}: valid until (YYYY-MM-DD)',
     'Früherer Preis {n}: Cent pro kWh': 'Earlier price {n}: cents per kWh',
     'Früherer Preis {n}: gültig bis (JJJJ-MM-TT)': 'Earlier price {n}: valid until (YYYY-MM-DD)',
     'Für die Ansicht "Heute".': 'For the “Today” view.',
     'Für einen Tarif mit zwei Preisen am Tag, zum Beispiel 0 bis 5 Uhr günstiger. Zeiten in ganzen Stunden, jeden Tag gleich, auch über Mitternacht (22 bis 6). Alle anderen Stunden zählen zum normalen Preis oben. Die Statistik rechnet dann Stunde für Stunde, auch rückwirkend, der Energiefluss nimmt den Preis der aktuellen Stunde.': 'For a tariff with two prices a day, for example cheaper from 0 to 5. Times are whole hours, the same every day, including across midnight (22 to 6). All other hours use the normal price above. Statistics calculate hour by hour, including the past; the energy flow uses the price of the current hour.',
     'Für Hybrid-Wechselrichter, deren Zähler nur ihre Abgabe zählen. Zeichen dafür: "Autarkie" ist zu niedrig, oder der Verbrauch wirkt zu klein.': 'For hybrid inverters whose meters only count what they deliver. A sign: “independence” is too low, or consumption looks too small.',
     'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.': 'For batteries with their own solar modules, for example Anker SOLIX Solarbank: PV 2 passes through the battery, not straight into the house. The battery number is the one on the tiles (1 = battery, 2 = the first entry under More batteries). The battery needs “output power to the house” (AC output) and counts as behind the meter.',
+    'Für den zweiten Netzzähler (z. B. Wärmepumpe mit eigenem Tarif): So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben.': 'For the second grid meter (e.g. a heat pump with its own tariff): past months then use the price from that time. After the date, the price above applies.',
     'Für Stromkosten, PV-Ersparnis und Kosten pro Verbraucher: So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben. Ein Sensor mit Langzeitstatistik, etwa bei dynamischem Tarif, braucht das nicht.': 'For electricity cost, PV savings and cost per consumer: past months then use the price from that time. After the date, the price above applies. A sensor with long-term statistics, for example a dynamic tariff, does not need this.',
     'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.': 'For efficiency, full cycles and a more accurate independence figure.',
+    'Wie beim Grundpreis des Hauptzählers: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.': 'As with the main meter standing charge: until this date the earlier standing charge applies, afterwards the charge above.',
     'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)': 'Footer (record day, efficiency, cycles ...)',
     'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)': 'Gas or oil (its own tile, not counted as electricity)',
     'Wärmepumpe (Außengerät in 3D, Werte in kWh)': 'Heat pump (outdoor unit in 3D, values in kWh)',
@@ -15120,6 +15179,8 @@ WD.addTranslations('da', {
     'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)': 'Base load at the 7-day average price (only with hour-by-hour money values)',
     'Grundpreis Strom (Euro pro Monat, optional)': 'Electricity standing charge (euros per month, optional)',
     'Grundpreis Strom (Euro pro Monat)': 'Electricity standing charge (euros per month)',
+    'Grundpreis zweiter Zähler (Euro pro Monat, optional)': 'Second meter standing charge (euros per month, optional)',
+    'Grundpreis zweiter Zähler (Euro pro Monat)': 'Second meter standing charge (euros per month)',
     'Gruppe {n}': 'Group {n}',
     'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)': 'Group: name of the remainder row (only with a total sensor)',
     'Gruppen (bis zu 10)': 'Groups (up to 10)',
@@ -15250,6 +15311,7 @@ WD.addTranslations('da', {
     'Optional, nur bei zwei Zählern hintereinander: Davon abziehen (Differenz, z. B. Zähler 2):': 'Optional, only with two meters in series: subtract from this (difference, e.g. meter 2):',
     'Optional, zum Beispiel 8000. Die Karte zeigt dann, wie viel vom Jahresziel verbraucht ist, das Soll bis heute und die Hochrechnung.': 'Optional, for example 8000. The card then shows how much of the yearly target is used, the target to date and the forecast.',
     'Optional, zum Beispiel aus „Electricity Maps“. Zeigt CO₂ aus dem Netzbezug und die durch Solar vermiedene Menge. Der Sensor braucht eine Langzeitstatistik.': 'Optional, for example from “Electricity Maps”. Shows CO₂ from grid import and the amount avoided by solar. The sensor needs long-term statistics.',
+    'Optional. Grundpreis des zweiten Zählers aus deiner Rechnung, zum Beispiel 5,00 pro Monat. Er zählt anteilig je Tag in der Zeile „Anteil Grundpreis“ von „Stromkosten Netz“ mit, zusätzlich zu grid_base_fee.': 'Optional. The second meter standing charge from your bill, for example 5.00 per month. It is added pro rata per day to the “including fixed charge” row of “Grid cost”, in addition to grid_base_fee.',
     'Optional. Den Grundpreis aus deiner Rechnung eintragen, zum Beispiel 12,50 pro Monat (Jahresbetrag durch 12 teilen). Er zählt anteilig je Tag in „Stromkosten Netz“ mit, für Heute, Woche, Monat, Jahr und Gesamt. Einmalige Anschlusskosten und Boni gehören nicht hierher.': 'Optional. Enter the standing charge from your bill, for example 12.50 per month (yearly amount divided by 12). It is included pro rata per day in “grid electricity cost”, for today, week, month, year and total. One-off connection fees and bonuses do not belong here.',
     'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.': 'Optional. The same colour as the charging colour in the energy flow. It is used here for the battery when “Battery” stays empty. The cards do not copy colours from each other; enter them on each card.',
     'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.': 'Optional. A sensor that reports a fault, for example the inverter alarm or status. An alarm shows a red note on the tile. Any state counts as an alarm except off, ok, normal, none, false, idle and 0. Set your own states (ok or on) in the YAML editor.',
@@ -16017,17 +16079,25 @@ WD.edAdd('en', {
     'Feste Preise je Quelle (Netz, Batterie, PV)': 'Фіксовані ціни за джерелом (мережа, акумулятор, СЕС)',
     'Frei wählbare Zusatzwerte in dieser Kachel, zum Beispiel Spannung, Strom und Temperatur eines Wechselrichters. Jeder Eintrag braucht einen Sensor. Name und Einheit sind optional, ohne Angabe nimmt die Karte die des Sensors. Mit Warnung ab oder Warnung unter wird der Wert gelb.': 'Довільні додаткові значення на цій картці, наприклад напруга, струм і температура інвертора. Кожен запис потребує сенсора. Назва й одиниця необов’язкові: без них картка бере їх із сенсора. З «попередження від» або «попередження нижче» значення стає жовтим.',
     'Frühere Grundpreise (Liste, siehe Assistent)': 'Колишні абонплати (список, див. майстер)',
+    'Frühere Grundpreise zweiter Zähler (Liste, siehe Assistent)': 'Колишні абонплати другого лічильника (список, див. майстер)',
+    'Frühere Preise des zweiten Zählers (Liste, siehe Assistent)': 'Колишні ціни другого лічильника (список, див. майстер)',
     'Frühere Strompreise (Liste, siehe Assistent)': 'Колишні ціни струму (список, див. майстер)',
     'Früherer Grundpreis {n}: Euro pro Monat': 'Колишня абонплата {n}: євро на місяць',
     'Früherer Grundpreis {n}: gültig bis (JJJJ-MM-TT)': 'Колишня абонплата {n}: діє до (РРРР-ММ-ДД)',
+    'Früherer Grundpreis zweiter Zähler {n}: Euro pro Monat': 'Колишня абонплата другого лічильника {n}: євро на місяць',
+    'Früherer Grundpreis zweiter Zähler {n}: gültig bis (JJJJ-MM-TT)': 'Колишня абонплата другого лічильника {n}: діє до (РРРР-ММ-ДД)',
+    'Früherer Preis zweiter Zähler {n}: Cent pro kWh': 'Колишня ціна другого лічильника {n}: центи за кВт·год',
+    'Früherer Preis zweiter Zähler {n}: gültig bis (JJJJ-MM-TT)': 'Колишня ціна другого лічильника {n}: діє до (РРРР-ММ-ДД)',
     'Früherer Preis {n}: Cent pro kWh': 'Колишня ціна {n}: центи за кВт·год',
     'Früherer Preis {n}: gültig bis (JJJJ-MM-TT)': 'Колишня ціна {n}: діє до (РРРР-ММ-ДД)',
     'Für die Ansicht "Heute".': 'Для вигляду «Сьогодні».',
     'Für einen Tarif mit zwei Preisen am Tag, zum Beispiel 0 bis 5 Uhr günstiger. Zeiten in ganzen Stunden, jeden Tag gleich, auch über Mitternacht (22 bis 6). Alle anderen Stunden zählen zum normalen Preis oben. Die Statistik rechnet dann Stunde für Stunde, auch rückwirkend, der Energiefluss nimmt den Preis der aktuellen Stunde.': 'Для тарифу з двома цінами на день, наприклад дешевше з 0 до 5. Час у цілих годинах, щодня однаково, також через північ (22 до 6). Решта годин іде за звичайною ціною вище. Статистика рахує годину за годиною, також назад, а потік енергії бере ціну поточної години.',
     'Für Hybrid-Wechselrichter, deren Zähler nur ihre Abgabe zählen. Zeichen dafür: "Autarkie" ist zu niedrig, oder der Verbrauch wirkt zu klein.': 'Для гібридних інверторів, чий лічильник рахує лише віддачу. Ознака: «автономність» занизька або споживання виглядає замалим.',
     'Für Speicher mit eigenen Solarmodulen, zum Beispiel Anker SOLIX Solarbank: PV 2 läuft durch den Speicher, nicht direkt ins Haus. Nummer des Speichers wie in den Kacheln (1 = Batterie, 2 = erster Eintrag unter Weitere Speicher …). Der Speicher braucht „Ausgangsleistung ins Haus“ (AC-Abgabe) und gilt als hinter dem Zähler.': 'Для акумулятора з власними модулями, наприклад Anker SOLIX Solarbank: СЕС 2 іде через акумулятор, а не прямо в дім. Номер як на картках (1 = акумулятор, 2 = перший запис у «Інші акумулятори»). Потрібна «вихідна потужність у дім» (AC-віддача), і він вважається за лічильником.',
+    'Für den zweiten Netzzähler (z. B. Wärmepumpe mit eigenem Tarif): So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben.': 'Для другого лічильника мережі (напр. тепловий насос із власним тарифом): минулі місяці рахуються ціною того часу. Після дати діє ціна вище.',
     'Für Stromkosten, PV-Ersparnis und Kosten pro Verbraucher: So rechnen vergangene Monate mit dem Preis von damals. Danach gilt der Preis oben. Ein Sensor mit Langzeitstatistik, etwa bei dynamischem Tarif, braucht das nicht.': 'Для вартості струму, економії СЕС і вартості за споживачем: минулі місяці рахуються ціною того часу. Після дати діє ціна вище. Сенсор із довгою статистикою, наприклад динамічний тариф, цього не потребує.',
     'Für Wirkungsgrad, Vollzyklen und genauere Autarkie.': 'Для ККД, повних циклів і точнішої автономності.',
+    'Wie beim Grundpreis des Hauptzählers: Bis zu diesem Tag gilt der frühere Grundpreis, danach der Grundpreis oben.': 'Як і для абонплати основного лічильника: до цієї дати діє колишня абонплата, потім — абонплата вище.',
     'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)': 'Нижній рядок (рекордний день, ККД, цикли ...)',
     'Gas oder Öl (eigene Kachel, zählt nicht zum Strom)': 'Газ або олива (окрема картка, не входить у електрику)',
     'Wärmepumpe (Außengerät in 3D, Werte in kWh)': 'Тепловий насос (зовнішній блок у 3D, значення в кВт·год)',
@@ -16076,6 +16146,8 @@ WD.edAdd('en', {
     'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)': 'Базове навантаження за середньою ціною 7 днів (лише з грошима година за годиною)',
     'Grundpreis Strom (Euro pro Monat, optional)': 'Абонплата за струм (євро на місяць, необов’язково)',
     'Grundpreis Strom (Euro pro Monat)': 'Абонплата за струм (євро на місяць)',
+    'Grundpreis zweiter Zähler (Euro pro Monat, optional)': 'Абонплата другого лічильника (євро на місяць, необов’язково)',
+    'Grundpreis zweiter Zähler (Euro pro Monat)': 'Абонплата другого лічильника (євро на місяць)',
     'Gruppe {n}': 'Група {n}',
     'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)': 'Група: назва рядка «решта» (лише із загальним сенсором)',
     'Gruppen (bis zu 10)': 'Групи (до 10)',
@@ -16206,6 +16278,7 @@ WD.edAdd('en', {
     'Optional, nur bei zwei Zählern hintereinander: Davon abziehen (Differenz, z. B. Zähler 2):': 'Необов’язково, лише для двох лічильників поспіль: відняти від цього (різниця, напр. лічильник 2):',
     'Optional, zum Beispiel 8000. Die Karte zeigt dann, wie viel vom Jahresziel verbraucht ist, das Soll bis heute und die Hochrechnung.': 'Необов’язково, наприклад 8000. Тоді картка показує, скільки річної цілі вже витрачено, план до сьогодні і прогноз.',
     'Optional, zum Beispiel aus „Electricity Maps“. Zeigt CO₂ aus dem Netzbezug und die durch Solar vermiedene Menge. Der Sensor braucht eine Langzeitstatistik.': 'Необов’язково, наприклад з «Electricity Maps». Показує CO₂ з імпорту і обсяг, якого уникли завдяки сонцю. Сенсору потрібна довга статистика.',
+    'Optional. Grundpreis des zweiten Zählers aus deiner Rechnung, zum Beispiel 5,00 pro Monat. Er zählt anteilig je Tag in der Zeile „Anteil Grundpreis“ von „Stromkosten Netz“ mit, zusätzlich zu grid_base_fee.': 'Необов’язково. Абонплата другого лічильника з вашого рахунку, наприклад 5,00 на місяць. Вона додається пропорційно за день у рядок «Абонплата» у «Вартість з мережі», крім grid_base_fee.',
     'Optional. Den Grundpreis aus deiner Rechnung eintragen, zum Beispiel 12,50 pro Monat (Jahresbetrag durch 12 teilen). Er zählt anteilig je Tag in „Stromkosten Netz“ mit, für Heute, Woche, Monat, Jahr und Gesamt. Einmalige Anschlusskosten und Boni gehören nicht hierher.': 'Необов’язково. Впишіть абонплату з рахунку, наприклад 12,50 на місяць (річну суму поділити на 12). Вона входить пропорційно за день у «вартість струму з мережі»: сьогодні, тиждень, місяць, рік і загалом. Разове підключення і бонуси сюди не належать.',
     'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.': 'Необов’язково. Той самий колір, що колір заряду в потоці енергії. Тут він для акумулятора, якщо «Акумулятор» лишається порожнім. Картки не копіюють кольори одна в одну: вкажіть їх у кожній.',
     'Optional. Ein Sensor, der einen Fehler meldet, zum Beispiel der Alarm oder Status des Wechselrichters. Bei einem Alarm erscheint in der Kachel ein roter Hinweis. Als Alarm gilt jeder Zustand außer off, ok, normal, none, false, idle und 0. Eigene Zustände (ok oder on) stellst du im YAML-Editor ein.': 'Необов’язково. Сенсор, що повідомляє про помилку, наприклад тривога або статус інвертора. Під час тривоги на картці з’являється червона позначка. Тривогою є будь-який стан, крім off, ok, normal, none, false, idle і 0. Власні стани (ok або on) задають у редакторі YAML.',
