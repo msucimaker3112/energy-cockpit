@@ -215,6 +215,7 @@ Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusät
 | `theme` | Text | Farbschema: `dunkel` (Standard), `graphit`, `hell`, `warm`, `auto` (folgt dem Home-Assistant-Design hell/dunkel) oder `ha` (Farben des HA-Designs). Gilt für alle fünf Karten |
 | `accent` | Text | Nur Raum-Abrechnung: Akzentfarbe als `R,G,B` oder `#rrggbb` |
 | `grid_base_fee` | Zahl | Nur Statistik: Grundpreis Strom in Euro pro Monat, zählt anteilig in „Stromkosten Netz“ mit (siehe Abschnitt Statistik), mit `grid_base_fee_history` auch für frühere Grundpreise |
+| `grid2_base_fee` | Zahl | Nur Statistik: Grundpreis des zweiten Zählers in Euro pro Monat, zählt anteilig in derselben Zeile „Anteil Grundpreis“ von „Stromkosten Netz“ mit (siehe Abschnitt Statistik), mit `grid2_base_fee_history` auch für frühere Grundpreise |
 | `grid_price_times` | Liste | Preise nach Uhrzeit, zum Beispiel Nachttarif: `- {from: 0, to: 5, ct: 25.5}`. `from` und `to` sind volle Stunden (0 bis 24, auch `22:00`), `to` zählt nicht mit, Zeiten über Mitternacht gehen (22 bis 6). Außerhalb der Zeiten gilt `grid_price` oder `grid_price_ct`. Wirkt im Energiefluss (Kosten pro Stunde) und in der Statistik (Stromkosten Stunde für Stunde, auch rückwirkend). Wunsch aus [#105](https://github.com/msucimaker3112/energy-cockpit/issues/105) |
 | `grid_price_ct`, `feed_in_ct` | Zahl | Alternative ohne Sensor: fester Preis in **Cent** pro kWh, zum Beispiel `34`. Gilt, wenn `grid_price` oder `feed_in` nicht gesetzt ist (Energiefluss, Geräte & Verbrauch, Statistik) |
 
@@ -1183,7 +1184,24 @@ grid2_name: Wärmepumpe
 grid2_price_ct: 25.45
 ```
 
-Der Preis gilt für alle Zeiträume. Einen Preisverlauf (`grid_price_history`) gibt es für den zweiten Zähler nicht.
+Mit `grid2_price_history` gibt es auch für den zweiten Zähler einen Preisverlauf (gleiches Format wie `grid_price_history`); ohne ihn gilt `grid2_price` für alle Zeiträume.
+
+```yaml
+grid2_price_history:
+  - until: 2025-03-31
+    ct: 25.98
+  - until: 2026-03-31
+    ct: 24.12
+```
+
+Mit `grid2_base_fee` (Euro pro Monat) hat der zweite Zähler eine eigene Grundgebühr, wie `grid_base_fee` beim Hauptzähler. Sie zählt anteilig je Tag in derselben Zeile „Anteil Grundpreis“ von „Stromkosten Netz“ mit. Mit `grid2_base_fee_history` gibt es auch dafür frühere Grundpreise (gleiches Format wie `grid_base_fee_history`); ohne Eintrag ändert sich nichts.
+
+```yaml
+grid2_base_fee: 5.0
+grid2_base_fee_history:
+  - until: 2025-12-31
+    eur: 4.5
+```
 
 **Preise nach Uhrzeit: `grid_price_times`.** Für einen Tarif mit festen Zeiten (Nachtstrom 0 bis 5 Uhr zu 25,5 ct, sonst `grid_price_ct`) trägst du `grid_price_times` ein, siehe Tabelle oben. Die Statistik rechnet damit Stromkosten, Solar-Ersparnis und Kosten pro Verbraucher Stunde für Stunde, auch für vergangene Tage, ohne Preis-Sensor mit Langzeitstatistik. Ungültige Einträge (gleiche Start- und Endzeit) werden ignoriert.
 
@@ -1333,7 +1351,7 @@ Mit `light_captions: true` (auf Ebene der Karte) stehen „Netzkosten“ und „
       eur: 12.5
   ```
 
-  Einmalige Anschlusskosten und Wechselboni gehören bewusst nicht dazu, sie würden die Monats- und Jahreswerte verzerren. Der Grundpreis ändert weder die Solar-Ersparnis noch die Amortisation, und er steht nicht in „Kosten pro Verbraucher“. Ohne Eintrag ändert sich nichts.
+  Einmalige Anschlusskosten und Wechselboni gehören bewusst nicht dazu, sie würden die Monats- und Jahreswerte verzerren. Der Grundpreis ändert weder die Solar-Ersparnis noch die Amortisation, und er steht nicht in „Kosten pro Verbraucher“. Ohne Eintrag ändert sich nichts. Hat der zweite Netzzähler (`grid2_total`) eine eigene Grundgebühr, trägst du sie in `grid2_base_fee` ein (mit `grid2_base_fee_history` auch frühere Werte); sie wird in derselben Zeile mitgezählt.
 - **Hinweis bei falschem Sensor:** Statt still 0 € zu zeigen, nennt das Kärtchen in Gelb den Grund: wenn ein Sensor Leistung misst (W statt kWh), wenn es zu ihm keine kWh-Statistik gibt oder wenn es ihn nicht gibt. Gebraucht wird ein Zähler in kWh mit `state_class: total_increasing`. Gibt es nur einen Leistungssensor, macht der Helfer **Integral** (Riemann-Summenintegral) daraus einen kWh-Zähler. Er zählt ab dem Einrichten, frühere Tage fehlen dann.
 - Grundlage sind die Stundenwerte der Statistik: "Heute" hinkt deshalb bis zu einer Stunde hinterher. Für "Gesamt" und frühere Jahre bleibt der Bereich stehen, zeigt aber keine Werte.
 
