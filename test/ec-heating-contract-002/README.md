@@ -1,0 +1,21 @@
+# EC-HEATING-CONTRACT-002 – Native Detailfenster und Verbrauchsperioden
+
+Vorabentwurf zu Issue #253, Flo 28.12.2026:  V1 Anzeige, alles optional, Editor-Assistent; native HA-Detailfenster per tap_action, kein eigener Regler; Klimaanlagenverbrauch und Heiz-/Kühlbetrieb nach V1; neuer einheitlicher Look.
+
+Basis: unveränderter, erfolgreicher EC-HEATING-CONTRACT-001 (56/56; Run 52115668387), Fork-Commit ab3934ce2e59b054b9e81eedcd64265b39f328ad. Vorläufige Design-/API-Referenz: upstream main c15295f661acd5fc0870664196f161a72fdedef7 (28.12.2026); src/common.js WD.doAction, WD.uni, WD.donut, WD.statCall/statUnits; src/flow-card.js Tile-Klick, src/flow-editor.js ui_action. Keine Produktänderung, kein Zugriff auf HA, keine reale Steuerung. Vertrag verwendbare Arbeitsgrundlage für spätere Integration, keine produktive YAML-Schnittstelle.
+
+## Native Detailfenster
+- Optional pro sichtbarer Kachel: {tap_action: {action: "more-info", entity: "input_number.demo_set"}}.
+- Nur explizit gewähltes vorhandenes verfügbares Ziel; kein automatischer Fallback. Native HA-Entität kann Messsensor oder geeigneter Stellwert sein. Der Dialog ist kein selbstgebautes Sammel-Panel. Kein eigener Regler.
+- Ausdrücklich nur more-info weitergeben, neu konstruiertes Objekt ohne beliebige Zusatzfelder. Kein direkter call-service/toggle/navigate etc. Öffnen nur aus bewusstem Klick/Keyboard, nie in Vorschau/Render. Dispatcher wird im Vertrag simuliert; spätere Integration ruft WD.doAction aus dem Produkthandler. Kein Beleg, dass der HA-Dialog tatsächlich geöffnet wird oder eine Einstellung geändert wurde.
+- Editor: geeigneter Entitätsselektor + Option Detailfenster öffnen, kein allgemeiner Action-Selektor mit schreibenden Aktionen für die Heizungs-V1. Bedienelemente/Focus/Mobil und echter HA-Dialog später Browser-/Integrationstest.
+
+## Gemeinsamer Zeitraum
+- Ein Zeitraum-Umschalter (heute, Woche ab Montag, Monat, Jahr). Zeitzone explizit, DST berücksichtigen; abgeschlossene 5-Minuten-Buckets. Noch unvollständiges Intervall kann später live separat gekennzeichnet werden, nicht als vollständiger Zeitraum ausgegeben.
+- Explizite Periodensensoren sind vorrangig und auch bei Ausfall klar sichtbar; keine stille Ersatzquelle. Nur wenn kein expliziter Periodensensor konfiguriert wurde, Statistik desselben bestätigten kumulierten Sensors prüfen. Separate Brennstoff-, Strom-, abgegebene Wärmemenge/Heizstab-Messgrenzen; keine Addition unterschiedlicher Einheiten oder überlappender Aggregate.
+- Isolierter strikter Vorschlag: Recorder change für vollständige 5-Minuten-Buckets desselben Zählers mit verifiziertem has_sum und total_increasing. Unit aus tatsächlicher Statistikmetadaten, keine globale kWh-Umrechnung für Volumen/Masse. Null gültig; Lücken, Duplikate, Überlappungen, ungültige Einheiten, unbekannte/negative/fehlende Werte nicht als 0. Keine Berechnung aus Tankabfall oder Rohzustandsdifferenzen. Resetbehandlung wird Recorder überlassen; widersprüchliche Daten bleiben ohne Periodenwert.
+- Metadatenadapter, HA WS-Anfrage, tatsächliche Verfügbarkeit/Rundung und Umgang mit langen Zeiträumen erst auf der konkreten Release-Basis prüfen. Jahressummen über 5-Minuten-Buckets sind als isolierte Referenz leicht zu prüfen, für Produktion effizient serverseitige Stunden-/Tagesaggregation mit gleicher Semantik und nachweisbarer Abdeckung planen. Die strikte Lückenbehandlung und der Umgang mit nicht vollständigen aktuellen Zeiten sind bewusst Vorschläge für Review, keine zugesagten HA-API-Eigenschaften.
+- Aktueller main enthält bereits WD.uni und WD.donut für das neue Design; getönte Karten, ein Zeitraum-Umschalter, Fortschrittsbalken/Verlauf und Themes aus dem finalen Release wiederverwenden. Vorhandene Skizze als Struktur, nicht als pixelgenaue Designvorgabe.
+
+## Gezielter GitHub-Vorabtest
+Neue isolierte Fork-Branch ec-heating-contract-002; originale 56 Prüfungen plus 42 neue Node-Fälle. Ausschließlich ein Job, max. 5 Minuten, keine npm-Installation, keine Produkt-/Browser-Builds, read-only Token; vorhandene HACS-Validate-Workflows bleiben unverändert und können durch Push zusätzlich anlaufen. Kein lokaler Test. Testlauf erst nach exakter Freigabe. PASS würde nur Entwurfsvertrag bedeuten.
