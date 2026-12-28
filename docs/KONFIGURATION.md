@@ -1183,7 +1183,15 @@ grid2_name: Wärmepumpe
 grid2_price_ct: 25.45
 ```
 
-Der Preis gilt für alle Zeiträume. Einen Preisverlauf (`grid_price_history`) gibt es für den zweiten Zähler nicht.
+Mit `grid2_price_history` gibt es auch für den zweiten Zähler einen Preisverlauf (gleiches Format wie `grid_price_history`); ohne ihn gilt `grid2_price` für alle Zeiträume.
+
+```yaml
+grid2_price_history:
+  - until: 2025-03-31
+    ct: 25.98
+  - until: 2026-03-31
+    ct: 24.12
+```
 
 **Preise nach Uhrzeit: `grid_price_times`.** Für einen Tarif mit festen Zeiten (Nachtstrom 0 bis 5 Uhr zu 25,5 ct, sonst `grid_price_ct`) trägst du `grid_price_times` ein, siehe Tabelle oben. Die Statistik rechnet damit Stromkosten, Solar-Ersparnis und Kosten pro Verbraucher Stunde für Stunde, auch für vergangene Tage, ohne Preis-Sensor mit Langzeitstatistik. Ungültige Einträge (gleiche Start- und Endzeit) werden ignoriert.
 
