@@ -11,6 +11,7 @@ WD.addTranslations('es', {
   'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
   'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.expd': 'Exportación a red hoy', 'stat.bat': 'Batería ± hoy', 'stat.batc': 'Batería cargada', 'stat.batd': 'Batería descargada', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
+  'car.charging': 'Cargando', 'car.plugged': 'Enchufado', 'car.soc': 'Nivel de carga', 'car.target': 'Objetivo',
   'tag.offline': 'Sin conexión', 'tag.producing': 'Produciendo', 'tag.idle': 'Inactivo', 'tag.balanced': 'Equilibrado',
   'tag.import': 'Importando', 'tag.export': 'Exportando', 'tag.standby': 'En espera', 'tag.charging': 'Cargando', 'tag.discharging': 'Descargando', 'tag.passthrough': 'Solar paso directo',
   'bat.io': 'Entrada <b>{in}</b> · salida <b>{out}</b>', 'bat.split': ' (vivienda <b>{home}</b> · red <b>{grid}</b>)', 'bat.shared': 'Sensor compartido con <b>{name}</b>',

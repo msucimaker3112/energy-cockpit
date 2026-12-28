@@ -7,6 +7,7 @@ WD.addTranslations('en', {
   'pill.aut': 'Energy independence', 'pill.self': 'Self-consumption', 'pv.use.home': 'Home', 'pv.use.bat': 'Battery', 'pv.use.grid': 'Grid', 'pv.use.store': 'Storage',
   'stat.pv': 'Solar today', 'stat.fc1': 'Solar tomorrow', 'stat.fc2': 'Solar the day after tomorrow', 'stat.fc0': 'Forecast today', 'stat.fc1p': 'Forecast tomorrow', 'stat.fc2p': 'Forecast day after tomorrow', 'stat.imp': 'Grid import today', 'stat.exp': 'Grid export', 'stat.expd': 'Grid export today', 'stat.bat': 'Battery ± today', 'stat.batc': 'Battery charged', 'stat.batd': 'Battery discharged', 'stat.aut': 'Energy independence today',
   'mix.pv': 'Solar', 'mix.bat': 'Battery', 'mix.grid': 'Grid',
+  'car.charging': 'Charging', 'car.plugged': 'Plugged in', 'car.soc': 'State of charge', 'car.target': 'Charge target',
   'tag.offline': 'Offline', 'tag.producing': 'Producing', 'tag.idle': 'Idle', 'tag.balanced': 'Balanced',
   'tag.import': 'Importing', 'tag.export': 'Exporting', 'tag.standby': 'Standby', 'tag.charging': 'Charging', 'tag.discharging': 'Discharging', 'tag.passthrough': 'Passing through',
   'bat.io': 'Input <b>{in}</b> · output <b>{out}</b>', 'bat.split': ' (home <b>{home}</b> · grid <b>{grid}</b>)', 'bat.shared': 'Shared sensor with <b>{name}</b>',

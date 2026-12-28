@@ -64,6 +64,7 @@ WD.addTranslations('da', {
   "mix.pv": "Solenergi",
   "mix.bat": "Batteri",
   "mix.grid": "Elnet",
+  'car.charging': 'Lader', 'car.plugged': 'Tilsluttet', 'car.soc': 'Ladestand', 'car.target': 'Lademål',
   "tag.offline": "Offline",
   "tag.producing": "Producerer",
   "tag.idle": "Inaktiv",

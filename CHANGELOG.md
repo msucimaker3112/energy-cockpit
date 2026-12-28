@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+- **Energiefluss: E-Auto als eigene Kachel** ([#249](https://github.com/msucimaker3112/energy-cockpit/issues/249), Tommy): neuer Abschnitt „E-Autos“ (`cars`) im Formular und `consumers[].ev.tile: true`. Große Kachel links über Solar mit Zeichnung, Status, Ladestand und Ladeziel. Diese Autos zählen nicht mit. Ohne die neuen Einstellungen bleibt alles wie bisher.
+
 ## 0.53.0-beta.24 (Vorabversion)
 - **Einheitlicher Look für alle Karten** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe, [Diskussion #251](https://github.com/msucimaker3112/energy-cockpit/discussions/251)): Alle Karten nutzen jetzt dieselbe Optik wie der Energiefluss. Donuts im Glas-Stil (runde Segmente, Anteile am Ring, umlaufende Punkte, innerer Ring) in Statistik, Raum-Abrechnung und E-Auto-Karte. Getönte Kacheln, derselbe Zeitraum-Umschalter (Pille, türkis markiert) und Balken mit Verlauf. Die Raum-Abrechnung bekommt ein Symbol im Kopf (`icon`). Wer das bisherige Aussehen behalten will, setzt `look: classic` in der jeweiligen Karte.
 - **Wärmepumpe: Zustand und Richtung** ([#246](https://github.com/msucimaker3112/energy-cockpit/issues/246), Markus): `gas.status` zeigt den Zustand aus einem Sensor (z. B. Heizen, Warmwasser, Abtauen, Aus). Bei `fuel: heatpump` läuft die Linie jetzt vom Haus zur Wärmepumpe, sie verbraucht ja Strom.
