@@ -35,9 +35,10 @@ async function run(){
   // #95 (PV-Joe): Handy: zwei Kacheln nebeneinander, Beschriftung links, Wert rechts, nichts abgeschnitten
   {const h=document.getElementById('host'),mw=h.style.maxWidth,w=h.style.width;
    const lay=async(px)=>{h.style.maxWidth='none';h.style.width=px+'px';const e=mount({...base,battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',battery_capacity_kwh:10,battery_temp:'sensor.tmp',battery_soh:'sensor.soh'});await wait(900);
-     const f=e.shadowRoot.querySelector('footer');return {cols:getComputedStyle(f).gridTemplateColumns.split(' ').length,dir:getComputedStyle(f.querySelector('.sv')).flexDirection,over:[...f.querySelectorAll('.sv>span,.sv b')].filter(x=>x.scrollWidth>x.clientWidth+1).length};};
+     const f=e.shadowRoot.querySelector('footer');return {cols:getComputedStyle(f).gridTemplateColumns.split(' ').length,dir:getComputedStyle(f.querySelector('.sv')).flexDirection,over:[...f.querySelectorAll('.sv>span,.sv b')].filter(x=>x.scrollWidth>x.clientWidth+1).length,two:[...f.querySelectorAll('.sv')].filter(v=>{const a=v.querySelector('span'),b=v.querySelector('b');return a&&b&&Math.abs(b.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom)>6;}).length};};
    let r=await lay(343);ok('Handy (343 px): zwei Kacheln je Zeile',r.cols===2,r.cols);ok('Handy: Beschriftung links, Wert rechts (rutscht bei Bedarf darunter)',r.dir==='row',r.dir);ok('Handy: nichts abgeschnitten',r.over===0,r.over);
    r=await lay(1000);ok('breit (1000 px): Wert neben der Beschriftung wie bisher',r.dir==='row',r.dir);ok('breit: mehrere Kacheln je Zeile wie bisher',r.cols>=5,r.cols);
+   for(const px of [343,600,1100]){r=await lay(px);ok(`#95 (${px} px): Beschriftung und Wert in einer Zeile`,r.two===0,r.two+' umgebrochen');ok(`#95 (${px} px): nichts abgeschnitten`,r.over===0,r.over);}
    h.style.maxWidth=mw;h.style.width=w;}
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }

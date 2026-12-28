@@ -217,9 +217,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .detail b{color:var(--txt);font-weight:600}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(50% - 5px)),1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
 .stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2);min-width:0}
-/* #95 (PV-Joe): Beschriftung links, Wert rechts. Passt beides nicht in eine Zeile, rutscht der Wert rechtsbündig darunter, nichts wird abgeschnitten */
-.sv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:10px;row-gap:2px;margin-top:auto;padding-top:6px;min-width:0}
-.sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500;white-space:nowrap}
+/* #95 (PV-Joe): Beschriftung links, Wert rechts, immer in einer Zeile. In schmalen Kacheln (Tablet hochkant) wird die Beschriftung etwas kleiner, statt den Wert in eine zweite Zeile zu schieben */
+.sv{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:baseline;column-gap:8px;row-gap:2px;margin-top:auto;padding-top:6px;min-width:0}
+.sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stat{container-type:inline-size}
+@container (max-width:250px){.sv>span{font-size:calc(.68rem*var(--ts,1))}.stat .sv>b{font-size:calc(1rem*var(--ts,1))}}
+@container (max-width:200px){.sv{column-gap:6px}.sv>span{font-size:calc(.62rem*var(--ts,1))}.stat .sv>b{font-size:calc(.95rem*var(--ts,1))}.stat .sv small{font-size:calc(.62rem*var(--ts,1));margin-left:2px}}
+@container (max-width:150px){.sv{flex-wrap:wrap;row-gap:0}.sv>span{overflow:visible}}
 .stat b{flex:none;margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat small{color:rgb(var(--mut));font-weight:500;font-size:calc(.72rem*var(--ts,1));margin-left:3px}
 .note{margin-top:10px;font-size:calc(.64rem*var(--ts,1));color:rgba(139,151,179,.7);text-align:center}
