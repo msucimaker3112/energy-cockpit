@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.53.0-beta.24 (Vorabversion)
+- **Einheitlicher Look für alle Karten** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe, [Diskussion #251](https://github.com/msucimaker3112/energy-cockpit/discussions/251)): Alle Karten nutzen jetzt dieselbe Optik wie der Energiefluss. Donuts im Glas-Stil (runde Segmente, Anteile am Ring, umlaufende Punkte, innerer Ring) in Statistik, Raum-Abrechnung und E-Auto-Karte. Getönte Kacheln, derselbe Zeitraum-Umschalter (Pille, türkis markiert) und Balken mit Verlauf. Die Raum-Abrechnung bekommt ein Symbol im Kopf (`icon`). Wer das bisherige Aussehen behalten will, setzt `look: classic` in der jeweiligen Karte.
+
 ## 0.53.0-beta.23 (Vorabversion)
 Letzte Vorabversion vor 0.53.0. Alles optional, ohne die neuen Einstellungen bleibt die Anzeige wie bisher.
 - **Energiefluss: Antippen nach Wunsch** ([#247](https://github.com/msucimaker3112/energy-cockpit/issues/247), Markus): `tap_action` für Solar, Netz, Batterie, Haus, Heizung und Generator, wie bei den Standardkarten (`more-info`, `navigate`, `url`, `perform-action`, `toggle`, `none`). Im Editor „Beim Antippen“ im jeweiligen Abschnitt. Ohne Einstellung öffnet die Kachel wie bisher den Verlauf.

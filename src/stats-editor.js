@@ -28,7 +28,7 @@
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'monthly', label: 'Diagramm PV-Ertrag pro Monat' }, { value: 'amortisation', label: 'Amortisation' }, { value: 'baseload', label: 'Grundlast (nachts)' }, { value: 'battery_temp', label: 'Batterietemperatur' }, { value: 'footer', label: 'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)' }, { value: 'money', label: 'Die vier Kacheln oben' }] } } },
       { name: 'period_range', default: false, selector: { boolean: {} } },
       { name: 'period_nav', default: false, selector: { boolean: {} } },
-      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Ring (Standard)' }, { value: 'glass', label: 'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
+      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Schlichter Ring' }, { value: 'glass', label: 'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
       ent('gas_total', ['sensor']), { name: 'gas_name', selector: { text: {} } }, { name: 'gas_kwh_per_m3', selector: { number: { min: 0, max: 20, step: 'any', mode: 'box' } } },
       ent('gas_price', ['sensor', 'input_number']), { name: 'gas_price_ct', selector: { number: { min: 0, max: 500, step: 'any', mode: 'box' } } }, { name: 'gas_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
       { name: 'start_period', selector: { select: { mode: 'dropdown', options: [{ value: 'month', label: 'Monat (Standard)' }, { value: 'day', label: 'Heute' }, { value: 'week', label: 'Woche (mit Verbrauchern)' }, { value: 'year', label: 'Jahr' }] } } },

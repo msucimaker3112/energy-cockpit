@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.23 - MIT License */
+/*! energy-cockpit v0.53.0-beta.24 - MIT License */
 const WD = globalThis.WD;
 if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden");
 /* ---- editor-i18n uk + forms-uk ---- */
@@ -606,8 +606,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
-    'Ring (Standard)': 'Кільце (стандарт)',
-    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло: точки та внутрішнє кільце, як у будинку в енергопотоці',
+    'Schlichter Ring': 'Просте кільце',
+    'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло (стандарт): точки та внутрішнє кільце, як у будинку в енергопотоці',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Газ: лічильник (м³ або кВт·год, загальний)',
     'Gas: Name des Bereichs': 'Газ: назва розділу',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Газ: кВт·год на м³ (теплотворність × коефіцієнт, напр. 10,3)',

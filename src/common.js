@@ -305,6 +305,36 @@ const WD = (() => {
 
   // #247 (Markus): tap_action wie bei den Standardkarten von Home Assistant: more-info, navigate, url, perform-action (call-service), toggle, none.
   // Gibt false zurück, wenn keine Aktion eingestellt ist: dann gilt das bisherige Verhalten der Karte
+  // Einheitlicher Look (#95 PV-Joe, Diskussion #251): dieselben Donuts im Glas-Stil, getönten Kacheln, Reiter und Balken in allen Karten.
+  // Seit 0.53.0 der Standard. look: classic behält das bisherige Aussehen der Karte
+  const uni = (c) => !(c && (c.look === 'classic' || c.look === 'klassisch'));
+  // Gemeinsamer Donut: runde Segmente mit Lücke, Verlauf von innen blass nach außen voll, Anteile am Ring, in der Mitte Wert und Einheit.
+  // glass: umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. seg: [{ v, rgb: '255,92,122' }]
+  let dnN = 0;
+  const donut = (o) => {
+    const seg = (o.seg || []).filter((s) => s.v > 0), tot = seg.reduce((a, s) => a + s.v, 0), id = 'wdn' + (dnN++);
+    const R = 46, C = 2 * Math.PI * R, W = 12, GV = 3, n = seg.length;
+    const ink = (rgb) => { const m = String(rgb).split(',').map(Number); const l = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return m.length === 3 && 0.2126 * l(m[0]) + 0.7152 * l(m[1]) + 0.0722 * l(m[2]) > 0.33 ? '#0b1020' : '#fff'; };
+    let off = 0, arcs = '', pcs = '', defs = '';
+    seg.forEach((s, i) => {
+      const f = s.v / tot, len = f * C, round = n > 1 && len >= W + GV + 3;
+      const d = round ? len - GV - W : Math.max(0, len - (n > 1 ? 1.2 : 0)), st = round ? off + GV / 2 + W / 2 : off;
+      defs += `<radialGradient id="${id}g${i}" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="${R + W / 2}"><stop offset="${((R - W / 2) / (R + W / 2)).toFixed(3)}" stop-color="rgb(${s.rgb})" stop-opacity=".45"></stop><stop offset="1" stop-color="rgb(${s.rgb})"></stop></radialGradient>`;
+      arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="url(#${id}g${i})" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+      if (f >= 0.08 && o.pct !== false) {
+        const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2, x = 60 + R * Math.cos(a), y = 60 + R * Math.sin(a);
+        let deg = a * 180 / Math.PI + 90; if (deg > 90 && deg < 270) deg -= 180;
+        pcs += `<text fill="${ink(s.rgb)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.round(f * 100)}%</text>`;
+      }
+      off += len;
+    });
+    const g = o.glass !== false;
+    const glass = g ? `<circle r="36" cx="60" cy="60" fill="url(#${id}in)" stroke="url(#${id}ln)" stroke-width=".8"></circle><circle class="wdn-orb" r="57" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.32)" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".01 3.4"></circle>` : '';
+    if (g) defs += `<radialGradient id="${id}in" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="rgba(var(--ov),.10)"></stop><stop offset="1" stop-color="rgba(var(--ov),0)"></stop></radialGradient><linearGradient id="${id}ln" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.45)"></stop><stop offset="1" stop-color="rgba(var(--ov),.08)"></stop></linearGradient>`;
+    const mid = o.center === undefined || o.center === null ? '' : `<text x="60" y="${o.unit ? 60 : 64}" font-size="15" font-weight="800" fill="var(--txt)" text-anchor="middle">${esc(o.center)}</text>${o.unit ? `<text x="60" y="72" font-size="7" font-weight="600" fill="rgb(var(--mut))" text-anchor="middle" letter-spacing=".04em">${esc(o.unit)}</text>` : ''}`;
+    return `<svg class="wdn${o.cls ? ' ' + o.cls : ''}" viewBox="0 0 120 120" role="img"${o.label ? ` aria-label="${esc(o.label)}"` : ''}><style>.wdn-orb{transform-origin:60px 60px;animation:wdnOrb 40s linear infinite}@keyframes wdnOrb{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.wdn-orb{animation:none}}</style><defs>${defs}</defs>${glass}<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="${W}"></circle>${arcs}${pcs}${mid}</svg>`;
+  };
+
   const doAction = (el, hass, a, ent) => {
     if (!a || typeof a !== 'object' || !a.action) return false;
     const e = a.entity || ent, k = a.action;
@@ -490,7 +520,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, uni, donut, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;

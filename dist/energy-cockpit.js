@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.53.0-beta.23 - MIT License */
+/*! energy-cockpit v0.53.0-beta.24 - MIT License */
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
@@ -307,6 +307,36 @@ const WD = (() => {
 
   // #247 (Markus): tap_action wie bei den Standardkarten von Home Assistant: more-info, navigate, url, perform-action (call-service), toggle, none.
   // Gibt false zurück, wenn keine Aktion eingestellt ist: dann gilt das bisherige Verhalten der Karte
+  // Einheitlicher Look (#95 PV-Joe, Diskussion #251): dieselben Donuts im Glas-Stil, getönten Kacheln, Reiter und Balken in allen Karten.
+  // Seit 0.53.0 der Standard. look: classic behält das bisherige Aussehen der Karte
+  const uni = (c) => !(c && (c.look === 'classic' || c.look === 'klassisch'));
+  // Gemeinsamer Donut: runde Segmente mit Lücke, Verlauf von innen blass nach außen voll, Anteile am Ring, in der Mitte Wert und Einheit.
+  // glass: umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. seg: [{ v, rgb: '255,92,122' }]
+  let dnN = 0;
+  const donut = (o) => {
+    const seg = (o.seg || []).filter((s) => s.v > 0), tot = seg.reduce((a, s) => a + s.v, 0), id = 'wdn' + (dnN++);
+    const R = 46, C = 2 * Math.PI * R, W = 12, GV = 3, n = seg.length;
+    const ink = (rgb) => { const m = String(rgb).split(',').map(Number); const l = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return m.length === 3 && 0.2126 * l(m[0]) + 0.7152 * l(m[1]) + 0.0722 * l(m[2]) > 0.33 ? '#0b1020' : '#fff'; };
+    let off = 0, arcs = '', pcs = '', defs = '';
+    seg.forEach((s, i) => {
+      const f = s.v / tot, len = f * C, round = n > 1 && len >= W + GV + 3;
+      const d = round ? len - GV - W : Math.max(0, len - (n > 1 ? 1.2 : 0)), st = round ? off + GV / 2 + W / 2 : off;
+      defs += `<radialGradient id="${id}g${i}" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="${R + W / 2}"><stop offset="${((R - W / 2) / (R + W / 2)).toFixed(3)}" stop-color="rgb(${s.rgb})" stop-opacity=".45"></stop><stop offset="1" stop-color="rgb(${s.rgb})"></stop></radialGradient>`;
+      arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="url(#${id}g${i})" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+      if (f >= 0.08 && o.pct !== false) {
+        const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2, x = 60 + R * Math.cos(a), y = 60 + R * Math.sin(a);
+        let deg = a * 180 / Math.PI + 90; if (deg > 90 && deg < 270) deg -= 180;
+        pcs += `<text fill="${ink(s.rgb)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="8" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.round(f * 100)}%</text>`;
+      }
+      off += len;
+    });
+    const g = o.glass !== false;
+    const glass = g ? `<circle r="36" cx="60" cy="60" fill="url(#${id}in)" stroke="url(#${id}ln)" stroke-width=".8"></circle><circle class="wdn-orb" r="57" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.32)" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".01 3.4"></circle>` : '';
+    if (g) defs += `<radialGradient id="${id}in" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="rgba(var(--ov),.10)"></stop><stop offset="1" stop-color="rgba(var(--ov),0)"></stop></radialGradient><linearGradient id="${id}ln" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(var(--ov),.45)"></stop><stop offset="1" stop-color="rgba(var(--ov),.08)"></stop></linearGradient>`;
+    const mid = o.center === undefined || o.center === null ? '' : `<text x="60" y="${o.unit ? 60 : 64}" font-size="15" font-weight="800" fill="var(--txt)" text-anchor="middle">${esc(o.center)}</text>${o.unit ? `<text x="60" y="72" font-size="7" font-weight="600" fill="rgb(var(--mut))" text-anchor="middle" letter-spacing=".04em">${esc(o.unit)}</text>` : ''}`;
+    return `<svg class="wdn${o.cls ? ' ' + o.cls : ''}" viewBox="0 0 120 120" role="img"${o.label ? ` aria-label="${esc(o.label)}"` : ''}><style>.wdn-orb{transform-origin:60px 60px;animation:wdnOrb 40s linear infinite}@keyframes wdnOrb{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.wdn-orb{animation:none}}</style><defs>${defs}</defs>${glass}<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="${W}"></circle>${arcs}${pcs}${mid}</svg>`;
+  };
+
   const doAction = (el, hass, a, ent) => {
     if (!a || typeof a !== 'object' || !a.action) return false;
     const e = a.entity || ent, k = a.action;
@@ -492,7 +522,7 @@ const WD = (() => {
     card.shadowRoot.innerHTML = '<style>' + themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + esc(t[key][0]) + '</b><div style="margin-top:8px;opacity:.8">' + t.hint + '</div></ha-card>';
   };
 
-  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
+  return { state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, sourceSplit, statUnits, statCall, PV_SUM, vsumHass, startDateOf, val, price, priceHist, priceMonthly, priceOn, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, doAction, uni, donut, KA, hourKey, qKey, priceForecast, priceStrip, ed, edAdd, registerCard, setupHint };
 })();
 // HACS/Marketplace lädt die Karte als ES-Modul: WD sonst nur modul-lokal. Chunks und Tests brauchen globalThis.WD.
 if (typeof globalThis !== 'undefined') globalThis.WD = WD;
@@ -588,7 +618,7 @@ if (typeof globalThis !== 'undefined') globalThis.WD = WD;
   let editorPromise = null;
   let editorReady = false;
   let resolvedBase = '';
-  const V = '0.53.0-beta.23';
+  const V = '0.53.0-beta.24';
   const FAIL_COOLDOWN_MS = 60000;
 
   const capturedSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
@@ -6864,6 +6894,11 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .per span:first-child{border-radius:999px 0 0 999px}.per span:last-child{border-radius:0 999px 999px 0}
 .per span+span{border-left:0}
 .per span.sel{background:rgba(var(--sun),.16);color:var(--y1);border-color:rgba(var(--sun),.45)}
+/* Einheitlicher Look (#95, PV-Joe): Reiter als Pille wie in Statistik und E-Auto, Übersicht getönt. look: classic behält das alte Aussehen */
+.uni .per{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}
+.uni .per span{background:none;border:0;border-radius:999px;padding:6px 0}
+.uni .per span.sel{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .hero{border-radius:22px;background:linear-gradient(150deg,rgba(var(--home,34,211,238),.1),rgba(var(--home,34,211,238),.015) 62%),var(--panel);border-color:rgba(var(--home,34,211,238),.2)}
 .psum{display:flex;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--stroke)}
 .psum div{margin-right:22px}
 .psum small{display:block;font-size:calc(.62rem*var(--ts,1));text-transform:uppercase;letter-spacing:.09em;color:rgb(var(--mut));font-weight:700}
@@ -7101,7 +7136,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const c = this._c, devs = this._devs;
       const rooms = c.rooms.map((r, ri) => ({ r, ri, d: devs.filter((x) => x.room === ri) })).filter((x) => x.d.length);
       this.shadowRoot.innerHTML = `<style>${CSS}</style>
-      <ha-card><div class="wrap"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
+      <ha-card><div class="wrap${WD.uni(this._c) ? ' uni' : ''}"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
         <header>
           <div class="title"><span class="ico"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon></span><div>${esc(c.title || T('dev.title'))}<small class="hsub"></small></div></div>
           ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('dev.next'))}</div>` : ''}
@@ -7802,7 +7837,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.53.0-beta.23:', RMEM = new Map();
+  const RCACHE = 'ecr:0.53.0-beta.24:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -7856,6 +7891,19 @@ header{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .xl span{flex:1;text-align:center;font-size:.64rem;color:rgb(var(--mut));font-weight:600;min-width:0;overflow:hidden}
 .xl span.cur{color:rgb(var(--acc))}
 .tw{max-height:320px;overflow:auto;margin-top:12px}
+/* Einheitlicher Look (#95, PV-Joe): Reiter, Kacheln, Balken und Kopf wie in der Statistik. look: classic behält das alte Aussehen */
+.uni .tab.on{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .kpi{--c:var(--acc);border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.2)}
+.uni .kpi.on{border-color:rgba(var(--c),.6);box-shadow:0 0 0 1px rgba(var(--c),.35),0 8px 24px -12px rgba(var(--c),.5)}
+.uni .col .st i{background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
+.uni .col .st{border-radius:4px 4px 0 0}
+.uni .title .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--acc),.16);color:rgb(var(--acc));flex:none;margin-right:12px}
+.uni .title .ico ha-icon{--mdc-icon-size:20px}
+.uni .donut{width:130px;height:130px}
+.uni .tile{border-radius:18px;border-top-width:1px;border-color:rgba(var(--c,var(--ov)),.18);background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.1),rgba(var(--c,var(--ov)),.015) 62%),var(--panel)}
+.uni .mini{border-radius:16px;background:linear-gradient(150deg,rgba(var(--ov),.06),rgba(var(--ov),.012) 62%),var(--panel)}
+.uni .spark i{background:linear-gradient(180deg,rgba(var(--c),.7),rgba(var(--c),.25))}
+.uni .spark i.now{background:linear-gradient(180deg,rgb(var(--c)),rgba(var(--c),.45))}
 table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
 th{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:rgb(var(--mut));text-align:right;padding:6px 8px;position:sticky;top:0;background:var(--panel)}
 td{padding:7px 8px;text-align:right;border-top:1px solid rgba(var(--ov),.05)}
@@ -8337,7 +8385,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           let off = 0;
           const R = 38, C = 2 * Math.PI * R;
           const seg = t.src.map((v, i) => { const len = v / tot * C; const s = `<circle r="${R}" cx="50" cy="50" fill="none" stroke="rgb(${SRC[i][1]})" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`; off += len; return s; }).join('');
-          donut = `<svg viewBox="0 0 100 100" class="donut"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(var(--ov),.07)" stroke-width="14"/>${seg}<text x="50" y="54" text-anchor="middle" fill="var(--txt)" font-size="14" font-weight="800">${fk(tot)}</text></svg>`;
+          if (WD.uni(c)) donut = WD.donut({ seg: t.src.map((v, i) => ({ v, rgb: SRC[i][1] })), center: fk(tot), unit: 'kWh', cls: 'donut', label: T('room.source_today') });
+          else donut = `<svg viewBox="0 0 100 100" class="donut"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(var(--ov),.07)" stroke-width="14"/>${seg}<text x="50" y="54" text-anchor="middle" fill="var(--txt)" font-size="14" font-weight="800">${fk(tot)}</text></svg>`;
         }
         const legend = t.src.map((v, i) => `<div><span style="--c:${SRC[i][1]}" class="dot"></span>${T(SRC[i][0])} <b>${tot > 0 ? nf(v / tot * 100, 0) : 0} %</b> <span class="mut">${fk(v)} kWh</span></div>`).join('');
         const mh = this._mixH || [];
@@ -8494,8 +8543,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
             <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}${this._partial ? ` · ${T('room.loading_hist')}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
       }
       const sub = c.subtitle !== undefined ? c.subtitle : T('room.subtitle');
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap">
-        <header><div class="title">${c.image ? `<img src="${esc(c.image)}" alt="">` : ''}<div>${esc(c.title || T('room.title'))}<small>${esc(sub)}</small></div></div>
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap${WD.uni(c) ? ' uni' : ''}">
+        <header><div class="title">${c.image ? `<img src="${esc(c.image)}" alt="">` : WD.uni(c) ? `<span class="ico"><ha-icon icon="${esc(c.icon || 'mdi:home-lightning-bolt-outline')}"></ha-icon></span>` : ''}<div>${esc(c.title || T('room.title'))}<small>${esc(sub)}</small></div></div>
           <div class="tabs">${['week', 'month', 'year', 'prev'].map((k) => `<div class="tab${tab === k ? ' on' : ''}" data-t="${k}">${T('room.tab.' + k)}</div>`).join('')}</div></header>
         ${body}</div></ha-card>`;
       void nd;
@@ -8971,7 +9020,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.53.0-beta.23:';
+  const CACHE = 'ecs:0.53.0-beta.24:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);
@@ -9077,7 +9126,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       // #235/#206 period_nav (optional): Pfeile zum Blättern bei Heute, Woche, Monat und Jahr. Frühere Zeiträume rechnen wie „Zeitraum“ aus den Tageswerten
       this._c._nav = c.period_nav === true; this._off = 0;
       // #95 (PV-Joe) donut_style: glass (optional): umlaufende Punkte und innerer Ring mit Verlauf wie beim Haus im Energiefluss. Standard bleibt der schlichte Ring
-      this._c._dng = c.donut_style === 'glass';
+      this._c._dng = c.donut_style === 'glass' || (c.donut_style !== 'standard' && WD.uni(c));
       // #140/#189 gas_total (optional): Gaszähler (m³ oder kWh, Langzeitstatistik). Eigener Bereich „Gas“ mit Verbrauch und Kosten des gewählten Zeitraums,
       // Monatsbalken des laufenden Jahres und Vorjahresvergleich. gas_kwh_per_m3 rechnet m³ in kWh um; gas_price/gas_price_ct je kWh (ohne Umrechnung je m³), gas_base_fee Euro pro Monat
       this._c._gas = typeof c.gas_total === 'string' && c.gas_total.trim() ? c.gas_total.trim() : '';
@@ -10898,7 +10947,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'monthly', label: 'Diagramm PV-Ertrag pro Monat' }, { value: 'amortisation', label: 'Amortisation' }, { value: 'baseload', label: 'Grundlast (nachts)' }, { value: 'battery_temp', label: 'Batterietemperatur' }, { value: 'footer', label: 'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)' }, { value: 'money', label: 'Die vier Kacheln oben' }] } } },
       { name: 'period_range', default: false, selector: { boolean: {} } },
       { name: 'period_nav', default: false, selector: { boolean: {} } },
-      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Ring (Standard)' }, { value: 'glass', label: 'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
+      { name: 'donut_style', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Schlichter Ring' }, { value: 'glass', label: 'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss' }] } } },
       ent('gas_total', ['sensor']), { name: 'gas_name', selector: { text: {} } }, { name: 'gas_kwh_per_m3', selector: { number: { min: 0, max: 20, step: 'any', mode: 'box' } } },
       ent('gas_price', ['sensor', 'input_number']), { name: 'gas_price_ct', selector: { number: { min: 0, max: 500, step: 'any', mode: 'box' } } }, { name: 'gas_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
       { name: 'start_period', selector: { select: { mode: 'dropdown', options: [{ value: 'month', label: 'Monat (Standard)' }, { value: 'day', label: 'Heute' }, { value: 'week', label: 'Woche (mit Verbrauchern)' }, { value: 'year', label: 'Jahr' }] } } },
@@ -11456,7 +11505,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .org{display:flex;align-items:center;gap:22px;margin-top:14px}
 .dn{position:relative;width:150px;flex:none}.dn svg{width:100%;display:block}
 .dn .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
+.dn .wdn+.c b{font-size:24px}.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
 .ol{flex:1;min-width:0;font-size:14px}
 .ol .rw{display:flex;justify-content:space-between;gap:10px;padding:6px 0}.ol .rw span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:9px}.ol .rw b{font-variant-numeric:tabular-nums}
 .ol .ln{border-top:1px solid var(--stroke);margin-top:4px;padding-top:8px;color:${C.mut}}.ol .ln span:before{display:none}
@@ -11763,7 +11812,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       (D.H || []).forEach((x) => { if (cc && x.el !== true) return; const b = B.find((y) => x.t >= y.t0 && x.t < y.t1); if (b) { b.pv = (b.pv || 0) + x.pv; b.bt = (b.bt || 0) + x.bt; b.gr = (b.gr || 0) + x.gr; } });
       const bmx = Math.max(0.001, ...B.map((b) => (b.pv || 0) + (b.bt || 0) + (b.gr || 0)));
       const bars = `<div class="bars">${B.map((b) => `<div class="bc${b.cur ? ' cur' : ''}" title="${nf((b.pv || 0) + (b.bt || 0) + (b.gr || 0), 1)} kWh">${[[b.gr, C.grid], [b.bt, C.bat], [b.pv, C.pv]].map(([v, col]) => (v > 0 ? `<i style="height:${(v / bmx * 100).toFixed(2)}%;--c:${col}"></i>` : '')).join('')}</div>`).join('')}</div><div class="bx">${B.map((b) => `<span>${esc(b.l)}</span>`).join('')}</div>`;
-      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn"><svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg><div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
+      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn">${WD.uni(c) ? WD.donut({ seg: [[bk.pv, '255,197,61'], [bk.bt, '96,165,250'], [bk.gr, '255,92,122']].map(([v, rgb]) => ({ v, rgb })), label: T('ev.origin.aria') }) : `<svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg>`}<div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
         <div class="ol"><div class="rw" style="--c:${C.pv}"><span>${T('ev.solar')}</span><b>${nf(bk.pv, 0)} kWh</b></div><div class="rw" style="--c:${C.bat}"><span>${T('ev.store')}</span><b>${nf(bk.bt, 0)} kWh</b></div><div class="rw" style="--c:${C.grid}"><span>${T('ev.grid')}</span><b>${nf(bk.gr, 0)} kWh</b></div>${D.loss !== undefined ? `<div class="rw ln"><span>${T('ev.loss')}</span><b>${nf(D.loss * 100, 0)} %</b></div>` : ''}</div></div>${bars}</div>`;
       // Geldkacheln
       const tile = (col, lab, val, sub) => `<div class="tile" style="--c:${col}"><div class="lb"><i></i>${lab}</div><div class="v">${val}</div><div class="s">${sub}</div></div>`;
@@ -15044,8 +15093,8 @@ WD.addTranslations('da', {
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
-    'Ring (Standard)': 'Ring (default)',
-    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass: dots and inner ring like the house in the energy flow',
+    'Schlichter Ring': 'Plain ring',
+    'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss': 'Glass (default): dots and inner ring like the house in the energy flow',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Gas: meter (m³ or kWh, total counter)',
     'Gas: Name des Bereichs': 'Gas: section name',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Gas: kWh per m³ (calorific value × correction factor, e.g. 10.3)',
@@ -15996,8 +16045,8 @@ WD.edAdd('en', {
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
-    'Ring (Standard)': 'Кільце (стандарт)',
-    'Glas: Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло: точки та внутрішнє кільце, як у будинку в енергопотоці',
+    'Schlichter Ring': 'Просте кільце',
+    'Glas (Standard): Punkte und innerer Ring wie beim Haus im Energiefluss': 'Скло (стандарт): точки та внутрішнє кільце, як у будинку в енергопотоці',
     'Gas: Zähler (m³ oder kWh, Gesamtzähler)': 'Газ: лічильник (м³ або кВт·год, загальний)',
     'Gas: Name des Bereichs': 'Газ: назва розділу',
     'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)': 'Газ: кВт·год на м³ (теплотворність × коефіцієнт, напр. 10,3)',

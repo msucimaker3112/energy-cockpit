@@ -240,7 +240,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .org{display:flex;align-items:center;gap:22px;margin-top:14px}
 .dn{position:relative;width:150px;flex:none}.dn svg{width:100%;display:block}
 .dn .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
+.dn .wdn+.c b{font-size:24px}.dn .c b{font-size:30px;font-weight:800;color:${C.pv};line-height:1}.dn .c span{font-size:12px;color:${C.mut};margin-top:3px}
 .ol{flex:1;min-width:0;font-size:14px}
 .ol .rw{display:flex;justify-content:space-between;gap:10px;padding:6px 0}.ol .rw span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:9px}.ol .rw b{font-variant-numeric:tabular-nums}
 .ol .ln{border-top:1px solid var(--stroke);margin-top:4px;padding-top:8px;color:${C.mut}}.ol .ln span:before{display:none}
@@ -547,7 +547,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       (D.H || []).forEach((x) => { if (cc && x.el !== true) return; const b = B.find((y) => x.t >= y.t0 && x.t < y.t1); if (b) { b.pv = (b.pv || 0) + x.pv; b.bt = (b.bt || 0) + x.bt; b.gr = (b.gr || 0) + x.gr; } });
       const bmx = Math.max(0.001, ...B.map((b) => (b.pv || 0) + (b.bt || 0) + (b.gr || 0)));
       const bars = `<div class="bars">${B.map((b) => `<div class="bc${b.cur ? ' cur' : ''}" title="${nf((b.pv || 0) + (b.bt || 0) + (b.gr || 0), 1)} kWh">${[[b.gr, C.grid], [b.bt, C.bat], [b.pv, C.pv]].map(([v, col]) => (v > 0 ? `<i style="height:${(v / bmx * 100).toFixed(2)}%;--c:${col}"></i>` : '')).join('')}</div>`).join('')}</div><div class="bx">${B.map((b) => `<span>${esc(b.l)}</span>`).join('')}</div>`;
-      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn"><svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg><div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
+      const origin = `<div class="pn og"><div class="lb">${T('ev.origin')} ${esc(perLong)} · ${nf(bk.k, 0)} kWh</div><div class="org"><div class="dn">${WD.uni(c) ? WD.donut({ seg: [[bk.pv, '255,197,61'], [bk.bt, '96,165,250'], [bk.gr, '255,92,122']].map(([v, rgb]) => ({ v, rgb })), label: T('ev.origin.aria') }) : `<svg viewBox="0 0 160 160" role="img" aria-label="${T('ev.origin.aria')}"><circle cx="80" cy="80" r="60" fill="none" stroke="${C.trk}" stroke-width="22"/>${ring}</svg>`}<div class="c"><b>${nf(sun, 0)} %</b><span>${T('ev.fromsun')}</span></div></div>
         <div class="ol"><div class="rw" style="--c:${C.pv}"><span>${T('ev.solar')}</span><b>${nf(bk.pv, 0)} kWh</b></div><div class="rw" style="--c:${C.bat}"><span>${T('ev.store')}</span><b>${nf(bk.bt, 0)} kWh</b></div><div class="rw" style="--c:${C.grid}"><span>${T('ev.grid')}</span><b>${nf(bk.gr, 0)} kWh</b></div>${D.loss !== undefined ? `<div class="rw ln"><span>${T('ev.loss')}</span><b>${nf(D.loss * 100, 0)} %</b></div>` : ''}</div></div>${bars}</div>`;
       // Geldkacheln
       const tile = (col, lab, val, sub) => `<div class="tile" style="--c:${col}"><div class="lb"><i></i>${lab}</div><div class="v">${val}</div><div class="s">${sub}</div></div>`;
