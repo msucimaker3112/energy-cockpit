@@ -604,6 +604,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Heating state (optional, e.g. heating, hot water, defrosting)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
     'Schlichter Ring': 'Plain ring',

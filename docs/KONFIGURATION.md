@@ -754,7 +754,7 @@ In der Statistik lässt sich zusätzlich nur der Donut zurückstellen: `donut_st
 
 ### Antippen: `tap_action`
 
-Wunsch aus [#247](https://github.com/msucimaker3112/energy-cockpit/issues/247). Für die Kacheln Solar (`pv`, `pv2`), Netz (`grid`), Batterie (`battery`), Haus (`home`), Heizung (`gas`) und Generator (`generator`) legst du fest, was beim Antippen passiert, so wie bei den Standardkarten von Home Assistant. Ohne `tap_action` öffnet die Kachel wie bisher den Verlauf. Im Editor steht das Feld „Beim Antippen“ im jeweiligen Abschnitt.
+Wunsch aus [#247](https://github.com/msucimaker3112/energy-cockpit/issues/247). Für die Kacheln Solar (`pv`, `pv2`), Netz (`grid`), Batterie (`battery` und jeder Eintrag unter `batteries`), Haus (`home`), Heizung (`gas`) und Generator (`generator`) legst du fest, was beim Antippen passiert, so wie bei den Standardkarten von Home Assistant. Ohne `tap_action` öffnet die Kachel wie bisher den Verlauf. Im Editor steht das Feld „Beim Antippen“ im jeweiligen Abschnitt.
 
 ```yaml
 pv:
@@ -818,8 +818,11 @@ gas:
   fuel: heatpump
   entity: sensor.waermepumpe_leistung     # aktuelle Leistung (W oder kW)
   daily: sensor.waermepumpe_energie_heute # kWh heute
+  status: sensor.waermepumpe_zustand     # optional: Heizen, Warmwasser, Abtauen, Aus …
   # heating / hot_water: getrennte Tageswerte für Heizung und Warmwasser
 ```
+
+Die Linie läuft bei der Wärmepumpe vom Haus zur Wärmepumpe. Mit `status` zeigt die Kachel statt „Heizt“ den Zustand aus dem Sensor.
 
 **Mehrere Wasserzähler:** Mit einer Liste bekommt jeder Zähler eine eigene Kachel mit eigenem Namen (bis zu vier). Ohne Namen heißen sie „Wasser“, „Wasser 2“ und so weiter.
 

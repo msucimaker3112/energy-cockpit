@@ -5101,7 +5101,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       else if (oil && tot.m3 !== null) big(el, lit(tot.m3), 'L');
       else if (tot.kwh !== null) { const t = this._fk(tot.kwh); big(el, t, 'kWh'); }
       else big(el, nf(tot.m3, 2), 'm³');
-      this._set('.gas .tag', p !== null ? (p > TH ? T('tag.gas.on') : T('tag.idle')) : T('tag.today'));
+      // #246 (Markus): gas.status zeigt den Zustand der Heizung aus einem Sensor (z. B. Heizen, Warmwasser, Abtauen, Aus) statt „Heizt“/„Inaktiv“
+      const gst = g.status && h && h.states[g.status] ? h.states[g.status] : null, gsv = gst && !['unknown', 'unavailable', ''].includes(gst.state) ? (h.formatEntityState ? h.formatEntityState(gst) : gst.state) : null;
+      this._set('.gas .tag', gsv !== null ? esc(gsv) : p !== null ? (p > TH ? T('tag.gas.on') : T('tag.idle')) : T('tag.today'));
       const rows = [];
       if (g.heating) rows.push(row(T('gas.heat'), fmt(hv)));
       if (g.hot_water) rows.push(row(T('gas.hw'), fmt(wv)));
@@ -5111,7 +5113,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const gpr = WD.price(h, g.cost_per_unit_entity, typeof g.cost_per_unit === 'number' ? g.cost_per_unit * 100 : null, null), gq = tot ? (oil ? tot.m3 : tot.kwh !== null ? tot.kwh : tot.m3) : null;
       if (gpr !== null && gq !== null && tot) rows.push(row(T('fuel.cost'), nf(gq * gpr, 2) + ' ' + cur()));
       this._set('.gas .sub', rows.join(''), true);
-      this._link('gas', on, true, PAL.gas, p !== null ? p : 0);
+      // #246 (Markus): Eine Wärmepumpe verbraucht Strom: die Linie läuft vom Haus zur Wärmepumpe
+      this._link('gas', on, !this._hpump, PAL.gas, p !== null ? p : 0);
       out.gas = { p, on };
     }
     // #84 Solarthermie: Leistung (kW oder W) groß, Pumpe als Schlagwort, Wärme heute und gesparter Strom als Zeilen, Temperaturen als Felder
@@ -6258,8 +6261,10 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   ];
 
   // Weitere Speicher (ab dem zweiten): jeder mit eigener Kachel
+  // #247 (Markus): Aktion beim Antippen der Kachel, wie bei den Standardkarten. Leer = wie bisher
+  const tapF = () => ({ name: 'tap_action', label: 'Beim Antippen (leer = wie bisher: Verlauf)', selector: { ui_action: {} } });
   const batteryFields = (i, b) => [
-    txt('name'), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('soc', ['sensor']), bool('invert', false),
+    tapF(), txt('name'), ent('power', ['sensor']), ent('power_charge', ['sensor']), ent('power_discharge', ['sensor']), ent('soc', ['sensor']), bool('invert', false),
     numb('capacity_kwh', 0, 200, 0.1), numb('reserve_pct', 0, 100, 1), numb('max_pct', 0, 100, 1), ent('power_out', ['sensor']), ent('power_in', ['sensor']), ent('temp', ['sensor']),
     ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']), bool('behind_meter', false), bool('feed_in_via_home', false), { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
     sec('extra', 'Zusatzwerte (bis zu 6)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(b, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']),
@@ -6439,8 +6444,6 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     };
   }
 
-  // #247 (Markus): Aktion beim Antippen der Kachel, wie bei den Standardkarten. Leer = wie bisher
-  const tapF = () => ({ name: 'tap_action', label: 'Beim Antippen (leer = wie bisher: Verlauf)', selector: { ui_action: {} } });
   WD.flowForm = (c = {}) => ({
     dynamic: true,
     schema: [
@@ -6466,7 +6469,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       ] : []),
       sec('home', 'Haus (optional)', [tapF(), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor'])]),
       sec('generator', 'Generator / Notstromaggregat (eigene Kachel rechts)', [tapF(), ent('entity', ['sensor']), txt('name'), { name: 'icon', selector: { icon: {} } }, ent('daily', ['sensor']), Object.assign(ent('fuel', ['sensor', 'input_number', 'number']), { label: 'Tankfüllstand (%)' }), Object.assign(bool('hide_zero', false), { label: 'Ausblenden, solange er nichts liefert' }), Object.assign(bool('add_to_home', false), { label: 'Zum berechneten Hausverbrauch zählen' }), bool('invert', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Scheinleistung)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.generator, 'extra'))), ent('alarm', ['sensor', 'binary_sensor'])]),
-      sec('gas', 'Heizung: Gas, Öl oder Wärmepumpe (eigene Kachel, zählt nicht zum Strom)', [tapF(), { name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }, { value: 'heatpump', label: 'Wärmepumpe (Außengerät in 3D, Werte in kWh)' }] } } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
+      sec('gas', 'Heizung: Gas, Öl oder Wärmepumpe (eigene Kachel, zählt nicht zum Strom)', [tapF(), { name: 'fuel', selector: { select: { mode: 'dropdown', options: [{ value: 'gas', label: 'Gas (Standard)' }, { value: 'oil', label: 'Öl (Anzeige in Litern)' }, { value: 'heatpump', label: 'Wärmepumpe (Außengerät in 3D, Werte in kWh)' }] } } }, { name: 'status', label: 'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)', selector: { entity: {} } }, numb('kwh_per_l', 0, 20, 0.01), sec('extra', 'Zusatzwerte (bis zu 3, z. B. Kesseltemperatur)', slots(3, (n) => `Zusatzwert ${n}`, extraFields, at(c.gas, 'extra'))), Object.assign(ent('entity', ['sensor']), { label: 'Leistung der Therme (W oder kW, optional)' }), txt('name'), Object.assign(ent('heating', ['sensor']), { label: 'Heizung heute (kWh oder m³)' }), Object.assign(ent('hot_water', ['sensor']), { label: 'Warmwasser heute (kWh oder m³)' }), Object.assign(ent('daily', ['sensor']), { label: 'oder nur: Gas heute gesamt (kWh oder m³)' }), Object.assign(numb('kwh_per_m3', 0, 20, 0.01), { label: 'kWh je m³ (Brennwert × Zustandszahl, nur bei m³)' }), Object.assign(numb('cost_per_unit', 0, 100, 0.001), { label: 'Preis je kWh (€, bei m³-Zählern je m³)' }), Object.assign(ent('cost_per_unit_entity', ['sensor', 'input_number']), { label: 'oder Preis aus Sensor' })]),
       sec('water', 'Wasser (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water2', 'Zweiter Wasserzähler (eigene Kachel, z. B. Zisterne)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
       sec('water3', 'Dritter Wasserzähler (eigene Kachel)', [Object.assign(ent('entity', ['sensor']), { label: 'Durchfluss (l/min oder m³/h, optional)' }), txt('name'), Object.assign(ent('daily', ['sensor']), { label: 'Wasser heute (Liter oder m³)' }), Object.assign(numb('cost_per_m3', 0, 100, 0.01), { label: 'Preis je m³ (€, fest)' }), Object.assign(ent('cost_per_m3_entity', ['sensor', 'input_number']), { label: 'oder Preis je m³ aus Sensor' })]),
@@ -15091,6 +15094,7 @@ WD.addTranslations('da', {
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Heating state (optional, e.g. heating, hot water, defrosting)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
     'Schlichter Ring': 'Plain ring',
@@ -16043,6 +16047,7 @@ WD.edAdd('en', {
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
+    'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Стан опалення (необов’язково, напр. опалення, гаряча вода, розморожування)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',
     'Schlichter Ring': 'Просте кільце',

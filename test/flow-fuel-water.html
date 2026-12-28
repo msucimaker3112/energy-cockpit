@@ -9,7 +9,7 @@
 const P=new URLSearchParams(location.search);
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W',friendly_name:'Kessel'},last_updated:'x'});
 const st={'sensor.pv':S(2400),'sensor.grid':S(150),'sensor.bat':S(800),'sensor.soc':S(64,'%'),'sensor.h':S(1200),
- 'sensor.oil_kwh':S(42,'kWh'),'sensor.oil_hw_kwh':S(8,'kWh'),'sensor.oil_l':S(4.2,'L'),'sensor.oil_m3':S(0.0042,'m³'),'sensor.oil_p':S(9.5,'kW'),'sensor.kessel_t':S(63.4,'°C'),
+ 'sensor.oil_kwh':S(42,'kWh'),'sensor.oil_hw_kwh':S(8,'kWh'),'sensor.oil_l':S(4.2,'L'),'sensor.oil_m3':S(0.0042,'m³'),'sensor.oil_p':S(9.5,'kW'),'sensor.wp_status':{state:'Abtauen',attributes:{},last_updated:'x'},'sensor.kessel_t':S(63.4,'°C'),
  'sensor.w1_d':S(184,'L'),'sensor.w2_d':S(1.25,'m³'),'sensor.w3_d':S(42,'L'),'sensor.w1_fl':S(6.5,'L/min')};
 const hass={states:st};
 const base={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},home:{entity:'sensor.h'}};
@@ -54,6 +54,8 @@ async function run(){
   // #246 (Markus): fuel: heatpump. Name und Symbol Wärmepumpe, Werte in kWh, in 3D das Außengerät mit Ventilator statt der Therme
   e=mount(cases.wp);await wait(800);
   ok('Wärmepumpe: Name, Symbol und Werte in kW/kWh',lbl(e,'gas')==='Wärmepumpe'&&q(e,'[data-k="gas"] ha-icon').getAttribute('icon')==='mdi:heat-pump'&&val(e,'gas')==='9,50 kW'&&/42,0 kWh/.test(tx(e,'.gas .sub')),lbl(e,'gas')+' / '+val(e,'gas')+' / '+tx(e,'.gas .sub'));
+  e=mount({...cases.wp,gas:{...cases.wp.gas,status:'sensor.wp_status'}});await wait(800);
+  ok('Wärmepumpe mit status: Zustand aus dem Sensor statt „Heizt“',tx(e,'.gas .tag')==='Abtauen',tx(e,'.gas .tag'));
   e=mount({...cases.wp,style:'3d'});await wait(800);
   {const sv=q(e,'[data-o="gas"] svg');ok('Wärmepumpe in 3D: Außengerät mit drehendem Ventilator, keine Flamme',!!sv&&!!sv.querySelector('.d3-spin')&&sv.getAttribute('aria-label')==='Wärmepumpe'&&!sv.querySelector('path[d^="M0,-21"]'),sv&&sv.getAttribute('aria-label'));}
   e=mount({...cases.gas,style:'3d'});await wait(800);
