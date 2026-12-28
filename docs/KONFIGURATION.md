@@ -1397,7 +1397,16 @@ pv_history_name: AC-Abgabe               # Bezeichnung in der Legende, sonst "Hi
 
 **`pv_history`:** Füllt nur die Monatsbalken und *Solar gesamt*. Mit `pv_history_until` kommen die Monate bis einschließlich zum Stichtag aus der Historie, ohne Stichtag nur Monate, für die `pv_total` keine Werte hat. So hat jeder Monat genau eine Quelle. Historien-Balken sind blau. Geldwerte, Autarkie und Batterie rechnen weiter nur mit `pv_total`, weil für alte Monate Netz- und Speicherdaten fehlen. Für die Amortisation gibt es `earned_before_eur`. Die Statistik muss Zählerwerte (`sum`) in kWh, Wh oder MWh enthalten.
 
-**Altdaten importieren:** Die Karte hat keinen eigenen Import. Altdaten kommen als CSV aus InfluxDB, Grafana oder der Hersteller-Cloud und werden mit der Community-Integration *Import Statistics* (Marketplace oder HACS) in die Langzeitstatistik übernommen. Vorher ein Backup machen. Die `sum`-Werte müssen fortlaufend hochzählen, sonst entstehen Sprünge.
+**Altdaten importieren:** Die Karte hat keinen eigenen Import. Altdaten kommen als CSV aus InfluxDB, Grafana oder der Hersteller-Cloud und werden mit der Community-Integration *Import Statistics* (Marketplace oder HACS) in die Langzeitstatistik übernommen. Vorher ein Backup machen. Am einfachsten ist der **Delta-Import**: Jede Zeile enthält die Menge eines Zeitraums (z. B. eines Tages), die Integration rechnet die fortlaufenden Zählerstände selbst. Importiert wird auf die Gesamtzähler, die auch in der Karte stehen (`pv_total`, `grid_import_total`, `grid_export_total`), in deren Einheit (meist kWh) und mit voller Stunde als Zeitpunkt:
+
+```
+statistic_id	unit	start	delta
+sensor.pv_gesamt	kWh	28.01.2020 00:00	1.189
+sensor.netz_bezug_gesamt	kWh	28.01.2020 00:00	44.99
+sensor.netz_einspeisung_gesamt	kWh	28.01.2020 00:00	0.079
+```
+
+Hausverbrauch und Eigenverbrauch braucht es nicht, die Karte rechnet sie aus Erzeugung, Bezug und Einspeisung. Ältere Daten vor dem ersten Eintrag in Home Assistant sind erlaubt. Mit demselben Weg lassen sich auch Lücken korrigieren, etwa nach einem Ausfall: Überlappende Stunden werden überschrieben. Die importierten Mengen sollten dann zusammen genauso groß sein wie vorher, sonst entsteht in der Stunde danach ein Sprung. Wer stattdessen `sum` importiert, braucht fortlaufend hochzählende Werte. Details: [Zähler importieren](https://github.com/klausj1/homeassistant-statistics/blob/main/docs/user/counters.md).
 
 **Grenzen:**
 - Geldwerte älterer Zeiträume rechnen mit dem **heutigen** Preis, die Karte weist darauf hin.
