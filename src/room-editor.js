@@ -23,7 +23,7 @@
     energy_minus: 'Differenz: abziehen (Zähler, kWh), z. B. Zähler 2 einer Zählerkaskade', energy_plus: 'Differenz: dazurechnen (Zähler, kWh, optional)', power_minus: 'Differenz live: abziehen (Sensor, W)', power_plus: 'Differenz live: dazurechnen (Sensor, W, optional)',
     power: 'Leistungssensor (W, für die Live-Anzeige)', advance: 'Abschlag je Monat (Zahl in € oder input_number)', archive: 'Monatsarchiv (Sensor, optional)',
     standby_w: 'Standby-Schwelle nachts (W, Zahl oder input_number)', active_w: 'Ab wie viel Watt gilt ein Bereich als aktiv (W)',
-    theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
+    look: 'Aussehen', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
     watt_warn: 'Live-Anzeige: erhöht ab (W)', watt_high: 'Live-Anzeige: hoch ab (W)',
   };
 
@@ -48,7 +48,7 @@
       numb('active_w', 0, 5000, 5),
       numb('watt_warn', 0, 20000, 10),
       numb('watt_high', 0, 20000, 10),
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
       // #130: eigene Farben für die Herkunft (Netz, Batterie, PV). Eigene Beschriftung, weil pv im Formular schon der PV-Zähler ist

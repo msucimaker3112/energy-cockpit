@@ -6901,6 +6901,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .uni .per{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}
 .uni .per span{background:none;border:0;border-radius:999px;padding:6px 0}
 .uni .per span.sel{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .dv .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;-webkit-hyphens:auto;hyphens:auto}
 .uni .hero{border-radius:22px;background:linear-gradient(150deg,rgba(var(--home,34,211,238),.1),rgba(var(--home,34,211,238),.015) 62%),var(--panel);border-color:rgba(var(--home,34,211,238),.2)}
 .psum{display:flex;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--stroke)}
 .psum div{margin-right:22px}
@@ -7524,7 +7525,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const { T, setLocale } = WD;
 
   WD.addStrings({
-    'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)', 'ed.d.feed_mon': 'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)', 'ed.d.price_mon': 'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)',
+    'ed.d.title': 'Titel', 'ed.d.look': 'Aussehen', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)', 'ed.d.feed_mon': 'Einspeisevergütung je Monat (JJJJ-MM: Cent, gilt ab dem Monat)', 'ed.d.price_mon': 'Strompreis je Monat (JJJJ-MM: Cent, gilt ab dem Monat)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.interval': 'Neu zeichnen höchstens alle … Sekunden (leer = sofort)', 'ed.d.sbhint': 'Standby-Hinweis für dieses Gerät', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren', 'ed.d.period_nav': 'Zurückblättern (Pfeile ‹ › beim Zeitraum)',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
     'ed.d.room': 'Raum', 'ed.d.room_name': 'Name', 'ed.d.icon': 'Symbol', 'ed.d.color': 'Farbe (z. B. 248,113,113)', 'ed.d.image': 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -7729,7 +7730,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       }
       const c = this._c;
       const lbl = {
-        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', feed_in_monthly: 'ed.d.feed_mon', grid_price_monthly: 'ed.d.price_mon', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
+        title: 'ed.d.title', look: 'ed.d.look', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', feed_in_monthly: 'ed.d.feed_mon', grid_price_monthly: 'ed.d.price_mon', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby', update_interval: 'ed.d.interval', standby_hint: 'ed.d.sbhint',
         fit_screen: 'ed.d.fit', period_nav: 'ed.d.period_nav', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
@@ -7737,13 +7738,14 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 
       // Allgemein
       const top = this._form([
-        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1), { name: 'feed_in_monthly', selector: { object: {} } }, { name: 'grid_price_monthly', selector: { object: {} } },
+        txt('title'), { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1), { name: 'feed_in_monthly', selector: { object: {} } }, { name: 'grid_price_monthly', selector: { object: {} } },
         ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), numb('update_interval', 1, 60, 1), bool('fit_screen'), bool('period_nav'), { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
       ], {
-        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct, feed_in_monthly: c.feed_in_monthly, grid_price_monthly: c.grid_price_monthly,
+        title: c.title || '', look: c.look === 'classic' ? 'classic' : 'unified', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct, feed_in_monthly: c.feed_in_monthly, grid_price_monthly: c.grid_price_monthly,
         standby_w: c.standby_w === undefined ? 15 : c.standby_w, update_interval: c.update_interval, theme: c.theme || 'dunkel', language: c.language || 'auto', text_size: c.text_size === undefined ? 'normal' : String(c.text_size), label_size: c.label_size === undefined ? '' : c.label_size, fit_screen: c.fit_screen !== false, period_nav: c.period_nav === true, nav_path: c.nav_path || '', nav_label: c.nav_label || '',
       }, (v) => {
         ['title', 'home', 'grid_price', 'feed_in', 'surplus', 'nav_path', 'nav_label'].forEach((k) => { if (v[k]) c[k] = v[k]; else delete c[k]; });
+        if (v.look === 'classic') c.look = 'classic'; else delete c.look;
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
         ['feed_in_monthly', 'grid_price_monthly'].forEach((k) => { if (v[k] && typeof v[k] === 'object' && !Array.isArray(v[k]) && Object.keys(v[k]).length) c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
@@ -8596,7 +8598,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     energy_minus: 'Differenz: abziehen (Zähler, kWh), z. B. Zähler 2 einer Zählerkaskade', energy_plus: 'Differenz: dazurechnen (Zähler, kWh, optional)', power_minus: 'Differenz live: abziehen (Sensor, W)', power_plus: 'Differenz live: dazurechnen (Sensor, W, optional)',
     power: 'Leistungssensor (W, für die Live-Anzeige)', advance: 'Abschlag je Monat (Zahl in € oder input_number)', archive: 'Monatsarchiv (Sensor, optional)',
     standby_w: 'Standby-Schwelle nachts (W, Zahl oder input_number)', active_w: 'Ab wie viel Watt gilt ein Bereich als aktiv (W)',
-    theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
+    look: 'Aussehen', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 245,158,11 oder #f59e0b)',
     watt_warn: 'Live-Anzeige: erhöht ab (W)', watt_high: 'Live-Anzeige: hoch ab (W)',
   };
 
@@ -8621,7 +8623,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       numb('active_w', 0, 5000, 5),
       numb('watt_warn', 0, 20000, 10),
       numb('watt_high', 0, 20000, 10),
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
       // #130: eigene Farben für die Herkunft (Netz, Batterie, PV). Eigene Beschriftung, weil pv im Formular schon der PV-Zähler ist
@@ -10926,7 +10928,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
     title: 'Titel', start_date: 'Startdatum (JJJJ-MM-TT): Statistik erst ab diesem Tag zählen', jump_limit_kw: 'Sprungfilter: größte denkbare Leistung (kW)', money_columns: 'Geldkacheln: Spalten (leer = automatisch)', cost_rest_name: 'Name der Restkachel bei „Kosten pro Verbraucher“', pv_total: 'PV Gesamtertrag (Zähler, kWh)', pv_lifetime: 'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)', grid_import_total: 'Netzbezug gesamt (Zähler, kWh)', grid_export_total: 'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)',
     battery_charge_total: 'Batterie geladen gesamt (kWh)', battery_discharge_total: 'Batterie entladen gesamt (kWh)', battery_capacity_kwh: 'Batteriekapazität (kWh)', battery_temp: 'Batterietemperatur', cost_rest: 'Kosten pro Verbraucher: auch „Nicht erfasst“', month_select: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', battery_soh: 'Gesundheit der Batterie (SOH, Sensor in Prozent)',
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
-    language: 'Sprache der Karte / Мова', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
+    language: 'Sprache der Karte / Мова', look: 'Aussehen', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
     battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', light_captions: 'Kosten pro Verbraucher: „Netzkosten“ und „Ersparnis“ in dünner Schrift', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', feed_in_history: 'Frühere Einspeisevergütungen (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)', period_range: 'Reiter „Zeitraum“ mit frei wählbarem Von/Bis', period_nav: 'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr', donut_style: 'Stil des Donuts (Verbrauch nach Herkunft)', gas_total: 'Gas: Zähler (m³ oder kWh, Gesamtzähler)', gas_name: 'Gas: Name des Bereichs', gas_kwh_per_m3: 'Gas: kWh je m³ (Brennwert × Zustandszahl, z. B. 10,3)', gas_price: 'Gas: Preis je kWh (Sensor oder Helfer)', gas_price_ct: 'Gas: Preis in Cent je kWh', gas_base_fee: 'Gas: Grundpreis (Euro pro Monat)', baseload_start: 'Grundlast: Fenster ab (Uhr, Standard 0)', baseload_end: 'Grundlast: Fenster bis (Uhr, ausschließlich, Standard 6)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', donut: 'Donut der Energiequellen (Netz, Solar, Batterie)', source_chart: 'Verlauf der Quellen als Balken (neben dem Donut)', source_chart_mode: 'Verlauf startet mit', price_chart: 'Strompreis je Stunde (grid_price als Sensor, mit Vorschau)', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
@@ -10989,7 +10991,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
       { name: 'light_captions', selector: { boolean: {} } },
       { name: 'pv_history', selector: { text: {} } }, { name: 'pv_history_until', selector: { text: {} } }, { name: 'pv_history_name', selector: { text: {} } },
       { name: 'fit_screen', default: true, selector: { boolean: {} } },
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } },
       { name: 'nav_path', selector: { text: {} } }, { name: 'nav_label', selector: { text: {} } },
@@ -11883,7 +11885,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
   const sec = (name, title, schema) => ({ type: 'expandable', name, title, schema });
 
   const LABELS = {
-    title: 'Titel', name: 'Name des Fahrzeugs', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
+    title: 'Titel', name: 'Name des Fahrzeugs', look: 'Aussehen', theme: 'Farbschema', language: 'Sprache der Karte / Мова', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)',
     fit_screen: 'Seite an den Bildschirm anpassen (ohne Scrollen)', on_w: 'Lädt ab (Watt)',
     price: 'Netzbezugspreis (Sensor oder input_number, € pro kWh)', price_ct: 'oder fester Netzbezugspreis (Cent pro kWh)',
     soc: 'Ladestand des Autos (%)', power: 'Ladeleistung (W oder kW)', charging_active: 'Lädt gerade (Sensor)', plugged: 'Stecker eingesteckt (Sensor)', target_soc: 'Ladeziel (number oder input_number, %)', preclimate: 'Vorklimatisierung (Schalter)', capacity_kwh: 'Akkugröße (kWh, für die Zeit bis fertig)', energy: 'Zähler des Autos (geladene kWh, für den Ladeverlust)',
@@ -11920,7 +11922,7 @@ td small.cn{display:block;font-size:11px;color:${C.mut};margin-top:2px}
       { name: 'car_image', selector: { boolean: {} }, ccLabel: 'Auto mit Wallbox als Grafik zeigen' },
       { name: 'car_style', selector: { select: { mode: 'dropdown', options: [{ value: 'car', label: 'Auto (Standard)' }, { value: 'ring', label: 'Ladering mit Datenfeldern' }] } }, ccLabel: 'Darstellung der Grafik' },
       { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'bill', label: 'Abrechnung' }] } }, ccLabel: 'Ausblenden' },
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
+      { name: 'look', selector: { select: { mode: 'dropdown', options: [{ value: 'unified', label: 'Einheitlich (Standard)' }, { value: 'classic', label: 'Klassisch (bisheriges Aussehen)' }] } } }, { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
       { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
       txt('accent'),
     ],
@@ -15094,6 +15096,9 @@ WD.addTranslations('da', {
     'Grundlast (nachts)': 'Base load (at night)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': '“Range” tab with freely selectable from/to',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Arrows to page through Today, Week, Month and Year',
+    'Aussehen': 'Look',
+    'Einheitlich (Standard)': 'Unified (default)',
+    'Klassisch (bisheriges Aussehen)': 'Classic (previous look)',
     'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Heating state (optional, e.g. heating, hot water, defrosting)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'On tap (empty = as before: history)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Style of the donut (consumption by source)',
@@ -16047,6 +16052,9 @@ WD.edAdd('en', {
     'Grundlast (nachts)': 'Базове навантаження (вночі)',
     'Reiter „Zeitraum“ mit frei wählbarem Von/Bis': 'Вкладка «Період» з довільними датами від/до',
     'Pfeile zum Blättern bei Heute, Woche, Monat und Jahr': 'Стрілки для гортання: сьогодні, тиждень, місяць і рік',
+    'Aussehen': 'Вигляд',
+    'Einheitlich (Standard)': 'Єдиний (стандарт)',
+    'Klassisch (bisheriges Aussehen)': 'Класичний (попередній вигляд)',
     'Zustand der Heizung (optional, z. B. Heizen, Warmwasser, Abtauen)': 'Стан опалення (необов’язково, напр. опалення, гаряча вода, розморожування)',
     'Beim Antippen (leer = wie bisher: Verlauf)': 'Під час натискання (порожньо = як раніше: історія)',
     'Stil des Donuts (Verbrauch nach Herkunft)': 'Стиль кільця (споживання за джерелом)',

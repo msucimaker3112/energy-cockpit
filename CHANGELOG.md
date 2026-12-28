@@ -3,6 +3,8 @@
 ## 0.53.0-beta.24 (Vorabversion)
 - **Einheitlicher Look für alle Karten** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe, [Diskussion #251](https://github.com/msucimaker3112/energy-cockpit/discussions/251)): Alle Karten nutzen jetzt dieselbe Optik wie der Energiefluss. Donuts im Glas-Stil (runde Segmente, Anteile am Ring, umlaufende Punkte, innerer Ring) in Statistik, Raum-Abrechnung und E-Auto-Karte. Getönte Kacheln, derselbe Zeitraum-Umschalter (Pille, türkis markiert) und Balken mit Verlauf. Die Raum-Abrechnung bekommt ein Symbol im Kopf (`icon`). Wer das bisherige Aussehen behalten will, setzt `look: classic` in der jeweiligen Karte.
 - **Wärmepumpe: Zustand und Richtung** ([#246](https://github.com/msucimaker3112/energy-cockpit/issues/246), Markus): `gas.status` zeigt den Zustand aus einem Sensor (z. B. Heizen, Warmwasser, Abtauen, Aus). Bei `fuel: heatpump` läuft die Linie jetzt vom Haus zur Wärmepumpe, sie verbraucht ja Strom.
+- **Editor: Auswahl „Aussehen“** in Statistik, Geräten, Raum-Abrechnung und E-Auto-Karte: Einheitlich (Standard) oder Klassisch.
+- **Geräte-Karte: lange Namen** brechen im einheitlichen Look auf zwei Zeilen um, statt nach wenigen Buchstaben abgeschnitten zu werden.
 - **Antippen auch bei weiteren Speichern** ([#246](https://github.com/msucimaker3112/energy-cockpit/issues/246), Markus): Das Feld „Beim Antippen“ gibt es jetzt auch für Speicher 2 bis 5.
 
 ## 0.53.0-beta.23 (Vorabversion)

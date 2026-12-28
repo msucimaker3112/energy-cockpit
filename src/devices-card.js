@@ -94,6 +94,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .uni .per{background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}
 .uni .per span{background:none;border:0;border-radius:999px;padding:6px 0}
 .uni .per span.sel{background:rgba(var(--home,34,211,238),.18);color:rgb(var(--home,34,211,238));box-shadow:0 0 0 1px rgba(var(--home,34,211,238),.35)}
+.uni .dv .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;-webkit-hyphens:auto;hyphens:auto}
 .uni .hero{border-radius:22px;background:linear-gradient(150deg,rgba(var(--home,34,211,238),.1),rgba(var(--home,34,211,238),.015) 62%),var(--panel);border-color:rgba(var(--home,34,211,238),.2)}
 .psum{display:flex;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--stroke)}
 .psum div{margin-right:22px}
