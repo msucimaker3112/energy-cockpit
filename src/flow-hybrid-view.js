@@ -44,7 +44,10 @@ WD.flowHybridView = (() => {
       const v = m.measurements[pv.role], slot = acCount++ === 0 ? 'pv-top' : 'pv-bottom';
       tiles.push(tile(pv.role, slot, 'ac', v, idOf(s[pv.role]), 'ac-pv-output',
         [detail(pv.role, idOf(s[pv.role]), 'ac-pv-output', v)], direction(v.valueW, 'producing', 'invalid')));
-      lines.push(line('ac-' + pv.role, pv.role, 'ac-bus', v, 'pv-to-ac', 'invalid'));
+      const acPv = line('ac-' + pv.role, pv.role, 'ac-bus', v, 'pv-to-ac', 'invalid');
+      // Nur die Beschriftung der AC-PV-Leitung ausblenden, nicht den Messwert oder Fluss.
+      if (config[pv.role]?.show_line_value === false) acPv.showLabel = false;
+      lines.push(acPv);
     }
     const dc = normalized.pvRoles.find(p => p.coupling === 'dc');
     if (dc) {

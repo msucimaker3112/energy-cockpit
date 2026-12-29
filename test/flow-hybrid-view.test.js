@@ -265,7 +265,7 @@ test('getrennte Richtungssensoren: kein einzelner Sensor als saldierter Messwert
   assert.equal(label(grid, format), '≈ 300 W');
 });
 
-test('Optionale AC-Beschriftung ändert weder Bilanz, DC-Wert, Detailwerte noch Flussrichtung',()=>{
+test('Optionale AC-Beschriftungen ändern weder Bilanz, DC-Wert, Detailwerte noch Flussrichtung',()=>{
   for(const style of ['flach','3d'])for(const sign of [1,-1,0]){
     const c=base();c.style=style;c.inverter.calculated=['ac'];
     const v={...values,ac:sign*350,dc:sign*370};
@@ -280,5 +280,23 @@ test('Optionale AC-Beschriftung ändert weder Bilanz, DC-Wert, Detailwerte noch 
     assert.deepEqual(hidden.home,before.home);assert.deepEqual(hidden.tiles,before.tiles);
     assert.deepEqual(hidden.dependencies,before.dependencies);
     assert.equal(ac.animate,sign!==0);assert.equal(ac.approximate,true);
+  }
+  for(const style of ['flach','3d'])for(const pv2Ac of [false,true])for(const calculated of [false,true]){
+    const c=base();c.style=style;
+    if(pv2Ac){c.pv2.coupling='ac';delete c.inverter.mppt_entity;}
+    if(calculated)c.inverter.calculated=['pv','pv2'];
+    const before=view(c);
+    assert.deepEqual(view({...c,pv:{...c.pv,show_line_value:true},pv2:{...c.pv2,show_line_value:true}}),before);
+    for(const roles of [['pv'],['pv2'],['pv','pv2']]){
+      const cfg={...c};
+      for(const role of roles)cfg[role]={...c[role],show_line_value:false};
+      const hidden=view(cfg);
+      const expected=JSON.parse(JSON.stringify(before));
+      for(const role of roles){
+        const line=expected.lines.find(l=>l.key==='ac-'+role);
+        if(line)line.showLabel=false;
+      }
+      assert.deepEqual(JSON.parse(JSON.stringify(hidden)),expected);
+    }
   }
 });
