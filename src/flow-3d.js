@@ -196,9 +196,10 @@ function meter(grid,pre,large,text,label){
 }
 
 /* Haus: Herkunfts-Ring am Boden, Fenster leuchten mit dem Verbrauch */
-function house(home,src,pre,form,detail,label){
+function house(home,src,pre,form,detail,label,maxW){
   const modern=form==='modern',W=modern?104:96,D=modern?78:76,R=92,cx=W/2,cy=D/2;
-  const tot=src.pv+src.bat+src.imp,ratio=Math.min(1,home/2500);
+  const full=maxW>0?maxW:2500;
+  const tot=src.pv+src.bat+src.imp,ratio=Math.min(1,home/full);
   const lit=home>TH?Math.max(1,Math.round(ratio*5)):0;
   const defs=grad(pre+'wl','var(--wl0)','var(--wl1)')+grad(pre+'wr','var(--wr0)','var(--wr1)')+grad(pre+'rf','var(--rf0)','var(--rf1)')+grad(pre+'on','#ffe9b0','#f5b54e')+grad(pre+'off','#4f6888','#1a2533')+grad(pre+'wd','#a9744a','#6f4629')+glow(pre+'sh','var(--shadow)',1)+glow(pre+'lt','rgb(255,205,120)',.5*Math.sqrt(ratio))+`<radialGradient id="${pre}gr" cx=".38" cy=".3"><stop offset="0" stop-color="#7cab63"/><stop offset="1" stop-color="#2c5a34"/></radialGradient>`;
   const wl=`fill:url(#${pre}wl)`,wr=`fill:url(#${pre}wr)`;

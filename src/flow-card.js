@@ -2237,7 +2237,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (u.gas) { const gp = u.gas.p; put('gas', [u.gas.on, q(gp), large].join(), () => D3[this._hpump ? 'heatpump' : 'boiler'](u.gas.on, 'gas', large, gp !== null ? this._fW(gp) : '', (this._gas && this._gas.name) || T(this._oil ? 'flow.oil' : this._hpump ? 'flow.heatpump' : 'flow.gas'))); }
     (u.waters || []).forEach((wm) => { const fl = wm.fl; put(wm.k, [wm.on, fl === null ? 'x' : Math.round(fl * 2), large].join(), () => D3.wmeter(fl || 0, wm.k, large, fl !== null ? nf(fl, fl < 10 ? 1 : 0) + ' l/min' : '', wm.name)); });
     const form = c.house_style === 'flach' ? 'modern' : 'sattel', s = v.src;
-    put('home', [q(v.home), q(s.pv), q(s.bat), q(s.imp), form, large].join(), () => D3.house(v.home, s, 'home', form, large, (c.home && c.home.name) || T('flow.home')));
+    const hMax = Math.max(0, parseFloat(String(c.house_max_w ?? '').replace(',', '.')) || 0);
+    put('home', [q(v.home), q(s.pv), q(s.bat), q(s.imp), form, large, hMax].join(), () => D3.house(v.home, s, 'home', form, large, (c.home && c.home.name) || T('flow.home'), hMax));
   }
   _temp(id) {
     const ts = id && this._hass.states[id], tv = ts ? parseFloat(ts.state) : NaN;

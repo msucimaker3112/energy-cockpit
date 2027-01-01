@@ -1535,9 +1535,10 @@ function meter(grid,pre,large,text,label){
 }
 
 /* Haus: Herkunfts-Ring am Boden, Fenster leuchten mit dem Verbrauch */
-function house(home,src,pre,form,detail,label){
+function house(home,src,pre,form,detail,label,maxW){
   const modern=form==='modern',W=modern?104:96,D=modern?78:76,R=92,cx=W/2,cy=D/2;
-  const tot=src.pv+src.bat+src.imp,ratio=Math.min(1,home/2500);
+  const full=maxW>0?maxW:2500;
+  const tot=src.pv+src.bat+src.imp,ratio=Math.min(1,home/full);
   const lit=home>TH?Math.max(1,Math.round(ratio*5)):0;
   const defs=grad(pre+'wl','var(--wl0)','var(--wl1)')+grad(pre+'wr','var(--wr0)','var(--wr1)')+grad(pre+'rf','var(--rf0)','var(--rf1)')+grad(pre+'on','#ffe9b0','#f5b54e')+grad(pre+'off','#4f6888','#1a2533')+grad(pre+'wd','#a9744a','#6f4629')+glow(pre+'sh','var(--shadow)',1)+glow(pre+'lt','rgb(255,205,120)',.5*Math.sqrt(ratio))+`<radialGradient id="${pre}gr" cx=".38" cy=".3"><stop offset="0" stop-color="#7cab63"/><stop offset="1" stop-color="#2c5a34"/></radialGradient>`;
   const wl=`fill:url(#${pre}wl)`,wr=`fill:url(#${pre}wr)`;
@@ -5218,7 +5219,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (u.gas) { const gp = u.gas.p; put('gas', [u.gas.on, q(gp), large].join(), () => D3[this._hpump ? 'heatpump' : 'boiler'](u.gas.on, 'gas', large, gp !== null ? this._fW(gp) : '', (this._gas && this._gas.name) || T(this._oil ? 'flow.oil' : this._hpump ? 'flow.heatpump' : 'flow.gas'))); }
     (u.waters || []).forEach((wm) => { const fl = wm.fl; put(wm.k, [wm.on, fl === null ? 'x' : Math.round(fl * 2), large].join(), () => D3.wmeter(fl || 0, wm.k, large, fl !== null ? nf(fl, fl < 10 ? 1 : 0) + ' l/min' : '', wm.name)); });
     const form = c.house_style === 'flach' ? 'modern' : 'sattel', s = v.src;
-    put('home', [q(v.home), q(s.pv), q(s.bat), q(s.imp), form, large].join(), () => D3.house(v.home, s, 'home', form, large, (c.home && c.home.name) || T('flow.home')));
+    const hMax = Math.max(0, parseFloat(String(c.house_max_w ?? '').replace(',', '.')) || 0);
+    put('home', [q(v.home), q(s.pv), q(s.bat), q(s.imp), form, large, hMax].join(), () => D3.house(v.home, s, 'home', form, large, (c.home && c.home.name) || T('flow.home'), hMax));
   }
   _temp(id) {
     const ts = id && this._hass.states[id], tv = ts ? parseFloat(ts.state) : NaN;
@@ -6191,7 +6193,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     feed_in_via_home: 'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)',
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
     grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte / Мова', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
-    daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', price_chart_under_weather: 'Strompreis-Balken direkt unter dem Wetter', price_chart_interval: 'Strompreis-Balken: Raster', price_chart_tibber: 'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', show_cost_rate: 'Kosten und Erlös pro Stunde anzeigen (Haus und Netz)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', sky_band: 'Farbiges Himmelsband', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', pv2_side: 'Zweite Solaranlage (PV 2): Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', secondary_position: 'Verbraucher: Zusatzwert und Kosten pro Stunde', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
+    daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', price_chart_under_weather: 'Strompreis-Balken direkt unter dem Wetter', price_chart_interval: 'Strompreis-Balken: Raster', price_chart_tibber: 'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', show_cost_rate: 'Kosten und Erlös pro Stunde anzeigen (Haus und Netz)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', sky_band: 'Farbiges Himmelsband', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', pv2_side: 'Zweite Solaranlage (PV 2): Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', secondary_position: 'Verbraucher: Zusatzwert und Kosten pro Stunde', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', house_max_w: '3D-Haus: alle Fenster beleuchtet ab (W, Standard 2500)', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
     roof_color: 'Dachfarbe in der 3D-Ansicht', consumer_groups_sort: 'Reihenfolge der Geräte in Gruppen', consumer_groups_limit: 'Geräte je Gruppe nach Leistung begrenzen (0 = alle)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)',
     nav_path: 'Weiter-Schaltfläche: Pfad (z. B. /lovelace/geraete)', nav_label: 'Weiter-Schaltfläche: Text',
     secondary: 'Zusatzwert (Sensor, z. B. Temperatur)', secondary_name: 'Name vor dem Zusatzwert (z. B. SoC eAuto)', rest_name: 'Gruppe: Name der Zeile Rest (nur mit Gesamtsensor)', color: 'Farbe (z. B. #a78bfa)', image: 'Logo (Bild-URL, ersetzt das Symbol)',
@@ -6520,6 +6522,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       numb('rest_min', 0, 100, 1),
       { name: 'style', selector: { select: { mode: 'dropdown', options: STYLE } } },
       { name: 'house_style', selector: { select: { mode: 'dropdown', options: HOUSE } } },
+      numb('house_max_w', 10, 50000, 10),
       { name: 'home_color', selector: { select: { mode: 'dropdown', options: HOMECOL } } },
       { name: 'home_icon_color', selector: { select: { mode: 'dropdown', options: HOMEICO } } },
       { name: 'grid_side', selector: { select: { mode: 'dropdown', options: GRIDSIDE } } },
@@ -14913,6 +14916,7 @@ WD.addTranslations('da', {
 /* Feldnamen, Auswahllisten und Hilfetexte aller Editoren. Deutsch bleibt im Quelltext. */
 (() => {
   const en = {
+    '3D-Haus: alle Fenster beleuchtet ab (W, Standard 2500)': '3D house: all windows lit from (W, default 2500)',
     '+ Gerät hinzufügen': '+ Add device',
     '+ Raum hinzufügen': '+ Add room',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'From how many watts an area counts as active (W)',
@@ -15869,6 +15873,7 @@ WD.edAdd('en', {
 /* Українські підписи полів, списків і підказок усіх редакторів. */
 (() => {
   WD.edAdd('uk', {
+    '3D-Haus: alle Fenster beleuchtet ab (W, Standard 2500)': '3D-будинок: усі вікна світяться від (Вт, стандарт 2500)',
     '+ Gerät hinzufügen': '+ Додати пристрій',
     '+ Raum hinzufügen': '+ Додати кімнату',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'Від скількох ват зона вважається активною (Вт)',

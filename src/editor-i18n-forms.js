@@ -1,6 +1,7 @@
 /* Feldnamen, Auswahllisten und Hilfetexte aller Editoren. Deutsch bleibt im Quelltext. */
 (() => {
   const en = {
+    '3D-Haus: alle Fenster beleuchtet ab (W, Standard 2500)': '3D house: all windows lit from (W, default 2500)',
     '+ Gerät hinzufügen': '+ Add device',
     '+ Raum hinzufügen': '+ Add room',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'From how many watts an area counts as active (W)',
