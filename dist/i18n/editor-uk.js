@@ -809,6 +809,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Ruhende Gruppen ausblenden (leer = wie oben)': 'Приховувати неактивні групи (порожньо = як вище)',
     'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Приховувати неактивні окремі споживачі та пристрої в групах (порожньо = як вище)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Показувати віддачу в мережу через будинок (3D, замість прямої лінії до мережі)',
+    'Alle Energieflüsse über das Haus führen (ohne direkte Bögen zwischen Solar, Netz und Batterie)': 'Направляти всі потоки енергії через будинок (без прямих дуг між сонцем, мережею та батареєю)',
+    'Netzflüsse über das Haus zeigen (3D)': 'Показувати потоки мережі через будинок (3D)',
     'Spielkonsole': 'Ігрова консоль',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Типово вимкнено. Увімкнене показує всі роки з довгої статистики Home Assistant: гортання років, вкладка «Усього» і підказки про пропущені місяці. Вимкнене лишає картку як раніше.',
     'Standby-Schwelle (W)': 'Поріг очікування (Вт)',

@@ -1310,16 +1310,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (this._via) links.push('pvbat');
       if (this._via2 >= 0) links.push(`r:pv2:${this._bk(this._via2)}`);
       // 3D: echte Wege zwischen den Geräten, nicht über das Haus (Speicher hinter dem Zähler hängen am Haus)
-      if (this._s3d) c.batteries.forEach((b, i) => {
+      const allHome = c.via_home === true;
+      const noGrid3d = allHome || !!(c.grid && c.grid.feed_in_via_home);
+      if (this._s3d && !allHome) c.batteries.forEach((b, i) => {
         if (b.behind_meter === true) return;
         const k = this._bk(i);
-        if (c.grid && !b.feed_in_via_home) links.push(`r:${k}:grid`);
+        if (c.grid && !b.feed_in_via_home && !noGrid3d) links.push(`r:${k}:grid`);
         if (this._via && i === 0) return;
         if (c.pv) links.push(`r:pv:${k}`);
-        if (c.grid) links.push(`r:grid:${k}`);
+        if (c.grid && !noGrid3d) links.push(`r:grid:${k}`);
       });
     }
-    if (this._s3d && c.grid) {
+    if (this._s3d && c.grid && !c.via_home && !c.grid.feed_in_via_home) {
       if (c.pv && !c.pv.feed_in_via_home) links.push('r:pv:grid');
       if (hasPv2 && !c.pv2.feed_in_via_home) links.push('r:pv2:grid');
     }
@@ -1983,14 +1985,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // Entladegrenze und Maximalladung der Batterie in Prozent: Sensor, Helfer oder fester Wert
   _bk(i) { return i ? 'bat' + (i + 1) : 'bat'; }
   // 3D: Linien nach den echten Wegen. Das Haus bekommt nur, was dort ankommt; Solar lädt direkt den Speicher und speist direkt ein.
-  _routes3d(v) {
+ _routes3d(v) {
     const c = this._c, via = this._via && v.bats[0] && v.bats[0].out !== null;
-    const noPv1 = !!(c.pv && c.pv.feed_in_via_home);
-    const noPv2 = !!(c.pv2 && c.pv2.feed_in_via_home);
-    let solar = via ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
-    const pvGrid = via || noPv1 ? 0 : v.p1Exp, pv2Grid = via || noPv2 ? 0 : v.p2Exp;
+    const allHome = c.via_home === true;
+    const noPv1 = allHome || !!(c.pv && c.pv.feed_in_via_home);
+    const noPv2 = allHome || !!(c.pv2 && c.pv2.feed_in_via_home);
+    const noGrid = allHome || !!(c.grid && c.grid.feed_in_via_home);
+    let solar = via || allHome ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
+    const pvGrid = via || noPv1 || noGrid ? 0 : v.p1Exp, pv2Grid = via || noPv2 || noGrid ? 0 : v.p2Exp;
     let expLeft = Math.max(0, v.gExp - pvGrid - pv2Grid);
-    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp : 0);
+    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp : 0) + (allHome ? v.p1Bat : 0);
     this._link('pv', p1ToHome > TH, true, PAL.pv, p1ToHome);
     // #185 (chilisha): Lädt der Speicher aus dem Netz, geht der Strom einer unabhängigen PV 2 über das Haus in den Speicher. Die Hauslinie leuchtet dann auch; Einspeisung hat ihre eigene Linie r:pv2:grid
     const pv2House = (v.p2Home || 0) + (v.pv2Bat || 0) + (noPv2 ? v.p2Exp || 0 : 0);
@@ -1998,7 +2002,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._link('r:pv:grid', pvGrid > TH, true, PAL.pv, pvGrid);
     this._link('r:pv2:grid', pv2Grid > TH, true, PAL.pv, pv2Grid);
     v.bats.filter((x) => !x.lead && x.b.behind_meter !== true).forEach((x) => {
-      const k = this._bk(x.i), noBat = !!x.b.feed_in_via_home;
+      const k = this._bk(x.i), noBat = allHome || !!x.b.feed_in_via_home || noGrid;
       if (via && x.i === 0) {
         const d = noBat ? 0 : Math.min(x.out, expLeft);
         expLeft -= d;
@@ -2010,12 +2014,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return;
       }
       const chg = Math.max(0, x.p || 0), dis = Math.max(0, -(x.p || 0));
-      const fromPv = Math.min(chg, solar), fromGrid = Math.min(chg - fromPv, gridLeft), toGrid = noBat ? 0 : Math.min(dis, expLeft);
+      const fromPv = Math.min(chg, solar), fromGrid = noGrid ? 0 : Math.min(chg - fromPv, gridLeft), toGrid = noBat ? 0 : Math.min(dis, expLeft);
       solar -= fromPv; gridLeft -= fromGrid; expLeft -= toGrid;
       this._link(`r:pv:${k}`, fromPv > TH, true, PAL.pv, fromPv);
       this._link(`r:grid:${k}`, fromGrid > TH, true, PAL.imp, fromGrid);
       this._link(`r:${k}:grid`, toGrid > TH, true, PAL.dis, toGrid);
-      this._link(k, dis - toGrid > TH, true, PAL.dis, dis - toGrid);
+      const viaHouseBat = allHome || noGrid;
+      const houseBat = viaHouseBat && chg > TH ? -chg : dis - toGrid;
+      this._link(k, Math.abs(houseBat) > TH, houseBat >= 0, houseBat >= 0 ? PAL.dis : PAL.chg, Math.abs(houseBat));
     });
     // Rest der Einspeisung, den kein Gerät erklärt (zum Beispiel zeitversetzte Sensoren), bleibt an der Hauslinie
     if (gridLeft > TH) this._link('grid', true, true, PAL.imp, gridLeft);
@@ -2730,14 +2736,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
     // Herkunft und Aufteilung je Speicher: lädt der eine, während der andere entlädt, zählt beides
     const bDis = inBal.reduce((acc, x) => acc + Math.max(0, -(x.p || 0)), bmDis), bChg = inBal.reduce((acc, x) => acc + Math.max(0, x.p || 0), 0);
-    const pvHome = Math.min(Math.max(0, (pv || 0) - pv2Via), Math.max(0, home - gImp - bDis));
-    const tot = pvHome + gImp + bDis;
+    const pvAvail = Math.max(0, (pv || 0) - pv2Via);
+    const pvHome = c.via_home === true
+      ? Math.min(pvAvail, Math.max(0, home - bDis))
+      : Math.min(pvAvail, Math.max(0, home - gImp - bDis));
+    const gridHome = c.via_home === true ? Math.max(0, Math.min(gImp, home - pvHome - bDis)) : gImp;
+    const tot = pvHome + gridHome + bDis;
 
     this._set('[data-p="aut"]', home > TH ? this._fp(1 - gImp / home) : '—');
     this._set('[data-p="self"]', (pv || 0) > TH ? this._fp(1 - gExp / pv) : '—');
 
     // Aufteilung je Quelle: PV 2 (Balkonkraftwerk) deckt zuerst das Haus, PV 1 lädt danach die Batterie und speist ein
-    const need = Math.max(0, home - gImp - bDis);
+    const need = Math.max(0, home - gridHome - bDis);
     const p2raw = Math.max(0, pv2 || 0), p2 = this._via2 >= 0 ? 0 : p2raw, p1 = Math.max(0, pv1 || 0);
     const p2Home = Math.min(p2, need);
     const p1Home = Math.min(p1, Math.max(0, need - p2Home));
@@ -2946,13 +2956,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (this._ctl && this._ctl.some((l) => l.length)) this._ctlUpdate();
     if (this._s3d) {
       this._routes3d({ bats, gImp: gImpM, gExp, p1Home: p1Home + p1Rest, p2Home: p2Home + p2Rest, p1Bat, p1Exp, p2Exp, pv2Bat: p2Bat });
-      this._draw3d({ pv1, pv2, grid, home, bats, src: { pv: pvHome, bat: bDis, imp: gImp }, util });
+      this._draw3d({ pv1, pv2, grid, home, bats, src: { pv: pvHome, bat: bDis, imp: gridHome }, util });
     }
     this._banner({ pv, grid, bat, soc, home, gImp: gImpM, gExp });
     // Momentaufnahme fuer die "Warum?"-Erklaerung (why)
     this._wy = { home, pv: pv || 0, pvHome, bDis, bmChg, gImp, gExp, bats: bats.filter((x) => !x.lead).map((x) => Object.assign({ n: x.b.name || T('flow.battery'), p: x.p, soc: x.soc }, this._limits(x.b))) };
     this._anim('home', home, this._$('.core'));
-    const sh = { pv: tot ? pvHome / tot : 0, bat: tot ? bDis / tot : 0, grid: tot ? gImp / tot : 0 };
+    const sh = { pv: tot ? pvHome / tot : 0, bat: tot ? bDis / tot : 0, grid: tot ? gridHome / tot : 0 };
     // home_icon_color: autarkie (optional, #93): Das Haus-Symbol im Ring ist grün bei 100 % Autarkie, gelb von 50 bis 99 %, rot darunter. Ohne Verbrauch bleibt es türkis
     {
       const hi = this._$('.core .hico');
