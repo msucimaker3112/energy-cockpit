@@ -218,6 +218,8 @@ Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusät
 | `grid_price_times` | Liste | Preise nach Uhrzeit, zum Beispiel Nachttarif: `- {from: 0, to: 5, ct: 25.5}`. `from` und `to` sind volle Stunden (0 bis 24, auch `22:00`), `to` zählt nicht mit, Zeiten über Mitternacht gehen (22 bis 6). Außerhalb der Zeiten gilt `grid_price` oder `grid_price_ct`. Wirkt im Energiefluss (Kosten pro Stunde) und in der Statistik (Stromkosten Stunde für Stunde, auch rückwirkend). Wunsch aus [#105](https://github.com/msucimaker3112/energy-cockpit/issues/105) |
 | `grid_price_ct`, `feed_in_ct` | Zahl | Alternative ohne Sensor: fester Preis in **Cent** pro kWh, zum Beispiel `34`. Gilt, wenn `grid_price` oder `feed_in` nicht gesetzt ist (Energiefluss, Geräte & Verbrauch, Statistik) |
 
+![3D-Ansicht mit house_style: caravan](img/caravan-3d.png)
+
 ### PV-Prognose für morgen und übermorgen
 
 Zwei Kacheln unten in der Karte zeigen die erwartete Produktion, direkt neben "Solar heute". Ein hohler Punkt kennzeichnet sie als Prognose, ein Tipp öffnet den Verlauf des Sensors.
