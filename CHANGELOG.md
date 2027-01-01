@@ -1,6 +1,7 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## 0.53.0
+Fasst die Vorabversionen 0.53.0-beta.1 bis beta.24 zusammen (Einzelheiten darunter): neue Karte E-Auto & Wallbox, einheitlicher Look für alle Karten (`look: classic` für das bisherige Aussehen), Wärmepumpe, Generator, AC/DC-Hybrid, zweiter Netzzähler, Statistik zum Blättern mit Gas und freiem Zeitraum, Dänisch und Ukrainisch. Dazu:
 - **Tests am Monats- und Jahresanfang:** Die Testseiten `ev-card` und `devices-year` liefen am 1. Januar rot, weil die Beispieldaten an der Monatsgrenze bzw. durch die Zeitumstellung um eine Stunde verschoben lagen. Die Karten selbst waren nicht betroffen.
 - **E-Auto-Karte, Ladering: Kabel hängt wieder an der Wallbox.** In mittleren Breiten (zum Beispiel zweispaltig auf dem PC) stand das Ladekabel links neben der Wallbox in der Luft. Jetzt bleiben Wallbox, Kabel und Ring zusammen, auch auf dem Handy und breit.
 - **Doku: Bilder im neuen Look.** Statistik, Geräte, Raum-Abrechnung, E-Auto-Karte, Ladering, Abrechnung, Donut, Blättern und Kosten je Verbraucher zeigen jetzt den einheitlichen Look, dazu aktuelle Aufnahmen der Energiefluss-Beispiele.

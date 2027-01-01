@@ -6,6 +6,8 @@
 Energiefluss, Geräte, Statistik, Raum-Abrechnung und E-Auto für Home Assistant.<br>
 Komplett deutsch und kostenlos. Ein Assistent richtet alles ein, du brauchst kein YAML.<br>
 <b>Neu: E-Auto &amp; Wallbox.</b> Eigene Karte mit Ladestand, Sonnenanteil, Kosten und Dienstwagen-Abrechnung, <a href="#neu-e-auto-und-wallbox">mehr dazu unten</a>.<br>
+<b>Neu in 0.53.0: Ein Look für alle Karten.</b> Statistik, Geräte, Raum-Abrechnung und E-Auto sehen jetzt aus wie der Energiefluss, <a href="#neu-ein-look-für-alle-karten">mehr dazu unten</a>.<br>
+<b>Neu: Wärmepumpe und Generator.</b> Die Heizungs-Kachel wird zur Wärmepumpe, in 3D mit Außengerät, dazu eine Kachel für Generator und Notstrom.<br>
 <b>Neu: Ladering und Statistik zum Blättern.</b> Die E-Auto-Karte gibt es jetzt auch modern mit Ladering, die Statistik schaut zurück, <a href="#alle-funktionen-im-überblick">alle Funktionen im Überblick</a>.<br>
 <b>Neu: Gas und Wasser.</b> Eigene Kacheln für Therme und Wasserzähler, mit Linie zum Haus.<br>
 <b>Neu: Die Karte erklärt sich selbst.</b> Ein „?“ sagt dir, warum gerade Strom aus dem Netz kommt.<br>
@@ -33,7 +35,7 @@ Smart-Live stellt das Energy-Cockpit vor. Mehr Videos auf dem Kanal <a href="htt
 
 <b>Gefällt dir die Karte? Ein ⭐ oben rechts hilft mehr, als du denkst.</b> <a href="#ein-stern-hilft-mehr-als-du-denkst">Warum mir das wichtig ist</a>
 
-**[Alle Funktionen](#alle-funktionen-im-überblick)** · **[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Statistik zum Blättern](#neu-statistik-zum-blättern-und-gas)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
+**[Alle Funktionen](#alle-funktionen-im-überblick)** · **[Video](#im-video)** · **[Neu: E-Auto](#neu-e-auto-und-wallbox)** · **[Neu: Ein Look](#neu-ein-look-für-alle-karten)** · **[Neu: Statistik zum Blättern](#neu-statistik-zum-blättern-und-gas)** · **[Neu: Gas und Wasser](#neu-gas-und-wasser)** · **[Neu: Warum?](#neu-die-karte-erklärt-sich-selbst)** · **[Jedes Gerät](#jeder-raum-jedes-gerät-live)** · **[Die fünf Karten](#die-fünf-karten)** · **[Installation](#installation)** · **[ioBroker](#auch-für-iobroker)** · **[3D-Ansicht](#3d-ansicht)** · **[Kosten pro Verbraucher](#kosten-pro-verbraucher)** · **[Neu: Donut](#neu-donut-der-energiequellen)** · **[Wetter, Farben und mehr](#wetter-farben-und-mehr)** · **[Handy und Tablet](#handy-und-tablet-eine-karte-zwei-ansichten)** · **[Anleitungen](#anleitungen)** · **[Häufige Fragen](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/FAQ.md)** · **[English](#english)** · **[Українською](#українською)**
 
 </div>
 
@@ -158,6 +160,20 @@ Ein Verbraucher im Energiefluss kann ein E-Auto sein. Seine Kachel zeigt dann de
 Einrichten: „Karte hinzufügen“ → **Energy-Cockpit E-Auto**, der Assistent führt in sieben Schritten durch Auto, Wallbox, Herkunft, Preis und Dienstwagen. Alles Weitere steht in der [Anleitung E-Auto](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md). Wünsche und Rückmeldungen gern in [#205](https://github.com/msucimaker3112/energy-cockpit/issues/205).
 
 <br clear="right">
+
+## Neu: Ein Look für alle Karten
+
+Seit 0.53.0 sehen **Statistik, Geräte, Raum-Abrechnung und E-Auto-Karte** aus wie der Energiefluss: Donuts im Glas-Stil, getönte Kacheln, derselbe Zeitraum-Umschalter und Balken mit Verlauf. Die Vorlage dazu kam von PV-Joe ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+
+<img src="https://raw.githubusercontent.com/msucimaker3112/energy-cockpit/main/docs/img/stats.png" alt="Statistik-Karte im einheitlichen Look mit getönten Kacheln, Amortisation, Grundlast und Solarertrag pro Monat" width="900">
+
+**Lieber das alte Aussehen?** Im Editor der jeweiligen Karte unter „Aussehen“ auf **Klassisch** stellen, oder in YAML:
+
+```yaml
+look: classic
+```
+
+Das gilt je Karte. Der Energiefluss selbst bleibt, wie er ist.
 
 ## Neu: Statistik zum Blättern und Gas
 
@@ -620,6 +636,8 @@ Fehlt dir etwas oder passt etwas bei dir nicht? Schau zuerst in die [häufigen F
 - **Energy flow:** animated solar, grid, one or more batteries (with discharge limit and forecast), home and consumers, surplus hint, second PV system (e.g. balcony solar). Optional 3D view with `style: 3d`.
 - **One card, two views:** with `compact: auto` the card shows a compact overview on phones and the full view on tablets and PCs. Tap a room on the phone to see all its devices.
 - **Full screen on a wall tablet or TV:** the cards cannot hide the sidebar and header themselves, but the community add-on **Kiosk Mode** can. Append `?kiosk` to the dashboard address (`?hide_sidebar` or `?hide_header` for only one of them). See [docs/INSTALLATION.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
+- **New in 0.53.0: one look for all cards.** Statistics, devices, room billing and the EV card now look like the energy flow: glass-style donuts, tinted tiles, the same period switcher and bars with gradients. To keep the previous look of a card, set `look: classic` (editor: "Look" → "Classic (previous look)").
+- **New: heat pump and generator.** With `gas.fuel: heatpump` the heating tile becomes a heat pump (in 3D an outdoor unit with a spinning fan, `gas.status` shows heating, hot water or defrost). A `generator` tile shows a generator or backup power with daily energy and tank level. Off-grid systems can leave out `grid`.
 - **New: EV & wallbox card.** A card of its own for your electric car (or several cars sharing one wallbox, each charge is assigned to the right car): live charging with car and wallbox as a picture, where the power comes from (solar, battery, grid), cost and savings per week, month and year from Home Assistant's long-term statistics, latest charges, optional wallbox controls (mode, current, start/stop) and a **company car statement** at your employer's rate, as a list to copy or a CSV file. It counts only what the wallbox delivers at home, and with the car's own charging power as condition only your company car, permanently and for past months too. An energy flow consumer can show an EV battery bar as well (`ev:`). See [docs/E-AUTO.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md) (German).
 - **New: gas and water.** Own tiles for a gas boiler (heating and hot water, kWh or m³) and water (flow and daily use), each with a line to the house. They do not count towards electricity. In 3D: a boiler with a flame and a water meter (`gas`, `water`).
 - **New: the card explains itself.** A "?" on the grid, solar and battery tiles tells you in plain language why power is coming from the grid or going to it, why solar is producing so little and what the battery is doing: which consumers use it, why the battery is not delivering, why there is no solar (night, weather, forecast). Rule-based, no AI, no cloud. Turn it on with `why: true`.
@@ -641,13 +659,15 @@ Finnish installation and update guide (Asennusohje): [docs/fi/ASENNUS.md](https:
 
 ## Українською
 
-**Картки потоку енергії, пристроїв, статистики та розрахунку кімнати для Home Assistant.** Безкоштовно, ліцензія MIT, із майстром налаштування, який пропонує відповідні датчики — YAML не потрібен.
+**Картки потоку енергії, пристроїв, статистики, розрахунку кімнати та електромобіля для Home Assistant.** Безкоштовно, ліцензія MIT, із майстром налаштування, який пропонує відповідні датчики — YAML не потрібен.
 
 **Відео:** [Energy-Cockpit: SO wünsche ich mir das Home Assistant Energie-Dashboard!](https://youtu.be/7N2tMd_jk_s) від [Smart-Live](https://www.youtube.com/@smartlivenet) (німецькою).
 
 - **Потік енергії:** анімовані сонце, мережа, один або кілька накопичувачів (з лімітом розряду і прогнозом), будинок і споживачі, підказка надлишку, друга СЕС (наприклад балконна). За бажанням 3D з `style: 3d`.
 - **Одна картка, два вигляди:** з `compact: auto` на телефоні короткий огляд, на планшеті й ПК — повний. Торкніться кімнати, щоб побачити її пристрої.
 - **Повний екран на настінному планшеті чи ТВ:** самі картки не ховають бічну панель і заголовок, але це вміє розширення **Kiosk Mode**. Додайте `?kiosk` до адреси панелі (`?hide_sidebar` або `?hide_header` — лише одне з них). Див. [docs/INSTALLATION.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/INSTALLATION.md).
+- **Нове в 0.53.0: єдиний вигляд усіх карток.** Статистика, пристрої, розрахунок кімнати й картка електромобіля тепер виглядають як потік енергії: «скляні» donut, тоновані плитки, однаковий перемикач періоду. Щоб залишити попередній вигляд картки: `look: classic`.
+- **Нове: тепловий насос і генератор.** З `gas.fuel: heatpump` плитка опалення стає тепловим насосом (у 3D — зовнішній блок із вентилятором). Плитка `generator` показує генератор або резервне живлення з добовою енергією та рівнем пального. Автономні системи можуть не вказувати `grid`.
 - **Нове: картка електромобіля й зарядної станції.** Заряджання наживо, звідки береться енергія (сонце, акумулятор, мережа), витрати й заощадження, останні заряджання, за бажанням керування станцією та **розрахунок за службове авто** за ставкою роботодавця (список або CSV). Див. [docs/E-AUTO.md](https://github.com/msucimaker3112/energy-cockpit/blob/main/docs/E-AUTO.md) (німецькою).
 - **Нове: газ і вода.** Окремі плитки для газової термо (опалення й гаряча вода, кВт·год або м³) і води (потік і денне споживання), кожна з лінією до будинку. До електрики не входять. У 3D: термо з полум’ям і лічильник води (`gas`, `water`).
 - **Нове: картка пояснює себе.** «?» на плитці мережі, сонця й акумулятора простою мовою каже, чому струм іде з мережі чи в мережу, чому сонце дає мало і що робить акумулятор. За правилами, без ШІ і без хмари. Увімкнення: `why: true`.
