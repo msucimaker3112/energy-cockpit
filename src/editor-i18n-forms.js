@@ -1,6 +1,7 @@
 /* Feldnamen, Auswahllisten und Hilfetexte aller Editoren. Deutsch bleibt im Quelltext. */
 (() => {
   const en = {
+    'Aktiv-Schwelle für Solar, Netz & Batterie (W, Standard 10)': 'Active threshold for solar, grid & battery (W, default 10)',
     '+ Gerät hinzufügen': '+ Add device',
     '+ Raum hinzufügen': '+ Add room',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'From how many watts an area counts as active (W)',
