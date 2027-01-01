@@ -1,6 +1,7 @@
 /* Українські підписи полів, списків і підказок усіх редакторів. */
 (() => {
   WD.edAdd('uk', {
+    'Aktiv-Schwelle für Solar, Netz & Batterie (W, Standard 10)': 'Поріг активності для сонця, мережі та акумулятора (Вт, стандарт 10)',
     '+ Gerät hinzufügen': '+ Додати пристрій',
     '+ Raum hinzufügen': '+ Додати кімнату',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'Від скількох ват зона вважається активною (Вт)',
