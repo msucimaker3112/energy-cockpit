@@ -4291,16 +4291,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (this._via) links.push('pvbat');
       if (this._via2 >= 0) links.push(`r:pv2:${this._bk(this._via2)}`);
       // 3D: echte Wege zwischen den Geräten, nicht über das Haus (Speicher hinter dem Zähler hängen am Haus)
-      if (this._s3d) c.batteries.forEach((b, i) => {
+      const allHome = c.via_home === true;
+      const noGrid3d = allHome || !!(c.grid && c.grid.feed_in_via_home);
+      if (this._s3d && !allHome) c.batteries.forEach((b, i) => {
         if (b.behind_meter === true) return;
         const k = this._bk(i);
-        if (c.grid && !b.feed_in_via_home) links.push(`r:${k}:grid`);
+        if (c.grid && !b.feed_in_via_home && !noGrid3d) links.push(`r:${k}:grid`);
         if (this._via && i === 0) return;
         if (c.pv) links.push(`r:pv:${k}`);
-        if (c.grid) links.push(`r:grid:${k}`);
+        if (c.grid && !noGrid3d) links.push(`r:grid:${k}`);
       });
     }
-    if (this._s3d && c.grid) {
+    if (this._s3d && c.grid && !c.via_home && !c.grid.feed_in_via_home) {
       if (c.pv && !c.pv.feed_in_via_home) links.push('r:pv:grid');
       if (hasPv2 && !c.pv2.feed_in_via_home) links.push('r:pv2:grid');
     }
@@ -4964,14 +4966,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // Entladegrenze und Maximalladung der Batterie in Prozent: Sensor, Helfer oder fester Wert
   _bk(i) { return i ? 'bat' + (i + 1) : 'bat'; }
   // 3D: Linien nach den echten Wegen. Das Haus bekommt nur, was dort ankommt; Solar lädt direkt den Speicher und speist direkt ein.
-  _routes3d(v) {
+ _routes3d(v) {
     const c = this._c, via = this._via && v.bats[0] && v.bats[0].out !== null;
-    const noPv1 = !!(c.pv && c.pv.feed_in_via_home);
-    const noPv2 = !!(c.pv2 && c.pv2.feed_in_via_home);
-    let solar = via ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
-    const pvGrid = via || noPv1 ? 0 : v.p1Exp, pv2Grid = via || noPv2 ? 0 : v.p2Exp;
+    const allHome = c.via_home === true;
+    const noPv1 = allHome || !!(c.pv && c.pv.feed_in_via_home);
+    const noPv2 = allHome || !!(c.pv2 && c.pv2.feed_in_via_home);
+    const noGrid = allHome || !!(c.grid && c.grid.feed_in_via_home);
+    let solar = via || allHome ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
+    const pvGrid = via || noPv1 || noGrid ? 0 : v.p1Exp, pv2Grid = via || noPv2 || noGrid ? 0 : v.p2Exp;
     let expLeft = Math.max(0, v.gExp - pvGrid - pv2Grid);
-    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp : 0);
+    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp : 0) + (allHome ? v.p1Bat : 0);
     this._link('pv', p1ToHome > TH, true, PAL.pv, p1ToHome);
     // #185 (chilisha): Lädt der Speicher aus dem Netz, geht der Strom einer unabhängigen PV 2 über das Haus in den Speicher. Die Hauslinie leuchtet dann auch; Einspeisung hat ihre eigene Linie r:pv2:grid
     const pv2House = (v.p2Home || 0) + (v.pv2Bat || 0) + (noPv2 ? v.p2Exp || 0 : 0);
@@ -4979,7 +4983,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._link('r:pv:grid', pvGrid > TH, true, PAL.pv, pvGrid);
     this._link('r:pv2:grid', pv2Grid > TH, true, PAL.pv, pv2Grid);
     v.bats.filter((x) => !x.lead && x.b.behind_meter !== true).forEach((x) => {
-      const k = this._bk(x.i), noBat = !!x.b.feed_in_via_home;
+      const k = this._bk(x.i), noBat = allHome || !!x.b.feed_in_via_home || noGrid;
       if (via && x.i === 0) {
         const d = noBat ? 0 : Math.min(x.out, expLeft);
         expLeft -= d;
@@ -4991,12 +4995,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
         return;
       }
       const chg = Math.max(0, x.p || 0), dis = Math.max(0, -(x.p || 0));
-      const fromPv = Math.min(chg, solar), fromGrid = Math.min(chg - fromPv, gridLeft), toGrid = noBat ? 0 : Math.min(dis, expLeft);
+      const fromPv = Math.min(chg, solar), fromGrid = noGrid ? 0 : Math.min(chg - fromPv, gridLeft), toGrid = noBat ? 0 : Math.min(dis, expLeft);
       solar -= fromPv; gridLeft -= fromGrid; expLeft -= toGrid;
       this._link(`r:pv:${k}`, fromPv > TH, true, PAL.pv, fromPv);
       this._link(`r:grid:${k}`, fromGrid > TH, true, PAL.imp, fromGrid);
       this._link(`r:${k}:grid`, toGrid > TH, true, PAL.dis, toGrid);
-      this._link(k, dis - toGrid > TH, true, PAL.dis, dis - toGrid);
+      const viaHouseBat = allHome || noGrid;
+      const houseBat = viaHouseBat && chg > TH ? -chg : dis - toGrid;
+      this._link(k, Math.abs(houseBat) > TH, houseBat >= 0, houseBat >= 0 ? PAL.dis : PAL.chg, Math.abs(houseBat));
     });
     // Rest der Einspeisung, den kein Gerät erklärt (zum Beispiel zeitversetzte Sensoren), bleibt an der Hauslinie
     if (gridLeft > TH) this._link('grid', true, true, PAL.imp, gridLeft);
@@ -5711,14 +5717,18 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const gImpM = Math.max(0, grid || 0), gImp = gImpM + g2w, gExp = Math.max(0, -(grid || 0));
     // Herkunft und Aufteilung je Speicher: lädt der eine, während der andere entlädt, zählt beides
     const bDis = inBal.reduce((acc, x) => acc + Math.max(0, -(x.p || 0)), bmDis), bChg = inBal.reduce((acc, x) => acc + Math.max(0, x.p || 0), 0);
-    const pvHome = Math.min(Math.max(0, (pv || 0) - pv2Via), Math.max(0, home - gImp - bDis));
-    const tot = pvHome + gImp + bDis;
+    const pvAvail = Math.max(0, (pv || 0) - pv2Via);
+    const pvHome = c.via_home === true
+      ? Math.min(pvAvail, Math.max(0, home - bDis))
+      : Math.min(pvAvail, Math.max(0, home - gImp - bDis));
+    const gridHome = c.via_home === true ? Math.max(0, Math.min(gImp, home - pvHome - bDis)) : gImp;
+    const tot = pvHome + gridHome + bDis;
 
     this._set('[data-p="aut"]', home > TH ? this._fp(1 - gImp / home) : '—');
     this._set('[data-p="self"]', (pv || 0) > TH ? this._fp(1 - gExp / pv) : '—');
 
     // Aufteilung je Quelle: PV 2 (Balkonkraftwerk) deckt zuerst das Haus, PV 1 lädt danach die Batterie und speist ein
-    const need = Math.max(0, home - gImp - bDis);
+    const need = Math.max(0, home - gridHome - bDis);
     const p2raw = Math.max(0, pv2 || 0), p2 = this._via2 >= 0 ? 0 : p2raw, p1 = Math.max(0, pv1 || 0);
     const p2Home = Math.min(p2, need);
     const p1Home = Math.min(p1, Math.max(0, need - p2Home));
@@ -5927,13 +5937,13 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (this._ctl && this._ctl.some((l) => l.length)) this._ctlUpdate();
     if (this._s3d) {
       this._routes3d({ bats, gImp: gImpM, gExp, p1Home: p1Home + p1Rest, p2Home: p2Home + p2Rest, p1Bat, p1Exp, p2Exp, pv2Bat: p2Bat });
-      this._draw3d({ pv1, pv2, grid, home, bats, src: { pv: pvHome, bat: bDis, imp: gImp }, util });
+      this._draw3d({ pv1, pv2, grid, home, bats, src: { pv: pvHome, bat: bDis, imp: gridHome }, util });
     }
     this._banner({ pv, grid, bat, soc, home, gImp: gImpM, gExp });
     // Momentaufnahme fuer die "Warum?"-Erklaerung (why)
     this._wy = { home, pv: pv || 0, pvHome, bDis, bmChg, gImp, gExp, bats: bats.filter((x) => !x.lead).map((x) => Object.assign({ n: x.b.name || T('flow.battery'), p: x.p, soc: x.soc }, this._limits(x.b))) };
     this._anim('home', home, this._$('.core'));
-    const sh = { pv: tot ? pvHome / tot : 0, bat: tot ? bDis / tot : 0, grid: tot ? gImp / tot : 0 };
+    const sh = { pv: tot ? pvHome / tot : 0, bat: tot ? bDis / tot : 0, grid: tot ? gridHome / tot : 0 };
     // home_icon_color: autarkie (optional, #93): Das Haus-Symbol im Ring ist grün bei 100 % Autarkie, gelb von 50 bis 99 %, rot darunter. Ohne Verbrauch bleibt es türkis
     {
       const hi = this._$('.core .hico');
@@ -6187,8 +6197,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     invert: 'Vorzeichen umkehren', daily_import: 'Bezug heute (kWh)', daily_export: 'Einspeisung heute (kWh)',
     power_import: 'oder getrennt: Bezug aus dem Netz (Sensor, W)', power_export: 'oder getrennt: Einspeisung ins Netz (Sensor, W)', power_charge: 'oder getrennt: Ladeleistung (Sensor)', power_discharge: 'oder getrennt: Entladeleistung (Sensor)', power: 'Sensor Lade-/Entladeleistung', soc: 'Sensor Ladestand (%)', capacity_kwh: 'Kapazität (kWh)',
     reserve_soc: 'Entladegrenze (Sensor oder Helfer, %)', max_soc: 'Maximalladung (Sensor oder Helfer, %)', groups_lines: 'Linien zu den Verbrauchern', hide_rest: 'Kachel "Nicht erfasst" ausblenden', hide_zero_groups: 'Ruhende Gruppen ausblenden (leer = wie oben)', hide_zero_consumers: 'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)', hide_zero: 'Ruhende Verbraucher ausblenden (unter „Aktiv ab“)', hide_zero_delay: 'Ausblenden erst nach (Sekunden, Standard 30)', show_rest: 'Kachel "Nicht erfasst" auch bei einzelnen Verbrauchern ohne Gruppen zeigen', add_to_home: 'Hausverbrauch enthält die zweite Anlage nicht', rest_min: 'Kachel "Nicht erfasst" erst ab (%)', consumers_top: 'Nur die größten Verbraucher zeigen (Anzahl)', text_size: 'Textgröße', reserve_pct: 'oder feste Entladegrenze (%)', max_pct: 'oder feste Maximalladung (%)', soc_display: 'Ladestand anzeigen als', tap: 'Klick auf die Batterie-Kachel öffnet',
-    power_out: 'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)', pv_to_battery: 'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)',
+     power_out: 'Ausgangsleistung ins Haus (Sensor, nur für Speicher mit angeschlossenen Modulen, z. B. Anker Solarbank „AC-Hausabgabe“)', pv_to_battery: 'Solar läuft durch den Speicher (z. B. Marstek B2500, Anker Solarbank)',
     feed_in_via_home: 'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)',
+    via_home: 'Alle Energieflüsse über das Haus führen (ohne direkte Bögen zwischen Solar, Netz und Batterie)',
     temp: 'Temperatur (Sensor, optional)', daily_charge: 'Geladen heute (kWh)', daily_discharge: 'Entladen heute (kWh)', behind_meter: 'Speicher hinter dem Zähler (zählt wie ein Gerät im Haus)',
     grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', theme: 'Farbschema', language: 'Sprache der Karte / Мова', fuel: 'Brennstoff', big_value: 'Große Zahl der Batterie-Kachel (nur mit „Solar läuft durch den Speicher“)', self_consumption: 'Eigenbedarf des Speichers (Sensor, optional)', kwh_per_l: 'kWh je Liter (nur Öl, Standard 10)', no_name: 'Ohne Namen (nur der Wert)', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)',
     daily_from_total: 'Tageswerte aus Gesamtzählern berechnen (wie das Energie-Dashboard)', show_clock: 'Uhr anzeigen', trend: 'Live-Linie über dem Haus (Minuten)', price_chart: 'Strompreis je Stunde als Balken (aus dem Preis-Sensor)', price_chart_under_weather: 'Strompreis-Balken direkt unter dem Wetter', price_chart_interval: 'Strompreis-Balken: Raster', price_chart_tibber: 'Strompreise für heute und morgen von Tibber holen (tibber.get_prices)', update_interval: 'Aktualisierung höchstens alle … Sekunden', compact_forecast: 'Prognose heute: in der Solar-Kachel (Kurzansicht)', show_cost_rate: 'Kosten und Erlös pro Stunde anzeigen (Haus und Netz)', forecast_swap: 'Prognose heute: unten neben morgen und übermorgen (ausführliche Ansicht)', why: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', to_battery: 'Läuft durch Speicher Nr. (0 = direkt ins Haus)', power_in: 'AC-Ladung aus dem Haus (Sensor, nur mit „Läuft durch Speicher“)', label_size: 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', home_size: 'Größe der Zahl über dem Haus (Faktor, z. B. 1,5)', home_label_size: 'Größe von „Hausverbrauch“ unter der Zahl (Faktor)', home_percentage_size: 'Größe der Prozente über der Zahl (Faktor)', kwp: 'Anlagenleistung (kWp): zeigt die aktuelle Erzeugung in % davon', extra: 'Zusatzwerte', alarm: 'Alarm (Sensor, schaltet die Kachel rot)', unit: 'Einheit (optional)', warn_above: 'Warnung ab (Wert wird gelb)', warn_below: 'Warnung unter (Wert wird gelb)', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie (Ruhezustand)', battery_charge: 'Batterie lädt', battery_discharge: 'Batterie entlädt', size: 'Größe der Kachel', weather: 'Wetter (Entität, zeigt das Himmelsband)', sky_band: 'Farbiges Himmelsband', home_color: 'Farbe der Zahl beim Haus', home_icon_color: 'Farbe des Haus-Symbols', grid_side: 'Netz-Kachel: Seite', pv2_side: 'Zweite Solaranlage (PV 2): Seite', show_share: 'Verbraucher: Anteil am Hausverbrauch in % anzeigen', secondary_position: 'Verbraucher: Zusatzwert und Kosten pro Stunde', show_soc: 'Batterie: Ladestand in % neben der Leistung anzeigen', style: 'Darstellung', house_style: 'Haus in der 3D-Ansicht', compact: 'Kurzansicht (kompakt)', watt_only: 'Leistung immer in Watt (nie kW)', animations: 'Animationen', groups_columns: 'Gruppen pro Reihe (leer = alle nebeneinander)', on_w: 'Aktiv ab (W, Standard 10)', fit_screen: 'Auf Bildschirmhöhe skalieren',
@@ -6451,7 +6462,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       sec('pv', 'Solar', [tapF(), couplingField(),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), bool('feed_in_via_home', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
       sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [tapF(), couplingField(), bool('invert', false),sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')], at(c.pv2, 'strings'))), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), bool('show_split', true), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.pv2, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('feed_in_via_home', false), bool('add_to_home', false)]),
       sec('inverter', 'AC/DC-Hybrid (optional)', inverterFields()),
-      sec('grid', 'Netz', [tapF(), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(bool('daily_tiles', true), { label: 'Bezug und Einspeisung heute auch unten als Kacheln' }), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
+      sec('grid', 'Netz', [tapF(), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields, at(c.grid, 'extra'))), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), Object.assign(bool('feed_in_via_home', false), { label: 'Netzflüsse über das Haus zeigen (3D)' }), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), bool('show_daily', false), Object.assign(bool('daily_tiles', true), { label: 'Bezug und Einspeisung heute auch unten als Kacheln' }), Object.assign(txt('main_name'), { label: 'Name des Hauptzählers (nur mit zweitem Zähler in der Netz-Kachel)' }), Object.assign(numb('deadband_w', 0, 5000, 10), { label: 'Totband in W (kleine Werte um 0 als 0 W anzeigen)' }), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), { name: 'placement', label: 'Anzeige', selector: { select: { mode: 'dropdown', options: [{ value: 'consumers', label: 'Als Kachel bei den Verbrauchern (Standard)' }, { value: 'grid', label: 'Als Zeile in der Netz-Kachel' }] } } }, ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [tapF(), 
         Object.assign(bool('modules_compact',false),{label:'Akkupakete am Handy kompakt (nur Hybrid)'}),
@@ -6464,6 +6475,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
         ent('temp', ['sensor']), ent('daily_charge', ['sensor']), ent('daily_discharge', ['sensor']), bool('behind_meter', false), bool('feed_in_via_home', false),
       ]),
       { name: 'pv_to_battery', selector: { select: { mode: 'dropdown', options: PV_VIA } } },
+      bool('via_home', false),
       ...(!c.inverter?.entity || asList(c.batteries).some(filled) ? [
         sec('batteries', 'Weitere Speicher (2. bis 5.)', slots(4, (n) => `Speicher ${n + 1}`, batteryFields, c.batteries || [])),
       ] : []),
@@ -15305,6 +15317,8 @@ WD.addTranslations('da', {
     'Ruhende Gruppen ausblenden (leer = wie oben)': 'Hide idle groups (empty = as above)',
     'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Hide idle single consumers and devices in groups (empty = as above)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Show feed-in via the house (3D, instead of a direct line to the grid)',
+    'Alle Energieflüsse über das Haus führen (ohne direkte Bögen zwischen Solar, Netz und Batterie)': 'Route all energy flows via the house (no direct arcs between solar, grid and battery)',
+    'Netzflüsse über das Haus zeigen (3D)': 'Show grid flows via the house (3D)',
     'Spielkonsole': 'Game console',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',
     'Standby-Schwelle (W)': 'Standby threshold (W)',
@@ -16261,6 +16275,8 @@ WD.edAdd('en', {
     'Ruhende Gruppen ausblenden (leer = wie oben)': 'Приховувати неактивні групи (порожньо = як вище)',
     'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Приховувати неактивні окремі споживачі та пристрої в групах (порожньо = як вище)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Показувати віддачу в мережу через будинок (3D, замість прямої лінії до мережі)',
+    'Alle Energieflüsse über das Haus führen (ohne direkte Bögen zwischen Solar, Netz und Batterie)': 'Направляти всі потоки енергії через будинок (без прямих дуг між сонцем, мережею та батареєю)',
+    'Netzflüsse über das Haus zeigen (3D)': 'Показувати потоки мережі через будинок (3D)',
     'Spielkonsole': 'Ігрова консоль',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Типово вимкнено. Увімкнене показує всі роки з довгої статистики Home Assistant: гортання років, вкладка «Усього» і підказки про пропущені місяці. Вимкнене лишає картку як раніше.',
     'Standby-Schwelle (W)': 'Поріг очікування (Вт)',

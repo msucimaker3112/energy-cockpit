@@ -809,6 +809,8 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
     'Ruhende Gruppen ausblenden (leer = wie oben)': 'Hide idle groups (empty = as above)',
     'Ruhende Einzelverbraucher und Geräte in Gruppen ausblenden (leer = wie oben)': 'Hide idle single consumers and devices in groups (empty = as above)',
     'Einspeisung über das Haus zeigen (3D, statt direkter Linie zum Netz)': 'Show feed-in via the house (3D, instead of a direct line to the grid)',
+    'Alle Energieflüsse über das Haus führen (ohne direkte Bögen zwischen Solar, Netz und Batterie)': 'Route all energy flows via the house (no direct arcs between solar, grid and battery)',
+    'Netzflüsse über das Haus zeigen (3D)': 'Show grid flows via the house (3D)',
     'Spielkonsole': 'Game console',
     'Standardmäßig aus. Eingeschaltet zeigt die Karte alle Jahre aus der Langzeitstatistik von Home Assistant: Jahre blättern, Reiter "Gesamt" und Hinweise auf fehlende Monate. Ausgeschaltet bleibt die Karte wie bisher.': 'Off by default. Turned on, the card shows every year from Home Assistant’s long-term statistics: browse years, a “Total” tab and notes about missing months. Turned off, the card stays as before.',
     'Standby-Schwelle (W)': 'Standby threshold (W)',
