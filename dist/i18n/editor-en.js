@@ -924,6 +924,8 @@ WD.edAdd('en', {
       'Vorzeichen MPPT-Ausgang umkehren': 'Invert MPPT output sign',
       'AC-Wechselrichterleistung auf der Linie anzeigen': 'Show AC inverter power on the line',
       'Nur die Zahl auf der AC-Wechselrichterlinie ausblenden. Der Sensor, der Energiefluss und der Detailwert bleiben erhalten.': 'Hide only the number on the AC inverter line. The sensor, energy flow and detail value remain available.',
+      'AC-PV-Leistung auf der Linie anzeigen (nur Hybrid)': 'Show AC PV power on the line (hybrid only)',
+      'Nur die Zahl auf der AC-PV-Linie ausblenden. Die Leistung in der Kachel, der Sensor und der Energiefluss bleiben erhalten.': 'Hide only the number on the AC PV line. The power in the tile, the sensor and energy flow remain available.',
       'Berechnete Messwerte (optional)': 'Calculated measurements (optional)',
       'AC/DC-Hybrid (optional)': 'AC/DC hybrid (optional)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Hybrid mode only: for DC the PV sensor measures input power before the MPPT. Without this sensor, MPPT output power in the AC/DC hybrid section is sufficient.',

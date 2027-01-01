@@ -27,6 +27,7 @@ function mount(opts={}){
  if(opts.gridMode)c.inverter.grid=opts.gridMode;
  if(opts.calculated)c.inverter.calculated=opts.calculated;
  if(opts.showAcValue!==undefined)c.inverter.show_ac_value=opts.showAcValue;
+ if(opts.showPvLineValue!==undefined)c.pv.show_line_value=opts.showPvLineValue;
  if(opts.homeEntity){c.home.entity='sensor.home';values.home=opts.homeValue;}
  if(opts.invalid)c.inverter={};
  if(opts.outputOnly)delete c.pv2.entity;

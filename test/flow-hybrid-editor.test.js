@@ -54,7 +54,7 @@ test('Entfernung des leeren Blocks lässt übrige YAML-Felder unberührt',()=>{
   assert.deepEqual(plain(flowForm(c).fromData(c)),{pv:c.pv,grid:c.grid,custom_key:c.custom_key});
 });
 
-test('AC-Beschriftung standardmäßig an, false bleibt im Hybrid-Editor erhalten',()=>{
+test('AC-Beschriftungen standardmäßig an, false bleibt im Hybrid-Editor erhalten',()=>{
   const f=flowForm({});
   const option=field(f,'inverter').schema.find(x=>x.name==='show_ac_value');
   assert.equal(option.default,true);
@@ -66,6 +66,15 @@ test('AC-Beschriftung standardmäßig an, false bleibt im Hybrid-Editor erhalten
   assert.deepEqual(plain(f.fromData(shown)),{inverter:{entity:'sensor.ac',dc_entity:'sensor.dc',calculated:['ac']}});
   assert.deepEqual(plain(f.fromData({style:'3d',inverter:{show_ac_value:true}})),{style:'3d'});
   assert.deepEqual(plain(f.fromData({style:'3d',inverter:{show_ac_value:false}})),{style:'3d'});
+  for(const key of ['pv','pv2']){
+    const option=field(f,key).schema.find(x=>x.name==='show_line_value');
+    assert.equal(option.default,true);
+    assert.ok(option.selector.boolean);
+    const config={...c,[key]:{entity:'sensor.pv',coupling:'ac',show_line_value:false}};
+    assert.deepEqual(plain(f.fromData(config)),config);
+    assert.deepEqual(plain(f.fromData({...config,[key]:{...config[key],show_line_value:true}})),{...c,[key]:{entity:'sensor.pv',coupling:'ac'}});
+    assert.deepEqual(plain(f.fromData({style:'3d',[key]:{show_line_value:true}})),{style:'3d'});
+  }
 });
 
 test('Optionale Hybrid-Optik: alle drei Felder im Editor und Standard opt-out',()=>{

@@ -923,6 +923,8 @@ WD.edAdd('uk', {
       'Vorzeichen MPPT-Ausgang umkehren': 'Змінити знак виходу MPPT',
       'AC-Wechselrichterleistung auf der Linie anzeigen': 'Показувати потужність інвертора AC на лінії',
       'Nur die Zahl auf der AC-Wechselrichterlinie ausblenden. Der Sensor, der Energiefluss und der Detailwert bleiben erhalten.': 'Приховати лише число на лінії інвертора AC. Датчик, потік енергії та детальне значення залишаються доступними.',
+      'AC-PV-Leistung auf der Linie anzeigen (nur Hybrid)': 'Показувати потужність AC-СЕС на лінії (лише гібрид)',
+      'Nur die Zahl auf der AC-PV-Linie ausblenden. Die Leistung in der Kachel, der Sensor und der Energiefluss bleiben erhalten.': 'Приховати лише число на лінії AC-СЕС. Потужність на плитці, датчик і потік енергії залишаються доступними.',
       'Berechnete Messwerte (optional)': 'Розраховані вимірювання (необов’язково)',
       'AC/DC-Hybrid (optional)': 'Гібрид AC/DC (необов’язково)',
       'Nur im Hybridmodus: Bei DC ist der PV-Sensor die Eingangsleistung vor dem MPPT. Ohne diesen Sensor reicht MPPT-Ausgangsleistung im AC/DC-Hybrid-Abschnitt.': 'Лише гібридний режим: для DC датчик СЕС вимірює вхідну потужність перед MPPT. Без цього датчика достатньо вихідної потужності MPPT у розділі гібрида AC/DC.',

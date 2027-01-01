@@ -101,6 +101,27 @@ try{
     if(c.opts.style==='3d')check('berechneter Netzwert auch im 3D-Zähler markiert',await page.evaluate(()=>[...document.querySelector('energy-cockpit-flow-card').shadowRoot.querySelectorAll('[data-o="grid"] svg text')].some(t=>t.textContent.startsWith('≈'))));
    }
    if(c.shot)await page.locator('energy-cockpit-flow-card').screenshot({path:resolve(out,'hybrid-'+c.id+'.png'),timeout:10000});
+   if(['desktop','phone','3d-desktop','3d-phone'].includes(c.id)){
+    const pvLineState=()=>page.evaluate(()=>{
+     const r=document.querySelector('energy-cockpit-flow-card').shadowRoot,g=r.querySelector('g[data-l="ac-pv"]');
+     return {label:g.querySelector('.hy-line-label').textContent,value:g.dataset.valueW,direction:g.dataset.direction,
+      active:g.classList.contains('on'),title:g.querySelector('title').textContent,path:!!g.querySelector('.track').getAttribute('d'),
+      tile:r.querySelector('[data-hy-role="pv"]').dataset.valueW,mppt:r.querySelector('g[data-l="mppt"] .hy-line-label').textContent,
+      inverter:r.querySelector('g[data-l="inverterAc"] .hy-line-label').textContent};
+    });
+    const mountPvLine=async(show)=>{
+     await page.evaluate(opts=>window.mountNativeHybrid(opts)&&true,{...c.opts,showPvLineValue:show});
+     await page.waitForFunction(show=>{
+      const r=document.querySelector('energy-cockpit-flow-card')?.shadowRoot,g=r?.querySelector('g[data-l="ac-pv"]');
+      return g?.dataset.valueW==='1800'&&!!g.querySelector('.track')?.getAttribute('d')&&
+       !!g.querySelector('.hy-line-label').textContent===show;
+     },show,{timeout:8000});
+     return pvLineState();
+    };
+    const before=await pvLineState(),hidden=await mountPvLine(false),shown=await mountPvLine(true);
+    check('AC-PV-Zahl optional, Kachel, Detailwert, Leitung und Fluss unverändert',
+     [!!before.label,before.active,before.path,hidden,shown],[true,true,true,{...before,label:''},before]);
+   }
    if(c.id==='desktop'){
     const gate=async(opts,mode)=>{
      await page.evaluate(opts=>window.mountNativeHybrid(opts)&&true,opts);
