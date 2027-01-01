@@ -2,6 +2,13 @@
 <style>body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:1000px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
 <script>window.requestAnimationFrame=(f)=>setTimeout(()=>f(performance.now()+100000),0);</script>
+<script>
+/* Im Testmodus läuft die Uhr ab dem 20. Dezember des laufenden Jahres, 13:30 Uhr. Die Tests brauchen ein Jahr, das schon länger
+   als die 57 Tage mit Stundenwerten läuft; im Januar und Februar liegt sonst das ganze Jahr darin und die Ladestufen fehlen. */
+if(new URLSearchParams(location.search).get('test')){const D0=Date,base=new D0(new D0().getFullYear(),11,20,13,30).getTime(),t0=performance.now();
+  class FD extends D0{constructor(...a){if(!a.length)super(base+(performance.now()-t0));else super(...a);}static now(){return base+(performance.now()-t0);}}
+  FD.UTC=D0.UTC;FD.parse=D0.parse;window.Date=FD;}
+</script>
 <script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
 <script>
 /* 0.49.12 (#95): Dieser und der letzte Monat zuerst, alles davor im Hintergrund und danach aus dem Browser-Speicher. Aufruf: ?test=1&still=1 */
