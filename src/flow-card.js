@@ -1317,7 +1317,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const k = this._bk(i);
         if (c.grid && !b.feed_in_via_home && !noGrid3d) links.push(`r:${k}:grid`);
         if (this._via && i === 0) return;
-        if (c.pv && !c.pv.feed_in_via_home) links.push(`r:pv:${k}`);
+        if (c.pv) links.push(`r:pv:${k}`);
         if (c.grid && !noGrid3d) links.push(`r:grid:${k}`);
       });
     }
@@ -1985,16 +1985,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
   // Entladegrenze und Maximalladung der Batterie in Prozent: Sensor, Helfer oder fester Wert
   _bk(i) { return i ? 'bat' + (i + 1) : 'bat'; }
   // 3D: Linien nach den echten Wegen. Das Haus bekommt nur, was dort ankommt; Solar lädt direkt den Speicher und speist direkt ein.
-  _routes3d(v) {
+ _routes3d(v) {
     const c = this._c, via = this._via && v.bats[0] && v.bats[0].out !== null;
     const allHome = c.via_home === true;
     const noPv1 = allHome || !!(c.pv && c.pv.feed_in_via_home);
     const noPv2 = allHome || !!(c.pv2 && c.pv2.feed_in_via_home);
     const noGrid = allHome || !!(c.grid && c.grid.feed_in_via_home);
-    let solar = via || noPv1 ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
+    let solar = via || allHome ? 0 : v.p1Bat + v.pv2Bat, gridLeft = v.gImp;
     const pvGrid = via || noPv1 || noGrid ? 0 : v.p1Exp, pv2Grid = via || noPv2 || noGrid ? 0 : v.p2Exp;
     let expLeft = Math.max(0, v.gExp - pvGrid - pv2Grid);
-    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp + v.p1Bat : 0);
+    const p1ToHome = v.p1Home + (noPv1 ? v.p1Exp : 0) + (allHome ? v.p1Bat : 0);
     this._link('pv', p1ToHome > TH, true, PAL.pv, p1ToHome);
     // #185 (chilisha): Lädt der Speicher aus dem Netz, geht der Strom einer unabhängigen PV 2 über das Haus in den Speicher. Die Hauslinie leuchtet dann auch; Einspeisung hat ihre eigene Linie r:pv2:grid
     const pv2House = (v.p2Home || 0) + (v.pv2Bat || 0) + (noPv2 ? v.p2Exp || 0 : 0);
@@ -2019,7 +2019,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._link(`r:pv:${k}`, fromPv > TH, true, PAL.pv, fromPv);
       this._link(`r:grid:${k}`, fromGrid > TH, true, PAL.imp, fromGrid);
       this._link(`r:${k}:grid`, toGrid > TH, true, PAL.dis, toGrid);
-      const viaHouseBat = noBat || noGrid || noPv1;
+      const viaHouseBat = allHome || noGrid;
       const houseBat = viaHouseBat && chg > TH ? -chg : dis - toGrid;
       this._link(k, Math.abs(houseBat) > TH, houseBat >= 0, houseBat >= 0 ? PAL.dis : PAL.chg, Math.abs(houseBat));
     });
