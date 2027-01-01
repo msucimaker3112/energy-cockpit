@@ -10,7 +10,13 @@ const sandbox = {
   document: { createElement: () => ({ style: {}, content: {} }), addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
   navigator: { userAgent: '', language: 'de-DE' },
   customElements: { get: () => el.get('energy-cockpit-flow-card'), define: (n, c) => el.set(n, c) },
-  HTMLElement: class { attachShadow() { return { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener() {} }; } getBoundingClientRect() { return { width: 1000, top: 0 }; } },
+  HTMLElement: class {
+    constructor() { this._a = new Map(); this.style = { setProperty() {}, removeProperty() {} }; }
+    getAttribute(k) { return this._a.get(k) ?? null; }
+    setAttribute(k, v) { this._a.set(k, v); }
+    attachShadow() { return { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener() {} }; }
+    getBoundingClientRect() { return { width: 1000, top: 0 }; }
+  },
   CustomEvent: class {},
   requestAnimationFrame: () => 0,
   cancelAnimationFrame() {},
