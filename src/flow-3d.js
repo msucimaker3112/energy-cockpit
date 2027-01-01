@@ -197,7 +197,7 @@ function meter(grid,pre,large,text,label){
 
 /* Haus: Herkunfts-Ring am Boden, Fenster leuchten mit dem Verbrauch */
 function house(home,src,pre,form,detail,label){
-  const modern=form==='modern',W=modern?104:96,D=modern?78:76,R=92,cx=W/2,cy=D/2;
+  const caravan=form==='caravan',modern=form==='modern',W=caravan?114:modern?104:96,D=caravan?58:modern?78:76,R=92,cx=W/2,cy=D/2;
   const tot=src.pv+src.bat+src.imp,ratio=Math.min(1,home/2500);
   const lit=home>TH?Math.max(1,Math.round(ratio*5)):0;
   const defs=grad(pre+'wl','var(--wl0)','var(--wl1)')+grad(pre+'wr','var(--wr0)','var(--wr1)')+grad(pre+'rf','var(--rf0)','var(--rf1)')+grad(pre+'on','#ffe9b0','#f5b54e')+grad(pre+'off','#4f6888','#1a2533')+grad(pre+'wd','#a9744a','#6f4629')+glow(pre+'sh','var(--shadow)',1)+glow(pre+'lt','rgb(255,205,120)',.5*Math.sqrt(ratio))+`<radialGradient id="${pre}gr" cx=".38" cy=".3"><stop offset="0" stop-color="#7cab63"/><stop offset="1" stop-color="#2c5a34"/></radialGradient>`;
@@ -252,6 +252,41 @@ function house(home,src,pre,form,detail,label){
       body+=poly(side(D-1,1,H1+LIP,H1+LIP+10,W-1),'fill:#cfe6ff;fill-opacity:.1;stroke:#e8f2ff;stroke-opacity:.7;stroke-width:.8');
     }
     top=P(4,4,H2+3)[1];
+  }else if(caravan){
+    const H=52,Z0=11,Z1=Z0+H,B=11,CH=9,RF=6;
+    const prof=[[0,Z0+CH],[0,Z1-B],[B,Z1],[W-B,Z1],[W,Z1-B],[W,Z0+CH],[W-CH,Z0],[CH,Z0]];
+    const arcTop=Array.from({length:9},(_,i)=>{const t=Math.PI*(1-i/8);return [W/2+Math.cos(t)*(W/2-2),D/2,Z1+Math.sin(t)*RF];});
+    const hx=-44,hy=D/2,hz=14;
+    body+=seg([0,D-12,Z0+3],[hx,hy,hz],'stroke:var(--alu0);stroke-width:3.4;stroke-linecap:round');
+    body+=seg([0,12,Z0+3],[hx,hy,hz],'stroke:var(--alu1);stroke-width:3.4;stroke-linecap:round');
+    body+=seg([hx-5,hy,hz],[hx+6,hy,hz],'stroke:#2b3038;stroke-width:5;stroke-linecap:round');
+    body+=seg([hx+16,hy,hz],[hx+16,hy,2],'stroke:var(--alu1);stroke-width:2.4;stroke-linecap:round');
+    const jw=P(hx+16,hy,2);body+=`<circle cx="${jw[0].toFixed(1)}" cy="${jw[1].toFixed(1)}" r="3.6" fill="#1b2028" stroke="var(--alu0)" stroke-width="1"/>`;
+    body+=poly([[0,0,Z0],[W,0,Z0],[W,D,Z0],[0,D,Z0]],'fill:#000;fill-opacity:.28');
+    body+=poly(prof.map(([x,z])=>[x,D,z]),wl);
+    body+=poly([[W,D,Z0+CH],[W,0,Z0+CH],[W,0,Z1-B],[W,D,Z1-B]],wr);
+    body+=poly([[W,D,Z1-B],[W,0,Z1-B],[W-B,0,Z1],[W-B,D,Z1]],`fill:url(#${pre}rf)`);
+    for(let i=0;i<arcTop.length-1;i++){
+      const a=arcTop[i],b=arcTop[i+1];
+      body+=poly([[a[0],D,a[2]],[b[0],D,b[2]],[b[0],0,b[2]],[a[0],0,a[2]]],`fill:url(#${pre}rf)`);
+    }
+    body+=poly(arcTop.map(([x,,z])=>[x,D,z]),`fill:url(#${pre}rf)`);
+    body+=poly([[1,D,23],[W-1,D,23],[W-1,D,28],[1,D,28]],`fill:url(#${pre}rf);fill-opacity:.85`);
+    body+=poly([[W,D,23],[W,0,23],[W,0,28],[W,D,28]],`fill:url(#${pre}rf);fill-opacity:.75`);
+    body+=poly([[46,D/2+11,Z1+RF-1],[68,D/2+11,Z1+RF-1],[68,D/2-11,Z1+RF-1],[46,D/2-11,Z1+RF-1]],`fill:url(#${pre}${4<lit?'on':'off'});stroke:#f4f1e8;stroke-width:1.4`);
+    body+=poly(front(84,102,Z0+2,Z1-11),`fill:url(#${pre}wd);stroke:#2b3038;stroke-width:1.5`);
+    body+=pane(3,front(87,99,Z0+24,Z1-14));
+    const dh=P(86,D,Z0+21);body+=`<circle cx="${dh[0].toFixed(1)}" cy="${dh[1].toFixed(1)}" r="1.2" fill="#e8d9a8"/>`;
+    body+=box(83,103,D,D+7,3,6,'fill:var(--step)','fill:var(--plinth)','fill:var(--plinth)');
+    body+=pane(0,front(11,35,Z0+22,Z1-11));
+    body+=pane(1,front(43,75,Z0+22,Z1-11));
+    body+=pane(2,side(D-10,10,Z0+22,Z1-11));
+    body+=poly(side(D-4,D-12,Z0+6,Z0+12),'fill:#ef4444')+poly(side(12,4,Z0+6,Z0+12),'fill:#ef4444');
+    const wx=57,wz=Z0+1,wc=P(wx,D,wz);
+    const wArc=Array.from({length:17},(_,i)=>{const t=Math.PI*(1-i/16);return [wx+Math.cos(t)*13.5,D,wz+Math.sin(t)*13.5];});
+    body+=poly(wArc,'fill:#1e242d;stroke:#2b3038;stroke-width:1.4');
+    body+=`<g transform="matrix(${C},${S},0,1,${wc[0].toFixed(1)},${wc[1].toFixed(1)})"><circle cx="0" cy="0" r="11" fill="#12161d" stroke="#374151" stroke-width="1.5"/><circle cx="0" cy="0" r="5.5" fill="#cbd5e1"/><circle cx="0" cy="0" r="1.8" fill="#475569"/></g>`;
+    top=P(W/2,0,Z1+RF)[1];
   }else{
     const H=44,RF=34,OV=6,PL=5,zE=H-OV*RF/(D/2),zR=H+RF;
     const zS=(y)=>zR-(y-D/2)/(D/2)*RF;

@@ -180,7 +180,7 @@ Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusät
 | `battery.reserve_pct`, `battery.max_pct` | Zahl | Alternative ohne Sensor: fester Wert in %, zum Beispiel `10`, wenn die Batterie nur bis 10 % entladen wird. Ein Sensor hat Vorrang |
 | `animations` | `auto` (Standard), `always`, `off` | `auto`: Ist am Gerät "Bewegung reduzieren" eingeschaltet, stehen Linien, Ring und das Leuchten von Kacheln und Symbolen still, und die Zahlen zählen nicht hoch. `always`: immer animieren. `off`: alle Bewegungen aus, auch das Hochzählen, unabhängig vom Gerät. Das entlastet ältere Wandtablets spürbar. Ist die Karte nicht zu sehen (weggescrollt, anderer Browser-Tab, Bildschirm aus), hält sie ihre Animationen ohnehin an. Unabhängig davon rechnet die Karte höchstens einmal pro Sekunde neu, und Zahlen zählen nur bei großen Sprüngen hoch |
 | `style` | `flach` (Standard), `3d` | `3d`: Haus, Solar, Netz und Speicher erscheinen als Objekte. Die Werte und Kennzahlen bleiben gleich, siehe [3D-Ansicht](#3d-ansicht-style-3d) |
-| `house_style` | `sattel` (Standard), `flach` | Dachform des Hauses in der 3D-Ansicht |
+| `house_style` | `sattel` (Standard), `flach`, `caravan` (oder `wohnwagen`) | Objekt / Dachform in der 3D-Ansicht (Satteldach, Flachdach oder Wohnwagen) |
 | `show_share` | `true` / `false` (Standard) | Bei jedem Verbraucher rechts neben der Leistung der **Anteil am Hausverbrauch in %**, in derselben Farbe und Größe, auch in der Kurzansicht und bei „Nicht erfasst“ |
 | `secondary_position` | `side` (Standard) / `title` | Mit `title` stehen der Zusatzwert und die **Kosten pro Stunde (€/h)** eines Verbrauchers rechtsbündig in der Titelzeile neben dem Namen, nicht neben den Prozenten ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)) |
 | `show_soc` | `true` / `false` (Standard) | In der Batterie-Kachel rechts neben der Leistung der **Ladestand in %** (gesamt, nicht „nutzbar“), in derselben Farbe und Größe. Die Zeile „Ladestand“ unter dem Balken entfällt dann, außer bei `soc_display: nutzbar` und zusammengefassten Batterien |
@@ -217,6 +217,8 @@ Die gemeinsame DC-Leitung bleibt erhalten. Die einzelnen Pakete sind eine zusät
 | `grid_base_fee` | Zahl | Nur Statistik: Grundpreis Strom in Euro pro Monat, zählt anteilig in „Stromkosten Netz“ mit (siehe Abschnitt Statistik), mit `grid_base_fee_history` auch für frühere Grundpreise |
 | `grid_price_times` | Liste | Preise nach Uhrzeit, zum Beispiel Nachttarif: `- {from: 0, to: 5, ct: 25.5}`. `from` und `to` sind volle Stunden (0 bis 24, auch `22:00`), `to` zählt nicht mit, Zeiten über Mitternacht gehen (22 bis 6). Außerhalb der Zeiten gilt `grid_price` oder `grid_price_ct`. Wirkt im Energiefluss (Kosten pro Stunde) und in der Statistik (Stromkosten Stunde für Stunde, auch rückwirkend). Wunsch aus [#105](https://github.com/msucimaker3112/energy-cockpit/issues/105) |
 | `grid_price_ct`, `feed_in_ct` | Zahl | Alternative ohne Sensor: fester Preis in **Cent** pro kWh, zum Beispiel `34`. Gilt, wenn `grid_price` oder `feed_in` nicht gesetzt ist (Energiefluss, Geräte & Verbrauch, Statistik) |
+
+![3D-Ansicht mit house_style: caravan](img/caravan-3d.png)
 
 ### PV-Prognose für morgen und übermorgen
 

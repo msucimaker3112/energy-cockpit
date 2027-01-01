@@ -417,6 +417,7 @@ if (!WD) throw new Error("energy-cockpit: WD fehlt – Hauptdatei zuerst laden")
 /* Українські підписи полів, списків і підказок усіх редакторів. */
 (() => {
   WD.edAdd('uk', {
+    'Wohnwagen': 'Караван / Будинок на колесах',
     '+ Gerät hinzufügen': '+ Додати пристрій',
     '+ Raum hinzufügen': '+ Додати кімнату',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'Від скількох ват зона вважається активною (Вт)',
