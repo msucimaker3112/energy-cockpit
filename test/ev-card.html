@@ -2,6 +2,13 @@
 <title>energy-cockpit E-Auto-Karte Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:12px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
+<script>
+/* Im Testmodus läuft die Uhr ab dem 20. des laufenden Monats, 13:30 Uhr. Die Abrechnung gilt für den laufenden Monat,
+   und die Beispiel-Ladungen der letzten zehn Tage fielen am Monatsanfang sonst in den Vormonat (Tests rot am 1. bis 10.). */
+if(new URLSearchParams(location.search).get('test')){const D0=Date,n=new D0(),base=new D0(n.getFullYear(),n.getMonth(),20,13,30).getTime(),t0=performance.now();
+  class FD extends D0{constructor(...a){if(!a.length)super(base+(performance.now()-t0));else super(...a);}static now(){return base+(performance.now()-t0);}}
+  FD.UTC=D0.UTC;FD.parse=D0.parse;window.Date=FD;}
+</script>
 <script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft die E-Auto-Karte und die E-Auto-Kachel im Energiefluss mit Beispieldaten (31 Tage Stundenstatistik).

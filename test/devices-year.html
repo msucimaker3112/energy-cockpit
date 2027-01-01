@@ -15,7 +15,10 @@ const callWS=async(m)=>{
   const out={};const st=Date.parse(m.start_time);const now=Date.now();
   (m.statistic_ids||[]).forEach(id=>{const rows=[];
     const step=m.period==='hour'?3600e3:D;
-    for(let t=Math.max(Math.ceil((st-t0)/step)*step+t0,t0);t<now;t+=step){const n=Math.round((t-t0)/step)+1;rows.push({start:t,end:t+step,change:m.period==='hour'?1/24:1,_n:n});}
+    // Tageszeilen wie in HA an lokaler Mitternacht (sonst verschiebt die Zeitumstellung sie auf 23 Uhr, und am 1.1. fällt der einzige Tag heraus)
+    const nx=(t)=>{if(m.period==='hour')return t+step;const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();};
+    let t=t0;if(m.period==='hour'){t=Math.max(Math.ceil((st-t0)/step)*step+t0,t0);}else{while(nx(t)<=st)t=nx(t);if(t<st)t=nx(t);}
+    for(;t<now;t=nx(t)){const n=Math.round((t-t0)/step)+1;rows.push({start:t,end:nx(t),change:m.period==='hour'?1/24:1,_n:n});}
     if(rows.length&&st>t0)rows[0].change=(m.period==='hour'?1/24:1)*(Math.round((rows[0].start-t0)/(m.period==='hour'?3600e3:D))+1);
     out[id]=rows;});
   return out;};
