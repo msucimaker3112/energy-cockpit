@@ -1,6 +1,7 @@
 /* Українські підписи полів, списків і підказок усіх редакторів. */
 (() => {
   WD.edAdd('uk', {
+    '3D-Haus: alle Fenster beleuchtet ab (W, Standard 2500)': '3D-будинок: усі вікна світяться від (Вт, стандарт 2500)',
     '+ Gerät hinzufügen': '+ Додати пристрій',
     '+ Raum hinzufügen': '+ Додати кімнату',
     'Ab wie viel Watt gilt ein Bereich als aktiv (W)': 'Від скількох ват зона вважається активною (Вт)',
