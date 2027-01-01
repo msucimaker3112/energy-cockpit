@@ -1,0 +1,83 @@
+name: EC Heating Draft 253
+on:
+  push:
+    branches: [heating-draft-253]
+    paths:
+      - 'test/ec-heating-contract-001/**'
+      - 'test/ec-heating-contract-002/**'
+      - 'test/ec-heating-ui-002/**'
+      - '.github/workflows/ec-heating-draft-253.yml'
+permissions:
+  contents: read
+jobs:
+  heating-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOURCE_SHA: 5cb635e5dea63c36213c15bc66426466e90ed25a
+      BASE_SHA: 5cb635e5dea63c36213c15bc66426466e90ed25a
+      EC_HEAD_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EC_HEAD_SHA }}
+          path: harness
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: msucimaker3112/energy-cockpit
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify unchanged contracts and exact UI reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/heating-ui"
+          mkdir -p "$E"
+          printf '%s\n' "source_sha=$SOURCE_SHA" "base_sha=$BASE_SHA" "harness_sha=$EC_HEAD_SHA" "run_id=$GITHUB_RUN_ID" "attempt=$GITHUB_RUN_ATTEMPT" > "$E/manifest.txt"
+          test "$(git -C harness rev-parse HEAD)" = "$EC_HEAD_SHA"
+          git -C harness merge-base --is-ancestor "$BASE_SHA" HEAD
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+          printf '%s  %s\n' 2f07371c7398295a101c4f5ca83e0adb32b2136558185b8d4d2b7d4d22acc4b3 source/src/common.js a36f05312f6d35542347de249f410331241adda007b6c2d839ec93c5419f6129 source/src/flow-3d.js | tee "$E/reference-sha256.txt" | sha256sum -c
+          git -C harness diff --name-only "$BASE_SHA" HEAD | tee "$E/changed-files.txt"
+          test -s "$E/changed-files.txt"
+          if grep -Ev '^(test/ec-heating-(contract-00[12]|ui-002)/|[.]github/workflows/ec-heating-draft-253[.]yml$)' "$E/changed-files.txt"; then exit 1; fi
+          git -C harness diff --check "$BASE_SHA" HEAD
+          (cd harness && sha256sum test/ec-heating-contract-001/* test/ec-heating-contract-002/* test/ec-heating-ui-002/* .github/workflows/ec-heating-draft-253.yml) > "$E/candidate-sha256.txt"
+      - name: Syntax and original 98 model contract checks
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/heating-ui"
+          for f in test/ec-heating-ui-002/*.mjs; do node --check "$f"; done
+          node --test test/ec-heating-contract-001/contract.test.mjs test/ec-heating-contract-002/contract.test.mjs | tee "$E/node-tests.log"
+          for line in '# tests 98' '# pass 98' '# fail 0' '# cancelled 0' '# skipped 0' '# todo 0'; do grep -Fx "$line" "$E/node-tests.log"; done
+      - name: Install pinned Chromium
+        working-directory: source/tools/browser-ci
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/heating-ui"
+          npm ci --include=dev --ignore-scripts --no-audit --no-fund > "$E/npm-ci.log" 2>&1
+          node node_modules/playwright-core/cli.js install --with-deps chromium > "$E/chromium-install.log" 2>&1
+      - name: Fifteen browser scenarios and screenshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/heating-ui"
+          GITHUB_SHA="$EC_HEAD_SHA" node harness/test/ec-heating-ui-002/browser.test.mjs "$GITHUB_WORKSPACE/harness" "$GITHUB_WORKSPACE/source" "$E" | tee "$E/browser.log"
+          node -e 'const r=require(process.argv[1]);if(r.scenarios.length!==15||r.checks!==138||r.scenarios.some(x=>!x.pass)||r.errors.length||r.harnessSha!==process.env.EC_HEAD_SHA||r.referenceSha!==process.env.SOURCE_SHA||String(r.runId)!==process.env.GITHUB_RUN_ID||String(r.attempt)!==process.env.GITHUB_RUN_ATTEMPT||r.checks!==r.scenarios.reduce((a,x)=>a+x.checks,0))process.exit(1)' "$E/browser.json"
+          test "$(find "$E" -maxdepth 1 -name '*.png' -size +0c | wc -l)" -eq 10
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ec-heating-draft-253-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heating-ui/
+          if-no-files-found: error
+          retention-days: 7
