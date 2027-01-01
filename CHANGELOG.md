@@ -1,6 +1,8 @@
 # Änderungsprotokoll
 
 ## Unveröffentlicht
+- **E-Auto-Karte, Ladering: Kabel hängt wieder an der Wallbox.** In mittleren Breiten (zum Beispiel zweispaltig auf dem PC) stand das Ladekabel links neben der Wallbox in der Luft. Jetzt bleiben Wallbox, Kabel und Ring zusammen, auch auf dem Handy und breit.
+- **Doku: Bilder im neuen Look.** Statistik, Geräte, Raum-Abrechnung, E-Auto-Karte, Ladering, Abrechnung, Donut, Blättern und Kosten je Verbraucher zeigen jetzt den einheitlichen Look, dazu aktuelle Aufnahmen der Energiefluss-Beispiele.
 - **Statistik: Werte-Kacheln bleiben einzeilig** ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe): Beschriftung und Wert (z. B. „Wirkungsgrad 89,2 %“) stehen auch in schmalen Kacheln auf Tablet hochkant und Handy in einer Zeile. Die Schrift wird dafür etwas kleiner, erst in sehr schmalen Kacheln rutscht der Wert darunter.
 
 ## 0.53.0-beta.24 (Vorabversion)

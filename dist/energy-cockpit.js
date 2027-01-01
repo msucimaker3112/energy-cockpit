@@ -11473,7 +11473,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 .hxm,.hxg{display:flex;height:5px;border-radius:3px;overflow:hidden;background:${C.trk};margin-top:2px}.hxm i,.hxg i{display:block;height:100%}.hxg i{background:linear-gradient(90deg,rgb(var(--home)),rgb(var(--exp)));box-shadow:0 0 8px rgb(var(--home))}
 .hxs{width:100%;flex:1;min-height:40px;display:block;overflow:visible}
 .pn.live.ringm .big{display:none}
-@container (max-width:720px){.scene.rgs .rgw{width:100%;height:auto;justify-content:center}.scene.rgs .rgw .rg{width:min(300px,76cqw);height:auto;aspect-ratio:1;margin-left:20px}.hx{flex-basis:100%;margin:14px 0 0;padding-left:0}.hx:before,.hxb:before{display:none}}
+@container (max-width:720px){.scene.rgs .rgw{--pl:max(0px,calc((100cqw - 50px - min(300px,76cqw)) / 2));box-sizing:border-box;width:100%;height:auto;justify-content:flex-start;padding-left:var(--pl)}.scene.rgs .rgw .cab{left:calc(var(--cl,26px) + var(--pl))}.scene.rgs .rgw .rg{width:min(300px,76cqw);height:auto;aspect-ratio:1;margin-left:20px}.hx{flex-basis:100%;margin:14px 0 0;padding-left:0}.hx:before,.hxb:before{display:none}}
 @container (max-width:340px){.hx{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.scene.rgs animateTransform{display:none}}
 .scene .rng{margin-left:auto;align-self:center;text-align:right;font-size:12px;color:${C.mut};padding-left:12px;white-space:nowrap}
@@ -11481,7 +11481,7 @@ small{font-size:.55em;color:${C.mut};font-weight:600;margin-left:3px}
 @keyframes evd{to{stroke-dashoffset:-28}}
 @keyframes evs{from{transform:translateX(-70px)}to{transform:translateX(220px)}}
 @media (prefers-reduced-motion:reduce){.scene.on .cab .f,.scene.on .car .sh,.scene.on .wb:before{animation:none}}
-.fit.rs .scene{height:96px}.fit.rs .scene .wb{width:24px;height:52px;margin-bottom:12px}.fit.rs .scene .cab{left:20px;width:46px;height:40px;bottom:16px}.fit.rs .scene .car{margin-left:30px}
+.fit.rs .scene{height:96px}.fit.rs .scene .wb{width:24px;height:52px;margin-bottom:12px}.fit.rs .scene{--cl:20px}.fit.rs .scene .cab{left:20px;width:46px;height:40px;bottom:16px}.fit.rs .scene .car{margin-left:30px}
 .fit.rs .hd{flex-wrap:wrap}.fit.rs .tabs{margin-left:0;width:100%;justify-content:space-between;margin-top:10px}.fit.rs .tab{flex:1}.fit.rs .scene .rng b{font-size:20px}
 .wbc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .seg{display:flex;background:rgba(var(--ov),.05);border:1px solid var(--stroke);border-radius:999px;padding:3px}

@@ -6,7 +6,8 @@ import tempfile
 from PIL import Image, ImageChops
 
 root = pathlib.Path(__file__).resolve().parent.parent
-EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+import os
+EDGE = os.environ.get('EC_BROWSER', r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
 out = root / 'docs' / 'img'
 out.mkdir(exist_ok=True)
 
@@ -17,9 +18,12 @@ def shot(page, name, width, height, scale=1, query=''):
     dst = out / f'{name}.png'
     if dst.exists():
         dst.unlink()
+    if os.environ.get('EC_SHOT'):
+        subprocess.run(['node', os.environ['EC_SHOT'], url, str(dst), str(width), str(height), str(scale)], check=True)
+        return dst
     for _ in range(4):
         prof = tempfile.mkdtemp(prefix='ec-edge-')
-        proc = subprocess.Popen([EDGE, f'--user-data-dir={prof}', '--no-first-run', '--headless=new', '--disable-gpu', '--hide-scrollbars',
+        proc = subprocess.Popen([EDGE, f'--user-data-dir={prof}', '--no-first-run', '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
                                  f'--window-size={width},{height}', f'--force-device-scale-factor={scale}', '--virtual-time-budget=6000',
                                  f'--screenshot={dst}', url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(60):
@@ -138,7 +142,7 @@ for page, name, q in JOBS:
     if name in ('budget-linear', 'budget-history'):  # nur die Kachel Jahresbudget
         im = Image.open(p); im.crop((0, 428, im.width, 668)).save(p)
     if name in ('kosten', 'kosten-woche'):  # nur Kopf und Bereich "Kosten je Verbraucher"
-        im = Image.open(p); top = im.crop((0, 0, im.width, 78)); mid = im.crop((0, 425, im.width, 862))
+        im = Image.open(p); top = im.crop((0, 0, im.width, 78)); mid = im.crop((0, 238, im.width, 730))
         out_im = Image.new('RGB', (im.width, 78 + mid.height), im.getpixel((im.width - 1, im.height - 1))); out_im.paste(top, (0, 0)); out_im.paste(mid, (0, 78)); out_im.save(p)
     if name == 'wiz-stats-2-kosten':  # nur die ersten beiden Verbraucher
         im = Image.open(p); im.crop((0, 0, im.width, 1060)).save(p)
