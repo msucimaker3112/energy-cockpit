@@ -35,6 +35,8 @@ async function run(){
   ok('ausgeblendet: drei Kacheln, drei Spalten',qa(e,'.money .m').length===3&&!!q(e,'.money.three')&&!q(e,'.m.feed'));
   ok('ausgeblendet: Spalten gleich breit',new Set(qa(e,'.money .m').map(x=>x.offsetWidth)).size===1,qa(e,'.money .m').map(x=>x.offsetWidth).join());
   ok('ausgeblendet: Rest rechnet weiter',q(e,'[data-t="cost"]').textContent!=='—'&&q(e,'[data-t="aut"]').textContent!=='—');
+  e=mount({...base,grid_export_total:undefined,export_today:undefined,feed_in_card:'hidden'});await wait(1600);q(e,'.tab[data-p="day"]').click();await wait(1500);
+  ok('#282 ohne Einspeisezähler: Heute zeigt Kosten und Autarkie',q(e,'[data-t="cost"]').textContent!=='—'&&q(e,'[data-t="aut"]').textContent!=='—',q(e,'[data-t="cost"]').textContent+' / '+q(e,'[data-t="aut"]').textContent);
   e=mount({...base,feed_in_card:'quatsch'});await wait(600);
   ok('unbekannter Wert: wie ohne Option',!!q(e,'.m.feed'));
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');

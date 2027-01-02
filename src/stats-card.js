@@ -1495,7 +1495,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,calc(
         return dv;
       };
       const v = {
-        pv: one('pv', [c.pv_today], [c.pv_total]), imp: one('imp', [c.import_today], [c.grid_import_total]), exp: one('exp', [c.export_today], [c.grid_export_total]),
+        pv: one('pv', [c.pv_today], [c.pv_total]), imp: one('imp', [c.import_today], [c.grid_import_total]),
+        // #85/#282: ohne Einspeisezähler (Inselanlage, Nulleinspeisung) zählt die Einspeisung wie im Monat als 0, sonst blieb „Heute“ leer
+        exp: c.export_today || c.grid_export_total ? one('exp', [c.export_today], [c.grid_export_total]) : 0,
         chg: one('chg', c._chgD, c._chg) || 0, dis: one('dis', c._disD, c._dis) || 0, label: T('st.today'),
       };
       v.g2 = c._g2 ? this._tot(c._g2) || 0 : 0;
